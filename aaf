@@ -1,0 +1,52 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use AAF\Database\Connection;
+use AAF\Database\Migrator;
+use AAF\Queue\CronScheduler;
+
+$basePath = __DIR__;
+require $basePath . '/vendor/autoload.php';
+$env = new AAF\Support\EnvLoader();
+$env->load($basePath . '/.env');
+$config = new AAF\Support\ConfigManager();
+$config->loadDirectory($basePath . '/config');
+
+$command = $argv[1] ?? 'help';
+
+if (!in_array($command, ['migrate', 'schedule:run', 'help'], true)) {
+    fwrite(STDERR, "Unknown command: {$command}\n");
+    exit(1);
+}
+if ($command === 'help') {
+    echo "Usage: php aaf migrate | php aaf schedule:run\n";
+    exit(0);
+}
+
+if ($command === 'schedule:run') {
+    $scheduler = new CronScheduler([
+        'health-check' => [
+            'expression' => '* * * * *',
+            'task' => static fn() => null,
+        ],
+    ]);
+    echo 'Ran: ' . implode(', ', $scheduler->run()) . "\n";
+    exit(0);
+}
+
+if (!in_array('mysql', PDO::getAvailableDrivers(), true)) {
+    fwrite(STDERR, "The PDO MySQL driver is not installed.\n");
+    exit(1);
+}
+
+try {
+    $connection = new Connection($config->get('database'));
+    $migrator = new Migrator($connection->getPdo(), $basePath . '/database/migrations');
+    $ran = $migrator->migrate();
+    echo $ran === [] ? "No pending migrations.\n" : 'Migrated: ' . implode(', ', $ran) . "\n";
+} catch (Throwable $exception) {
+    fwrite(STDERR, $exception->getMessage() . "\n");
+    exit(1);
+}

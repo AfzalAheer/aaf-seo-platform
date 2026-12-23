@@ -1,0 +1,7 @@
+:root{--brand:#185abd;--surface:#fff;--text:#172033}
+*{box-sizing:border-box}body{margin:0;font:1rem/1.5 system-ui,sans-serif;color:var(--text);background:var(--surface)}a{color:var(--brand)}
+:focus-visible{outline:3px solid #ffbf47;outline-offset:3px}.skip-link{position:absolute;left:-9999px}.skip-link:focus{left:.5rem;top:.5rem;background:#fff;padding:.5rem}
+.site-header{padding:1rem 5%;border-bottom:1px solid #ccd}.brand{font-weight:700;text-decoration:none}.hero{max-width:60rem;margin:3rem auto;padding:2rem}
+.aaf-a11y-toolbar{position:fixed;right:1rem;bottom:1rem;background:#fff;border:1px solid #777;padding:.5rem}
+@media(prefers-color-scheme:dark){:root{--surface:#111827;--text:#f8fafc}}html[data-dark=true]{--surface:#111827;--text:#f8fafc}
+html[data-rtl=true]{direction:rtl}html[data-contrast=true]{filter:contrast(1.35)}html[data-font=true]{font-size:115%}html[data-motion=true] *{scroll-behavior:auto!important;animation:none!important;transition:none!important}

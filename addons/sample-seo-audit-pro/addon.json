@@ -1,0 +1,8 @@
+{
+  "slug": "sample-seo-audit-pro",
+  "name": "Sample SEO Audit Pro",
+  "version": "1.0.0",
+  "entry": "AddonServiceProvider.php",
+  "permissions": ["hooks", "migrations", "settings", "routes"],
+  "description": "Demonstration add-on for isolated migrations, hooks, settings, and routes."
+}

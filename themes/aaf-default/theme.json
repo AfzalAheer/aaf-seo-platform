@@ -1,0 +1,7 @@
+{
+  "slug": "aaf-default",
+  "name": "AAF Default",
+  "version": "1.0.0",
+  "description": "Clean modern SaaS theme.",
+  "supports": ["light", "dark", "rtl", "ltr", "a11y"]
+}

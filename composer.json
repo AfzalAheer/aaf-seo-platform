@@ -1,0 +1,20 @@
+{
+    "name": "afzal-aheer/aaf-seo-platform",
+    "description": "Afzal Aheer Framework SEO SaaS platform",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "AAF\\": "core/",
+            "App\\": "app/",
+            "Database\\Seeds\\": "database/seeds/",
+            "Addons\\SampleSeoAuditPro\\": "addons/sample-seo-audit-pro/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

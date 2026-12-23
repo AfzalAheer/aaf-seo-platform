@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use RuntimeException;
+
+final class RedirectManager
+{
+    public function __construct(private readonly string $file)
+    {
+    }
+
+    public function find(string $path): ?array
+    {
+        $redirects = is_file($this->file) ? json_decode((string) file_get_contents($this->file), true) : [];
+        if (!is_array($redirects)) {
+            return null;
+        }
+        foreach ($redirects as $redirect) {
+            if (is_array($redirect) && ($redirect['source'] ?? '') === $path && ($redirect['active'] ?? true)) {
+                $status = (int) ($redirect['status'] ?? 301);
+                if (!in_array($status, [301, 302], true)) {
+                    throw new RuntimeException('Invalid redirect status');
+                }
+                return ['target' => (string) ($redirect['target'] ?? ''), 'status' => $status];
+            }
+        }
+        return null;
+    }
+
+    public function save(array $redirects): void
+    {
+        if (!is_dir(dirname($this->file))) {
+            mkdir(dirname($this->file), 0700, true);
+        }
+        file_put_contents($this->file, json_encode($redirects, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    }
+}

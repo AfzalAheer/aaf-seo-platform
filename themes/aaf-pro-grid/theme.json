@@ -1,0 +1,7 @@
+{
+  "slug": "aaf-pro-grid",
+  "name": "AAF Pro Grid",
+  "version": "1.0.0",
+  "description": "High-density responsive tool directory.",
+  "supports": ["light", "dark", "rtl", "ltr", "a11y"]
+}

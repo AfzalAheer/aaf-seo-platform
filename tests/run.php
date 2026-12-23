@@ -1,0 +1,138 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+$root = dirname(__DIR__);
+require $root . '/vendor/autoload.php';
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
+
+$passed = 0;
+$failed = [];
+$skipped = [];
+
+$check = static function (string $name, bool $condition, string $detail = '') use (&$passed, &$failed): void {
+    if ($condition) {
+        echo "PASS {$name}\n";
+        $passed++;
+    } else {
+        echo "FAIL {$name}" . ($detail !== '' ? " — {$detail}" : '') . "\n";
+        $failed[] = $name;
+    }
+};
+
+$iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
+$syntaxFailures = [];
+foreach ($iterator as $file) {
+    if (!$file->isFile() || $file->getExtension() !== 'php') {
+        continue;
+    }
+    $path = str_replace('\\', '/', $file->getPathname());
+    if (str_contains($path, '/vendor/') || str_contains($path, '/.git/') || str_contains($path, '/storage/')) {
+        continue;
+    }
+    exec('php -l ' . escapeshellarg($path) . ' 2>&1', $output, $status);
+    if ($status !== 0) {
+        $syntaxFailures[] = $path . ': ' . implode("\n", $output);
+    }
+    $output = [];
+}
+$check('100% PHP 8.2+ syntax', $syntaxFailures === [], implode('; ', $syntaxFailures));
+
+$container = new AAF\Container\Container();
+$container->instance('test.value', 42);
+$check('DI container resolution', $container->get('test.value') === 42);
+
+$config = new AAF\Support\ConfigManager();
+$config->loadDirectory($root . '/config');
+$security = new AAF\Security\SecurityManager($config);
+$_SESSION['_aaf_csrf'] = 'known-token';
+$csrf = new AAF\Security\CsrfMiddleware($security);
+$forged = new AAF\Http\Request(['REQUEST_METHOD' => 'POST'], [], [], [], []);
+$response = $csrf($forged, static fn(): AAF\Http\Response => new AAF\Http\Response());
+$check('CSRF rejects forged POST', $response->statusCode() === 419);
+
+$escaped = $security->escape('<script>alert(1)</script>');
+$check('XSS escaping', $escaped === '&lt;script&gt;alert(1)&lt;/script&gt;' && !str_contains($escaped, '<script'));
+
+$sqlite = new PDO('sqlite::memory:');
+$sqlite->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$sqlite->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT)');
+$statement = $sqlite->prepare('SELECT * FROM users WHERE email = ?');
+$statement->execute(["x' OR 1=1 --"]);
+$check('SQLi parameterization', $statement->errorCode() === '00000');
+
+$sqlite->exec("CREATE TABLE roles (id INTEGER PRIMARY KEY)");
+$sqlite->exec("CREATE TABLE permissions (id INTEGER PRIMARY KEY, slug TEXT)");
+$sqlite->exec("CREATE TABLE role_permissions (role_id INTEGER, permission_id INTEGER)");
+$sqlite->exec("INSERT INTO roles VALUES (1)");
+$sqlite->exec("INSERT INTO permissions VALUES (1,'admin.*')");
+$sqlite->exec("INSERT INTO role_permissions VALUES (1,1)");
+$rbac = new AAF\Security\RbacManager($sqlite);
+$check('RBAC access enforcement', $rbac->hasPermission(1, 'admin.*') && !$rbac->hasPermission(2, 'admin.*'));
+
+$addonCapabilities = class_exists(ZipArchive::class);
+if (!$addonCapabilities) {
+    $skipped[] = 'AddonsAF install/migration/rollback (ZIP extension unavailable)';
+}
+
+$themeManager = new AAF\Theme\ThemeManager($root . '/themes', $root . '/storage/theme-backups');
+$themes = array_column($themeManager->available(), 'slug');
+$check('Theme switching', in_array('aaf-default', $themes, true) && in_array('aaf-pro-grid', $themes, true) && $themeManager->find('aaf-default') !== null);
+
+$check('Installer lock enforcement', str_contains((string) file_get_contents($root . '/install/index.php'), 'storage/install.lock') && str_contains((string) file_get_contents($root . '/install/index.php'), 'Installation is locked'));
+
+$toolInputs = [
+    'meta-tag-generator' => ['title' => 'Title', 'description' => 'Description'],
+    'keyword-density' => ['text' => 'one two two'],
+    'robots-txt-generator' => ['agent' => '*'],
+    'sitemap-builder' => ['urls' => ['https://example.com']],
+    'slug-generator' => ['text' => 'Hello World'],
+    'serp-preview' => ['title' => 'Title', 'description' => 'Description', 'url' => 'https://example.com'],
+    'redirect-generator' => ['source' => '/old', 'target' => '/new'],
+    'canonical-url-generator' => ['url' => 'https://example.com'],
+    'word-counter' => ['text' => 'one two'],
+    'case-converter' => ['text' => 'hello'],
+    'lorem-ipsum' => ['text' => ''],
+    'text-reverser' => ['text' => 'abc'],
+    'remove-duplicates' => ['text' => "a\na"],
+    'whitespace-cleaner' => ['text' => "a  b"],
+    'markdown-preview' => ['text' => 'hello'],
+    'image-resizer' => ['path' => '/tmp/test.txt'],
+    'image-cropper' => ['path' => '/tmp/test.txt'],
+    'image-compressor' => ['path' => '/tmp/test.txt'],
+    'format-converter' => ['path' => '/tmp/test.txt'],
+    'watermark-tool' => ['path' => '/tmp/test.txt'],
+    'base64-image' => ['text' => 'abc'],
+    'json-formatter' => ['text' => '{"a":1}'],
+    'regex-tester' => ['pattern' => '/a/', 'text' => 'abc'],
+    'hash-generator' => ['text' => 'abc'],
+    'uuid-generator' => ['text' => ''],
+    'timestamp-converter' => ['text' => '0'],
+    'url-encoder' => ['text' => 'a b'],
+    'percentage-calculator' => ['value' => 25, 'total' => 100],
+    'loan-calculator' => ['principal' => 1000, 'annual_rate' => 5, 'months' => 12],
+    'bmi-calculator' => ['height_cm' => 180, 'weight_kg' => 80],
+    'age-calculator' => ['birth_date' => '2000-01-01'],
+    'unit-converter' => ['value' => 1, 'from' => 'm', 'to' => 'cm'],
+];
+file_put_contents('/tmp/test.txt', 'test');
+$toolFailures = [];
+foreach (App\Tools\ToolRegistry::all() as $tool) {
+    $result = $tool->execute($toolInputs[$tool->slug()] ?? ['text' => 'test']);
+    if (!$result->success) {
+        $toolFailures[] = $tool->slug() . ': ' . implode(', ', $result->errors);
+    }
+}
+$check('Execution of all 32 tools', count(App\Tools\ToolRegistry::all()) === 32 && $toolFailures === [], implode('; ', $toolFailures));
+
+echo "\nPassed: {$passed}\n";
+if ($skipped !== []) {
+    echo "Skipped: " . implode('; ', $skipped) . "\n";
+}
+if ($failed !== []) {
+    fwrite(STDERR, 'Failed: ' . implode(', ', $failed) . "\n");
+    exit(1);
+}

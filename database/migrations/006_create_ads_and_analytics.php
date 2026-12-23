@@ -1,0 +1,7 @@
+<?php
+declare(strict_types=1);
+return ['up' => static function (PDO $pdo): void {
+    $pdo->exec("CREATE TABLE ad_placements (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, zone VARCHAR(30) NOT NULL, name VARCHAR(150) NOT NULL, provider VARCHAR(30) NOT NULL, code LONGTEXT NULL, device_rule VARCHAR(30) NOT NULL DEFAULT 'all', role_rule VARCHAR(30) NOT NULL DEFAULT 'all', starts_at DATETIME NULL, ends_at DATETIME NULL, impressions BIGINT UNSIGNED NOT NULL DEFAULT 0, clicks BIGINT UNSIGNED NOT NULL DEFAULT 0, is_active TINYINT(1) NOT NULL DEFAULT 1, INDEX idx_ads_zone_active (zone,is_active)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $pdo->exec("CREATE TABLE analytics_daily_stats (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, date DATE NOT NULL, path VARCHAR(500) NOT NULL, tool_slug VARCHAR(150) NULL, country_code CHAR(2) NULL, device_type VARCHAR(30) NULL, views BIGINT UNSIGNED NOT NULL DEFAULT 0, unique_visitors BIGINT UNSIGNED NOT NULL DEFAULT 0, UNIQUE KEY uq_analytics_day_path (date,path,tool_slug)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $pdo->exec("CREATE TABLE analytics_query_logs (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, query_hash CHAR(64) NOT NULL, tool_slug VARCHAR(150) NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX idx_query_tool_created (tool_slug,created_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+}];
