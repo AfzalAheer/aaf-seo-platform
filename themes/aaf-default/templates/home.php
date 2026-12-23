@@ -1,18 +1,10 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><?= htmlspecialchars($title ?? 'AAF Platform') ?></title>
-  <link rel="stylesheet" href="/themes/aaf-default/assets/theme.css">
-</head>
-<body>
-  <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header"><a class="brand" href="/">AAF Platform</a></header>
-  <main id="main" tabindex="-1">
-    <section class="hero"><h1>Fast, accessible tools</h1><p>Simple utilities for everyday work.</p></section>
-  </main>
-  <?= $a11yToolbar ?? '' ?>
-  <script src="/themes/aaf-default/assets/theme.js" defer></script>
-</body>
-</html>
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/layout.php';
+$content = <<<'HTML'
+<section class="hero"><div><p class="eyebrow">One workspace, every task</p><h1>Find the right tool in seconds.</h1><p>Fast, private, and accessible utilities for creators, developers, marketers, and teams.</p><form class="hero-search" action="/tools" role="search"><label class="sr-only" for="tool-search">Search tools</label><input id="tool-search" name="q" type="search" placeholder="Search tools…"><button type="submit">Search tools</button></form></div></section>
+<section class="section"><div class="section-heading"><h2>Featured tools</h2><a href="/tools">View all tools</a></div><div class="card-grid"><article class="tool-card"><span class="icon">SEO</span><h3>Meta Tag Generator</h3><p>Create search-ready titles and descriptions.</p><a class="text-link" href="/tools/meta-tag-generator">Open tool</a></article><article class="tool-card"><span class="icon">TXT</span><h3>Word Counter</h3><p>Count words, characters, sentences, and reading time.</p><a class="text-link" href="/tools/word-counter">Open tool</a></article><article class="tool-card"><span class="icon">DEV</span><h3>JSON Formatter</h3><p>Validate and format JSON in your browser.</p><a class="text-link" href="/tools/json-formatter">Open tool</a></article></div></section>
+<section class="section"><div class="section-heading"><h2>Browse categories</h2></div><div class="category-grid"><a href="/tools?category=seo">SEO <span>18 tools</span></a><a href="/tools?category=text">Text <span>24 tools</span></a><a href="/tools?category=developer">Developer <span>16 tools</span></a><a href="/tools?category=marketing">Marketing <span>12 tools</span></a><a href="/tools?category=image">Image <span>9 tools</span></a><a href="/tools?category=calculators">Calculators <span>11 tools</span></a></div></section>
+<section class="section"><div class="section-heading"><h2>Latest from the blog</h2><a href="/blog">All articles</a></div><div class="post-grid"><article><time datetime="2026-12-01">December 1, 2026</time><h3><a href="/blog-post">The practical guide to useful on-page SEO</a></h3><p>Build a repeatable process for search-ready pages.</p></article><article><time datetime="2026-11-18">November 18, 2026</time><h3><a href="/blog-post">Choosing tools that improve accessibility</a></h3><p>A checklist for teams shipping inclusive experiences.</p></article></div></section>
+HTML;
+echo aaf_default_layout($title ?? 'Home', $content, 'Accessible online tools for SEO, text, development, and marketing.');

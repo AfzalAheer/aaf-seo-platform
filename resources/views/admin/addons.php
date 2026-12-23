@@ -1,0 +1,13 @@
+<section class="panel"><h2>Upload / inspect addon</h2>
+  <form method="post" action="/admin/addons/install" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="<?= htmlspecialchars($token,ENT_QUOTES,'UTF-8') ?>"><input type="file" name="addon" accept=".zip" required><button>Install addon ZIP</button></form>
+  <form method="post" action="/admin/addons/inspect" enctype="multipart/form-data" style="margin-top:.75rem"><input type="file" name="addon" accept=".zip" required><button class="secondary">Inspect manifest</button></form>
+</section>
+<section class="panel" style="margin-top:1rem"><h2>Installed addons</h2><table><thead><tr><th>Name</th><th>Slug</th><th>Version</th><th>Actions</th></tr></thead><tbody>
+<?php foreach($addons as$a):$slug=(string)($a['slug']??''); ?>
+<tr><td><?= htmlspecialchars((string)($a['name']??$slug),ENT_QUOTES,'UTF-8') ?></td><td><?= htmlspecialchars($slug,ENT_QUOTES,'UTF-8') ?></td><td><?= htmlspecialchars((string)($a['version']??''),ENT_QUOTES,'UTF-8') ?></td><td>
+<form method="post" action="/admin/addons/activate" class="inline"><input type="hidden" name="_csrf" value="<?= htmlspecialchars($token,ENT_QUOTES,'UTF-8') ?>"><input type="hidden" name="slug" value="<?= htmlspecialchars($slug,ENT_QUOTES,'UTF-8') ?>"><input type="hidden" name="active" value="1"><button>Activate</button></form>
+<form method="post" action="/admin/addons/activate" class="inline"><input type="hidden" name="_csrf" value="<?= htmlspecialchars($token,ENT_QUOTES,'UTF-8') ?>"><input type="hidden" name="slug" value="<?= htmlspecialchars($slug,ENT_QUOTES,'UTF-8') ?>"><input type="hidden" name="active" value="0"><button class="secondary">Deactivate</button></form>
+</td></tr><?php endforeach;?>
+</tbody></table></section>
+<section class="panel" style="margin-top:1rem"><h2>Rollback</h2><form method="post" action="/admin/addons/rollback" class="grid"><input type="hidden" name="_csrf" value="<?= htmlspecialchars($token,ENT_QUOTES,'UTF-8') ?>"><label>Addon slug<input name="slug" required></label><label>Snapshot path or ID<input name="snapshot" required></label><button>Rollback</button></form></section>
+<section class="panel" style="margin-top:1rem"><h2>License activation</h2><form method="post" action="/admin/addons/license" class="grid"><input type="hidden" name="_csrf" value="<?= htmlspecialchars($token,ENT_QUOTES,'UTF-8') ?>"><label>Addon slug<input name="slug" required></label><label>License key<input name="license_key" required></label><label>Endpoint URL<input name="endpoint" type="url" required></label><button>Activate license</button></form></section>

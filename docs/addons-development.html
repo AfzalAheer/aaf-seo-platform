@@ -1,4 +1,20 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Addons Development - AAF</title><style>body{font-family:system-ui;max-width:58rem;margin:auto;padding:2rem}code{background:#eef;padding:.15rem}</style></head><body><a href="index.html">Documentation index</a><h1>Addons Development</h1>
-<p>An add-on has an <code>addon.json</code> manifest, an entry provider, optional isolated migrations/settings/routes, and requested permissions.</p>
-<h2>Sample</h2><p><code>addons/sample-seo-audit-pro</code> demonstrates hooks, settings, routes, and an isolated migration.</p>
-<h2>Security boundary</h2><p>Do not modify core/application files. Add-ons are validated and inspected before installation; snapshots enable rollback.</p></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Addons Development - AAF Documentation</title><link rel="stylesheet" href="docs.css"></head><body>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="index.html">AAF Documentation</a><label class="topbar-search"><input data-doc-search type="search" placeholder="Search this page…" aria-label="Search documentation"></label></div></header>
+<div class="layout"><aside class="sidebar"><h2>On this page</h2><nav><a href="#structure">Structure</a><a href="#manifest">Manifest</a><a href="#lifecycle">Lifecycle</a><a href="#security">Security</a><a href="#license">Licensing</a></nav><nav class="suite"><a href="index.html">Documentation home</a><a href="theme-development.html">Themes</a></nav></aside><main>
+<header><div class="breadcrumb"><a href="index.html">Documentation</a> / Addons Development</div><h1>Addons Development</h1><p class="lead">Package, validate, install, update, roll back, and license AAF addons.</p></header><div class="search-empty" data-search-empty>No matching section on this page.</div>
+<section data-searchable id="structure"><h2>Package structure</h2><pre><code>my-addon.zip
+└── my-addon/
+    ├── addon.json
+    ├── README.md
+    └── src/</code></pre><p>The archive must include a valid <code>addon.json</code> and is limited to 50 MB. Paths must not be absolute or traverse parent directories.</p></section>
+<section data-searchable id="manifest"><h2>Manifest</h2><pre><code>{
+  "slug": "my-addon",
+  "name": "My Addon",
+  "version": "1.0.0",
+  "permissions": ["content.read", "content.write"]
+}</code></pre><p>The manifest slug should match the installed directory and use lowercase letters, digits, and hyphen characters. The validator rejects missing or incompatible required fields.</p></section>
+<section data-searchable id="lifecycle"><h2>Lifecycle</h2><ol><li><strong>Inspect:</strong> validate archive paths and manifest.</li><li><strong>Snapshot:</strong> an existing addon installation can be snapshotted before replacement.</li><li><strong>Install:</strong> extract, relocate nested roots if supported, and verify installed manifest.</li><li><strong>Activate:</strong> create or remove the addon <code>.active</code> marker.</li><li><strong>Rollback:</strong> restore a selected snapshot through <code>SnapshotRollback</code>.</li></ol><div class="callout warning">Archive extraction and activation should remain disabled unless <code>ZipArchive</code> and filesystem permissions are available and the operator trusts the package.</div></section>
+<section data-searchable id="security"><h2>Security</h2><ul><li>Never execute archive PHP until code is reviewed and installed through controlled paths.</li><li>Validate permissions and requested filesystem/network capabilities.</li><li>Use least-privilege addon accounts and keep snapshots outside public roots.</li><li>Treat license keys and remote activation responses as secrets.</li></ul></section>
+<section data-searchable id="license"><h2>Licensing</h2><p>The AddonsAF license form submits slug, license key, and activation endpoint. Use HTTPS endpoints, avoid logging keys, and store activation state outside public web-accessible directories.</p></section>
+<nav class="footer-nav"><a href="rest-api.html">← REST API</a><a href="theme-development.html">Theme Development →</a></nav>
+</main></div><script src="docs.js"></script></body></html>

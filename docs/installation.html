@@ -1,3 +1,29 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Installation - AAF</title><style>body{font-family:system-ui;max-width:58rem;margin:auto;padding:2rem}code{background:#eef;padding:.15rem .35rem}</style></head><body><a href="index.html">Documentation index</a><h1>Installation</h1>
-<ol><li>Serve <code>public/</code> as the document root.</li><li>Ensure PHP 8.2+, PDO MySQL, OpenSSL, MBstring, JSON, and required filesystem write permissions are available.</li><li>Copy <code>.env.example</code> to <code>.env</code> and set a unique application key and database credentials.</li><li>Open <code>/install</code> and complete requirements, database, administrator, and finalization steps.</li><li>The installer writes <code>storage/install.lock</code>. Remove it only for a controlled reinstallation.</li></ol>
-<h2>CLI migration</h2><p>Run <code>php aaf migrate</code> for migrations and <code>php aaf schedule:run</code> for scheduled tasks.</p></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Installation - AAF Documentation</title><link rel="stylesheet" href="docs.css"></head><body>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="index.html">AAF Documentation</a><label class="topbar-search"><input data-doc-search type="search" placeholder="Search this page…" aria-label="Search documentation"></label></div></header>
+<div class="layout"><aside class="sidebar"><h2>On this page</h2><nav><a href="#requirements">Requirements</a><a href="#install">Install</a><a href="#web-server">Web server</a><a href="#cli">CLI</a><a href="#upgrade">Upgrade</a></nav><nav class="suite"><a href="index.html">Documentation home</a><a href="admin-guide.html">Administrator Guide</a><a href="developer-api.html">Developer API</a><a href="rest-api.html">REST API</a></nav></aside><main>
+<header><div class="breadcrumb"><a href="index.html">Documentation</a> / Installation</div><h1>Installation</h1><p class="lead">Deploy AAF securely and reproducibly.</p></header><div class="search-empty" data-search-empty>No matching section on this page.</div>
+<section data-searchable id="requirements"><h2>Server requirements</h2><table><thead><tr><th>Requirement</th><th>Recommended</th></tr></thead><tbody><tr><td>Runtime</td><td>PHP 8.2+, 64-bit; <code>memory_limit</code> 256 MB+</td></tr><tr><td>Database</td><td>MySQL 8 or compatible MariaDB; PDO_Mysql</td></tr><tr><td>Extensions</td><td>JSON, MBString, OpenSSL, PDO_Mysql, filter; ZIP/GD/Imagick for optional features</td></tr><tr><td>Document root</td><td><code>/path/to/aaf/public</code></td></tr><tr><td>Writable</td><td><code>storage/</code>, <code>public/uploads/</code>, configured backup/cache directories</td></tr></tbody></table></section>
+<section data-searchable id="install"><h2>Installation</h2><ol><li>Upload the release outside the web document root or ensure parent directories are not publicly served.</li><li>Copy <code>.env.example</code> to <code>.env</code>; configure application URL, database, and secrets.</li><li>Point the web server document root to <code>public/</code>.</li><li>Run migrations: <code>php aaf migrate</code>.</li><li>Open <code>/install</code>, complete requirements/database/admin steps, and verify <code>storage/install.lock</code>.</li></ol><pre><code>cp .env.example .env
+php aaf migrate
+php -S 127.0.0.1:8080 -t public</code></pre><div class="callout warning"><strong>Do not remove <code>storage/install.lock</code></strong> except for a controlled reinstallation.</div></section>
+<section data-searchable id="web-server"><h2>Web server configuration</h2><h3>Apache</h3><pre><code>&lt;VirtualHost *:443&gt;
+  DocumentRoot "/srv/aaf/public"
+  &lt;Directory "/srv/aaf/public"&gt;
+    AllowOverride All
+    Require all granted
+  &lt;/Directory&gt;
+&lt;/VirtualHost&gt;</code></pre><h3>Nginx</h3><pre><code>root /srv/aaf/public;
+location / {
+  try_files $uri $uri/ /index.php?$query_string;
+}
+location ~ \.php$ {
+  include fastcgi_params;
+  fastcgi_param SCRIPT_FILENAME $document_root$realpath_root$fastcgi_script_name;
+  fastcgi_pass unix:/run/php/php8.2-fpm.sock;
+}</code></pre></section>
+<section data-searchable id="cli"><h2>CLI commands</h2><pre><code>php aaf help
+php aaf migrate
+php aaf schedule:run</code></pre><p>Schedule <code>schedule:run</code> from cron as the application user. Run migrations with a deployment identity that has the required database privileges.</p></section>
+<section data-searchable id="upgrade"><h2>Upgrade and backup</h2><ul><li>Take a SQL backup and application snapshot.</li><li>Enable maintenance mode if required.</li><li>Deploy files, preserve <code>.env</code> and writable storage, then run migrations.</li><li>Test critical routes and clear application cache.</li></ul></section>
+<nav class="footer-nav"><a href="index.html">← Documentation home</a><a href="admin-guide.html">Administrator Guide →</a></nav>
+</main></div><script src="docs.js"></script></body></html>

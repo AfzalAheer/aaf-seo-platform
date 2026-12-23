@@ -1,4 +1,38 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Developer API - AAF</title><style>body{font-family:system-ui;max-width:58rem;margin:auto;padding:2rem}code{background:#eef;padding:.15rem}</style></head><body><a href="index.html">Documentation index</a><h1>Developer API</h1>
-<h2>Namespaces</h2><ul><li><code>AAF\</code>: domain-agnostic framework services.</li><li><code>App\</code>: application services and controllers.</li><li><code>Addons\</code>: add-on namespaces.</li></ul>
-<h2>Core services</h2><p>Container, configuration, hooks, HTTP, database, security, theme, performance, queue, and diagnostics services are Composer PSR-4 autoloaded.</p>
-<h2>Hooks</h2><p>Add actions with <code>HookManager::addAction()</code> and filters with <code>HookManager::addFilter()</code>. Priorities are ascending.</p></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Developer API - AAF Documentation</title><link rel="stylesheet" href="docs.css"></head><body>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="index.html">AAF Documentation</a><label class="topbar-search"><input data-doc-search type="search" placeholder="Search this page…" aria-label="Search documentation"></label></div></header>
+<div class="layout"><aside class="sidebar"><h2>On this page</h2><nav><a href="#architecture">Architecture</a><a href="#routes">Routes</a><a href="#tools">Tool engine</a><a href="#database">Database</a><a href="#csrf">CSRF</a><a href="#responses">Responses</a></nav><nav class="suite"><a href="index.html">Documentation home</a><a href="rest-api.html">REST API</a><a href="addons-development.html">Addons</a><a href="theme-development.html">Themes</a></nav></aside><main>
+<header><div class="breadcrumb"><a href="index.html">Documentation</a> / Developer API</div><h1>Developer API</h1><p class="lead">Core architecture and integration conventions for AAF application development.</p></header><div class="search-empty" data-search-empty>No matching section on this page.</div>
+<section data-searchable id="architecture"><h2>Architecture</h2><p>AAF boots from <code>bootstrap/app.php</code>, dispatches through <code>AAF\Http\Router</code> and <code>MiddlewarePipeline</code>, and resolves application services with the container. Route registration is separated into <code>routes/web.php</code>, <code>routes/api.php</code>, and <code>routes/admin.php</code>.</p></section>
+<section data-searchable id="routes"><h2>Routes</h2><pre><code>$router->get('/example', static fn(Request $request): Response =&gt;
+    (new Response())->json(['status' =&gt; 'ok'])
+);
+
+$router->post('/example', static function(Request $request): Response {
+    return (new Response())->json([
+        'name' =&gt; $request->input('name')
+    ]);
+});</code></pre><p>Controllers should return <code>AAF\Http\Response</code>. Use exact routes and HTTP methods supported by <code>Router</code>.</p></section>
+<section data-searchable id="tools"><h2>Tool engine</h2><p>Tools extend <code>AbstractTool</code>, declare validation, and delegate processing to <code>App\Tools\ToolProcessor</code>. Register tools through <code>ToolRegistry</code>.</p><pre><code>final class ExampleTool extends AbstractTool
+{
+    public function __construct()
+    {
+        parent::__construct('example-tool', 'Example Tool');
+    }
+
+    protected function run(array $input): ToolResult
+    {
+        return ToolProcessor::process($this-&gt;slug(), $input);
+    }
+}</code></pre><pre><code>$result = $tool-&gt;execute(['text' =&gt; 'Hello']);
+if (!$result-&gt;success) {
+    // Inspect $result-&gt;errors
+}</code></pre></section>
+<section data-searchable id="database"><h2>Database</h2><p><code>AAF\Database\Connection</code> exposes PDO. Prefer prepared statements and explicit allowlists for identifiers. Never concatenate request input into SQL.</p><pre><code>$pdo = $container-&gt;get(\AAF\Database\Connection::class)-&gt;getPdo();
+$statement = $pdo-&gt;prepare('SELECT * FROM users WHERE email = ?');
+$statement-&gt;execute([$email]);</code></pre></section>
+<section data-searchable id="csrf"><h2>CSRF</h2><p>State-changing browser requests should include the session CSRF token and validate it server-side.</p><pre><code>&lt;input type="hidden" name="_csrf"
+       value="&lt;?= htmlspecialchars($_SESSION['_aaf_csrf'] ?? '', ENT_QUOTES) ?&gt;"&gt;</code></pre></section>
+<section data-searchable id="responses"><h2>Responses</h2><pre><code>(new Response())-&gt;status(422)-&gt;json(['error' =&gt; 'Invalid input']);
+(new Response())-&gt;header('Content-Type', 'text/html')-&gt;body($html);</code></pre></section>
+<nav class="footer-nav"><a href="admin-guide.html">← Administrator Guide</a><a href="rest-api.html">REST API →</a></nav>
+</main></div><script src="docs.js"></script></body></html>

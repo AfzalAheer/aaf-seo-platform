@@ -1,14 +1,10 @@
 <?php
-declare(strict_types=1);
-namespace App\Controllers\Admin;
-use AAF\Http\Request; use AAF\Http\Response;
-final class BackupController {
-    public function create(Request $request): Response {
-        $target=dirname(__DIR__,3).'/storage/backups';
-        if(!is_dir($target)){mkdir($target,0700,true);}
-        $file=$target.'/backup-'.gmdate('Ymd-His').'.json';
-        file_put_contents($file,json_encode(['created_at'=>gmdate(DATE_ATOM),'database'=>'mysqldump required'],JSON_UNESCAPED_SLASHES));
-        return (new Response())->json(['status'=>'created','file'=>basename($file)]);
-    }
-    public function restore(Request $request): Response { return (new Response())->json(['status'=>'restore endpoint requires explicit administrator confirmation and mysqldump-compatible backup'],202); }
+declare(strict_types=1);namespace App\Controllers\Admin;use AAF\Http\Request;use AAF\Http\Response;
+final class BackupController extends AdminControllerBase{
+ private function backupDir():string{$dir=dirname(__DIR__,3).'/storage/backups';if(!is_dir($dir))mkdir($dir,0700,true);return$dir;}
+ private function dump():string{$sql="-- AAF SQL backup ".gmdate(DATE_ATOM)."\\n";foreach($this->pdo->query('SHOW TABLES')->fetchAll(\PDO::FETCH_COLUMN)as$table){$safe=str_replace('`','``',(string)$table);$sql.="\\nDROP TABLE IF EXISTS `$safe`;\\n";$create=$this->pdo->query('SHOW CREATE TABLE `'.$safe.'`')->fetch(\PDO::FETCH_NUM);$sql.=($create[1]??'').";\\n";$rows=$this->pdo->query('SELECT * FROM `'.$safe.'`')->fetchAll();foreach($rows as$row){$values=[];foreach($row as$value){$values[]=$value===null?'NULL':$this->pdo->quote((string)$value);}if($values)$sql.="INSERT INTO `$safe` VALUES (".implode(',', $values).");\\n";}}return$sql;}
+ public function index(Request $request):Response{$token=htmlspecialchars($this->security?->csrfToken()??'',ENT_QUOTES,'UTF-8');$files=array_reverse(glob($this->backupDir().'/*.sql')?:[]);$links='';foreach(array_slice($files,0,20)as$file){$name=basename($file);$links.='<li><a href="/admin/backup/download?file='.rawurlencode($name).'">'.htmlspecialchars($name,ENT_QUOTES,'UTF-8').'</a></li>';}$content='<section class="panel"><form method="post" action="/admin/backup/create"><input type="hidden" name="_csrf" value="'.$token.'"><button>Create SQL backup</button></form><form method="post" action="/admin/backup/restore" enctype="multipart/form-data" style="margin-top:1rem"><input type="hidden" name="_csrf" value="'.$token.'"><label>SQL backup file<input type="file" name="backup" accept=".sql,text/sql" required></label><button class="secondary">Restore selected SQL</button></form><h2>Downloads</h2><ul>'.$links.'</ul></section>';return$this->html('Backup','backup',$content);}
+ public function create(Request $request):Response{if(!$this->verifyCsrf($this->security,$request->input('_csrf','')))return$this->forbidden();$file=$this->backupDir().'/aaf-backup-'.gmdate('Ymd-His').'.sql';file_put_contents($file,$this->dump(),LOCK_EX);$this->audit('create','backup');return(new Response())->header('Location','/admin/backup')->status(302)->body('');}
+ public function download(Request $request):Response{$name=basename((string)$request->query('file',''));$file=$this->backupDir().'/'.$name;if(!preg_match('/^[A-Za-z0-9_.-]+\\.sql$/',$name)||!is_file($file))return(new Response())->status(404)->json(['error'=>'Backup not found']);return(new Response())->header('Content-Type','application/sql')->header('Content-Disposition','attachment; filename="'.$name.'"')->body((string)file_get_contents($file));}
+ public function restore(Request$request):Response{if(!$this->verifyCsrf($this->security,$request->input('_csrf','')))return$this->forbidden();$upload=$_FILES['backup']??null;if(!is_array($upload)||($upload['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK)return(new Response())->status(422)->json(['error'=>'SQL backup upload required']);$sql=(string)file_get_contents((string)$upload['tmp_name']);if(strlen($sql)>20*1024*1024)return(new Response())->status(413)->json(['error'=>'Backup too large']);try{$this->pdo->beginTransaction();$this->pdo->exec($sql);$this->pdo->commit();}catch(\Throwable$e){if($this->pdo->inTransaction())$this->pdo->rollBack();return(new Response())->status(422)->json(['error'=>'Restore failed: '.$e->getMessage()]);}$this->audit('restore','backup');return(new Response())->header('Location','/admin/backup')->status(302)->body('');}
 }

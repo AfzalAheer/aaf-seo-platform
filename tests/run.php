@@ -100,11 +100,11 @@ $toolInputs = [
     'remove-duplicates' => ['text' => "a\na"],
     'whitespace-cleaner' => ['text' => "a  b"],
     'markdown-preview' => ['text' => 'hello'],
-    'image-resizer' => ['path' => '/tmp/test.txt'],
-    'image-cropper' => ['path' => '/tmp/test.txt'],
-    'image-compressor' => ['path' => '/tmp/test.txt'],
-    'format-converter' => ['path' => '/tmp/test.txt'],
-    'watermark-tool' => ['path' => '/tmp/test.txt'],
+    'image-resizer' => ['path' => '/tmp/aaf-test.png', 'width' => 1, 'height' => 1],
+    'image-cropper' => ['path' => '/tmp/aaf-test.png', 'width' => 1, 'height' => 1],
+    'image-compressor' => ['path' => '/tmp/aaf-test.png'],
+    'format-converter' => ['path' => '/tmp/aaf-test.png'],
+    'watermark-tool' => ['path' => '/tmp/aaf-test.png'],
     'base64-image' => ['text' => 'abc'],
     'json-formatter' => ['text' => '{"a":1}'],
     'regex-tester' => ['pattern' => '/a/', 'text' => 'abc'],
@@ -118,7 +118,7 @@ $toolInputs = [
     'age-calculator' => ['birth_date' => '2000-01-01'],
     'unit-converter' => ['value' => 1, 'from' => 'm', 'to' => 'cm'],
 ];
-file_put_contents('/tmp/test.txt', 'test');
+file_put_contents('/tmp/aaf-test.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='));
 $toolFailures = [];
 foreach (App\Tools\ToolRegistry::all() as $tool) {
     $result = $tool->execute($toolInputs[$tool->slug()] ?? ['text' => 'test']);

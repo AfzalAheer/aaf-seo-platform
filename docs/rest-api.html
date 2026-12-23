@@ -1,3 +1,26 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>REST API - AAF</title><style>body{font-family:system-ui;max-width:58rem;margin:auto;padding:2rem}code{background:#eef;padding:.15rem}</style></head><body><a href="index.html">Documentation index</a><h1>REST/API Routes</h1>
-<p>Routes use JSON responses unless explicitly serving text, XML, HTML, CSS, or JavaScript. CSRF-protected mutation routes require a valid CSRF token.</p>
-<h2>Representative routes</h2><ul><li><code>GET /health</code> diagnostics</li><li><code>GET /tools</code> tool directory</li><li><code>POST /tools/execute</code> tool execution</li><li><code>GET /sitemap.xml</code></li><li><code>GET /admin/diagnostics</code></li></ul></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>REST API - AAF Documentation</title><link rel="stylesheet" href="docs.css"></head><body>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="index.html">AAF Documentation</a><label class="topbar-search"><input data-doc-search type="search" placeholder="Search this page…" aria-label="Search documentation"></label></div></header>
+<div class="layout"><aside class="sidebar"><h2>On this page</h2><nav><a href="#conventions">Conventions</a><a href="#health">Health</a><a href="#tools">Tools</a><a href="#auth">Auth</a><a href="#errors">Errors</a></nav><nav class="suite"><a href="index.html">Documentation home</a><a href="developer-api.html">Developer API</a></nav></aside><main>
+<header><div class="breadcrumb"><a href="index.html">Documentation</a> / REST API</div><h1>REST API</h1><p class="lead">Endpoint shapes and integration conventions. Route availability depends on installation and configuration.</p></header><div class="search-empty" data-search-empty>No matching section on this page.</div>
+<section data-searchable id="conventions"><h2>Conventions</h2><table><thead><tr><th>Item</th><th>Convention</th></tr></thead><tbody><tr><td>Base URL</td><td><code>https://your-host.example</code></td></tr><tr><td>Success</td><td>Typically <code>2xx</code>; JSON endpoints declare <code>Content-Type: application/json</code></td></tr><tr><td>Validation</td><td><code>422</code> with an <code>error</code> or structured error payload</td></tr><tr><td>Not found</td><td><code>404</code></td></tr><tr><td>CSRF</td><td>Browser state changes require <code>_csrf</code> and same-session validation</td></tr></tbody></table></section>
+<section data-searchable id="health"><h2>Health</h2><pre><code>GET /health
+
+{
+  "status": "ok",
+  "php": "8.2...",
+  "database": {"available": true}
+}</code></pre></section>
+<section data-searchable id="tools"><h2>Tool execution</h2><pre><code>POST /tools/execute
+Content-Type: application/json
+
+{"slug":"meta-tag-generator","title":"Example","description":"Example description"}</code></pre><p>Tool endpoints and payload fields vary by processor. Validate against the tool's implementation and registry metadata.</p></section>
+<section data-searchable id="auth"><h2>Authentication</h2><pre><code>GET /auth/status
+POST /auth/login
+POST /auth/logout
+GET /auth/2fa/setup</code></pre><p>Login and account APIs require secure session/CSRF policy appropriate to their deployment. Do not log passwords or 2FA secrets.</p></section>
+<section data-searchable id="errors"><h2>Error handling</h2><pre><code>HTTP/1.1 422 Unprocessable Entity
+Content-Type: application/json
+
+{"error":"Email and password are required"}</code></pre><p>Clients should handle status codes and avoid assuming a stable error body without updating against the deployed version.</p></section>
+<nav class="footer-nav"><a href="developer-api.html">← Developer API</a><a href="addons-development.html">Addons Development →</a></nav>
+</main></div><script src="docs.js"></script></body></html>

@@ -1,5 +1,6 @@
 <?php
-declare(strict_types=1);
-namespace App\Controllers\Admin;
-use AAF\Http\Request; use AAF\Http\Response;
-final class CacheController { public function clear(Request $request): Response { $cleared=0; foreach(glob(dirname(__DIR__,3).'/storage/cache/*') ?: [] as $file){if(is_file($file)&&unlink($file)){$cleared++;}} return (new Response())->json(['cleared'=>$cleared]); } }
+declare(strict_types=1);namespace App\Controllers\Admin;use AAF\Http\Request;use AAF\Http\Response;
+final class CacheController extends AdminControllerBase{
+ public function index(Request $request):Response{$token=htmlspecialchars($this->security?->csrfToken()??'',ENT_QUOTES,'UTF-8');return$this->html('Cache','cache','<section class="panel"><p>Clear application cache files.</p><form method="post" action="/admin/cache/clear"><input type="hidden" name="_csrf" value="'.$token.'"><button>Clear cache</button></form></section>');}
+ public function clear(Request $request):Response{if(!$this->verifyCsrf($this->security,$request->input('_csrf','')))return$this->forbidden();$root=dirname(__DIR__,3).'/storage/cache';$cleared=0;if(is_dir($root)){foreach(new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root,\FilesystemIterator::SKIP_DOTS),\RecursiveIteratorIterator::CHILD_FIRST) as$item){if($item->isDir())@rmdir($item->getPathname());elseif(@unlink($item->getPathname()))$cleared++;}}$this->audit('clear','cache');return(new Response())->json(['cleared'=>$cleared]);}
+}

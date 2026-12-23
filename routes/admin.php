@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+use AAF\Http\Request;
+use AAF\Http\Response;
+use App\Controllers\Admin\AdminController;
+use App\Controllers\Admin\AuditController;
+use App\Controllers\Admin\BackupController;
+use App\Controllers\Admin\CacheController;
+use App\Controllers\Admin\CategoriesController;
+use App\Controllers\Admin\LogsController;
+use App\Controllers\Admin\RolesController;
+use App\Controllers\Admin\SettingsController;
+use App\Controllers\Admin\SmtpController;
+use App\Controllers\Admin\ToolsController;
+use App\Controllers\Admin\UsersController;
+use App\Controllers\Admin\ThemeController;
+use App\Controllers\Admin\AddonsController;
+use App\Controllers\Admin\AdsController;
+use App\Controllers\Admin\SeoController;
+use App\Controllers\Admin\BlogCmsController;
+
+$connection = $container->get(\AAF\Database\Connection::class);
+$security = $container->get(\AAF\Security\SecurityManager::class);
+
+$router->get('/admin', static fn(): Response => (new AdminController($connection))->dashboard(Request::fromGlobals()));
+$router->get('/admin/tools', static fn(): Response => (new ToolsController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/tools/update', static fn(): Response => (new ToolsController($connection, $security))->update(Request::fromGlobals()));
+$router->get('/admin/users', static fn(): Response => (new UsersController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/users/update', static fn(): Response => (new UsersController($connection, $security))->update(Request::fromGlobals()));
+$router->post('/admin/users/status', static fn(): Response => (new UsersController($connection, $security))->status(Request::fromGlobals()));
+$router->get('/admin/roles', static fn(): Response => (new RolesController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/roles/save', static fn(): Response => (new RolesController($connection, $security))->save(Request::fromGlobals()));
+$router->post('/admin/roles/delete', static fn(): Response => (new RolesController($connection, $security))->delete(Request::fromGlobals()));
+$router->get('/admin/categories', static fn(): Response => (new CategoriesController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/categories/save', static fn(): Response => (new CategoriesController($connection, $security))->save(Request::fromGlobals()));
+$router->post('/admin/categories/delete', static fn(): Response => (new CategoriesController($connection, $security))->delete(Request::fromGlobals()));
+$router->get('/admin/settings', static fn(): Response => (new SettingsController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/settings/save', static fn(): Response => (new SettingsController($connection, $security))->save(Request::fromGlobals()));
+$router->get('/admin/smtp', static fn(): Response => (new SmtpController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/smtp/save', static fn(): Response => (new SmtpController($connection, $security))->save(Request::fromGlobals()));
+$router->post('/admin/smtp/test', static fn(): Response => (new SmtpController($connection, $security))->test(Request::fromGlobals()));
+$router->get('/admin/cache', static fn(): Response => (new CacheController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/cache/clear', static fn(): Response => (new CacheController($connection, $security))->clear(Request::fromGlobals()));
+$router->get('/admin/logs', static fn(): Response => (new LogsController($connection, $security))->index(Request::fromGlobals()));
+$router->get('/admin/audit', static fn(): Response => (new AuditController($connection, $security))->index(Request::fromGlobals()));
+$router->get('/admin/backup', static fn(): Response => (new BackupController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/backup/create', static fn(): Response => (new BackupController($connection, $security))->create(Request::fromGlobals()));
+$router->post('/admin/backup/restore', static fn(): Response => (new BackupController($connection, $security))->restore(Request::fromGlobals()));
+$router->get('/admin/backup/download', static fn(): Response => (new BackupController($connection, $security))->download(Request::fromGlobals()));
+
+$router->get('/admin/themes', static fn(): Response => (new ThemeController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/themes/activate', static fn(): Response => (new ThemeController($connection, $security))->activate(Request::fromGlobals()));
+$router->post('/admin/themes/customize', static fn(): Response => (new ThemeController($connection, $security))->customize(Request::fromGlobals()));
+$router->post('/admin/themes/upload', static fn(): Response => (new ThemeController($connection, $security))->upload(Request::fromGlobals()));
+$router->get('/admin/addons', static fn(): Response => (new AddonsController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/addons/upload', static fn(): Response => (new AddonsController($connection, $security))->install(Request::fromGlobals()));
+$router->post('/admin/addons/inspect', static fn(): Response => (new AddonsController($connection, $security))->inspect(Request::fromGlobals()));
+$router->post('/admin/addons/rollback', static fn(): Response => (new AddonsController($connection, $security))->rollback(Request::fromGlobals()));
+$router->post('/admin/addons/activate', static fn(): Response => (new AddonsController($connection, $security))->activate(Request::fromGlobals()));
+$router->post('/admin/addons/license', static fn(): Response => (new AddonsController($connection, $security))->license(Request::fromGlobals()));
+$router->post('/admin/addons/install', static fn(): Response => (new AddonsController($connection, $security))->install(Request::fromGlobals()));
+$router->get('/admin/ads', static fn(): Response => (new AdsController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/ads/placement', static fn(): Response => (new AdsController($connection, $security))->savePlacement(Request::fromGlobals()));
+$router->post('/admin/ads/ads-txt', static fn(): Response => (new AdsController($connection, $security))->saveAdsTxt(Request::fromGlobals()));
+$router->post('/admin/ads/gdpr', static fn(): Response => (new AdsController($connection, $security))->saveGdpr(Request::fromGlobals()));
+$router->get('/admin/seo', static fn(): Response => (new SeoController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/seo/robots', static fn(): Response => (new SeoController($connection, $security))->robots(Request::fromGlobals()));
+$router->post('/admin/seo/sitemap', static fn(): Response => (new SeoController($connection, $security))->sitemap(Request::fromGlobals()));
+$router->post('/admin/seo/redirect/save', static fn(): Response => (new SeoController($connection, $security))->redirectSave(Request::fromGlobals()));
+$router->post('/admin/seo/redirect/delete', static fn(): Response => (new SeoController($connection, $security))->redirectDelete(Request::fromGlobals()));
+$router->get('/admin/blog', static fn(): Response => (new BlogCmsController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/blog/post/save', static fn(): Response => (new BlogCmsController($connection, $security))->postSave(Request::fromGlobals()));
+$router->post('/admin/blog/post/delete', static fn(): Response => (new BlogCmsController($connection, $security))->postDelete(Request::fromGlobals()));
+$router->post('/admin/blog/category/save', static fn(): Response => (new BlogCmsController($connection, $security))->categorySave(Request::fromGlobals()));
+$router->post('/admin/blog/category/delete', static fn(): Response => (new BlogCmsController($connection, $security))->categoryDelete(Request::fromGlobals()));
+$router->post('/admin/blog/tag/save', static fn(): Response => (new BlogCmsController($connection, $security))->tagSave(Request::fromGlobals()));
+$router->post('/admin/blog/tag/delete', static fn(): Response => (new BlogCmsController($connection, $security))->tagDelete(Request::fromGlobals()));
+$router->get('/admin/diagnostics', static function () use ($basePath): Response {
+    $health = (new \AAF\Diagnostics\HealthMonitor())->report();
+    $audit = (new \AAF\Diagnostics\SecurityAuditor())->audit($basePath);
+    return (new Response())->json(['health' => $health, 'security_audit' => $audit]);
+});
+$router->post('/admin/maintenance', static function (Request $request) use ($basePath): Response {
+    $enabled = filter_var($request->input('enabled', false), FILTER_VALIDATE_BOOLEAN);
+    $file = $basePath . '/storage/maintenance.lock';
+    $enabled ? file_put_contents($file, gmdate(DATE_ATOM)) : (is_file($file) ? unlink($file) : null);
+    return (new Response())->json(['maintenance' => $enabled]);
+});
+$router->post('/admin/recovery', static function (Request $request) use ($basePath): Response {
+    $enabled = filter_var($request->input('enabled', false), FILTER_VALIDATE_BOOLEAN);
+    $file = $basePath . '/storage/recovery.lock';
+    $enabled ? file_put_contents($file, gmdate(DATE_ATOM)) : (is_file($file) ? unlink($file) : null);
+    return (new Response())->json(['recovery' => $enabled]);
+});
+
+$router->get('/admin/integrity/build', static fn(): Response => (new Response())->json(['status' => 'Use POST /admin/integrity/build']));
+$router->post('/admin/integrity/build', static function () use ($basePath): Response {
+    $files = (new \AAF\Diagnostics\FileIntegrityMonitor())->build($basePath, $basePath . '/storage/integrity.json');
+    return (new Response())->json(['files' => count($files)]);
+});
+$router->get('/admin/updates', static function () use ($basePath): Response {
+    $manifest = $basePath . '/storage/updates/latest.json';
+    $latest = is_file($manifest) ? json_decode((string) file_get_contents($manifest), true) : null;
+    return (new Response())->json(['current' => '1.0.0', 'latest' => $latest]);
+});
+$router->post('/admin/updates/run', static function () use ($basePath): Response {
+    $snapshot = (new \App\Services\UpdateManager($basePath, $basePath . '/storage/updates/snapshots'))->snapshot('1.0.0');
+    return (new Response())->json(['status' => 'snapshot_created', 'snapshot' => $snapshot]);
+});
+$router->post('/admin/updates/rollback', static function (Request $request) use ($basePath): Response {
+    $snapshot = (string) $request->input('snapshot', '');
+    if ($snapshot === '') return (new Response())->json(['error' => 'Snapshot is required'], 422);
+    (new \App\Services\UpdateManager($basePath, $basePath . '/storage/updates/snapshots'))->rollback($snapshot);
+    return (new Response())->json(['status' => 'rolled_back']);
+});
