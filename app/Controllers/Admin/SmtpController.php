@@ -1,9 +1,42 @@
 <?php
+
+/**
+ * app/Controllers/Admin/SmtpController.php component for the AAF platform.
+ */
 declare(strict_types=1);namespace App\Controllers\Admin;use AAF\Http\Request;use AAF\Http\Response;
+/**
+ * SmtpController class implementation.
+ */
 final class SmtpController extends AdminControllerBase{
+ /**
+  * Execute the value operation.
+  *
+  * @return mixed
+  */
  private function value(string$key):string{$stmt=$this->pdo->prepare('SELECT `value` FROM settings WHERE `key`=? LIMIT 1');$stmt->execute([$key]);return (string)($stmt->fetchColumn()?:'');}
- public function index(Request $request):Response{$token=htmlspecialchars($this->security?->csrfToken()??'',ENT_QUOTES,'UTF-8');$fields=['smtp_host'=>'','smtp_port'=>'','smtp_username'=>'','smtp_password'=>'','smtp_encryption'=>'','smtp_from_address'=>'','smtp_from_name'=>'','smtp_test_address'=>''];foreach(array_keys($fields)as$key){$fields[$key]=$this->value($key);} $html='<section class="panel"><form method="post" action="/admin/smtp/save"><input type="hidden" name="_csrf" value="'.$token.'"><div class="grid">';
- foreach(['smtp_host'=>'Host','smtp_port'=>'Port','smtp_username'=>'Username','smtp_password'=>'Password','smtp_encryption'=>'Encryption','smtp_from_address'=>'From address','smtp_from_name'=>'From name']as$key=>$label){$type=$key==='smtp_password'?'password':'text';$html.='<label>'.$label.'<input type="'.$type.'" name="'.$key.'" value="'.htmlspecialchars($fields[$key],ENT_QUOTES,'UTF-8').'"></label>';}$html.='</div><button style="margin-top:1rem">Save SMTP</button></form><form method="post" action="/admin/smtp/test" style="margin-top:1rem"><input type="hidden" name="_csrf" value="'.$token.'"><label>Test recipient<input name="smtp_test_address" type="email" value="'.htmlspecialchars($fields['smtp_test_address'],ENT_QUOTES,'UTF-8').'" required></label><button>Send test mail</button></form></section>';return$this->html('SMTP','smtp',$html);}
+ /**
+  * Execute the index operation.
+  *
+  * @return mixed
+  */
+ public function index(Request $request):Response{
+  $csrf=htmlspecialchars($this->security?->csrfToken()??'',ENT_QUOTES,'UTF-8');
+  $smtp=[];
+  foreach(['smtp_host','smtp_port','smtp_username','smtp_password','smtp_encryption','smtp_from_address','smtp_from_name','smtp_test_address'] as$key){$smtp[$key]=$this->value($key);}
+  ob_start();
+  include dirname(__DIR__,3).'/resources/views/admin/smtp.php';
+  return$this->html('SMTP','smtp',(string)ob_get_clean());
+ }
+ /**
+  * Execute the save operation.
+  *
+  * @return mixed
+  */
  public function save(Request $request):Response{if(!$this->verifyCsrf($this->security,$request->input('_csrf','')))return$this->forbidden();$stmt=$this->pdo->prepare('UPDATE settings SET `value`=? WHERE `key`=?');foreach(['smtp_host','smtp_port','smtp_username','smtp_password','smtp_encryption','smtp_from_address','smtp_from_name']as$key){$stmt->execute([(string)$request->input($key,''),$key]);}$this->audit('update','smtp');return(new Response())->header('Location','/admin/smtp')->status(302)->body('');}
+ /**
+  * Execute the test operation.
+  *
+  * @return mixed
+  */
  public function test(Request $request):Response{if(!$this->verifyCsrf($this->security,$request->input('_csrf','')))return$this->forbidden();$to=trim((string)$request->input('smtp_test_address',''));if(filter_var($to,FILTER_VALIDATE_EMAIL)===false)return(new Response())->status(422)->json(['error'=>'Valid recipient required']);$from=$this->value('smtp_from_address')?:'noreply@localhost';$ok=@mail($to,'AAF SMTP test','SMTP test from AAF Admin','From: '.$from);return(new Response())->json(['status'=>$ok?'sent':'failed'],$ok?200:503);}
 }

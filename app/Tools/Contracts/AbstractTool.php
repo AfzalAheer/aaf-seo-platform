@@ -1,31 +1,65 @@
 <?php
 
+/**
+ * app/Tools/Contracts/AbstractTool.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace App\Tools\Contracts;
 
+/**
+ * AbstractTool class implementation.
+ */
 abstract class AbstractTool implements ToolInterface
 {
+    /**
+     * Execute the __construct operation.
+     *
+     * @return mixed
+     */
     public function __construct(private readonly string $slug, private readonly string $name)
     {
     }
 
+    /**
+     * Execute the slug operation.
+     *
+     * @return mixed
+     */
     public function slug(): string
     {
         return $this->slug;
     }
 
+    /**
+     * Execute the name operation.
+     *
+     * @return mixed
+     */
     public function name(): string
     {
         return $this->name;
     }
 
+    abstract public function inputSchema(): array;
+
+    /**
+     * Execute the execute operation.
+     *
+     * @return mixed
+     */
     public function execute(array $input): ToolResult
     {
         $errors = $this->validate($input);
         return $errors === [] ? $this->run($input) : new ToolResult(false, [], $errors);
     }
 
+    /**
+     * Execute the validate operation.
+     *
+     * @return mixed
+     */
     protected function validate(array $input): array
     {
         $requiredBySlug = [
@@ -71,8 +105,21 @@ abstract class AbstractTool implements ToolInterface
         return array_values(array_unique($errors));
     }
 
-    abstract protected function run(array $input): ToolResult;
+    /**
+     * Execute the run operation.
+     *
+     * @return mixed
+     */
+    protected function run(array $input): ToolResult
+    {
+        return new ToolResult(false, [], ['This tool does not implement processing.']);
+    }
 
+    /**
+     * Execute the required operation.
+     *
+     * @return mixed
+     */
     protected function required(array $input, array $keys, int $maxLength = 100000): array
     {
         $errors = [];

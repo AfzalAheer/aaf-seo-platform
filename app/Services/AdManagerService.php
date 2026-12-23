@@ -1,11 +1,23 @@
 <?php
 
+/**
+ * app/Services/AdManagerService.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace App\Services;
 
+/**
+ * AdManagerService class implementation.
+ */
 final class AdManagerService
 {
+    /**
+     * Execute the zones operation.
+     *
+     * @return mixed
+     */
     public function zones(): array
     {
         $zones = [];
@@ -15,6 +27,11 @@ final class AdManagerService
         return $zones;
     }
 
+    /**
+     * Execute the eligible operation.
+     *
+     * @return mixed
+     */
     public function eligible(array $placement, string $device = 'desktop', string $role = 'guest', ?int $now = null): bool
     {
         $now ??= time();

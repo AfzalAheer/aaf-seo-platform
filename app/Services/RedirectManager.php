@@ -1,17 +1,34 @@
 <?php
 
+/**
+ * app/Services/RedirectManager.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace App\Services;
 
 use RuntimeException;
 
+/**
+ * RedirectManager class implementation.
+ */
 final class RedirectManager
 {
+    /**
+     * Execute the __construct operation.
+     *
+     * @return mixed
+     */
     public function __construct(private readonly string $file)
     {
     }
 
+    /**
+     * Execute the find operation.
+     *
+     * @return mixed
+     */
     public function find(string $path): ?array
     {
         $redirects = is_file($this->file) ? json_decode((string) file_get_contents($this->file), true) : [];
@@ -30,6 +47,11 @@ final class RedirectManager
         return null;
     }
 
+    /**
+     * Execute the save operation.
+     *
+     * @return mixed
+     */
     public function save(array $redirects): void
     {
         if (!is_dir(dirname($this->file))) {

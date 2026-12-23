@@ -6,11 +6,19 @@ namespace AAF\Support;
 
 use RuntimeException;
 
+/**
+ * ConfigManager class implementation.
+ */
 final class ConfigManager
 {
     /** @var array<string, mixed> */
     private array $items = [];
 
+    /**
+     * Execute the loadDirectory operation.
+     *
+     * @return mixed
+     */
     public function loadDirectory(string $directory): void
     {
         foreach (glob(rtrim($directory, '/') . '/*.php') ?: [] as $file) {
@@ -23,6 +31,11 @@ final class ConfigManager
         }
     }
 
+    /**
+     * Execute the get operation.
+     *
+     * @return mixed
+     */
     public function get(string $key, mixed $default = null): mixed
     {
         $segments = explode('.', $key);
@@ -36,6 +49,11 @@ final class ConfigManager
         return $value;
     }
 
+    /**
+     * Execute the set operation.
+     *
+     * @return mixed
+     */
     public function set(string $key, mixed $value): void
     {
         $segments = explode('.', $key);

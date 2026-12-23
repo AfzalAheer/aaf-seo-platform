@@ -1,17 +1,34 @@
 <?php
 
+/**
+ * core/Security/OAuthManager.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace AAF\Security;
 
 use RuntimeException;
 
+/**
+ * OAuthManager class implementation.
+ */
 final class OAuthManager
 {
+    /**
+     * Execute the __construct operation.
+     *
+     * @return mixed
+     */
     public function __construct(private readonly array $config)
     {
     }
 
+    /**
+     * Execute the createPkcePair operation.
+     *
+     * @return mixed
+     */
     public function createPkcePair(): array
     {
         $verifier = rtrim(strtr(base64_encode(random_bytes(64)), '+/', '-_'), '=');
@@ -19,6 +36,11 @@ final class OAuthManager
         return [$verifier, $challenge];
     }
 
+    /**
+     * Execute the authorizationUrl operation.
+     *
+     * @return mixed
+     */
     public function authorizationUrl(string $provider, string $state, string $codeChallenge): string
     {
         $provider = strtolower($provider);
@@ -47,6 +69,11 @@ final class OAuthManager
         };
     }
 
+    /**
+     * Execute the exchangeCode operation.
+     *
+     * @return mixed
+     */
     public function exchangeCode(string $provider, string $code, string $codeVerifier = ''): array
     {
         $provider = strtolower($provider);

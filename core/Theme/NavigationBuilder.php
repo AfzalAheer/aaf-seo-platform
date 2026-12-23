@@ -1,11 +1,23 @@
 <?php
 
+/**
+ * core/Theme/NavigationBuilder.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace AAF\Theme;
 
+/**
+ * NavigationBuilder class implementation.
+ */
 final class NavigationBuilder
 {
+    /**
+     * Execute the render operation.
+     *
+     * @return mixed
+     */
     public function render(array $items): string
     {
         $html = '<ul>';

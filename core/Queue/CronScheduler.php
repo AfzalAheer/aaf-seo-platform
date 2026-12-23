@@ -1,9 +1,22 @@
 <?php
 declare(strict_types=1);
 namespace AAF\Queue;
+/**
+ * CronScheduler class implementation.
+ */
 final class CronScheduler {
     /** @param array<string, callable|array{expression:string,task:callable}> $tasks */
+    /**
+     * Execute the __construct operation.
+     *
+     * @return mixed
+     */
     public function __construct(private readonly array $tasks){}
+    /**
+     * Execute the run operation.
+     *
+     * @return mixed
+     */
     public function run(?int $timestamp = null): array
     {
         $timestamp ??= time();
@@ -25,6 +38,11 @@ final class CronScheduler {
         return $ran;
     }
 
+    /**
+     * Execute the due operation.
+     *
+     * @return mixed
+     */
     public function due(string $expression, int $timestamp): bool
     {
         $parts = preg_split('/\s+/', trim($expression));
@@ -38,6 +56,11 @@ final class CronScheduler {
             && $this->matches($parts[4], (int) gmdate('w', $timestamp), 0, 7);
     }
 
+    /**
+     * Execute the matches operation.
+     *
+     * @return mixed
+     */
     private function matches(string $field, int $value, int $minimum, int $maximum): bool
     {
         if ($field === '*') {

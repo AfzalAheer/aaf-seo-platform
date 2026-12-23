@@ -1,16 +1,33 @@
 <?php
 
+/**
+ * core/Security/TwoFactorManager.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace AAF\Security;
 
+/**
+ * TwoFactorManager class implementation.
+ */
 final class TwoFactorManager
 {
+    /**
+     * Execute the generateSecret operation.
+     *
+     * @return mixed
+     */
     public function generateSecret(int $bytes = 20): string
     {
         return $this->base32Encode(random_bytes($bytes));
     }
 
+    /**
+     * Execute the verify operation.
+     *
+     * @return mixed
+     */
     public function verify(string $secret, string $code, ?int $timestamp = null, int $window = 1): bool
     {
         $code = preg_replace('/\D/', '', $code) ?? '';
@@ -26,6 +43,11 @@ final class TwoFactorManager
         return false;
     }
 
+    /**
+     * Execute the totp operation.
+     *
+     * @return mixed
+     */
     public function totp(string $secret, int $counter): string
     {
         $input = pack('N2', ($counter >> 32) & 0xffffffff, $counter & 0xffffffff);
@@ -38,6 +60,11 @@ final class TwoFactorManager
         return str_pad((string) ($binary % 1_000_000), 6, '0', STR_PAD_LEFT);
     }
 
+    /**
+     * Execute the generateRecoveryCodes operation.
+     *
+     * @return mixed
+     */
     public function generateRecoveryCodes(int $count = 10): array
     {
         $codes = [];
@@ -47,6 +74,11 @@ final class TwoFactorManager
         return $codes;
     }
 
+    /**
+     * Execute the base32Encode operation.
+     *
+     * @return mixed
+     */
     private function base32Encode(string $bytes): string
     {
         $alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -67,6 +99,11 @@ final class TwoFactorManager
         return $output;
     }
 
+    /**
+     * Execute the base32Decode operation.
+     *
+     * @return mixed
+     */
     private function base32Decode(string $secret): string
     {
         $secret = strtoupper(preg_replace('/[^A-Z2-7]/', '', $secret) ?? '');

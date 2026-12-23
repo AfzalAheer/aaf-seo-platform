@@ -1,0 +1,8 @@
+{
+  "slug": "credit-engine-pro",
+  "name": "Credit Engine Pro",
+  "version": "1.0.0",
+  "entry": "AddonServiceProvider.php",
+  "permissions": ["hooks", "migrations", "settings", "routes"],
+  "description": "Credit wallet, top-up, and tool-access controls for AddonsAF."
+}

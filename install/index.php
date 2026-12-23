@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * install/index.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 $basePath = dirname(__DIR__);

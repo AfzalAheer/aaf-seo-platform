@@ -6,26 +6,49 @@ namespace AAF\Http;
 
 use RuntimeException;
 
+/**
+ * Router class implementation.
+ */
 final class Router
 {
     /** @var array<string, array<string, callable>> */
     private array $routes = [];
 
+    /**
+     * Execute the get operation.
+     *
+     * @return mixed
+     */
     public function get(string $path, callable $handler): void
     {
         $this->add('GET', $path, $handler);
     }
 
+    /**
+     * Execute the post operation.
+     *
+     * @return mixed
+     */
     public function post(string $path, callable $handler): void
     {
         $this->add('POST', $path, $handler);
     }
 
+    /**
+     * Execute the add operation.
+     *
+     * @return mixed
+     */
     public function add(string $method, string $path, callable $handler): void
     {
         $this->routes[strtoupper($method)][$path] = $handler;
     }
 
+    /**
+     * Execute the dispatch operation.
+     *
+     * @return mixed
+     */
     public function dispatch(Request $request): Response
     {
         $method = $request->method();

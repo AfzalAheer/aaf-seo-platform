@@ -1,14 +1,27 @@
 <?php
 
+/**
+ * core/Addons/AddonManager.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace AAF\Addons;
 
+use PDO;
 use RuntimeException;
 use ZipArchive;
 
+/**
+ * AddonManager class implementation.
+ */
 final class AddonManager
 {
+    /**
+     * Execute the __construct operation.
+     *
+     * @return mixed
+     */
     public function __construct(
         private readonly string $addonsDirectory,
         private readonly ManifestValidator $validator,
@@ -19,6 +32,11 @@ final class AddonManager
         }
     }
 
+    /**
+     * Execute the inspectZip operation.
+     *
+     * @return mixed
+     */
     public function inspectZip(string $zipPath): array
     {
         if (!is_file($zipPath) || filesize($zipPath) === false || filesize($zipPath) > 50 * 1024 * 1024) {
@@ -54,6 +72,11 @@ final class AddonManager
         return $this->validator->validate($manifest);
     }
 
+    /**
+     * Execute the install operation.
+     *
+     * @return mixed
+     */
     public function install(string $zipPath): array
     {
         $manifest = $this->inspectZip($zipPath);
@@ -99,6 +122,11 @@ final class AddonManager
         return ['manifest' => $manifest, 'snapshot' => $snapshot];
     }
 
+    /**
+     * Execute the available operation.
+     *
+     * @return mixed
+     */
     public function available(): array
     {
         $addons = [];
@@ -114,6 +142,92 @@ final class AddonManager
         return $addons;
     }
 
+    /**
+     * Execute the migrate operation.
+     *
+     * @return mixed
+     */
+    public function migrate(string $slug, PDO $pdo): array
+    {
+        $target = rtrim($this->addonsDirectory, '/') . '/' . $slug;
+        if (!is_dir($target)) {
+            throw new RuntimeException('Addon is not installed.');
+        }
+        $pdo->exec('CREATE TABLE IF NOT EXISTS migrations (
+            id VARCHAR(190) PRIMARY KEY,
+            applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )');
+        $applied = $pdo->query('SELECT id FROM migrations')->fetchAll(PDO::FETCH_COLUMN);
+        $ran = [];
+        $files = glob(rtrim($target, '/') . '/migrations/*.php') ?: [];
+        sort($files);
+        foreach ($files as $file) {
+            $id = $slug . ':' . basename($file, '.php');
+            if (in_array($id, $applied, true)) {
+                continue;
+            }
+            $migration = require $file;
+            if (!is_array($migration) || !isset($migration['up']) || !is_callable($migration['up'])) {
+                throw new RuntimeException('Invalid addon migration: ' . $file);
+            }
+            ($migration['up'])($pdo);
+            $statement = $pdo->prepare('INSERT INTO migrations (id) VALUES (?)');
+            $statement->execute([$id]);
+            $ran[] = $id;
+        }
+        return $ran;
+    }
+
+    /**
+     * Execute the activate operation.
+     *
+     * @return mixed
+     */
+    public function activate(string $slug, bool $active = true): void
+    {
+        $target = rtrim($this->addonsDirectory, '/') . '/' . $slug;
+        if (!is_dir($target)) {
+            throw new RuntimeException('Addon is not installed.');
+        }
+        $marker = $target . '/.active';
+        if ($active) {
+            file_put_contents($marker, '1');
+        } elseif (is_file($marker)) {
+            unlink($marker);
+        }
+    }
+
+    /**
+     * Execute the uninstall operation.
+     *
+     * @return mixed
+     */
+    public function uninstall(string $slug, ?PDO $pdo = null): void
+    {
+        $target = rtrim($this->addonsDirectory, '/') . '/' . $slug;
+        if (!is_dir($target)) {
+            throw new RuntimeException('Addon is not installed.');
+        }
+        if ($pdo instanceof PDO) {
+            $files = glob(rtrim($target, '/') . '/migrations/*.php') ?: [];
+            rsort($files);
+            foreach ($files as $file) {
+                $migration = require $file;
+                if (is_array($migration) && isset($migration['down']) && is_callable($migration['down'])) {
+                    ($migration['down'])($pdo);
+                }
+                $statement = $pdo->prepare('DELETE FROM migrations WHERE id = ?');
+                $statement->execute([$slug . ':' . basename($file, '.php')]);
+            }
+        }
+        $this->removeDirectory($target);
+    }
+
+    /**
+     * Execute the moveDirectoryContents operation.
+     *
+     * @return mixed
+     */
     private function moveDirectoryContents(string $source, string $target): void
     {
         foreach (glob(rtrim($source, '/') . '/*') ?: [] as $item) {
@@ -121,6 +235,11 @@ final class AddonManager
         }
     }
 
+    /**
+     * Execute the removeDirectory operation.
+     *
+     * @return mixed
+     */
     private function removeDirectory(string $directory): void
     {
         $iterator = new \RecursiveIteratorIterator(

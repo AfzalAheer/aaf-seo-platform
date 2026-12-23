@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * core/Database/QueryBuilder.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace AAF\Database;
@@ -7,6 +11,9 @@ namespace AAF\Database;
 use InvalidArgumentException;
 use PDO;
 
+/**
+ * QueryBuilder class implementation.
+ */
 final class QueryBuilder
 {
     private const ALLOWED_TABLES = [
@@ -28,10 +35,20 @@ final class QueryBuilder
         'action', 'entity_type', 'entity_id', 'old_values', 'new_values',
     ];
 
+    /**
+     * Execute the __construct operation.
+     *
+     * @return mixed
+     */
     public function __construct(private readonly PDO $pdo, private readonly ?SlowQueryMonitor $monitor = null)
     {
     }
 
+    /**
+     * Execute the select operation.
+     *
+     * @return mixed
+     */
     public function select(string $table, array $columns = ['*'], array $where = [], string $orderBy = '', int $limit = 0): array
     {
         $this->assertTable($table);
@@ -55,6 +72,11 @@ final class QueryBuilder
         return $this->fetchAllTimed($sql, $parameters);
     }
 
+    /**
+     * Execute the insert operation.
+     *
+     * @return mixed
+     */
     public function insert(string $table, array $values): int
     {
         $this->assertTable($table);
@@ -67,6 +89,11 @@ final class QueryBuilder
         return (int) $this->pdo->lastInsertId();
     }
 
+    /**
+     * Execute the update operation.
+     *
+     * @return mixed
+     */
     public function update(string $table, array $values, array $where): int
     {
         $this->assertTable($table);
@@ -82,6 +109,11 @@ final class QueryBuilder
         return $statement->rowCount();
     }
 
+    /**
+     * Execute the delete operation.
+     *
+     * @return mixed
+     */
     public function delete(string $table, array $where): int
     {
         $this->assertTable($table);
@@ -92,6 +124,11 @@ final class QueryBuilder
         return $this->executeTimed('DELETE FROM `' . $table . '` WHERE ' . $whereSql, $parameters)->rowCount();
     }
 
+    /**
+     * Execute the fetchAllTimed operation.
+     *
+     * @return mixed
+     */
     private function fetchAllTimed(string $sql, array $parameters): array
     {
         $start = hrtime(true);
@@ -102,6 +139,11 @@ final class QueryBuilder
         return $result;
     }
 
+    /**
+     * Execute the executeTimed operation.
+     *
+     * @return mixed
+     */
     private function executeTimed(string $sql, array $parameters): \PDOStatement
     {
         $start = hrtime(true);
@@ -111,6 +153,11 @@ final class QueryBuilder
         return $statement;
     }
 
+    /**
+     * Execute the whereClause operation.
+     *
+     * @return mixed
+     */
     private function whereClause(array $where): array
     {
         $clauses = [];
@@ -123,6 +170,11 @@ final class QueryBuilder
         return [implode(' AND ', $clauses), $parameters];
     }
 
+    /**
+     * Execute the assertTable operation.
+     *
+     * @return mixed
+     */
     private function assertTable(string $table): void
     {
         if (!in_array($table, self::ALLOWED_TABLES, true)) {
@@ -130,6 +182,11 @@ final class QueryBuilder
         }
     }
 
+    /**
+     * Execute the assertColumn operation.
+     *
+     * @return mixed
+     */
     private function assertColumn(string $column): void
     {
         if (!in_array($column, self::ALLOWED_COLUMNS, true)) {
@@ -137,6 +194,11 @@ final class QueryBuilder
         }
     }
 
+    /**
+     * Execute the quoteColumn operation.
+     *
+     * @return mixed
+     */
     private function quoteColumn(string $column): string
     {
         $this->assertColumn($column);

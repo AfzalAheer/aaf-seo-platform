@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * app/Controllers/Tools/ToolController.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace App\Controllers\Tools;
@@ -8,17 +12,30 @@ use AAF\Http\Request;
 use AAF\Http\Response;
 use App\Tools\ToolRegistry;
 
+/**
+ * ToolController class implementation.
+ */
 final class ToolController
 {
+    /**
+     * Execute the directory operation.
+     *
+     * @return mixed
+     */
     public function directory(Request $request): Response
     {
         $tools = [];
         foreach (ToolRegistry::all() as $tool) {
-            $tools[] = ['name' => $tool->name(), 'slug' => $tool->slug()];
+            $tools[] = ['name' => $tool->name(), 'slug' => $tool->slug(), 'inputSchema' => $tool->inputSchema()];
         }
         return (new Response())->json(['tools' => $tools]);
     }
 
+    /**
+     * Execute the execute operation.
+     *
+     * @return mixed
+     */
     public function execute(Request $request): Response
     {
         $slug = (string) $request->input('slug', '');
@@ -42,6 +59,11 @@ final class ToolController
         return (new Response())->json(['error' => 'Unknown tool'], 404);
     }
 
+    /**
+     * Execute the favorite operation.
+     *
+     * @return mixed
+     */
     public function favorite(Request $request): Response
     {
         $slug = (string) $request->input('slug', '');
@@ -57,6 +79,11 @@ final class ToolController
         return (new Response())->json(['favorites' => $favorites]);
     }
 
+    /**
+     * Execute the recordUsage operation.
+     *
+     * @return mixed
+     */
     private function recordUsage(string $slug): void
     {
         $directory = dirname(__DIR__, 3) . '/storage/cache';
@@ -76,6 +103,11 @@ final class ToolController
         file_put_contents($historyFile, json_encode(array_slice($history, 0, 100), JSON_UNESCAPED_SLASHES));
     }
 
+    /**
+     * Execute the stats operation.
+     *
+     * @return mixed
+     */
     public function stats(Request $request): Response
     {
         $directory = dirname(__DIR__, 3) . '/storage/cache';

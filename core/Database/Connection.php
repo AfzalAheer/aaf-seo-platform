@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * core/Database/Connection.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace AAF\Database;
@@ -7,14 +11,27 @@ namespace AAF\Database;
 use PDO;
 use PDOException;
 
+/**
+ * Connection class implementation.
+ */
 final class Connection
 {
     private ?PDO $pdo = null;
 
+    /**
+     * Execute the __construct operation.
+     *
+     * @return mixed
+     */
     public function __construct(private readonly array $config)
     {
     }
 
+    /**
+     * Execute the getPdo operation.
+     *
+     * @return mixed
+     */
     public function getPdo(): PDO
     {
         if ($this->pdo instanceof PDO) {

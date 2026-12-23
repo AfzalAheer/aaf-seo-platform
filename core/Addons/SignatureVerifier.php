@@ -1,13 +1,25 @@
 <?php
 
+/**
+ * core/Addons/SignatureVerifier.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace AAF\Addons;
 
 use RuntimeException;
 
+/**
+ * SignatureVerifier class implementation.
+ */
 final class SignatureVerifier
 {
+    /**
+     * Execute the verify operation.
+     *
+     * @return mixed
+     */
     public function verify(string $payloadPath, string $signaturePath, ?string $publicKey): bool
     {
         if (!is_file($payloadPath) || !is_file($signaturePath) || $publicKey === null || $publicKey === '') {

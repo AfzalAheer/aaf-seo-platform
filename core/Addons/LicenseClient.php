@@ -1,13 +1,25 @@
 <?php
 
+/**
+ * core/Addons/LicenseClient.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace AAF\Addons;
 
 use RuntimeException;
 
+/**
+ * LicenseClient class implementation.
+ */
 final class LicenseClient
 {
+    /**
+     * Execute the __construct operation.
+     *
+     * @return mixed
+     */
     public function __construct(private readonly string $cacheDirectory)
     {
         if (!is_dir($cacheDirectory)) {
@@ -15,6 +27,11 @@ final class LicenseClient
         }
     }
 
+    /**
+     * Execute the activate operation.
+     *
+     * @return mixed
+     */
     public function activate(string $slug, string $licenseKey, string $endpoint): array
     {
         if (!filter_var($endpoint, FILTER_VALIDATE_URL) || $licenseKey === '') {
@@ -33,6 +50,11 @@ final class LicenseClient
         return $data;
     }
 
+    /**
+     * Execute the status operation.
+     *
+     * @return mixed
+     */
     public function status(string $slug, string $licenseKey): array
     {
         $file = $this->cacheFile($slug);
@@ -47,6 +69,11 @@ final class LicenseClient
         return ['valid' => true, 'grace' => true, 'expires_at' => (int) $payload['expires_at']];
     }
 
+    /**
+     * Execute the writeGraceCache operation.
+     *
+     * @return mixed
+     */
     private function writeGraceCache(string $slug, string $licenseKey, array $data): void
     {
         $payload = [
@@ -58,11 +85,21 @@ final class LicenseClient
         file_put_contents($this->cacheFile($slug), $this->encrypt($payload));
     }
 
+    /**
+     * Execute the cacheFile operation.
+     *
+     * @return mixed
+     */
     private function cacheFile(string $slug): string
     {
         return rtrim($this->cacheDirectory, '/') . '/' . preg_replace('/[^a-z0-9-]/', '-', $slug) . '.license';
     }
 
+    /**
+     * Execute the encrypt operation.
+     *
+     * @return mixed
+     */
     private function encrypt(array $payload): string
     {
         $key = getenv('APP_KEY');
@@ -77,6 +114,11 @@ final class LicenseClient
         return base64_encode($iv . $cipher);
     }
 
+    /**
+     * Execute the decrypt operation.
+     *
+     * @return mixed
+     */
     private function decrypt(string $encrypted): ?array
     {
         $raw = base64_decode($encrypted, true);

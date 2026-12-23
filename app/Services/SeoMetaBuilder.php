@@ -1,11 +1,23 @@
 <?php
 
+/**
+ * app/Services/SeoMetaBuilder.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace App\Services;
 
+/**
+ * SeoMetaBuilder class implementation.
+ */
 final class SeoMetaBuilder
 {
+    /**
+     * Execute the build operation.
+     *
+     * @return mixed
+     */
     public function build(array $page): array
     {
         $title = trim((string) ($page['title'] ?? ''));
@@ -24,6 +36,11 @@ final class SeoMetaBuilder
         ];
     }
 
+    /**
+     * Execute the html operation.
+     *
+     * @return mixed
+     */
     public function html(array $page): string
     {
         $meta = $this->build($page);

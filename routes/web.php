@@ -41,6 +41,14 @@ $router->get('/dashboard', static function () use ($basePath): Response {
     include $basePath . '/themes/aaf-default/templates/user-dashboard.php';
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
+foreach (['seo', 'text', 'image', 'developer', 'calculator', 'marketing'] as $categorySlug) {
+    $router->get('/category/' . $categorySlug, static function () use ($basePath, $categorySlug): Response {
+        ob_start();
+        $title = ucwords($categorySlug) . ' Tools';
+        include $basePath . '/themes/aaf-default/templates/category.php';
+        return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
+    });
+}
 $router->get('/tools', static function () use ($basePath): Response {
     ob_start();
     $title = 'Tools';

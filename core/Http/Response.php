@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace AAF\Http;
 
+/**
+ * Response class implementation.
+ */
 final class Response
 {
     private int $status = 200;
@@ -11,24 +14,44 @@ final class Response
     private array $headers = [];
     private string $body = '';
 
+    /**
+     * Execute the status operation.
+     *
+     * @return mixed
+     */
     public function status(int $status): self
     {
         $this->status = $status;
         return $this;
     }
 
+    /**
+     * Execute the header operation.
+     *
+     * @return mixed
+     */
     public function header(string $name, string $value): self
     {
         $this->headers[$name] = $value;
         return $this;
     }
 
+    /**
+     * Execute the body operation.
+     *
+     * @return mixed
+     */
     public function body(string $body): self
     {
         $this->body = $body;
         return $this;
     }
 
+    /**
+     * Execute the json operation.
+     *
+     * @return mixed
+     */
     public function json(mixed $data, int $status = 200): self
     {
         $this->status = $status;
@@ -37,6 +60,11 @@ final class Response
         return $this;
     }
 
+    /**
+     * Execute the send operation.
+     *
+     * @return mixed
+     */
     public function send(): void
     {
         http_response_code($this->status);
@@ -46,6 +74,11 @@ final class Response
         echo $this->body;
     }
 
+    /**
+     * Execute the statusCode operation.
+     *
+     * @return mixed
+     */
     public function statusCode(): int
     {
         return $this->status;

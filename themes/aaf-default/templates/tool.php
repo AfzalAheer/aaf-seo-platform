@@ -1,24 +1,71 @@
 <?php
+
+/**
+ * themes/aaf-default/templates/tool.php component for the AAF platform.
+ */
 declare(strict_types=1);
 require_once __DIR__ . '/layout.php';
+$slug = $toolSlug ?? 'meta-tag-generator';
 $content = <<<'HTML'
-<div class="breadcrumb"><a href="/tools">Tools</a><span aria-hidden="true">/</span><span>Meta Tag Generator</span></div>
-<section class="tool-layout"><div>
-  <header class="page-heading"><p class="eyebrow">SEO Tool</p><h1>Meta Tag Generator</h1><p>Create a search-friendly title and description.</p></header>
-  <form id="tool-form" class="tool-form" action="/tools/execute" method="post" data-aaf-tool-form>
-    <label for="page-title">Page title</label><input id="page-title" name="title" maxlength="70" required>
-    <label for="page-description">Page description</label><textarea id="page-description" name="description" maxlength="160" required></textarea>
-    <input type="hidden" name="tool" value="{{TOOL_SLUG}}">
-    <button type="submit">Generate</button>
-  </form>
-  <section class="result-panel" aria-live="polite" data-aaf-tool-result><div class="result-heading"><h2>Result</h2><div><button type="button" data-result-action="copy">Copy</button><button type="button" data-result-action="download">Download</button></div></div><pre id="tool-result">Your generated result will appear here.</pre></section>
-</div><aside class="tool-aside"><h2>Related tools</h2><a href="/tools/word-counter">Word Counter</a><a href="/tools/json-formatter">JSON Formatter</a></aside></section>
-<article class="seo-article"><h2>How to write effective meta tags</h2><p>Meta tags communicate page intent to search engines and people scanning results. Use a concise, accurate title, include a natural primary phrase, and describe the page's value without exaggeration.</p><h2>Keep titles and descriptions distinct</h2><p>Each page should have a unique title and description that match its content. Avoid keyword stuffing and make every sentence useful for a real reader.</p></article>
-<script>
-document.getElementById('tool-form').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,result=document.getElementById('tool-result');result.textContent='Generating…';try{const r=await fetch(form.action,{method:'POST',headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'},body:new FormData(form)});const data=await r.json();result.textContent=typeof data.result==='string'?data.result:JSON.stringify(data,null,2);}catch(error){result.textContent='Unable to generate a result. Please try again.';}});
-document.querySelector('[data-result-action="copy"]').addEventListener('click',async()=>navigator.clipboard?.writeText(document.getElementById('tool-result').textContent));
-document.querySelector('[data-result-action="download"]').addEventListener('click',()=>{const blob=new Blob([document.getElementById('tool-result').textContent],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='aaf-result.txt';a.click();URL.revokeObjectURL(a.href);});
-</script>
+<nav class="breadcrumb container" aria-label="Breadcrumb">
+  <a href="/">Home</a><span aria-hidden="true">/</span><a href="/tools">Tools</a><span aria-hidden="true">/</span><span aria-current="page">Tool</span>
+</nav>
+<header class="page-heading container">
+  <p class="eyebrow">Online utility</p>
+  <h1>{{TOOL_TITLE}}</h1>
+  <p>Enter source values, run the processor, and copy or download a structured result.</p>
+</header>
+<section class="container tool-layout">
+  <div>
+    <form id="tool-form" class="tool-form" action="/api/tools/execute" method="post" data-aaf-tool-form>
+      <input type="hidden" name="tool" value="{{TOOL_SLUG}}">
+      <input type="hidden" name="slug" value="{{TOOL_SLUG}}">
+      <label for="source-text">Primary input</label>
+      <textarea id="source-text" name="text" placeholder="Enter text or JSON…" required></textarea>
+      <label for="secondary-title">Title or name <span class="sr-only">(optional)</span></label>
+      <input id="secondary-title" name="title" type="text" maxlength="255" placeholder="Optional title">
+      <label for="secondary-description">Description <span class="sr-only">(optional)</span></label>
+      <textarea id="secondary-description" name="description" maxlength="500" placeholder="Optional description"></textarea>
+      <button type="submit"><span class="loading-spinner" aria-hidden="true"></span><span>Run tool</span></button>
+    </form>
+    <section class="result-panel" aria-live="polite">
+      <div class="result-heading">
+        <h2>Result</h2>
+        <div class="result-actions">
+          <button type="button" data-copy-result="#tool-result">Copy</button>
+          <button type="button" data-download-result="#tool-result">Download</button>
+        </div>
+      </div>
+      <pre id="tool-result" class="tool-result">Your processed result will appear here.</pre>
+    </section>
+  </div>
+  <aside class="tool-aside">
+    <h2>Related tools</h2>
+    <a href="/tools/word-counter">Word Counter</a>
+    <a href="/tools/json-formatter">JSON Formatter</a>
+    <a href="/tools/meta-tag-generator">Meta Tag Generator</a>
+    <button class="button secondary" type="button" data-favorite-tool="{{TOOL_SLUG}}" aria-pressed="false">★ Favorite</button>
+  </aside>
+</section>
+<aside class="ad-zone container" aria-label="Advertisement"><span>Advertisement · Tool sidebar</span></aside>
+<article class="seo-article">
+  <p class="eyebrow">How to use this utility</p>
+  <h2>Prepare a clear input</h2>
+  <p>Choose source values that represent the task you need to complete. For text tools, remove sensitive or confidential content unless your organization has approved processing.</p>
+  <h2>Review and validate output</h2>
+  <p>Generated content should be reviewed before publishing or automation. Tool output is implementation assistance, not a guarantee of SEO, accessibility, legal, or financial outcomes.</p>
+  <h2>Reuse safely</h2>
+  <p>Copy or download the result for a human review. Preserve source context and verify integrations when transferring output into another system.</p>
+</article>
 HTML;
-$content = str_replace('{{TOOL_SLUG}}', $toolSlug ?? 'meta-tag-generator', $content);
-echo aaf_default_layout($title ?? 'Meta Tag Generator', $content, 'Generate page titles and descriptions for better on-page SEO.');
+$titleText = ucwords(str_replace('-', ' ', $slug));
+$content = str_replace(['{{TOOL_TITLE}}', '{{TOOL_SLUG}}'], [$titleText, htmlspecialchars($slug, ENT_QUOTES, 'UTF-8')], $content);
+$schema = [
+    '@context' => 'https://schema.org',
+    '@type' => 'SoftwareApplication',
+    'name' => $titleText,
+    'applicationCategory' => 'UtilitiesApplication',
+    'operatingSystem' => 'Any',
+    'description' => 'Browser-based AAF utility for processing ' . $titleText . ' data.'
+];
+echo aaf_default_layout($titleText, $content, 'Use the ' . $titleText . ' online utility with AAF Platform.', $schema);

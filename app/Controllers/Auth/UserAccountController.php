@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * app/Controllers/Auth/UserAccountController.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace App\Controllers\Auth;
@@ -10,8 +14,16 @@ use AAF\Http\Response;
 use AAF\Security\SessionManager;
 use AAF\Security\TwoFactorManager;
 
+/**
+ * UserAccountController class implementation.
+ */
 final class UserAccountController
 {
+    /**
+     * Execute the __construct operation.
+     *
+     * @return mixed
+     */
     public function __construct(
         private readonly Connection $connection,
         private readonly SessionManager $sessions,
@@ -19,6 +31,11 @@ final class UserAccountController
     ) {
     }
 
+    /**
+     * Execute the profile operation.
+     *
+     * @return mixed
+     */
     public function profile(Request $request): Response
     {
         $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
@@ -31,6 +48,11 @@ final class UserAccountController
         return is_array($user) ? (new Response())->json(['user' => $user]) : (new Response())->json(['error' => 'Not Found'], 404);
     }
 
+    /**
+     * Execute the updateProfile operation.
+     *
+     * @return mixed
+     */
     public function updateProfile(Request $request): Response
     {
         $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
@@ -46,6 +68,11 @@ final class UserAccountController
         return (new Response())->json(['status' => 'updated']);
     }
 
+    /**
+     * Execute the sessions operation.
+     *
+     * @return mixed
+     */
     public function sessions(Request $request): Response
     {
         $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
@@ -55,6 +82,11 @@ final class UserAccountController
         return (new Response())->json(['sessions' => $this->sessions->activeSessions($userId)]);
     }
 
+    /**
+     * Execute the revokeSession operation.
+     *
+     * @return mixed
+     */
     public function revokeSession(Request $request): Response
     {
         $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
@@ -69,6 +101,11 @@ final class UserAccountController
         return (new Response())->json(['status' => 'revoked']);
     }
 
+    /**
+     * Execute the beginTwoFactor operation.
+     *
+     * @return mixed
+     */
     public function beginTwoFactor(Request $request): Response
     {
         $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
@@ -80,6 +117,11 @@ final class UserAccountController
         return (new Response())->json(['secret' => $secret]);
     }
 
+    /**
+     * Execute the confirmTwoFactor operation.
+     *
+     * @return mixed
+     */
     public function confirmTwoFactor(Request $request): Response
     {
         $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);

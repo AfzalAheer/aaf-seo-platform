@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * core/Theme/ThemeManager.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace AAF\Theme;
@@ -7,8 +11,16 @@ namespace AAF\Theme;
 use RuntimeException;
 use ZipArchive;
 
+/**
+ * ThemeManager class implementation.
+ */
 final class ThemeManager
 {
+    /**
+     * Execute the __construct operation.
+     *
+     * @return mixed
+     */
     public function __construct(private readonly string $themesDirectory, private readonly string $backupDirectory)
     {
         foreach ([$themesDirectory, $backupDirectory] as $directory) {
@@ -18,6 +30,11 @@ final class ThemeManager
         }
     }
 
+    /**
+     * Execute the available operation.
+     *
+     * @return mixed
+     */
     public function available(): array
     {
         $themes = [];
@@ -29,6 +46,11 @@ final class ThemeManager
         return $themes;
     }
 
+    /**
+     * Execute the validateZip operation.
+     *
+     * @return mixed
+     */
     public function validateZip(string $zipPath): array
     {
         if (!is_file($zipPath) || filesize($zipPath) === false || filesize($zipPath) > 50 * 1024 * 1024) {
@@ -64,6 +86,11 @@ final class ThemeManager
         return $manifest;
     }
 
+    /**
+     * Execute the preview operation.
+     *
+     * @return mixed
+     */
     public function preview(string $slug, array $settings = []): array
     {
         $theme = $this->find($slug);
@@ -73,6 +100,11 @@ final class ThemeManager
         return array_merge($theme, ['preview' => true, 'settings' => $this->sanitizeSettings($settings)]);
     }
 
+    /**
+     * Execute the sanitizeSettings operation.
+     *
+     * @return mixed
+     */
     public function sanitizeSettings(array $settings): array
     {
         $brand = (string) ($settings['brand_color'] ?? '#185abd');
@@ -103,12 +135,22 @@ final class ThemeManager
         ];
     }
 
+    /**
+     * Execute the brandCss operation.
+     *
+     * @return mixed
+     */
     public function brandCss(array $settings): string
     {
         $settings = $this->sanitizeSettings($settings);
         return ':root{--brand:' . $settings['brand_color'] . '}' . $settings['custom_css'];
     }
 
+    /**
+     * Execute the backup operation.
+     *
+     * @return mixed
+     */
     public function backup(string $slug): string
     {
         $theme = $this->find($slug);
@@ -124,6 +166,11 @@ final class ThemeManager
         return $target;
     }
 
+    /**
+     * Execute the restore operation.
+     *
+     * @return mixed
+     */
     public function restore(string $backupPath): array
     {
         $resolved = realpath($backupPath);
@@ -138,6 +185,11 @@ final class ThemeManager
         return $data;
     }
 
+    /**
+     * Execute the find operation.
+     *
+     * @return mixed
+     */
     public function find(string $slug): ?array
     {
         foreach ($this->available() as $theme) {

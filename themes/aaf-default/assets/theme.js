@@ -1,29 +1,391 @@
 (function () {
-  const root = document.documentElement;
-  const actions = ['contrast', 'font', 'motion', 'dark', 'rtl'];
-  actions.forEach((action) => {
-    const saved = localStorage.getItem('aaf:' + action) === 'true';
-    if (saved) root.dataset[action] = 'true';
-  });
-  if (root.dataset.rtl === 'true') root.dir = 'rtl';
+  "use strict";
 
-  document.querySelectorAll('[data-theme-action]').forEach((button) => {
+  const root = document.documentElement;
+  const storagePrefix = "aaf:";
+
+  function readSetting(key, fallback) {
+    try {
+      return localStorage.getItem(storagePrefix + key) || fallback;
+    } catch (error) {
+      return fallback;
+    }
+  }
+
+  function writeSetting(key, value) {
+    try {
+      localStorage.setItem(storagePrefix + key, value);
+    } catch (error) {
+      // Storage can be unavailable in privacy-restricted contexts.
+    }
+  }
+
+  function setPressed(button, pressed) {
+    button.setAttribute("aria-pressed", pressed ? "true" : "false");
+  }
+
+  const preferenceMap = {
+    dark: "theme",
+    contrast: "contrast",
+    font: "large-text",
+    motion: "reduced-motion",
+    rtl: "rtl"
+  };
+
+  const darkSaved = readSetting("dark", "false") === "true";
+  const contrastSaved = readSetting("contrast", "false") === "true";
+  const fontSaved = readSetting("font", "false") === "true";
+  const motionSaved = readSetting("motion", "false") === "true";
+  const rtlSaved = readSetting("rtl", "false") === "true";
+
+  root.dataset.theme = darkSaved ? "dark" : "light";
+  root.dataset.contrast = contrastSaved ? "true" : "false";
+  root.dataset["large-text"] = fontSaved ? "true" : "false";
+  root.dataset["reduced-motion"] = motionSaved ? "true" : "false";
+  root.dataset.rtl = rtlSaved ? "true" : "false";
+  root.dir = rtlSaved ? "rtl" : "ltr";
+
+  document.querySelectorAll("[data-theme-action]").forEach(function (button) {
     const action = button.dataset.themeAction;
-    button.setAttribute('aria-pressed', root.dataset[action] === 'true' ? 'true' : 'false');
-    button.addEventListener('click', () => {
-      const enabled = root.dataset[action] !== 'true';
-      root.dataset[action] = String(enabled);
-      button.setAttribute('aria-pressed', String(enabled));
-      localStorage.setItem('aaf:' + action, String(enabled));
-      if (action === 'rtl') root.dir = enabled ? 'rtl' : 'ltr';
+    const stateKey = preferenceMap[action];
+    if (!stateKey) {
+      return;
+    }
+
+    const active = action === "dark"
+      ? root.dataset.theme === "dark"
+      : root.dataset[stateKey] === "true";
+    setPressed(button, active);
+
+    button.addEventListener("click", function () {
+      const isActive = button.getAttribute("aria-pressed") === "true";
+      const next = !isActive;
+
+      if (action === "dark") {
+        root.dataset.theme = next ? "dark" : "light";
+      } else if (action === "rtl") {
+        root.dataset.rtl = next ? "true" : "false";
+        root.dir = next ? "rtl" : "ltr";
+      } else {
+        root.dataset[stateKey] = next ? "true" : "false";
+      }
+
+      writeSetting(action, String(next));
+      setPressed(button, next);
+      announce(next ? "Setting enabled" : "Setting disabled");
     });
   });
 
-  const menu = document.querySelector('.menu-toggle');
-  const nav = document.querySelector('.primary-nav');
-  if (menu && nav) menu.addEventListener('click', () => {
-    const open = menu.getAttribute('aria-expanded') !== 'true';
-    menu.setAttribute('aria-expanded', String(open));
-    nav.classList.toggle('open', open);
+  const menuToggle = document.querySelector(".menu-toggle");
+  const primaryNav = document.querySelector(".primary-nav");
+  const drawerOverlay = document.querySelector(".drawer-overlay");
+
+  function closeDrawer() {
+    if (primaryNav) {
+      primaryNav.classList.remove("open");
+    }
+    if (drawerOverlay) {
+      drawerOverlay.classList.remove("open");
+    }
+    if (menuToggle) {
+      menuToggle.setAttribute("aria-expanded", "false");
+    }
+    document.body.classList.remove("drawer-open");
+  }
+
+  function openDrawer() {
+    if (primaryNav) {
+      primaryNav.classList.add("open");
+    }
+    if (drawerOverlay) {
+      drawerOverlay.classList.add("open");
+    }
+    if (menuToggle) {
+      menuToggle.setAttribute("aria-expanded", "true");
+    }
+    document.body.classList.add("drawer-open");
+  }
+
+  if (menuToggle && primaryNav) {
+    menuToggle.addEventListener("click", function () {
+      if (menuToggle.getAttribute("aria-expanded") === "true") {
+        closeDrawer();
+      } else {
+        openDrawer();
+      }
+    });
+  }
+
+  if (drawerOverlay) {
+    drawerOverlay.addEventListener("click", closeDrawer);
+  }
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") {
+      closeDrawer();
+      closeSearchResults();
+    }
+  });
+
+  window.addEventListener("resize", function () {
+    if (window.innerWidth > 800) {
+      closeDrawer();
+    }
+  });
+
+  const toastStack = document.querySelector(".toast-stack");
+
+  function announce(message) {
+    if (!toastStack) {
+      return;
+    }
+    const toast = document.createElement("div");
+    toast.className = "toast";
+    toast.setAttribute("role", "status");
+    toast.textContent = message;
+    toastStack.appendChild(toast);
+    window.setTimeout(function () {
+      toast.remove();
+    }, 3500);
+  }
+
+  async function apiRequest(url, options) {
+    const response = await fetch(url, options);
+    let payload = {};
+    try {
+      payload = await response.json();
+    } catch (error) {
+      throw new Error("The server returned an invalid response.");
+    }
+    if (!response.ok) {
+      throw new Error(payload.error || "Request failed.");
+    }
+    return payload;
+  }
+
+  const toolCatalog = [
+    "Meta Tag Generator",
+    "Keyword Density",
+    "Robots.txt Generator",
+    "Sitemap Builder",
+    "Slug Generator",
+    "SERP Preview",
+    "Redirect Generator",
+    "Canonical URL Generator",
+    "Word Counter",
+    "Case Converter",
+    "Lorem Ipsum",
+    "Text Reverser",
+    "Remove Duplicate Lines",
+    "Whitespace Cleaner",
+    "Markdown Preview",
+    "Image Resizer",
+    "Image Cropper",
+    "Image Compressor",
+    "Format Converter",
+    "Watermark Tool",
+    "Base64 Image",
+    "JSON Formatter",
+    "Regex Tester",
+    "Hash Generator",
+    "UUID Generator",
+    "Timestamp Converter",
+    "URL Encoder",
+    "Percentage Calculator",
+    "Loan Calculator",
+    "BMI Calculator",
+    "Age Calculator",
+    "Unit Converter"
+  ];
+
+  const liveSearches = document.querySelectorAll("[data-live-tool-search]");
+  liveSearches.forEach(function (input) {
+    const container = input.closest(".hero-search-wrap") || input.parentElement;
+    let results = container.querySelector(".search-results");
+    if (!results) {
+      results = document.createElement("div");
+      results.className = "search-results";
+      container.appendChild(results);
+    }
+
+    function renderResults(query) {
+      const normalized = query.trim().toLowerCase();
+      if (!normalized) {
+        results.classList.remove("open");
+        results.innerHTML = "";
+        return;
+      }
+      const matches = toolCatalog
+        .filter(function (name) {
+          return name.toLowerCase().includes(normalized);
+        })
+        .slice(0, 8);
+      results.innerHTML = matches.length
+        ? matches.map(function (name) {
+            const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+            return '<a class="search-result" href="/tools/' + slug + '">' + name + "</a>";
+          }).join("")
+        : '<span class="search-result">No tools found</span>';
+      results.classList.add("open");
+    }
+
+    input.addEventListener("input", function () {
+      renderResults(input.value);
+    });
+  });
+
+  function closeSearchResults() {
+    document.querySelectorAll(".search-results").forEach(function (results) {
+      results.classList.remove("open");
+    });
+  }
+
+  document.addEventListener("click", function (event) {
+    if (!event.target.closest("[data-live-tool-search], .search-results")) {
+      closeSearchResults();
+    }
+  });
+
+  document.querySelectorAll("[data-aaf-tool-form]").forEach(function (form) {
+    form.addEventListener("submit", async function (event) {
+      event.preventEventDefault;
+      event.preventDefault();
+      const submitButton = form.querySelector('[type="submit"]');
+      const result = form.closest(".tool-layout")?.querySelector("[data-aaf-tool-result]") ||
+        form.parentElement?.querySelector("[data-aaf-tool-result]");
+
+      form.classList.add("is-loading");
+      if (submitButton) {
+        submitButton.disabled = true;
+      }
+      if (result) {
+        result.textContent = "Processing…";
+      }
+
+      const formData = new FormData(form);
+      const payload = Object.fromEntries(formData.entries());
+      const slug = payload.tool || payload.slug;
+
+      try {
+        const response = await apiRequest("/api/tools/execute", {
+          method: "POST",
+          headers: {
+            "Accept": "application/json",
+            "X-Requested-With": "XMLHttpRequest"
+          },
+          body: JSON.stringify({ slug: slug, input: payload })
+        });
+        if (result) {
+          result.textContent = JSON.stringify(response.data || response, null, 2);
+        }
+        announce("Tool completed successfully");
+      } catch (error) {
+        if (result) {
+          result.textContent = error.message;
+        }
+        announce(error.message);
+      } finally {
+        form.classList.remove("is-loading");
+        if (submitButton) {
+          submitButton.disabled = false;
+        }
+      }
+    });
+  });
+
+  document.querySelectorAll("[data-copy-result]").forEach(function (button) {
+    button.addEventListener("click", async function () {
+      const target = document.querySelector(button.dataset.copyResult);
+      if (!target) {
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(target.textContent || "");
+        announce("Result copied to clipboard");
+      } catch (error) {
+        announce("Clipboard access was unavailable");
+      }
+    });
+  });
+
+  document.querySelectorAll("[data-download-result]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      const target = document.querySelector(button.dataset.downloadResult);
+      if (!target) {
+        return;
+      }
+      const blob = new Blob([target.textContent || ""], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "aaf-tool-result.txt";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      announce("Download started");
+    });
+  });
+
+  document.querySelectorAll("[data-favorite-tool]").forEach(function (button) {
+    const slug = button.dataset.favoriteTool;
+    const favorites = JSON.parse(readSetting("favorites", "[]") || "[]");
+    setPressed(button, Array.isArray(favorites) && favorites.includes(slug));
+
+    button.addEventListener("click", async function () {
+      const active = button.getAttribute("aria-pressed") !== "true";
+      setPressed(button, active);
+      let saved = [];
+      try {
+        saved = JSON.parse(readSetting("favorites", "[]") || "[]");
+      } catch (error) {
+        saved = [];
+      }
+      saved = Array.isArray(saved) ? saved : [];
+      if (active && !saved.includes(slug)) {
+        saved.push(slug);
+      }
+      if (!active) {
+        saved = saved.filter(function (item) {
+          return item !== slug;
+        });
+      }
+      writeSetting("favorites", JSON.stringify(saved));
+
+      try {
+        await apiRequest("/tools/favorite", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ slug: slug })
+        });
+      } catch (error) {
+        // Local persistence remains useful if the server is unavailable.
+      }
+      announce(active ? "Added to favorites" : "Removed from favorites");
+    });
+  });
+
+  document.querySelectorAll("[data-modal]").forEach(function (modal) {
+    modal.addEventListener("mousedown", function (event) {
+      if (event.target === modal) {
+        modal.classList.remove("open");
+      }
+    });
+  });
+
+  document.querySelectorAll("[data-modal-open]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      const modal = document.querySelector(button.dataset.modalOpen);
+      if (modal) {
+        modal.classList.add("open");
+        modal.querySelector("input, button, select")?.focus();
+      }
+    });
+  });
+
+  document.querySelectorAll("[data-modal-close]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      button.closest("[data-modal]")?.classList.remove("open");
+    });
   });
 })();

@@ -1,13 +1,25 @@
 <?php
 
+/**
+ * app/Services/UpdateManager.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace App\Services;
 
 use RuntimeException;
 
+/**
+ * UpdateManager class implementation.
+ */
 final class UpdateManager
 {
+    /**
+     * Execute the __construct operation.
+     *
+     * @return mixed
+     */
     public function __construct(private readonly string $root, private readonly string $backupDirectory)
     {
         if (!is_dir($backupDirectory)) {
@@ -15,6 +27,11 @@ final class UpdateManager
         }
     }
 
+    /**
+     * Execute the snapshot operation.
+     *
+     * @return mixed
+     */
     public function snapshot(string $version): string
     {
         $target = rtrim($this->backupDirectory, '/') . '/pre-update-' . preg_replace('/[^a-z0-9.-]/', '-', $version) . '-' . gmdate('Ymd-His');
@@ -33,6 +50,11 @@ final class UpdateManager
         return $target;
     }
 
+    /**
+     * Execute the rollback operation.
+     *
+     * @return mixed
+     */
     public function rollback(string $snapshot): void
     {
         $root = realpath($this->backupDirectory);
@@ -54,6 +76,11 @@ final class UpdateManager
         }
     }
 
+    /**
+     * Execute the copyDirectory operation.
+     *
+     * @return mixed
+     */
     private function copyDirectory(string $source, string $target): void
     {
         if (!is_dir($target)) {
@@ -85,6 +112,11 @@ final class UpdateManager
         }
     }
 
+    /**
+     * Execute the removeDirectory operation.
+     *
+     * @return mixed
+     */
     private function removeDirectory(string $directory): void
     {
         $iterator = new \RecursiveIteratorIterator(

@@ -1,11 +1,18 @@
 <?php
 
+/**
+ * core/Security/UploadValidator.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace AAF\Security;
 
 use RuntimeException;
 
+/**
+ * UploadValidator class implementation.
+ */
 final class UploadValidator
 {
     private const SIGNATURES = [
@@ -15,6 +22,11 @@ final class UploadValidator
         'application/pdf' => ["%PDF-"],
     ];
 
+    /**
+     * Execute the validate operation.
+     *
+     * @return mixed
+     */
     public function validate(array $file, array $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/gif', 'application/pdf'], int $maxBytes = 5_242_880): array
     {
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {

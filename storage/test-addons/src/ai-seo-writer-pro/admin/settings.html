@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>AI SEO Writer Pro API Settings</title></head>
+<body>
+<h1>AI SEO Writer Pro</h1>
+<p>Configure a provider endpoint and credential. Store secrets in the protected addon settings store, never in templates or source control.</p>
+<form method="post" action="/admin/addons/ai-seo-writer-pro/settings">
+  <label>Provider
+    <select name="provider"><option value="openai">OpenAI</option><option value="gemini">Gemini</option></select>
+  </label>
+  <label>OpenAI endpoint <input name="openai_endpoint" type="url" value="https://api.openai.com/v1/chat/completions"></label>
+  <label>Gemini endpoint <input name="gemini_endpoint" type="url" value="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"></label>
+  <label>API key <input name="api_key" type="password" autocomplete="off"></label>
+  <label>Model <input name="model" type="text" placeholder="Provider-specific model"></label>
+  <button type="submit">Save API settings</button>
+</form>
+</body></html>

@@ -1,17 +1,34 @@
 <?php
 
+/**
+ * core/Database/Migrator.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace AAF\Database;
 
 use PDO;
 
+/**
+ * Migrator class implementation.
+ */
 final class Migrator
 {
+    /**
+     * Execute the __construct operation.
+     *
+     * @return mixed
+     */
     public function __construct(private readonly PDO $pdo, private readonly string $directory)
     {
     }
 
+    /**
+     * Execute the migrate operation.
+     *
+     * @return mixed
+     */
     public function migrate(): array
     {
         $this->pdo->exec('CREATE TABLE IF NOT EXISTS migrations (

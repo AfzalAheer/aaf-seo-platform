@@ -1,13 +1,25 @@
 <?php
 
+/**
+ * core/Addons/ManifestValidator.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace AAF\Addons;
 
 use InvalidArgumentException;
 
+/**
+ * ManifestValidator class implementation.
+ */
 final class ManifestValidator
 {
+    /**
+     * Execute the validate operation.
+     *
+     * @return mixed
+     */
     public function validate(array $manifest): array
     {
         foreach (['slug', 'name', 'version', 'entry'] as $required) {

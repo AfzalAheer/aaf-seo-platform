@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Credit Engine Pro Settings</title></head>
+<body>
+<h1>Credit Engine Pro</h1>
+<p>Configure tool pricing and wallet top-ups. All amounts should be reviewed by an authorized administrator.</p>
+<form method="post" action="/admin/addons/credit-engine-pro/settings">
+  <label>Credits deducted per tool <input name="credits_per_tool" type="number" min="1" value="1"></label>
+  <label>Low balance warning <input name="low_balance_warning" type="number" min="0" value="10"></label>
+  <label><input name="allow_negative_balance" type="checkbox" value="1"> Allow negative balance</label>
+  <button type="submit">Save settings</button>
+</form>
+<h2>Wallet top-up</h2>
+<form method="post" action="/admin/addons/credit-engine-pro/top-up">
+  <label>User ID <input name="user_id" type="number" min="1" required></label>
+  <label>Credits <input name="credits" type="number" min="1" required></label>
+  <label>Reason <input name="reason" type="text" maxlength="190" value="Administrative top-up"></label>
+  <button type="submit">Add credits</button>
+</form>
+</body></html>

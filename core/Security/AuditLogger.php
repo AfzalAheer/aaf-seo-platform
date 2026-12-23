@@ -1,17 +1,34 @@
 <?php
 
+/**
+ * core/Security/AuditLogger.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace AAF\Security;
 
 use AAF\Database\Connection;
 
+/**
+ * AuditLogger class implementation.
+ */
 final class AuditLogger
 {
+    /**
+     * Execute the __construct operation.
+     *
+     * @return mixed
+     */
     public function __construct(private readonly Connection $connection)
     {
     }
 
+    /**
+     * Execute the log operation.
+     *
+     * @return mixed
+     */
     public function log(?int $actorId, string $action, string $entityType, string|int|null $entityId, mixed $old = null, mixed $new = null, ?string $ip = null): void
     {
         $statement = $this->connection->getPdo()->prepare(

@@ -1,11 +1,23 @@
 <?php
 
+/**
+ * core/Theme/AccessibilityManager.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace AAF\Theme;
 
+/**
+ * AccessibilityManager class implementation.
+ */
 final class AccessibilityManager
 {
+    /**
+     * Execute the toolbar operation.
+     *
+     * @return mixed
+     */
     public function toolbar(): string
     {
         return <<<'HTML'
@@ -17,6 +29,11 @@ final class AccessibilityManager
 HTML;
     }
 
+    /**
+     * Execute the script operation.
+     *
+     * @return mixed
+     */
     public function script(): string
     {
         return <<<'JS'

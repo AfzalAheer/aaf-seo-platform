@@ -1,11 +1,23 @@
 <?php
 
+/**
+ * core/Http/Request.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace AAF\Http;
 
+/**
+ * Request class implementation.
+ */
 final class Request
 {
+    /**
+     * Execute the __construct operation.
+     *
+     * @return mixed
+     */
     public function __construct(
         private readonly array $server,
         private readonly array $query,
@@ -15,6 +27,11 @@ final class Request
     ) {
     }
 
+    /**
+     * Execute the fromGlobals operation.
+     *
+     * @return mixed
+     */
     public static function fromGlobals(): self
     {
         $body = $_POST;
@@ -28,11 +45,21 @@ final class Request
         return new self($_SERVER, $_GET, $body, $_COOKIE, $_FILES);
     }
 
+    /**
+     * Execute the method operation.
+     *
+     * @return mixed
+     */
     public function method(): string
     {
         return strtoupper((string) ($this->server['REQUEST_METHOD'] ?? 'GET'));
     }
 
+    /**
+     * Execute the path operation.
+     *
+     * @return mixed
+     */
     public function path(): string
     {
         $uri = (string) ($this->server['REQUEST_URI'] ?? '/');
@@ -40,27 +67,52 @@ final class Request
         return is_string($path) ? ($path === '' ? '/' : $path) : '/';
     }
 
+    /**
+     * Execute the query operation.
+     *
+     * @return mixed
+     */
     public function query(string $key, mixed $default = null): mixed
     {
         return $this->query[$key] ?? $default;
     }
 
+    /**
+     * Execute the input operation.
+     *
+     * @return mixed
+     */
     public function input(string $key, mixed $default = null): mixed
     {
         return $this->body[$key] ?? $default;
     }
 
+    /**
+     * Execute the header operation.
+     *
+     * @return mixed
+     */
     public function header(string $name, mixed $default = null): mixed
     {
         $normalized = 'HTTP_' . strtoupper(str_replace('-', '_', $name));
         return $this->server[$normalized] ?? $default;
     }
 
+    /**
+     * Execute the cookie operation.
+     *
+     * @return mixed
+     */
     public function cookie(string $name, mixed $default = null): mixed
     {
         return $this->cookies[$name] ?? $default;
     }
 
+    /**
+     * Execute the isHttps operation.
+     *
+     * @return mixed
+     */
     public function isHttps(): bool
     {
         return (($this->server['HTTPS'] ?? '') !== '' && strtolower((string) $this->server['HTTPS']) !== 'off')

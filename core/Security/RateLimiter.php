@@ -1,11 +1,23 @@
 <?php
 
+/**
+ * core/Security/RateLimiter.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace AAF\Security;
 
+/**
+ * RateLimiter class implementation.
+ */
 final class RateLimiter
 {
+    /**
+     * Execute the __construct operation.
+     *
+     * @return mixed
+     */
     public function __construct(private readonly string $storageDirectory)
     {
         if (!is_dir($storageDirectory)) {
@@ -13,6 +25,11 @@ final class RateLimiter
         }
     }
 
+    /**
+     * Execute the allow operation.
+     *
+     * @return mixed
+     */
     public function allow(string $key, int $limit, int $windowSeconds): bool
     {
         $digest = hash('sha256', $key);

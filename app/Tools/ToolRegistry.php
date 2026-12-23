@@ -1,11 +1,23 @@
 <?php
 
+/**
+ * app/Tools/ToolRegistry.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace App\Tools;
 
+/**
+ * ToolRegistry class implementation.
+ */
 final class ToolRegistry
 {
+    /**
+     * Execute the all operation.
+     *
+     * @return mixed
+     */
     public static function all(): array
     {
         $classes = [

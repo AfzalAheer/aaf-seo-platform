@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * app/Controllers/Admin/ThemeController.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace App\Controllers\Admin;
@@ -8,10 +12,23 @@ use AAF\Http\Request;
 use AAF\Http\Response;
 use AAF\Theme\ThemeManager;
 
+/**
+ * ThemeController class implementation.
+ */
 final class ThemeController extends AdminControllerBase
 {
+    /**
+     * Execute the basePath operation.
+     *
+     * @return mixed
+     */
     private function basePath(): string { return dirname(__DIR__, 3); }
 
+    /**
+     * Execute the index operation.
+     *
+     * @return mixed
+     */
     public function index(Request $request): Response
     {
         $manager = new ThemeManager($this->basePath() . '/themes', $this->basePath() . '/storage/theme-backups');
@@ -26,6 +43,11 @@ final class ThemeController extends AdminControllerBase
         return $this->html('Theme Manager', 'themes', (string) ob_get_clean());
     }
 
+    /**
+     * Execute the activate operation.
+     *
+     * @return mixed
+     */
     public function activate(Request $request): Response
     {
         if (!$this->verifyCsrf($this->security, $request->input('_csrf', ''))) return $this->forbidden();
@@ -37,6 +59,11 @@ final class ThemeController extends AdminControllerBase
         return (new Response())->header('Location', '/admin/themes')->status(302)->body('');
     }
 
+    /**
+     * Execute the customize operation.
+     *
+     * @return mixed
+     */
     public function customize(Request $request): Response
     {
         if (!$this->verifyCsrf($this->security, $request->input('_csrf', ''))) return $this->forbidden();
@@ -52,6 +79,11 @@ final class ThemeController extends AdminControllerBase
         return (new Response())->header('Location', '/admin/themes')->status(302)->body('');
     }
 
+    /**
+     * Execute the upload operation.
+     *
+     * @return mixed
+     */
     public function upload(Request $request): Response
     {
         if (!$this->verifyCsrf($this->security, $request->input('_csrf', ''))) return $this->forbidden();

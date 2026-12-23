@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * addons/sample-seo-audit-pro/migrations/001_create_audit_results.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 return [

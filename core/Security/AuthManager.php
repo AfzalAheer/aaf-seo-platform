@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * core/Security/AuthManager.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace AAF\Security;
@@ -7,8 +11,16 @@ namespace AAF\Security;
 use AAF\Database\Connection;
 use PDO;
 
+/**
+ * AuthManager class implementation.
+ */
 final class AuthManager
 {
+    /**
+     * Execute the __construct operation.
+     *
+     * @return mixed
+     */
     public function __construct(
         private readonly Connection $connection,
         private readonly RateLimiter $rateLimiter,
@@ -16,6 +28,11 @@ final class AuthManager
     ) {
     }
 
+    /**
+     * Execute the attempt operation.
+     *
+     * @return mixed
+     */
     public function attempt(string $email, string $password, string $ip): ?array
     {
         if (!$this->ipGuard->allowed($ip)) {
@@ -36,6 +53,11 @@ final class AuthManager
         return $user;
     }
 
+    /**
+     * Execute the hashPassword operation.
+     *
+     * @return mixed
+     */
     public function hashPassword(string $password): string
     {
         $hash = password_hash($password, PASSWORD_ARGON2ID);

@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * core/Security/SecurityManager.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace AAF\Security;
@@ -7,12 +11,25 @@ namespace AAF\Security;
 use AAF\Http\Request;
 use AAF\Support\ConfigManager;
 
+/**
+ * SecurityManager class implementation.
+ */
 final class SecurityManager
 {
+    /**
+     * Execute the __construct operation.
+     *
+     * @return mixed
+     */
     public function __construct(private readonly ConfigManager $config)
     {
     }
 
+    /**
+     * Execute the applyHttpHeaders operation.
+     *
+     * @return mixed
+     */
     public function applyHttpHeaders(Request $request): void
     {
         foreach ((array) $this->config->get('security.headers', []) as $name => $value) {
@@ -23,6 +40,11 @@ final class SecurityManager
         }
     }
 
+    /**
+     * Execute the configureSecureSession operation.
+     *
+     * @return mixed
+     */
     public function configureSecureSession(Request $request): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
@@ -48,6 +70,11 @@ final class SecurityManager
         session_start();
     }
 
+    /**
+     * Execute the csrfToken operation.
+     *
+     * @return mixed
+     */
     public function csrfToken(): string
     {
         if (empty($_SESSION['_aaf_csrf']) || !is_string($_SESSION['_aaf_csrf'])) {
@@ -56,17 +83,32 @@ final class SecurityManager
         return $_SESSION['_aaf_csrf'];
     }
 
+    /**
+     * Execute the validateCsrf operation.
+     *
+     * @return mixed
+     */
     public function validateCsrf(string $token): bool
     {
         $stored = is_string($_SESSION['_aaf_csrf'] ?? null) ? $_SESSION['_aaf_csrf'] : '';
         return $stored !== '' && hash_equals($stored, $token);
     }
 
+    /**
+     * Execute the escape operation.
+     *
+     * @return mixed
+     */
     public function escape(mixed $value): string
     {
         return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
+    /**
+     * Execute the hashPassword operation.
+     *
+     * @return mixed
+     */
     public function hashPassword(string $password): string
     {
         $hash = password_hash($password, PASSWORD_ARGON2ID, [
@@ -80,6 +122,11 @@ final class SecurityManager
         return $hash;
     }
 
+    /**
+     * Execute the verifyPassword operation.
+     *
+     * @return mixed
+     */
     public function verifyPassword(string $password, string $hash): bool
     {
         return password_verify($password, $hash);

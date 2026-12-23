@@ -1,15 +1,32 @@
 <?php
 
+/**
+ * core/Security/IpGuard.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace AAF\Security;
 
+/**
+ * IpGuard class implementation.
+ */
 final class IpGuard
 {
+    /**
+     * Execute the __construct operation.
+     *
+     * @return mixed
+     */
     public function __construct(private readonly array $allowList = [], private readonly array $denyList = [])
     {
     }
 
+    /**
+     * Execute the allowed operation.
+     *
+     * @return mixed
+     */
     public function allowed(string $ip): bool
     {
         if ($this->matches($ip, $this->denyList)) {
@@ -18,6 +35,11 @@ final class IpGuard
         return $this->allowList === [] || $this->matches($ip, $this->allowList);
     }
 
+    /**
+     * Execute the matches operation.
+     *
+     * @return mixed
+     */
     private function matches(string $ip, array $rules): bool
     {
         foreach ($rules as $rule) {
@@ -31,6 +53,11 @@ final class IpGuard
         return false;
     }
 
+    /**
+     * Execute the inCidr operation.
+     *
+     * @return mixed
+     */
     private function inCidr(string $ip, string $cidr): bool
     {
         [$network, $bits] = explode('/', $cidr, 2);

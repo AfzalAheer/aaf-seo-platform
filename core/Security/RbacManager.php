@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * core/Security/RbacManager.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace AAF\Security;
@@ -7,12 +11,25 @@ namespace AAF\Security;
 use AAF\Database\Connection;
 use PDO;
 
+/**
+ * RbacManager class implementation.
+ */
 final class RbacManager
 {
+    /**
+     * Execute the __construct operation.
+     *
+     * @return mixed
+     */
     public function __construct(private readonly Connection|\PDO $connection)
     {
     }
 
+    /**
+     * Execute the hasPermission operation.
+     *
+     * @return mixed
+     */
     public function hasPermission(int $roleId, string $permission): bool
     {
         $sql = 'SELECT 1 FROM role_permissions rp

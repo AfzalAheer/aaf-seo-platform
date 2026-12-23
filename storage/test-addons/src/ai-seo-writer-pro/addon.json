@@ -1,0 +1,8 @@
+{
+  "slug": "ai-seo-writer-pro",
+  "name": "AI SEO Writer Pro",
+  "version": "1.0.0",
+  "entry": "AddonServiceProvider.php",
+  "permissions": ["hooks", "settings", "routes"],
+  "description": "AI-assisted SEO copy tools with configurable OpenAI and Gemini endpoints."
+}

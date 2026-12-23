@@ -1,11 +1,23 @@
 <?php
 
+/**
+ * core/Support/EnvLoader.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace AAF\Support;
 
+/**
+ * EnvLoader class implementation.
+ */
 final class EnvLoader
 {
+    /**
+     * Execute the load operation.
+     *
+     * @return mixed
+     */
     public function load(string $path): void
     {
         if (!is_file($path)) {

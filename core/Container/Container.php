@@ -8,6 +8,9 @@ use Closure;
 use ReflectionClass;
 use RuntimeException;
 
+/**
+ * Container class implementation.
+ */
 final class Container
 {
     /** @var array<string, mixed> */
@@ -15,11 +18,21 @@ final class Container
     /** @var array<string, callable> */
     private array $bindings = [];
 
+    /**
+     * Execute the bind operation.
+     *
+     * @return mixed
+     */
     public function bind(string $id, callable $factory): void
     {
         $this->bindings[$id] = $factory;
     }
 
+    /**
+     * Execute the singleton operation.
+     *
+     * @return mixed
+     */
     public function singleton(string $id, callable $factory): void
     {
         $this->bindings[$id] = function (Container $container) use ($id, $factory): mixed {
@@ -30,16 +43,31 @@ final class Container
         };
     }
 
+    /**
+     * Execute the instance operation.
+     *
+     * @return mixed
+     */
     public function instance(string $id, mixed $instance): void
     {
         $this->instances[$id] = $instance;
     }
 
+    /**
+     * Execute the has operation.
+     *
+     * @return mixed
+     */
     public function has(string $id): bool
     {
         return array_key_exists($id, $this->instances) || isset($this->bindings[$id]) || class_exists($id);
     }
 
+    /**
+     * Execute the get operation.
+     *
+     * @return mixed
+     */
     public function get(string $id): mixed
     {
         if (array_key_exists($id, $this->instances)) {

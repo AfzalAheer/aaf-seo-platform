@@ -1,10 +1,138 @@
 <?php
+
+/**
+ * themes/aaf-default/templates/home.php component for the AAF platform.
+ */
 declare(strict_types=1);
 require_once __DIR__ . '/layout.php';
 $content = <<<'HTML'
-<section class="hero"><div><p class="eyebrow">One workspace, every task</p><h1>Find the right tool in seconds.</h1><p>Fast, private, and accessible utilities for creators, developers, marketers, and teams.</p><form class="hero-search" action="/tools" role="search"><label class="sr-only" for="tool-search">Search tools</label><input id="tool-search" name="q" type="search" placeholder="Search tools…"><button type="submit">Search tools</button></form></div></section>
-<section class="section"><div class="section-heading"><h2>Featured tools</h2><a href="/tools">View all tools</a></div><div class="card-grid"><article class="tool-card"><span class="icon">SEO</span><h3>Meta Tag Generator</h3><p>Create search-ready titles and descriptions.</p><a class="text-link" href="/tools/meta-tag-generator">Open tool</a></article><article class="tool-card"><span class="icon">TXT</span><h3>Word Counter</h3><p>Count words, characters, sentences, and reading time.</p><a class="text-link" href="/tools/word-counter">Open tool</a></article><article class="tool-card"><span class="icon">DEV</span><h3>JSON Formatter</h3><p>Validate and format JSON in your browser.</p><a class="text-link" href="/tools/json-formatter">Open tool</a></article></div></section>
-<section class="section"><div class="section-heading"><h2>Browse categories</h2></div><div class="category-grid"><a href="/tools?category=seo">SEO <span>18 tools</span></a><a href="/tools?category=text">Text <span>24 tools</span></a><a href="/tools?category=developer">Developer <span>16 tools</span></a><a href="/tools?category=marketing">Marketing <span>12 tools</span></a><a href="/tools?category=image">Image <span>9 tools</span></a><a href="/tools?category=calculators">Calculators <span>11 tools</span></a></div></section>
-<section class="section"><div class="section-heading"><h2>Latest from the blog</h2><a href="/blog">All articles</a></div><div class="post-grid"><article><time datetime="2026-12-01">December 1, 2026</time><h3><a href="/blog-post">The practical guide to useful on-page SEO</a></h3><p>Build a repeatable process for search-ready pages.</p></article><article><time datetime="2026-11-18">November 18, 2026</time><h3><a href="/blog-post">Choosing tools that improve accessibility</a></h3><p>A checklist for teams shipping inclusive experiences.</p></article></div></section>
+<section class="hero">
+  <div class="container hero-inner">
+    <div>
+      <p class="eyebrow">One workspace · every utility</p>
+      <h1>Find the right online tool in seconds.</h1>
+      <p>Run focused SEO, text, developer, image, and calculation tasks without leaving your browser.</p>
+      <div class="hero-search-wrap">
+        <form class="hero-search" action="/tools" role="search">
+          <label class="sr-only" for="tool-search">Search tools</label>
+          <input id="tool-search" data-live-tool-search type="search" name="q" placeholder="Search 32 professional tools…" autocomplete="off">
+          <button type="submit">Explore tools</button>
+        </form>
+      </div>
+    </div>
+    <aside class="hero-stat-card">
+      <span class="eyebrow">AAF Toolkit</span>
+      <strong>32</strong>
+      <p>Purpose-built tools across SEO, text, developer, image, and calculator categories.</p>
+      <a class="text-link" href="/tools">Browse the full catalog →</a>
+    </aside>
+  </div>
+</section>
+
+<nav class="breadcrumb container" aria-label="Breadcrumb">
+  <a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Dashboard</span>
+</nav>
+
+<section class="section">
+  <div class="container">
+    <header class="section-heading">
+      <div>
+        <p class="eyebrow">Popular now</p>
+        <h2>Featured tools</h2>
+        <p>Fast, repeatable utilities for everyday product and marketing work.</p>
+      </div>
+      <a class="button secondary" href="/tools">View all tools</a>
+    </header>
+    <div class="tool-grid">
+      <article class="tool-card">
+        <div class="tool-icon" aria-hidden="true">SEO</div>
+        <h3><a href="/tools/meta-tag-generator">Meta Tag Generator</a></h3>
+        <p>Create polished title and description markup for search-ready pages.</p>
+        <a class="text-link" href="/tools/meta-tag-generator">Open tool →</a>
+      </article>
+      <article class="tool-card">
+        <div class="tool-icon" aria-hidden="true">TXT</div>
+        <h3><a href="/tools/word-counter">Word Counter</a></h3>
+        <p>Measure words, characters, lines, and text volume in real time.</p>
+        <a class="text-link" href="/tools/word-counter">Open tool →</a>
+      </article>
+      <article class="tool-card">
+        <div class="tool-icon" aria-hidden="true">{ }</div>
+        <h3><a href="/tools/json-formatter">JSON Formatter</a></h3>
+        <p>Validate and format JSON for readable, shareable developer output.</p>
+        <a class="text-link" href="/tools/json-formatter">Open tool →</a>
+      </article>
+      <article class="tool-card">
+        <div class="tool-icon" aria-hidden="true">IMG</div>
+        <h3><a href="/tools/image-resizer">Image Resizer</a></h3>
+        <p>Resize uploaded graphics while preserving practical aspect ratios.</p>
+        <a class="text-link" href="/tools/image-resizer">Open tool →</a>
+      </article>
+      <article class="tool-card">
+        <div class="tool-icon" aria-hidden="true">REG</div>
+        <h3><a href="/tools/regex-tester">Regex Tester</a></h3>
+        <p>Test patterns and inspect matches before using them in production.</p>
+        <a class="text-link" href="/tools/regex-tester">Open tool →</a>
+      </article>
+      <article class="tool-card">
+        <div class="tool-icon" aria-hidden="true">CAL</div>
+        <h3><a href="/tools/loan-calculator">Loan Calculator</a></h3>
+        <p>Estimate recurring payments from principal, rate, and term.</p>
+        <a class="text-link" href="/tools/loan-calculator">Open tool →</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section alt">
+  <div class="container">
+    <header class="section-heading">
+      <div><p class="eyebrow">Browse by intent</p><h2>Tool categories</h2></div>
+      <a class="text-link" href="/category/seo">Explore categories →</a>
+    </header>
+    <div class="category-grid">
+      <a class="category-card" href="/category/seo"><span class="category-icon">SEO</span><span><h3>SEO</h3><p>8 tools</p></span></a>
+      <a class="category-card" href="/category/text"><span class="category-icon">TXT</span><span><h3>Text</h3><p>7 tools</p></span></a>
+      <a class="category-card" href="/category/image"><span class="category-icon">IMG</span><span><h3>Image</h3><p>6 tools</p></span></a>
+      <a class="category-card" href="/category/developer"><span class="category-icon">DEV</span><span><h3>Developer</h3><p>6 tools</p></span></a>
+      <a class="category-card" href="/category/calculator"><span class="category-icon">CAL</span><span><h3>Calculator</h3><p>5 tools</p></span></a>
+      <a class="category-card" href="/tools"><span class="category-icon">ALL</span><span><h3>All tools</h3><p>32 tools</p></span></a>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <header class="section-heading">
+      <div><p class="eyebrow">From the journal</p><h2>Latest insights</h2></div>
+      <a class="button secondary" href="/blog">View journal</a>
+    </header>
+    <div class="post-grid">
+      <article class="post-card">
+        <time datetime="2026-12-01">December 1, 2026</time>
+        <h3><a href="/blog-post">The practical guide to useful on-page SEO</a></h3>
+        <p>Turn search guidance into a clear, repeatable content workflow.</p>
+      </article>
+      <article class="post-card">
+        <time datetime="2026-11-18">November 18, 2026</time>
+        <h3><a href="/blog-post">Choosing tools that improve accessibility</a></h3>
+        <p>A practical checklist for inclusive software teams.</p>
+      </article>
+      <article class="post-card">
+        <time datetime="2026-10-30">October 30, 2026</time>
+        <h3><a href="/blog-post">A cleaner approach to content operations</a></h3>
+        <p>Small process changes that help distributed teams publish consistently.</p>
+      </article>
+    </div>
+  </div>
+</section>
 HTML;
-echo aaf_default_layout($title ?? 'Home', $content, 'Accessible online tools for SEO, text, development, and marketing.');
+$schema = [
+    '@context' => 'https://schema.org',
+    '@type' => 'WebApplication',
+    'name' => 'AAF Platform',
+    'applicationCategory' => 'BusinessApplication',
+    'operatingSystem' => 'Any',
+    'description' => 'Accessible online SEO, text, developer, image, and calculator tools.'
+];
+echo aaf_default_layout($title ?? 'Home', $content, 'AAF Platform offers 32 accessible online SEO, text, developer, image, and calculator tools.', $schema);

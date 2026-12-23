@@ -1,13 +1,25 @@
 <?php
 
+/**
+ * app/Tools/ToolProcessor.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace App\Tools;
 
 use App\Tools\Contracts\ToolResult;
 
+/**
+ * ToolProcessor class implementation.
+ */
 final class ToolProcessor
 {
+    /**
+     * Execute the process operation.
+     *
+     * @return mixed
+     */
     public static function process(string $slug, array $input): ToolResult
     {
         $text = trim((string) ($input['text'] ?? $input['url'] ?? $input['value'] ?? $input['input'] ?? ''));
@@ -49,6 +61,11 @@ final class ToolProcessor
         return new ToolResult(true, $data);
     }
 
+    /**
+     * Execute the keywordDensity operation.
+     *
+     * @return mixed
+     */
     private static function keywordDensity(string $text): array
     {
         preg_match_all('/[\pL\pN]+/u', strtolower($text), $matches);
@@ -62,6 +79,11 @@ final class ToolProcessor
         return ['keywords' => $output];
     }
 
+    /**
+     * Execute the metaTags operation.
+     *
+     * @return mixed
+     */
     private static function metaTags(array $input): array
     {
         $title = trim((string) ($input['title'] ?? ''));
@@ -72,6 +94,11 @@ final class ToolProcessor
         return ['html' => $html, 'inspection' => $inspection];
     }
 
+    /**
+     * Execute the keywordDensityText operation.
+     *
+     * @return mixed
+     */
     private static function keywordDensityText(array $input): array
     {
         $text = trim((string) ($input['text'] ?? $input['url_text'] ?? ''));
@@ -84,6 +111,11 @@ final class ToolProcessor
         return ['keywords' => self::keywordDensity($text)['keywords'] ?? [], 'inspection' => $inspection];
     }
 
+    /**
+     * Execute the robotsTxt operation.
+     *
+     * @return mixed
+     */
     private static function robotsTxt(array $input): array
     {
         $generated = "User-agent: " . trim((string) ($input['agent'] ?? '*')) . "\nAllow: /\nSitemap: " . trim((string) ($input['sitemap'] ?? ''));
@@ -97,6 +129,11 @@ final class ToolProcessor
         return ['robots_txt' => $generated, 'inspection' => $inspection];
     }
 
+    /**
+     * Execute the sitemapBuilder operation.
+     *
+     * @return mixed
+     */
     private static function sitemapBuilder(array $input): array
     {
         $urls = (array) ($input['urls'] ?? []);
@@ -110,6 +147,11 @@ final class ToolProcessor
         return array_merge(['urls' => $urls], self::sitemapXml($urls));
     }
 
+    /**
+     * Execute the serpPreview operation.
+     *
+     * @return mixed
+     */
     private static function serpPreview(array $input): array
     {
         $url = trim((string) ($input['url'] ?? ''));
@@ -119,6 +161,11 @@ final class ToolProcessor
         return ['title' => $title, 'description' => $description, 'url' => $url, 'inspection' => $inspection];
     }
 
+    /**
+     * Execute the redirectGenerator operation.
+     *
+     * @return mixed
+     */
     private static function redirectGenerator(array $input): array
     {
         $source = trim((string) ($input['source'] ?? ''));
@@ -129,6 +176,11 @@ final class ToolProcessor
         return ['rule' => 'Redirect ' . ($status === 302 ? 302 : 301) . ' ' . $source . ' ' . $target, 'inspection' => $inspection];
     }
 
+    /**
+     * Execute the canonicalUrl operation.
+     *
+     * @return mixed
+     */
     private static function canonicalUrl(array $input): array
     {
         $url = trim((string) ($input['url'] ?? ''));
@@ -137,6 +189,11 @@ final class ToolProcessor
         return ['canonical' => '<link rel="canonical" href="' . htmlspecialchars($canonical) . '">', 'inspection' => $inspection];
     }
 
+    /**
+     * Execute the inspectUrl operation.
+     *
+     * @return mixed
+     */
     private static function inspectUrl(string $url): array
     {
         $document = self::fetchDocument($url, true);
@@ -162,6 +219,11 @@ final class ToolProcessor
         return $document;
     }
 
+    /**
+     * Execute the fetchDocument operation.
+     *
+     * @return mixed
+     */
     private static function fetchDocument(string $url, bool $includeBody = false): array
     {
         if (!preg_match('#^https?://#i', $url)) return ['error' => 'URL must use HTTP or HTTPS.', 'status' => 0];
@@ -199,6 +261,11 @@ final class ToolProcessor
         return ['url' => $url, 'effective_url' => $effectiveUrl, 'status' => $status, 'headers' => $headers, 'body' => $includeBody ? $body : '', 'error' => $status === 0 ? 'Unable to retrieve URL.' : null];
     }
 
+    /**
+     * Execute the sitemapXml operation.
+     *
+     * @return mixed
+     */
     private static function sitemapXml(array $urls): array
     {
         $xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">";
@@ -208,6 +275,11 @@ final class ToolProcessor
         return ['xml' => $xml . "\n</urlset>"];
     }
 
+    /**
+     * Execute the slug operation.
+     *
+     * @return mixed
+     */
     private static function slug(string $text): string
     {
         $text = strtolower(trim($text));
@@ -215,6 +287,11 @@ final class ToolProcessor
         return trim($text, '-');
     }
 
+    /**
+     * Execute the imageOperation operation.
+     *
+     * @return mixed
+     */
     private static function imageOperation(array $input, string $operation): array
     {
         $source = (string) ($input['path'] ?? $input['filename'] ?? '');
@@ -265,6 +342,11 @@ final class ToolProcessor
         return ['operation' => $operation, 'output' => '/uploads/' . basename($target)];
     }
 
+    /**
+     * Execute the imageMagickOperation operation.
+     *
+     * @return mixed
+     */
     private static function imageMagickOperation(string $source, string $operation, array $input): ?array
     {
         $binary = trim((string) shell_exec('command -v magick 2>/dev/null'));
@@ -314,6 +396,11 @@ final class ToolProcessor
         return ['operation' => $operation, 'output' => '/uploads/' . basename($target)];
     }
 
+    /**
+     * Execute the pngOperation operation.
+     *
+     * @return mixed
+     */
     private static function pngOperation(string $source, string $operation, array $input): ?array
     {
         $decoded = self::decodePng((string) file_get_contents($source));
@@ -356,6 +443,11 @@ final class ToolProcessor
         return ['operation' => $operation, 'output' => '/uploads/' . basename($target)];
     }
 
+    /**
+     * Execute the decodePng operation.
+     *
+     * @return mixed
+     */
     private static function decodePng(string $data): ?array
     {
         if (substr($data, 0, 8) !== "\x89PNG\r\n\x1a\n") return null;
@@ -415,12 +507,22 @@ final class ToolProcessor
         return [$width, $height, $pixels];
     }
 
+    /**
+     * Execute the paeth operation.
+     *
+     * @return mixed
+     */
     private static function paeth(int $a, int $b, int $c): int
     {
         $p = $a + $b - $c; $pa = abs($p - $a); $pb = abs($p - $b); $pc = abs($p - $c);
         return $pa <= $pb && $pa <= $pc ? $a : ($pb <= $pc ? $b : $c);
     }
 
+    /**
+     * Execute the resizePixels operation.
+     *
+     * @return mixed
+     */
     private static function resizePixels(array $pixels, int $width, int $height, int $newWidth, int $newHeight): array
     {
         $output = [];
@@ -434,6 +536,11 @@ final class ToolProcessor
         return $output;
     }
 
+    /**
+     * Execute the encodePng operation.
+     *
+     * @return mixed
+     */
     private static function encodePng(int $width, int $height, array $pixels): string
     {
         $raw = '';
@@ -451,6 +558,11 @@ final class ToolProcessor
         return "\x89PNG\r\n\x1a\n" . $chunk('IHDR', $header) . $chunk('IDAT', gzcompress($raw, 9)) . $chunk('IEND', '');
     }
 
+    /**
+     * Execute the jsonFormatter operation.
+     *
+     * @return mixed
+     */
     private static function jsonFormatter(string $text): array
     {
         $decoded = json_decode($text, true);
@@ -463,6 +575,11 @@ final class ToolProcessor
         return ['formatted' => json_encode($decoded, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)];
     }
 
+    /**
+     * Execute the regexMatches operation.
+     *
+     * @return mixed
+     */
     private static function regexMatches(string $pattern, string $text): array
     {
         $matches = [];
@@ -473,6 +590,11 @@ final class ToolProcessor
         return [];
     }
 
+    /**
+     * Execute the percentage operation.
+     *
+     * @return mixed
+     */
     private static function percentage(array $input): array
     {
         $value = (float) ($input['value'] ?? 0);
@@ -480,6 +602,11 @@ final class ToolProcessor
         return ['result' => $total == 0.0 ? null : $value * 100 / $total];
     }
 
+    /**
+     * Execute the loan operation.
+     *
+     * @return mixed
+     */
     private static function loan(array $input): array
     {
         $principal = (float) ($input['principal'] ?? 0);
@@ -489,12 +616,22 @@ final class ToolProcessor
         return ['monthly_payment' => round($payment, 2)];
     }
 
+    /**
+     * Execute the bmi operation.
+     *
+     * @return mixed
+     */
     private static function bmi(array $input): array
     {
         $height = (float) ($input['height_cm'] ?? 0) / 100;
         return ['bmi' => $height > 0 ? round((float) ($input['weight_kg'] ?? 0) / ($height * $height), 2) : null];
     }
 
+    /**
+     * Execute the age operation.
+     *
+     * @return mixed
+     */
     private static function age(array $input): array
     {
         $birth = strtotime((string) ($input['birth_date'] ?? ''));
@@ -508,6 +645,11 @@ final class ToolProcessor
         return ['years' => $age];
     }
 
+    /**
+     * Execute the units operation.
+     *
+     * @return mixed
+     */
     private static function units(array $input): array
     {
         $value = (float) ($input['value'] ?? 0);

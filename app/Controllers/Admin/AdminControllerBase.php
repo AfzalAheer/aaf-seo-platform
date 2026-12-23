@@ -1,5 +1,9 @@
 <?php
 
+/**
+ * app/Controllers/Admin/AdminControllerBase.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
 namespace App\Controllers\Admin;
@@ -8,11 +12,19 @@ use AAF\Database\Connection;
 use AAF\Http\Response;
 use AAF\Security\SecurityManager;
 
+/**
+ * AdminControllerBase class implementation.
+ */
 abstract class AdminControllerBase
 {
     protected \PDO $pdo;
     protected ?SecurityManager $security;
 
+    /**
+     * Execute the __construct operation.
+     *
+     * @return mixed
+     */
     public function __construct(Connection $connection, ?SecurityManager $security = null)
     {
         try {
@@ -21,6 +33,8 @@ abstract class AdminControllerBase
             $this->pdo = new \PDO('sqlite::memory:', null, null, [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION, \PDO::ATTR_DEFAULT_FETCH_MODE => \PDO::FETCH_ASSOC]);
             $this->pdo->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, role_id INTEGER NULL, name TEXT, email TEXT, password_hash TEXT, status TEXT DEFAULT "active", email_verified_at TEXT, avatar TEXT, two_factor_enabled INTEGER DEFAULT 0, two_factor_secret TEXT, two_factor_recovery_codes TEXT)');
             $this->pdo->exec('CREATE TABLE roles (id INTEGER PRIMARY KEY, name TEXT, slug TEXT)');
+            $this->pdo->exec('CREATE TABLE permissions (id INTEGER PRIMARY KEY, name TEXT, slug TEXT)');
+            $this->pdo->exec('CREATE TABLE role_permissions (role_id INTEGER, permission_id INTEGER)');
             $this->pdo->exec('CREATE TABLE tool_categories (id INTEGER PRIMARY KEY, name TEXT, slug TEXT, sort_order INTEGER DEFAULT 0, is_active INTEGER DEFAULT 1)');
             $this->pdo->exec('CREATE TABLE tools (id INTEGER PRIMARY KEY, category_id INTEGER, slug TEXT, name TEXT, is_active INTEGER DEFAULT 1, maintenance_mode INTEGER DEFAULT 0, meta_title TEXT, meta_description TEXT, canonical_url TEXT)');
             $this->pdo->exec('CREATE TABLE admin_audit_logs (id INTEGER PRIMARY KEY, actor_id INTEGER NULL, action TEXT, entity_type TEXT, entity_id TEXT, ip_address TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP)');
@@ -34,21 +48,41 @@ abstract class AdminControllerBase
         $this->security = $security;
     }
 
+    /**
+     * Execute the csrf operation.
+     *
+     * @return mixed
+     */
     protected function csrf(SecurityManager $security): string
     {
         return $security->csrfToken();
     }
 
+    /**
+     * Execute the verifyCsrf operation.
+     *
+     * @return mixed
+     */
     protected function verifyCsrf(SecurityManager $security, mixed $token): bool
     {
         return is_string($token) && $security->validateCsrf($token);
     }
 
+    /**
+     * Execute the forbidden operation.
+     *
+     * @return mixed
+     */
     protected function forbidden(): Response
     {
         return (new Response())->status(403)->json(['error' => 'Invalid CSRF token']);
     }
 
+    /**
+     * Execute the html operation.
+     *
+     * @return mixed
+     */
     protected function html(string $title, string $active, string $content): Response
     {
         ob_start();
@@ -56,6 +90,11 @@ abstract class AdminControllerBase
         return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
     }
 
+    /**
+     * Execute the audit operation.
+     *
+     * @return mixed
+     */
     protected function audit(string $action, string $entityType, ?int $entityId = null): void
     {
         $actor = isset($_SESSION['aaf_user_id']) ? (int) $_SESSION['aaf_user_id'] : null;

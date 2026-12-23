@@ -1,36 +1,103 @@
 <?php
 
+/**
+ * themes/aaf-pro-grid/templates/layout.php component for the AAF platform.
+ */
+
 declare(strict_types=1);
 
-function aaf_pro_grid_layout(string $title, string $content, string $description = ''): string
+/**
+ * Execute the aaf_pro_grid_layout operation.
+ *
+ * @return mixed
+ */
+function aaf_pro_grid_layout(string $title, string $content, string $description = '', array $schema = []): string
 {
-    $title = htmlspecialchars($title, ENT_QUOTES, 'UTF-8');
-    $description = htmlspecialchars($description, ENT_QUOTES, 'UTF-8');
+    $titleText = htmlspecialchars($title, ENT_QUOTES, 'UTF-8');
+    $descriptionText = htmlspecialchars($description, ENT_QUOTES, 'UTF-8');
     $year = date('Y');
-    $nav = '<a href="/tools">Tools</a><a href="/blog">Blog</a><a href="/login">Login</a><a href="/register">Register</a>';
+    $schemaJson = $schema === [] ? '' : '<script type="application/ld+json">' . json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';
+
     return <<<HTML
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="$description">
-  <title>$title - AAF Pro Grid</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="$descriptionText">
+  <meta name="theme-color" content="#3157d5">
+  <title>$titleText · AAF Pro Grid</title>
+  <link rel="canonical" href="">
   <link rel="stylesheet" href="/themes/aaf-pro-grid/assets/theme.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"AAF Pro Grid","url":"/","logo":"/themes/aaf-pro-grid/assets/logo.svg"}</script>
+  $schemaJson
   <script src="/themes/aaf-pro-grid/assets/theme.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
-  <header class="site-header"><div class="header-inner"><a class="brand" href="/">AAF <b>Pro Grid</b></a><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button><nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">$nav</nav></div></header>
-  <aside class="utility-bar" aria-label="Accessibility and display settings">
-    <button type="button" data-theme-action="contrast" aria-pressed="false">High contrast</button>
-    <button type="button" data-theme-action="font" aria-pressed="false">Large text</button>
-    <button type="button" data-theme-action="motion" aria-pressed="false">Reduce motion</button>
-    <button type="button" data-theme-action="dark" aria-pressed="false">Dark mode</button>
-    <button type="button" data-theme-action="rtl" aria-pressed="false">RTL</button>
+  <div class="drawer-overlay" aria-hidden="true"></div>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="AAF Pro Grid home">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span>AAF Pro Grid</span>
+      </a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation">☰</button>
+      <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
+        <a href="/tools">Tools</a>
+        <a href="/category/seo">Categories</a>
+        <a href="/blog">Blog</a>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/login">Sign in</a>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-button hide-mobile" type="button" data-theme-action="dark" aria-pressed="false" aria-label="Toggle dark mode">◐</button>
+        <a class="button hide-mobile" href="/register">Create account</a>
+      </div>
+    </div>
+  </header>
+
+  <aside class="utility-bar" aria-label="Accessibility settings">
+    <div class="container utility-inner">
+      <button type="button" data-theme-action="contrast" aria-pressed="false">High contrast</button>
+      <button type="button" data-theme-action="font" aria-pressed="false">Large text</button>
+      <button type="button" data-theme-action="motion" aria-pressed="false">Reduce motion</button>
+      <button type="button" data-theme-action="rtl" aria-pressed="false">RTL layout</button>
+    </div>
   </aside>
-  <main id="main" tabindex="-1">$content</main>
-  <aside class="ad-slot" aria-label="Advertisement"><span>Advertisement</span></aside>
-  <footer class="site-footer"><div><strong>AAF Pro Grid</strong><p>Fast tools, thoughtfully designed.</p></div><nav aria-label="Footer navigation"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Contact</a></nav><p>&copy; $year AAF Platform</p></footer>
+
+  <main id="main" tabindex="-1">
+    $content
+  </main>
+
+  <aside class="ad-zone container" aria-label="Advertisement">
+    <span>Advertisement · Zone 1</span>
+  </aside>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <section>
+          <strong>AAF Pro Grid</strong>
+          <p>Fast, private, accessible online utilities for modern teams.</p>
+        </section>
+        <nav aria-label="Product navigation">
+          <strong>Product</strong>
+          <p><a href="/tools">All tools</a></p>
+          <p><a href="/category/seo">SEO tools</a></p>
+          <p><a href="/blog">Journal</a></p>
+        </nav>
+        <nav aria-label="Company navigation">
+          <strong>Company</strong>
+          <p><a href="/privacy">Privacy</a></p>
+          <p><a href="/terms">Terms</a></p>
+          <p><a href="/contact">Contact</a></p>
+        </nav>
+      </div>
+      <div class="footer-bottom">&copy; $year AAF Pro Grid. Built for accessible productivity.</div>
+    </div>
+  </footer>
+  <div class="toast-stack" aria-live="polite"></div>
 </body>
 </html>
 HTML;
