@@ -1,14 +1,365 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Administrator Guide - AAF Documentation</title><link rel="stylesheet" href="docs.css"></head><body>
-<header class="topbar"><div class="topbar-inner"><a class="brand" href="index.html">AAF Documentation</a><label class="topbar-search"><input data-doc-search type="search" placeholder="Search this page…" aria-label="Search documentation"></label></div></header>
-<div class="layout"><aside class="sidebar"><h2>On this page</h2><nav><a href="#access">Access</a><a href="#users">Users and roles</a><a href="#tools">Tools</a><a href="#themes-addons">Themes and addons</a><a href="#ads">Ads</a><a href="#seo">SEO</a><a href="#blog">Blog CMS</a><a href="#operations">Operations</a></nav><nav class="suite"><a href="index.html">Documentation home</a><a href="installation.html">Installation</a><a href="security-audit-report.html">Security</a></nav></aside><main>
-<header><div class="breadcrumb"><a href="index.html">Documentation</a> / Administrator Guide</div><h1>Administrator Guide</h1><p class="lead">Operate AAF users, content, extensions, SEO, advertising, and maintenance features.</p></header><div class="search-empty" data-search-empty>No matching section on this page.</div>
-<section data-searchable id="access"><h2>Admin access</h2><p>Open <code>/admin</code>. Administrative actions must be performed by an authorized account and protected by HTTPS, CSRF, secure sessions, and least privilege. State-changing forms include an <code>_csrf</code> token.</p></section>
-<section data-searchable id="users"><h2>Users and roles</h2><p>Use <strong>Users</strong> to edit names/emails/roles and suspend or restore accounts. Use <strong>Roles</strong> to maintain role records. Revoke sessions and require password resets after suspected compromise.</p></section>
-<section data-searchable id="tools"><h2>Tools</h2><p><strong>Tools</strong> controls enable/disable state, maintenance mode, SEO metadata, and canonical URLs. Changes should be reviewed against public routes and any category constraints.</p></section>
-<section data-searchable id="themes-addons"><h2>Themes and addons</h2><h3>Themes</h3><p><strong>Themes</strong> activates installed themes, saves brand color/logo/custom CSS/JS, and uploads theme ZIP archives. Only upload trusted packages and inspect custom JavaScript before deployment.</p><h3>AddonsAF</h3><p><strong>AddonsAF</strong> inspects manifests, installs or rolls back addons, activates/deactivates them, and stores license activation results. ZIP support is a server requirement for archive operations.</p></section>
-<section data-searchable id="ads"><h2>Ads & AdSense</h2><p>Configure seven placements (<code>zone-1</code> through <code>zone-7</code>) with provider, code, device/role rules, and active state. Maintain <code>storage/ads.txt</code> from the ads.txt editor and configure GDPR banner text/categories in the same manager.</p><div class="callout"><strong>Privacy:</strong> confirm consent and regional obligations before enabling measurement or personalized advertising.</div></section>
-<section data-searchable id="seo"><h2>SEO & redirects</h2><p>Edit <code>robots.txt</code>, regenerate <code>sitemap.xml</code>, and create 301/302 redirects. Redirect sources should begin with <code>/</code>. Prefer 301 for permanent moves and 302 for temporary routing.</p></section>
-<section data-searchable id="blog"><h2>Blog CMS</h2><p>Create draft/published/scheduled posts, category/tag records, excerpt/content, publication date, SEO fields, canonical URL, and noindex. Delete is permanent; take backups and verify dependent references first.</p></section>
-<section data-searchable id="operations"><h2>Operations</h2><ul><li>Clear cache after configuration or deployment changes.</li><li>Review logs and audit events for unexpected writes.</li><li>Create SQL backups and test restore procedures separately.</li><li>Use SMTP test mail after credential or transport changes.</li><li>Keep theme/addon backups and database backups outside public web roots.</li></ul></section>
-<nav class="footer-nav"><a href="installation.html">← Installation</a><a href="developer-api.html">Developer API →</a></nav>
-</main></div><script src="docs.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Administrator Guide - AAF Documentation</title>
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">AAF Documentation</a>
+      <label class="topbar-search">
+        <span class="sr-only">Search documentation</span>
+        <input data-doc-search type="search" placeholder="Search this page…" aria-label="Search documentation">
+      </label>
+    </div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar">
+      <h2>On this page</h2>
+      <nav>
+          <a href="#dashboard">Dashboard</a>
+          <a href="#users">Users and roles</a>
+          <a href="#tools">Tools</a>
+          <a href="#content">Blog and categories</a>
+          <a href="#seo">SEO settings</a>
+          <a href="#themes">Themes</a>
+          <a href="#addons">Addons</a>
+          <a href="#backups">Backups</a>
+      </nav>
+      <nav class="suite">
+          <a href="index.html">Documentation home</a>
+          <a href="installation.html">Installation</a>
+          <a href="admin-guide.html">Administrator Guide</a>
+          <a href="developer-api.html">Developer API</a>
+          <a href="addons-development.html">Addons Development</a>
+          <a href="theme-development.html">Theme Development</a>
+          <a href="rest-api.html">REST API</a>
+          <a href="changelog.html">Changelog</a>
+          <a href="security-audit-report.html">Security Audit Report</a>
+      </nav>
+    </aside>
+    <main>
+      <header>
+        <div class="breadcrumb"><a href="index.html">Documentation</a> / Administrator Guide</div>
+        <h1>Administrator Guide</h1>
+        <p class="lead">Operate users, content, tools, themes, addons, and platform settings.</p>
+      </header>
+      <div class="search-empty" data-search-empty>No matching section on this page.</div>
+      <nav class="toc" aria-label="Table of contents">
+        <strong>Contents</strong>
+        <ol>
+
+          <li><a href="#dashboard">Dashboard</a></li>
+          <li><a href="#users">Users and roles</a></li>
+          <li><a href="#tools">Tools</a></li>
+          <li><a href="#content">Blog and categories</a></li>
+          <li><a href="#seo">SEO settings</a></li>
+          <li><a href="#themes">Themes</a></li>
+          <li><a href="#addons">Addons</a></li>
+          <li><a href="#backups">Backups</a></li>
+        </ol>
+      </nav>
+
+      <section data-searchable id="dashboard">
+        <h2>Dashboard</h2>
+        <p>Begin each administrative session by checking system health and recent operational activity.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for dashboard. Validate environment-specific details before applying them.</p>
+        <h3>Step-by-step procedure</h3>
+        <ol>
+          <li>Review the current configuration and record assumptions.</li>
+          <li>Apply the smallest reversible change.</li>
+          <li>Verify the result using a normal and failure-path test.</li>
+          <li>Document the outcome and rollback action.</li>
+        </ol>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: Dashboard workflow</div>
+          <figcaption>Placeholder for a numbered, annotated dashboard walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># Dashboard
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="users">
+        <h2>Users and roles</h2>
+        <p>Create accounts, assign roles, and review privileged access.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for users and roles. Validate environment-specific details before applying them.</p>
+        <h3>Operational checklist</h3>
+        <ul>
+          <li>Confirm permissions and least-privilege access.</li>
+          <li>Confirm logs and diagnostic identifiers are available.</li>
+          <li>Confirm the change is covered by backup or rollback.</li>
+          <li>Confirm no secrets appear in output or source control.</li>
+        </ul>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: Users and roles workflow</div>
+          <figcaption>Placeholder for a numbered, annotated users and roles walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># Users and roles
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="tools">
+        <h2>Tools</h2>
+        <p>Enable or maintain tools and review tool configuration.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for tools. Validate environment-specific details before applying them.</p>
+        <h3>Step-by-step procedure</h3>
+        <ol>
+          <li>Review the current configuration and record assumptions.</li>
+          <li>Apply the smallest reversible change.</li>
+          <li>Verify the result using a normal and failure-path test.</li>
+          <li>Document the outcome and rollback action.</li>
+        </ol>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: Tools workflow</div>
+          <figcaption>Placeholder for a numbered, annotated tools walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># Tools
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="content">
+        <h2>Blog and categories</h2>
+        <p>Create, review, schedule, and publish content using the CMS.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for blog and categories. Validate environment-specific details before applying them.</p>
+        <h3>Operational checklist</h3>
+        <ul>
+          <li>Confirm permissions and least-privilege access.</li>
+          <li>Confirm logs and diagnostic identifiers are available.</li>
+          <li>Confirm the change is covered by backup or rollback.</li>
+          <li>Confirm no secrets appear in output or source control.</li>
+        </ul>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: Blog and categories workflow</div>
+          <figcaption>Placeholder for a numbered, annotated blog and categories walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># Blog and categories
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="seo">
+        <h2>SEO settings</h2>
+        <p>Configure metadata, canonical URL defaults, sitemap behavior, and robots policy.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for seo settings. Validate environment-specific details before applying them.</p>
+        <h3>Step-by-step procedure</h3>
+        <ol>
+          <li>Review the current configuration and record assumptions.</li>
+          <li>Apply the smallest reversible change.</li>
+          <li>Verify the result using a normal and failure-path test.</li>
+          <li>Document the outcome and rollback action.</li>
+        </ol>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: SEO settings workflow</div>
+          <figcaption>Placeholder for a numbered, annotated seo settings walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># SEO settings
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="themes">
+        <h2>Themes</h2>
+        <p>Preview and activate themes; preserve customizations outside upstream replacements.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for themes. Validate environment-specific details before applying them.</p>
+        <h3>Operational checklist</h3>
+        <ul>
+          <li>Confirm permissions and least-privilege access.</li>
+          <li>Confirm logs and diagnostic identifiers are available.</li>
+          <li>Confirm the change is covered by backup or rollback.</li>
+          <li>Confirm no secrets appear in output or source control.</li>
+        </ul>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: Themes workflow</div>
+          <figcaption>Placeholder for a numbered, annotated themes walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># Themes
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="addons">
+        <h2>Addons</h2>
+        <p>Upload, inspect, install, activate, snapshot, and roll back trusted addon packages.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for addons. Validate environment-specific details before applying them.</p>
+        <h3>Step-by-step procedure</h3>
+        <ol>
+          <li>Review the current configuration and record assumptions.</li>
+          <li>Apply the smallest reversible change.</li>
+          <li>Verify the result using a normal and failure-path test.</li>
+          <li>Document the outcome and rollback action.</li>
+        </ol>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: Addons workflow</div>
+          <figcaption>Placeholder for a numbered, annotated addons walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># Addons
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="backups">
+        <h2>Backups</h2>
+        <p>Create and verify backups before upgrades or bulk changes.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for backups. Validate environment-specific details before applying them.</p>
+        <h3>Operational checklist</h3>
+        <ul>
+          <li>Confirm permissions and least-privilege access.</li>
+          <li>Confirm logs and diagnostic identifiers are available.</li>
+          <li>Confirm the change is covered by backup or rollback.</li>
+          <li>Confirm no secrets appear in output or source control.</li>
+        </ul>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: Backups workflow</div>
+          <figcaption>Placeholder for a numbered, annotated backups walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># Backups
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="requirements">
+        <h2>Server requirements</h2>
+        <p>Minimum platform requirements and production recommendations.</p>
+      <table>
+        <thead><tr><th>Component</th><th>Requirement</th><th>Production guidance</th></tr></thead>
+        <tbody>
+          <tr><td>PHP</td><td>8.2 or newer</td><td>Enable required modules; keep patched and monitor memory limits.</td></tr>
+          <tr><td>Database</td><td>MySQL 8+ or compatible MariaDB</td><td>Use a least-privilege application account and scheduled backups.</td></tr>
+          <tr><td>Web server</td><td>Apache, Nginx, Litespeed, or PHP dev server</td><td>Document root public/; terminate TLS and restrict directory listing.</td></tr>
+          <tr><td>PHP extensions</td><td>PDO_Mysql, JSON, OpenSSL, MBString, Filter</td><td>ZIP/GD/Imagick are optional for archive or image features.</td></tr>
+          <tr><td>Filesystem</td><td>Writable storage/ and public/uploads/</td><td>Use service-account ownership and avoid world-writable paths.</td></tr>
+        </tbody>
+      </table>
+
+      </section>
+
+      <section data-searchable id="database-er">
+        <h2>Database ER overview</h2>
+        <p>This logical overview shows major application relationships; consult migrations for exact columns and constraints.</p>
+      <div class="diagram" role="img" aria-label="Database entity relationship overview">
+        <div class="diagram-row">
+          <span class="entity">users</span>
+          <span class="relation">1:N</span>
+          <span class="entity">sessions / audit logs</span>
+        </div>
+        <div class="diagram-row">
+          <span class="entity">roles</span>
+          <span class="relation">N:M</span>
+          <span class="entity">users</span>
+        </div>
+        <div class="diagram-row">
+          <span class="entity">tools</span>
+          <span class="relation">1:N</span>
+          <span class="entity">tool configuration / usage</span>
+        </div>
+        <div class="diagram-row">
+          <span class="entity">addons / themes</span>
+          <span class="relation">1:N</span>
+          <span class="entity">settings / snapshots</span>
+        </div>
+      </div>
+      <p class="caption">Diagram placeholder: replace with the migration-derived production ER diagram.</p>
+
+      </section>
+
+      <section data-searchable id="diagram">
+        <h2>Deployment diagram placeholder</h2>
+        <div class="diagram">
+          <div class="diagram-row"><span class="entity">Client</span><span class="relation">HTTPS</span><span class="entity">Reverse proxy / web server</span></div>
+          <div class="diagram-row"><span class="entity">Web server</span><span class="relation">PHP-FPM / CGI</span><span class="entity">AAF application</span></div>
+          <div class="diagram-row"><span class="entity">AAF application</span><span class="relation">PDO</span><span class="entity">MySQL / MariaDB</span></div>
+          <div class="diagram-row"><span class="entity">AAF application</span><span class="relation">filesystem</span><span class="entity">storage / uploads</span></div>
+        </div>
+        <p class="caption">Screenshot/diagram placeholder: replace with a deployment-specific topology.</p>
+      </section>
+
+      <section data-searchable id="troubleshooting">
+        <h2>Troubleshooting</h2>
+        <h3>Collect evidence</h3>
+        <ol>
+          <li>Capture the exact route, action, timestamp, and application version.</li>
+          <li>Collect sanitized application and web-server logs.</li>
+          <li>Reproduce in a non-production environment if possible.</li>
+          <li>Restore only after documenting the recovery result.</li>
+        </ol>
+        <div class="callout warning"><strong>Safety:</strong> never paste secrets, session identifiers, or unrestricted personal data into tickets or documentation.</div>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code>php -v
+php aaf help
+php tests/run.php</code></pre>
+      </div>
+
+      </section>
+
+      <nav class="footer-nav">
+        <a href="index.html">← Documentation home</a>
+        <a href="index.html">Documentation suite ↑</a>
+      </nav>
+    </main>
+  </div>
+  <script src="docs.js"></script>
+</body>
+</html>

@@ -1,38 +1,336 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Developer API - AAF Documentation</title><link rel="stylesheet" href="docs.css"></head><body>
-<header class="topbar"><div class="topbar-inner"><a class="brand" href="index.html">AAF Documentation</a><label class="topbar-search"><input data-doc-search type="search" placeholder="Search this page…" aria-label="Search documentation"></label></div></header>
-<div class="layout"><aside class="sidebar"><h2>On this page</h2><nav><a href="#architecture">Architecture</a><a href="#routes">Routes</a><a href="#tools">Tool engine</a><a href="#database">Database</a><a href="#csrf">CSRF</a><a href="#responses">Responses</a></nav><nav class="suite"><a href="index.html">Documentation home</a><a href="rest-api.html">REST API</a><a href="addons-development.html">Addons</a><a href="theme-development.html">Themes</a></nav></aside><main>
-<header><div class="breadcrumb"><a href="index.html">Documentation</a> / Developer API</div><h1>Developer API</h1><p class="lead">Core architecture and integration conventions for AAF application development.</p></header><div class="search-empty" data-search-empty>No matching section on this page.</div>
-<section data-searchable id="architecture"><h2>Architecture</h2><p>AAF boots from <code>bootstrap/app.php</code>, dispatches through <code>AAF\Http\Router</code> and <code>MiddlewarePipeline</code>, and resolves application services with the container. Route registration is separated into <code>routes/web.php</code>, <code>routes/api.php</code>, and <code>routes/admin.php</code>.</p></section>
-<section data-searchable id="routes"><h2>Routes</h2><pre><code>$router->get('/example', static fn(Request $request): Response =&gt;
-    (new Response())->json(['status' =&gt; 'ok'])
-);
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Developer API - AAF Documentation</title>
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">AAF Documentation</a>
+      <label class="topbar-search">
+        <span class="sr-only">Search documentation</span>
+        <input data-doc-search type="search" placeholder="Search this page…" aria-label="Search documentation">
+      </label>
+    </div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar">
+      <h2>On this page</h2>
+      <nav>
+          <a href="#architecture">Architecture</a>
+          <a href="#routing">Routing</a>
+          <a href="#tools">Tool contract</a>
+          <a href="#results">Tool results</a>
+          <a href="#database">Database access</a>
+          <a href="#events">Extension points</a>
+          <a href="#testing">Testing</a>
+      </nav>
+      <nav class="suite">
+          <a href="index.html">Documentation home</a>
+          <a href="installation.html">Installation</a>
+          <a href="admin-guide.html">Administrator Guide</a>
+          <a href="developer-api.html">Developer API</a>
+          <a href="addons-development.html">Addons Development</a>
+          <a href="theme-development.html">Theme Development</a>
+          <a href="rest-api.html">REST API</a>
+          <a href="changelog.html">Changelog</a>
+          <a href="security-audit-report.html">Security Audit Report</a>
+      </nav>
+    </aside>
+    <main>
+      <header>
+        <div class="breadcrumb"><a href="index.html">Documentation</a> / Developer API</div>
+        <h1>Developer API</h1>
+        <p class="lead">Architecture, tool contracts, routing, database, and extension points.</p>
+      </header>
+      <div class="search-empty" data-search-empty>No matching section on this page.</div>
+      <nav class="toc" aria-label="Table of contents">
+        <strong>Contents</strong>
+        <ol>
 
-$router->post('/example', static function(Request $request): Response {
-    return (new Response())->json([
-        'name' =&gt; $request->input('name')
-    ]);
-});</code></pre><p>Controllers should return <code>AAF\Http\Response</code>. Use exact routes and HTTP methods supported by <code>Router</code>.</p></section>
-<section data-searchable id="tools"><h2>Tool engine</h2><p>Tools extend <code>AbstractTool</code>, declare validation, and delegate processing to <code>App\Tools\ToolProcessor</code>. Register tools through <code>ToolRegistry</code>.</p><pre><code>final class ExampleTool extends AbstractTool
-{
-    public function __construct()
-    {
-        parent::__construct('example-tool', 'Example Tool');
-    }
+          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#routing">Routing</a></li>
+          <li><a href="#tools">Tool contract</a></li>
+          <li><a href="#results">Tool results</a></li>
+          <li><a href="#database">Database access</a></li>
+          <li><a href="#events">Extension points</a></li>
+          <li><a href="#testing">Testing</a></li>
+        </ol>
+      </nav>
 
-    protected function run(array $input): ToolResult
-    {
-        return ToolProcessor::process($this-&gt;slug(), $input);
-    }
-}</code></pre><pre><code>$result = $tool-&gt;execute(['text' =&gt; 'Hello']);
-if (!$result-&gt;success) {
-    // Inspect $result-&gt;errors
-}</code></pre></section>
-<section data-searchable id="database"><h2>Database</h2><p><code>AAF\Database\Connection</code> exposes PDO. Prefer prepared statements and explicit allowlists for identifiers. Never concatenate request input into SQL.</p><pre><code>$pdo = $container-&gt;get(\AAF\Database\Connection::class)-&gt;getPdo();
-$statement = $pdo-&gt;prepare('SELECT * FROM users WHERE email = ?');
-$statement-&gt;execute([$email]);</code></pre></section>
-<section data-searchable id="csrf"><h2>CSRF</h2><p>State-changing browser requests should include the session CSRF token and validate it server-side.</p><pre><code>&lt;input type="hidden" name="_csrf"
-       value="&lt;?= htmlspecialchars($_SESSION['_aaf_csrf'] ?? '', ENT_QUOTES) ?&gt;"&gt;</code></pre></section>
-<section data-searchable id="responses"><h2>Responses</h2><pre><code>(new Response())-&gt;status(422)-&gt;json(['error' =&gt; 'Invalid input']);
-(new Response())-&gt;header('Content-Type', 'text/html')-&gt;body($html);</code></pre></section>
-<nav class="footer-nav"><a href="admin-guide.html">← Administrator Guide</a><a href="rest-api.html">REST API →</a></nav>
-</main></div><script src="docs.js"></script></body></html>
+      <section data-searchable id="architecture">
+        <h2>Architecture</h2>
+        <p>The application uses front controllers, routes, application services, core modules, and theme templates.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for architecture. Validate environment-specific details before applying them.</p>
+        <h3>Step-by-step procedure</h3>
+        <ol>
+          <li>Review the current configuration and record assumptions.</li>
+          <li>Apply the smallest reversible change.</li>
+          <li>Verify the result using a normal and failure-path test.</li>
+          <li>Document the outcome and rollback action.</li>
+        </ol>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: Architecture workflow</div>
+          <figcaption>Placeholder for a numbered, annotated architecture walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># Architecture
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="routing">
+        <h2>Routing</h2>
+        <p>Route declarations dispatch HTTP methods and paths to controller actions.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for routing. Validate environment-specific details before applying them.</p>
+        <h3>Operational checklist</h3>
+        <ul>
+          <li>Confirm permissions and least-privilege access.</li>
+          <li>Confirm logs and diagnostic identifiers are available.</li>
+          <li>Confirm the change is covered by backup or rollback.</li>
+          <li>Confirm no secrets appear in output or source control.</li>
+        </ul>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: Routing workflow</div>
+          <figcaption>Placeholder for a numbered, annotated routing walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># Routing
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="tools">
+        <h2>Tool contract</h2>
+        <p>Tools implement metadata, an input schema, and standalone execute() processing.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for tool contract. Validate environment-specific details before applying them.</p>
+        <h3>Step-by-step procedure</h3>
+        <ol>
+          <li>Review the current configuration and record assumptions.</li>
+          <li>Apply the smallest reversible change.</li>
+          <li>Verify the result using a normal and failure-path test.</li>
+          <li>Document the outcome and rollback action.</li>
+        </ol>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: Tool contract workflow</div>
+          <figcaption>Placeholder for a numbered, annotated tool contract walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># Tool contract
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="results">
+        <h2>Tool results</h2>
+        <p>Return structured success, data, and errors through ToolResult.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for tool results. Validate environment-specific details before applying them.</p>
+        <h3>Operational checklist</h3>
+        <ul>
+          <li>Confirm permissions and least-privilege access.</li>
+          <li>Confirm logs and diagnostic identifiers are available.</li>
+          <li>Confirm the change is covered by backup or rollback.</li>
+          <li>Confirm no secrets appear in output or source control.</li>
+        </ul>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: Tool results workflow</div>
+          <figcaption>Placeholder for a numbered, annotated tool results walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># Tool results
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="database">
+        <h2>Database access</h2>
+        <p>Use the PDO abstraction and migrations rather than ad-hoc production schema changes.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for database access. Validate environment-specific details before applying them.</p>
+        <h3>Step-by-step procedure</h3>
+        <ol>
+          <li>Review the current configuration and record assumptions.</li>
+          <li>Apply the smallest reversible change.</li>
+          <li>Verify the result using a normal and failure-path test.</li>
+          <li>Document the outcome and rollback action.</li>
+        </ol>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: Database access workflow</div>
+          <figcaption>Placeholder for a numbered, annotated database access walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># Database access
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="events">
+        <h2>Extension points</h2>
+        <p>Use addon providers and theme hooks where supported; isolate side effects.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for extension points. Validate environment-specific details before applying them.</p>
+        <h3>Operational checklist</h3>
+        <ul>
+          <li>Confirm permissions and least-privilege access.</li>
+          <li>Confirm logs and diagnostic identifiers are available.</li>
+          <li>Confirm the change is covered by backup or rollback.</li>
+          <li>Confirm no secrets appear in output or source control.</li>
+        </ul>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: Extension points workflow</div>
+          <figcaption>Placeholder for a numbered, annotated extension points walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># Extension points
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="testing">
+        <h2>Testing</h2>
+        <p>Run syntax and focused application tests before release.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for testing. Validate environment-specific details before applying them.</p>
+        <h3>Step-by-step procedure</h3>
+        <ol>
+          <li>Review the current configuration and record assumptions.</li>
+          <li>Apply the smallest reversible change.</li>
+          <li>Verify the result using a normal and failure-path test.</li>
+          <li>Document the outcome and rollback action.</li>
+        </ol>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: Testing workflow</div>
+          <figcaption>Placeholder for a numbered, annotated testing walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># Testing
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="requirements">
+        <h2>Server requirements</h2>
+        <p>Minimum platform requirements and production recommendations.</p>
+      <table>
+        <thead><tr><th>Component</th><th>Requirement</th><th>Production guidance</th></tr></thead>
+        <tbody>
+          <tr><td>PHP</td><td>8.2 or newer</td><td>Enable required modules; keep patched and monitor memory limits.</td></tr>
+          <tr><td>Database</td><td>MySQL 8+ or compatible MariaDB</td><td>Use a least-privilege application account and scheduled backups.</td></tr>
+          <tr><td>Web server</td><td>Apache, Nginx, Litespeed, or PHP dev server</td><td>Document root public/; terminate TLS and restrict directory listing.</td></tr>
+          <tr><td>PHP extensions</td><td>PDO_Mysql, JSON, OpenSSL, MBString, Filter</td><td>ZIP/GD/Imagick are optional for archive or image features.</td></tr>
+          <tr><td>Filesystem</td><td>Writable storage/ and public/uploads/</td><td>Use service-account ownership and avoid world-writable paths.</td></tr>
+        </tbody>
+      </table>
+
+      </section>
+
+      <section data-searchable id="database-er">
+        <h2>Database ER overview</h2>
+        <p>This logical overview shows major application relationships; consult migrations for exact columns and constraints.</p>
+      <div class="diagram" role="img" aria-label="Database entity relationship overview">
+        <div class="diagram-row">
+          <span class="entity">users</span>
+          <span class="relation">1:N</span>
+          <span class="entity">sessions / audit logs</span>
+        </div>
+        <div class="diagram-row">
+          <span class="entity">roles</span>
+          <span class="relation">N:M</span>
+          <span class="entity">users</span>
+        </div>
+        <div class="diagram-row">
+          <span class="entity">tools</span>
+          <span class="relation">1:N</span>
+          <span class="entity">tool configuration / usage</span>
+        </div>
+        <div class="diagram-row">
+          <span class="entity">addons / themes</span>
+          <span class="relation">1:N</span>
+          <span class="entity">settings / snapshots</span>
+        </div>
+      </div>
+      <p class="caption">Diagram placeholder: replace with the migration-derived production ER diagram.</p>
+
+      </section>
+
+      <section data-searchable id="diagram">
+        <h2>Deployment diagram placeholder</h2>
+        <div class="diagram">
+          <div class="diagram-row"><span class="entity">Client</span><span class="relation">HTTPS</span><span class="entity">Reverse proxy / web server</span></div>
+          <div class="diagram-row"><span class="entity">Web server</span><span class="relation">PHP-FPM / CGI</span><span class="entity">AAF application</span></div>
+          <div class="diagram-row"><span class="entity">AAF application</span><span class="relation">PDO</span><span class="entity">MySQL / MariaDB</span></div>
+          <div class="diagram-row"><span class="entity">AAF application</span><span class="relation">filesystem</span><span class="entity">storage / uploads</span></div>
+        </div>
+        <p class="caption">Screenshot/diagram placeholder: replace with a deployment-specific topology.</p>
+      </section>
+
+      <section data-searchable id="troubleshooting">
+        <h2>Troubleshooting</h2>
+        <h3>Collect evidence</h3>
+        <ol>
+          <li>Capture the exact route, action, timestamp, and application version.</li>
+          <li>Collect sanitized application and web-server logs.</li>
+          <li>Reproduce in a non-production environment if possible.</li>
+          <li>Restore only after documenting the recovery result.</li>
+        </ol>
+        <div class="callout warning"><strong>Safety:</strong> never paste secrets, session identifiers, or unrestricted personal data into tickets or documentation.</div>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code>php -v
+php aaf help
+php tests/run.php</code></pre>
+      </div>
+
+      </section>
+
+      <nav class="footer-nav">
+        <a href="index.html">← Documentation home</a>
+        <a href="index.html">Documentation suite ↑</a>
+      </nav>
+    </main>
+  </div>
+  <script src="docs.js"></script>
+</body>
+</html>

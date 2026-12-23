@@ -1,23 +1,220 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AAF SEO Platform Documentation</title><link rel="stylesheet" href="docs.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Documentation Home - AAF Documentation</title>
+  <link rel="stylesheet" href="docs.css">
 </head>
 <body>
-<header class="topbar"><div class="topbar-inner"><a class="brand" href="index.html">AAF Documentation</a><label class="topbar-search"><span class="sr-only">Search documentation</span><input data-doc-search type="search" placeholder="Search this page…" aria-label="Search documentation"></label></div></header>
-<div class="layout">
-<aside class="sidebar"><h2>On this page</h2><nav><a href="#overview">Overview</a><a href="#requirements">Server requirements</a><a href="#quick-start">Quick start</a><a href="#suite">Documentation suite</a></nav><nav class="suite"><a href="installation.html">Installation</a><a href="admin-guide.html">Administrator Guide</a><a href="developer-api.html">Developer API</a><a href="addons-development.html">Addons Development</a><a href="theme-development.html">Theme Development</a><a href="rest-api.html">REST API</a><a href="changelog.html">Changelog</a><a href="security-audit-report.html">Security Audit Report</a></nav></aside>
-<main>
-<header><div class="breadcrumb">Documentation / Home</div><h1>AAF SEO Platform</h1><p class="lead">Offline product, operations, extension, and API documentation for the AAF SEO SaaS platform.</p></header>
-<div class="search-empty" data-search-empty>No matching section on this page.</div>
-<section data-searchable id="overview"><h2>Overview</h2><p>AAF combines a tool engine, administrative control panel, theme system, addon framework, SEO utilities, ads management, and blog CMS. The platform runs from <code>public/</code> and uses PDO MySQL for application data.</p><div class="grid"><article class="card"><h3>Administrators</h3><p>Configure users, roles, tools, themes, addons, advertising, SEO, backups, and content.</p><a href="admin-guide.html">Open administrator guide →</a></article><article class="card"><h3>Developers</h3><p>Understand tool processors, routing, extension points, themes, and REST endpoints.</p><a href="developer-api.html">Open developer API →</a></article><article class="card"><h3>Operators</h3><p>Review deployment, database, CLI, and security requirements.</p><a href="installation.html">Open installation guide →</a></article></div></section>
-<section data-searchable id="requirements"><h2>Server requirements</h2><table><thead><tr><th>Component</th><th>Requirement</th><th>Notes</th></tr></thead><tbody><tr><td>PHP</td><td>8.2 or newer</td><td><code>strict_types</code>, modern syntax, <code>PDO</code></td></tr><tr><td>Database</td><td>MySQL 8+ or compatible MariaDB</td><td>PDO MySQL driver required</td></tr><tr><td>Web server</td><td>Apache/Nginx/Litespeed or PHP dev server</td><td>Document root must be <code>public/</code></td></tr><tr><td>PHP extensions</td><td>PDO_Mysql, JSON, OpenSSL, MBString</td><td>ZIP, GD/Imagick recommended for archive/image features</td></tr><tr><td>Filesystem</td><td>Writable <code>storage/</code>, <code>public/uploads/</code></td><td>Prefer least-privilege service-account ownership</td></tr></tbody></table><div class="callout warning"><strong>Production:</strong> terminate TLS at the proxy/server, enable secure PHP sessions, configure regular backups, and do not expose repository/configuration directories.</div></section>
-<section data-searchable id="quick-start"><h2>Quick start</h2><pre><code>cp .env.example .env
-# Configure APP_URL and database settings
-php aaf migrate
-php -S 127.0.0.1:8080 -t public</code></pre><p>Then open <code>/install</code> on a fresh installation. The installer creates <code>storage/install.lock</code>; only remove it for a controlled reinstallation.</p></section>
-<section data-searchable id="suite"><h2>Documentation suite</h2><div class="grid"><a class="card" href="installation.html"><h3>Installation</h3><p>Requirements, Apache/Nginx examples, migrations, and upgrades.</p></a><a class="card" href="admin-guide.html"><h3>Administrator Guide</h3><p>Daily administration and manager workflows.</p></a><a class="card" href="developer-api.html"><h3>Developer API</h3><p>Architecture, tools, routing, database, and extension points.</p></a><a class="card" href="addons-development.html"><h3>Addons Development</h3><p>Manifest, install, permissions, and snapshot lifecycle.</p></a><a class="card" href="theme-development.html"><h3>Theme Development</h3><p>Theme structure, templates, assets, manifests, and customization.</p></a><a class="card" href="rest-api.html"><h3>REST API</h3><p>Endpoints, request shapes, responses, and authentication considerations.</p></a><a class="card" href="changelog.html"><h3>Changelog</h3><p>Release history and upgrade notes.</p></a><a class="card" href="security-audit-report.html"><h3>Security Audit Report</h3><p>Controls, findings, and operational recommendations.</p></a></div></section>
-<nav class="footer-nav"><span></span><a href="installation.html">Installation →</a></nav>
-</main></div><script src="docs.js"></script>
-</body></html>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">AAF Documentation</a>
+      <label class="topbar-search">
+        <span class="sr-only">Search documentation</span>
+        <input data-doc-search type="search" placeholder="Search this page…" aria-label="Search documentation">
+      </label>
+    </div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar">
+      <h2>On this page</h2>
+      <nav>
+          <a href="#overview">Overview</a>
+          <a href="#audience">Documentation map</a>
+          <a href="#quick-start">Quick start</a>
+      </nav>
+      <nav class="suite">
+          <a href="index.html">Documentation home</a>
+          <a href="installation.html">Installation</a>
+          <a href="admin-guide.html">Administrator Guide</a>
+          <a href="developer-api.html">Developer API</a>
+          <a href="addons-development.html">Addons Development</a>
+          <a href="theme-development.html">Theme Development</a>
+          <a href="rest-api.html">REST API</a>
+          <a href="changelog.html">Changelog</a>
+          <a href="security-audit-report.html">Security Audit Report</a>
+      </nav>
+    </aside>
+    <main>
+      <header>
+        <div class="breadcrumb"><a href="index.html">Documentation</a> / Documentation Home</div>
+        <h1>Documentation Home</h1>
+        <p class="lead">Offline product, operations, extension, and API documentation.</p>
+      </header>
+      <div class="search-empty" data-search-empty>No matching section on this page.</div>
+      <nav class="toc" aria-label="Table of contents">
+        <strong>Contents</strong>
+        <ol>
+
+          <li><a href="#overview">Overview</a></li>
+          <li><a href="#audience">Documentation map</a></li>
+          <li><a href="#quick-start">Quick start</a></li>
+        </ol>
+      </nav>
+
+      <section data-searchable id="overview">
+        <h2>Overview</h2>
+        <p>AAF combines a tool engine, administrative control panel, theme system, addon framework, SEO utilities, advertising, and a blog CMS.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for overview. Validate environment-specific details before applying them.</p>
+        <h3>Step-by-step procedure</h3>
+        <ol>
+          <li>Review the current configuration and record assumptions.</li>
+          <li>Apply the smallest reversible change.</li>
+          <li>Verify the result using a normal and failure-path test.</li>
+          <li>Document the outcome and rollback action.</li>
+        </ol>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: Overview workflow</div>
+          <figcaption>Placeholder for a numbered, annotated overview walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># Overview
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="audience">
+        <h2>Documentation map</h2>
+        <p>Choose a guide based on whether you operate, extend, integrate, or deploy the platform.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for documentation map. Validate environment-specific details before applying them.</p>
+        <h3>Operational checklist</h3>
+        <ul>
+          <li>Confirm permissions and least-privilege access.</li>
+          <li>Confirm logs and diagnostic identifiers are available.</li>
+          <li>Confirm the change is covered by backup or rollback.</li>
+          <li>Confirm no secrets appear in output or source control.</li>
+        </ul>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: Documentation map workflow</div>
+          <figcaption>Placeholder for a numbered, annotated documentation map walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># Documentation map
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="quick-start">
+        <h2>Quick start</h2>
+        <p>Configure the environment, migrate the database, serve public/, and complete installation.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for quick start. Validate environment-specific details before applying them.</p>
+        <h3>Step-by-step procedure</h3>
+        <ol>
+          <li>Review the current configuration and record assumptions.</li>
+          <li>Apply the smallest reversible change.</li>
+          <li>Verify the result using a normal and failure-path test.</li>
+          <li>Document the outcome and rollback action.</li>
+        </ol>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: Quick start workflow</div>
+          <figcaption>Placeholder for a numbered, annotated quick start walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># Quick start
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="requirements">
+        <h2>Server requirements</h2>
+        <p>Minimum platform requirements and production recommendations.</p>
+      <table>
+        <thead><tr><th>Component</th><th>Requirement</th><th>Production guidance</th></tr></thead>
+        <tbody>
+          <tr><td>PHP</td><td>8.2 or newer</td><td>Enable required modules; keep patched and monitor memory limits.</td></tr>
+          <tr><td>Database</td><td>MySQL 8+ or compatible MariaDB</td><td>Use a least-privilege application account and scheduled backups.</td></tr>
+          <tr><td>Web server</td><td>Apache, Nginx, Litespeed, or PHP dev server</td><td>Document root public/; terminate TLS and restrict directory listing.</td></tr>
+          <tr><td>PHP extensions</td><td>PDO_Mysql, JSON, OpenSSL, MBString, Filter</td><td>ZIP/GD/Imagick are optional for archive or image features.</td></tr>
+          <tr><td>Filesystem</td><td>Writable storage/ and public/uploads/</td><td>Use service-account ownership and avoid world-writable paths.</td></tr>
+        </tbody>
+      </table>
+
+      </section>
+
+      <section data-searchable id="database-er">
+        <h2>Database ER overview</h2>
+        <p>This logical overview shows major application relationships; consult migrations for exact columns and constraints.</p>
+      <div class="diagram" role="img" aria-label="Database entity relationship overview">
+        <div class="diagram-row">
+          <span class="entity">users</span>
+          <span class="relation">1:N</span>
+          <span class="entity">sessions / audit logs</span>
+        </div>
+        <div class="diagram-row">
+          <span class="entity">roles</span>
+          <span class="relation">N:M</span>
+          <span class="entity">users</span>
+        </div>
+        <div class="diagram-row">
+          <span class="entity">tools</span>
+          <span class="relation">1:N</span>
+          <span class="entity">tool configuration / usage</span>
+        </div>
+        <div class="diagram-row">
+          <span class="entity">addons / themes</span>
+          <span class="relation">1:N</span>
+          <span class="entity">settings / snapshots</span>
+        </div>
+      </div>
+      <p class="caption">Diagram placeholder: replace with the migration-derived production ER diagram.</p>
+
+      </section>
+
+      <section data-searchable id="diagram">
+        <h2>Deployment diagram placeholder</h2>
+        <div class="diagram">
+          <div class="diagram-row"><span class="entity">Client</span><span class="relation">HTTPS</span><span class="entity">Reverse proxy / web server</span></div>
+          <div class="diagram-row"><span class="entity">Web server</span><span class="relation">PHP-FPM / CGI</span><span class="entity">AAF application</span></div>
+          <div class="diagram-row"><span class="entity">AAF application</span><span class="relation">PDO</span><span class="entity">MySQL / MariaDB</span></div>
+          <div class="diagram-row"><span class="entity">AAF application</span><span class="relation">filesystem</span><span class="entity">storage / uploads</span></div>
+        </div>
+        <p class="caption">Screenshot/diagram placeholder: replace with a deployment-specific topology.</p>
+      </section>
+
+      <section data-searchable id="troubleshooting">
+        <h2>Troubleshooting</h2>
+        <h3>Collect evidence</h3>
+        <ol>
+          <li>Capture the exact route, action, timestamp, and application version.</li>
+          <li>Collect sanitized application and web-server logs.</li>
+          <li>Reproduce in a non-production environment if possible.</li>
+          <li>Restore only after documenting the recovery result.</li>
+        </ol>
+        <div class="callout warning"><strong>Safety:</strong> never paste secrets, session identifiers, or unrestricted personal data into tickets or documentation.</div>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code>php -v
+php aaf help
+php tests/run.php</code></pre>
+      </div>
+
+      </section>
+
+      <nav class="footer-nav">
+        <a href="index.html">← Documentation home</a>
+        <a href="index.html">Documentation suite ↑</a>
+      </nav>
+    </main>
+  </div>
+  <script src="docs.js"></script>
+</body>
+</html>

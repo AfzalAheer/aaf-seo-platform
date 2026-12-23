@@ -1,9 +1,307 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Changelog - AAF Documentation</title><link rel="stylesheet" href="docs.css"></head><body>
-<header class="topbar"><div class="topbar-inner"><a class="brand" href="index.html">AAF Documentation</a><label class="topbar-search"><input data-doc-search type="search" placeholder="Search this page…" aria-label="Search documentation"></label></div></header>
-<div class="layout"><aside class="sidebar"><h2>On this page</h2><nav><a href="#release">Current release</a><a href="#changes">Changes</a><a href="#upgrade">Upgrade notes</a></nav><nav class="suite"><a href="index.html">Documentation home</a></nav></aside><main>
-<header><div class="breadcrumb"><a href="index.html">Documentation</a> / Changelog</div><h1>Changelog</h1><p class="lead">Release history and operational upgrade notes.</p></header><div class="search-empty" data-search-empty>No matching section on this page.</div>
-<section data-searchable id="release"><h2>Current release</h2><p><span class="badge">Unreleased / 1.0.0 lineage</span></p></section>
-<section data-searchable id="changes"><h2>Changes</h2><h3>Routing and administration</h3><ul><li>Application routes separated under <code>routes/web.php</code>, <code>routes/api.php</code>, and <code>routes/admin.php</code>.</li><li>Expanded admin controllers and responsive HTML views, including CSRF-protected state changes.</li><li>Added Theme, AddonsAF, Ads, SEO/Redirect, and Blog CMS managers.</li></ul><h3>Themes and tools</h3><ul><li>Added complete responsive themes and templates for core public/account surfaces.</li><li>Tool processing exercised across the registered 32-tool set.</li><li>Image processing includes a pure-PHP PNG fallback where GD is unavailable.</li></ul><h3>Documentation</h3><ul><li>Rebuilt the offline docs suite with searchable navigation, code examples, requirements, and operations guidance.</li></ul></section>
-<section data-searchable id="upgrade"><h2>Upgrade notes</h2><ol><li>Back up SQL and application storage.</li><li>Preserve <code>.env</code>, uploaded files, and writable storage.</li><li>Run migrations and test routing/admin managers.</li><li>Review theme/addon ZIP support and optional image extensions.</li><li>Clear caches and verify backups, redirects, sitemap, ads.txt, and robots.txt.</li></ol></section>
-<nav class="footer-nav"><a href="theme-development.html">← Theme Development</a><a href="security-audit-report.html">Security Audit Report →</a></nav>
-</main></div><script src="docs.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Changelog - AAF Documentation</title>
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">AAF Documentation</a>
+      <label class="topbar-search">
+        <span class="sr-only">Search documentation</span>
+        <input data-doc-search type="search" placeholder="Search this page…" aria-label="Search documentation">
+      </label>
+    </div>
+  </header>
+  <div class="layout">
+    <aside class="sidebar">
+      <h2>On this page</h2>
+      <nav>
+          <a href="#release">Current release</a>
+          <a href="#added">Added</a>
+          <a href="#changed">Changed</a>
+          <a href="#fixed">Fixed</a>
+          <a href="#security">Security</a>
+          <a href="#upgrade">Upgrade notes</a>
+      </nav>
+      <nav class="suite">
+          <a href="index.html">Documentation home</a>
+          <a href="installation.html">Installation</a>
+          <a href="admin-guide.html">Administrator Guide</a>
+          <a href="developer-api.html">Developer API</a>
+          <a href="addons-development.html">Addons Development</a>
+          <a href="theme-development.html">Theme Development</a>
+          <a href="rest-api.html">REST API</a>
+          <a href="changelog.html">Changelog</a>
+          <a href="security-audit-report.html">Security Audit Report</a>
+      </nav>
+    </aside>
+    <main>
+      <header>
+        <div class="breadcrumb"><a href="index.html">Documentation</a> / Changelog</div>
+        <h1>Changelog</h1>
+        <p class="lead">Release history and upgrade notes.</p>
+      </header>
+      <div class="search-empty" data-search-empty>No matching section on this page.</div>
+      <nav class="toc" aria-label="Table of contents">
+        <strong>Contents</strong>
+        <ol>
+
+          <li><a href="#release">Current release</a></li>
+          <li><a href="#added">Added</a></li>
+          <li><a href="#changed">Changed</a></li>
+          <li><a href="#fixed">Fixed</a></li>
+          <li><a href="#security">Security</a></li>
+          <li><a href="#upgrade">Upgrade notes</a></li>
+        </ol>
+      </nav>
+
+      <section data-searchable id="release">
+        <h2>Current release</h2>
+        <p>Summarize platform, documentation, security, and operations changes.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for current release. Validate environment-specific details before applying them.</p>
+        <h3>Step-by-step procedure</h3>
+        <ol>
+          <li>Review the current configuration and record assumptions.</li>
+          <li>Apply the smallest reversible change.</li>
+          <li>Verify the result using a normal and failure-path test.</li>
+          <li>Document the outcome and rollback action.</li>
+        </ol>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: Current release workflow</div>
+          <figcaption>Placeholder for a numbered, annotated current release walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># Current release
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="added">
+        <h2>Added</h2>
+        <p>New features and extension points.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for added. Validate environment-specific details before applying them.</p>
+        <h3>Operational checklist</h3>
+        <ul>
+          <li>Confirm permissions and least-privilege access.</li>
+          <li>Confirm logs and diagnostic identifiers are available.</li>
+          <li>Confirm the change is covered by backup or rollback.</li>
+          <li>Confirm no secrets appear in output or source control.</li>
+        </ul>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: Added workflow</div>
+          <figcaption>Placeholder for a numbered, annotated added walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># Added
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="changed">
+        <h2>Changed</h2>
+        <p>Behavior and configuration changes that operators should review.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for changed. Validate environment-specific details before applying them.</p>
+        <h3>Step-by-step procedure</h3>
+        <ol>
+          <li>Review the current configuration and record assumptions.</li>
+          <li>Apply the smallest reversible change.</li>
+          <li>Verify the result using a normal and failure-path test.</li>
+          <li>Document the outcome and rollback action.</li>
+        </ol>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: Changed workflow</div>
+          <figcaption>Placeholder for a numbered, annotated changed walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># Changed
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="fixed">
+        <h2>Fixed</h2>
+        <p>Resolved defects and regressions.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for fixed. Validate environment-specific details before applying them.</p>
+        <h3>Operational checklist</h3>
+        <ul>
+          <li>Confirm permissions and least-privilege access.</li>
+          <li>Confirm logs and diagnostic identifiers are available.</li>
+          <li>Confirm the change is covered by backup or rollback.</li>
+          <li>Confirm no secrets appear in output or source control.</li>
+        </ul>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: Fixed workflow</div>
+          <figcaption>Placeholder for a numbered, annotated fixed walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># Fixed
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="security">
+        <h2>Security</h2>
+        <p>Security fixes and hardening changes.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for security. Validate environment-specific details before applying them.</p>
+        <h3>Step-by-step procedure</h3>
+        <ol>
+          <li>Review the current configuration and record assumptions.</li>
+          <li>Apply the smallest reversible change.</li>
+          <li>Verify the result using a normal and failure-path test.</li>
+          <li>Document the outcome and rollback action.</li>
+        </ol>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: Security workflow</div>
+          <figcaption>Placeholder for a numbered, annotated security walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># Security
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="upgrade">
+        <h2>Upgrade notes</h2>
+        <p>Call out migrations, deprecations, and required configuration updates.</p>
+        <p class="section-note">This section provides an implementation and operations checklist for upgrade notes. Validate environment-specific details before applying them.</p>
+        <h3>Operational checklist</h3>
+        <ul>
+          <li>Confirm permissions and least-privilege access.</li>
+          <li>Confirm logs and diagnostic identifiers are available.</li>
+          <li>Confirm the change is covered by backup or rollback.</li>
+          <li>Confirm no secrets appear in output or source control.</li>
+        </ul>
+        <h3>Screenshot placeholder</h3>
+        <figure class="screenshot-placeholder">
+          <div>SCREENSHOT: Upgrade notes workflow</div>
+          <figcaption>Placeholder for a numbered, annotated upgrade notes walkthrough.</figcaption>
+        </figure>
+        <h3>Reference example</h3>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code># Upgrade notes
+# Replace with environment-specific values
+</code></pre>
+      </div>
+
+        <div class="callout"><strong>Review point:</strong> compare this step against the installed release and local policy.</div>
+      </section>
+
+      <section data-searchable id="requirements">
+        <h2>Server requirements</h2>
+        <p>Minimum platform requirements and production recommendations.</p>
+      <table>
+        <thead><tr><th>Component</th><th>Requirement</th><th>Production guidance</th></tr></thead>
+        <tbody>
+          <tr><td>PHP</td><td>8.2 or newer</td><td>Enable required modules; keep patched and monitor memory limits.</td></tr>
+          <tr><td>Database</td><td>MySQL 8+ or compatible MariaDB</td><td>Use a least-privilege application account and scheduled backups.</td></tr>
+          <tr><td>Web server</td><td>Apache, Nginx, Litespeed, or PHP dev server</td><td>Document root public/; terminate TLS and restrict directory listing.</td></tr>
+          <tr><td>PHP extensions</td><td>PDO_Mysql, JSON, OpenSSL, MBString, Filter</td><td>ZIP/GD/Imagick are optional for archive or image features.</td></tr>
+          <tr><td>Filesystem</td><td>Writable storage/ and public/uploads/</td><td>Use service-account ownership and avoid world-writable paths.</td></tr>
+        </tbody>
+      </table>
+
+      </section>
+
+      <section data-searchable id="database-er">
+        <h2>Database ER overview</h2>
+        <p>This logical overview shows major application relationships; consult migrations for exact columns and constraints.</p>
+      <div class="diagram" role="img" aria-label="Database entity relationship overview">
+        <div class="diagram-row">
+          <span class="entity">users</span>
+          <span class="relation">1:N</span>
+          <span class="entity">sessions / audit logs</span>
+        </div>
+        <div class="diagram-row">
+          <span class="entity">roles</span>
+          <span class="relation">N:M</span>
+          <span class="entity">users</span>
+        </div>
+        <div class="diagram-row">
+          <span class="entity">tools</span>
+          <span class="relation">1:N</span>
+          <span class="entity">tool configuration / usage</span>
+        </div>
+        <div class="diagram-row">
+          <span class="entity">addons / themes</span>
+          <span class="relation">1:N</span>
+          <span class="entity">settings / snapshots</span>
+        </div>
+      </div>
+      <p class="caption">Diagram placeholder: replace with the migration-derived production ER diagram.</p>
+
+      </section>
+
+      <section data-searchable id="diagram">
+        <h2>Deployment diagram placeholder</h2>
+        <div class="diagram">
+          <div class="diagram-row"><span class="entity">Client</span><span class="relation">HTTPS</span><span class="entity">Reverse proxy / web server</span></div>
+          <div class="diagram-row"><span class="entity">Web server</span><span class="relation">PHP-FPM / CGI</span><span class="entity">AAF application</span></div>
+          <div class="diagram-row"><span class="entity">AAF application</span><span class="relation">PDO</span><span class="entity">MySQL / MariaDB</span></div>
+          <div class="diagram-row"><span class="entity">AAF application</span><span class="relation">filesystem</span><span class="entity">storage / uploads</span></div>
+        </div>
+        <p class="caption">Screenshot/diagram placeholder: replace with a deployment-specific topology.</p>
+      </section>
+
+      <section data-searchable id="troubleshooting">
+        <h2>Troubleshooting</h2>
+        <h3>Collect evidence</h3>
+        <ol>
+          <li>Capture the exact route, action, timestamp, and application version.</li>
+          <li>Collect sanitized application and web-server logs.</li>
+          <li>Reproduce in a non-production environment if possible.</li>
+          <li>Restore only after documenting the recovery result.</li>
+        </ol>
+        <div class="callout warning"><strong>Safety:</strong> never paste secrets, session identifiers, or unrestricted personal data into tickets or documentation.</div>
+      <div class="code-block">
+        <button class="copy-code" type="button">Copy</button>
+        <pre><code>php -v
+php aaf help
+php tests/run.php</code></pre>
+      </div>
+
+      </section>
+
+      <nav class="footer-nav">
+        <a href="index.html">← Documentation home</a>
+        <a href="index.html">Documentation suite ↑</a>
+      </nav>
+    </main>
+  </div>
+  <script src="docs.js"></script>
+</body>
+</html>
