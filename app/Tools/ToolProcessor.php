@@ -12,14 +12,14 @@ final class ToolProcessor
     {
         $text = trim((string) ($input['text'] ?? $input['url'] ?? $input['value'] ?? $input['input'] ?? ''));
         $data = match ($slug) {
-            'meta-tag-generator' => ['html' => '<title>' . htmlspecialchars(trim((string) ($input['title'] ?? ''))) . '</title>' . PHP_EOL . '<meta name="description" content="' . htmlspecialchars(trim((string) ($input['description'] ?? ''))) . '">'],
-            'keyword-density' => self::keywordDensity($text),
-            'robots-txt-generator' => ['robots_txt' => "User-agent: " . trim((string) ($input['agent'] ?? '*')) . "\nAllow: /\nSitemap: " . trim((string) ($input['sitemap'] ?? ''))],
-            'sitemap-builder' => ['xml' => self::sitemapXml((array) ($input['urls'] ?? []))],
+            'meta-tag-generator' => self::metaTags($input),
+            'keyword-density' => self::keywordDensityText($input),
+            'robots-txt-generator' => self::robotsTxt($input),
+            'sitemap-builder' => self::sitemapBuilder($input),
             'slug-generator' => ['slug' => self::slug($text)],
-            'serp-preview' => ['title' => trim((string) ($input['title'] ?? '')), 'description' => trim((string) ($input['description'] ?? '')), 'url' => trim((string) ($input['url'] ?? ''))],
-            'redirect-generator' => ['rule' => 'Redirect 301 ' . trim((string) ($input['source'] ?? '')) . ' ' . trim((string) ($input['target'] ?? ''))],
-            'canonical-url-generator' => ['canonical' => '<link rel="canonical" href="' . htmlspecialchars(trim((string) ($input['url'] ?? ''))) . '">'],
+            'serp-preview' => self::serpPreview($input),
+            'redirect-generator' => self::redirectGenerator($input),
+            'canonical-url-generator' => self::canonicalUrl($input),
             'word-counter' => ['words' => str_word_count($text), 'characters' => strlen($text), 'lines' => substr_count($text, "\n") + ($text === '' ? 0 : 1)],
             'case-converter' => ['output' => match ((string) ($input['case'] ?? 'upper')) { 'lower' => strtolower($text), 'title' => ucwords(strtolower($text)), default => strtoupper($text) }],
             'lorem-ipsum' => ['output' => implode(' ', array_fill(0, max(1, min(100, (int) ($input['paragraphs'] ?? 1))), 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.'))],
@@ -62,6 +62,143 @@ final class ToolProcessor
         return ['keywords' => $output];
     }
 
+    private static function metaTags(array $input): array
+    {
+        $title = trim((string) ($input['title'] ?? ''));
+        $description = trim((string) ($input['description'] ?? ''));
+        $html = '<title>' . htmlspecialchars($title) . '</title>' . PHP_EOL . '<meta name="description" content="' . htmlspecialchars($description) . '">';
+        $url = trim((string) ($input['url'] ?? ''));
+        $inspection = $url !== '' ? self::inspectUrl($url) : null;
+        return ['html' => $html, 'inspection' => $inspection];
+    }
+
+    private static function keywordDensityText(array $input): array
+    {
+        $text = trim((string) ($input['text'] ?? $input['url_text'] ?? ''));
+        $url = trim((string) ($input['url'] ?? ''));
+        $inspection = null;
+        if ($url !== '') {
+            $inspection = self::inspectUrl($url);
+            $text = (string) ($inspection['text'] ?? $text);
+        }
+        return ['keywords' => self::keywordDensity($text)['keywords'] ?? [], 'inspection' => $inspection];
+    }
+
+    private static function robotsTxt(array $input): array
+    {
+        $generated = "User-agent: " . trim((string) ($input['agent'] ?? '*')) . "\nAllow: /\nSitemap: " . trim((string) ($input['sitemap'] ?? ''));
+        $url = trim((string) ($input['url'] ?? ''));
+        $inspection = null;
+        if ($url !== '') {
+            $parts = parse_url($url);
+            $origin = ($parts['scheme'] ?? 'https') . '://' . ($parts['host'] ?? '');
+            $inspection = self::fetchDocument(rtrim($origin, '/') . '/robots.txt', true);
+        }
+        return ['robots_txt' => $generated, 'inspection' => $inspection];
+    }
+
+    private static function sitemapBuilder(array $input): array
+    {
+        $urls = (array) ($input['urls'] ?? []);
+        $source = trim((string) ($input['url'] ?? $input['source'] ?? ''));
+        if ($source !== '') {
+            $inspection = self::fetchDocument($source, true);
+            if (preg_match_all('#<loc[^>]*>(.*?)</loc>#is', (string) ($inspection['body'] ?? ''), $matches)) {
+                $urls = array_values(array_unique(array_merge($urls, array_map('trim', $matches[1]))));
+            }
+        }
+        return array_merge(['urls' => $urls], self::sitemapXml($urls));
+    }
+
+    private static function serpPreview(array $input): array
+    {
+        $url = trim((string) ($input['url'] ?? ''));
+        $inspection = $url !== '' ? self::inspectUrl($url) : null;
+        $title = trim((string) ($input['title'] ?? ($inspection['title'] ?? '')));
+        $description = trim((string) ($input['description'] ?? ($inspection['description'] ?? '')));
+        return ['title' => $title, 'description' => $description, 'url' => $url, 'inspection' => $inspection];
+    }
+
+    private static function redirectGenerator(array $input): array
+    {
+        $source = trim((string) ($input['source'] ?? ''));
+        $target = trim((string) ($input['target'] ?? ''));
+        $status = (int) ($input['status'] ?? 301);
+        $inspection = null;
+        if (preg_match('#^https?://#i', $source)) $inspection = self::fetchDocument($source, true);
+        return ['rule' => 'Redirect ' . ($status === 302 ? 302 : 301) . ' ' . $source . ' ' . $target, 'inspection' => $inspection];
+    }
+
+    private static function canonicalUrl(array $input): array
+    {
+        $url = trim((string) ($input['url'] ?? ''));
+        $inspection = $url !== '' ? self::inspectUrl($url) : null;
+        $canonical = (string) ($inspection['canonical'] ?? $url);
+        return ['canonical' => '<link rel="canonical" href="' . htmlspecialchars($canonical) . '">', 'inspection' => $inspection];
+    }
+
+    private static function inspectUrl(string $url): array
+    {
+        $document = self::fetchDocument($url, true);
+        $html = (string) ($document['body'] ?? '');
+        $title = '';
+        $description = '';
+        $canonical = '';
+        if (preg_match('#<title[^>]*>(.*?)</title>#is', $html, $match)) $title = html_entity_decode(trim(strip_tags($match[1])), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if (preg_match_all('#<meta[^>]+(?:name|property)=["\']([^"\']+)["\'][^>]+content=["\']([^"\']*)["\'][^>]*>#i', $html, $matches, PREG_SET_ORDER)) {
+            foreach ($matches as $match) {
+                $attribute = strtolower($match[1]);
+                if ($attribute === 'description') $description = html_entity_decode(trim($match[2]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            }
+        }
+        if (preg_match('#<link[^>]+rel=["\'][^"\']*canonical[^"\']*["\'][^>]+href=["\']([^"\']+)["\'][^>]*>#i', $html, $match)
+            || preg_match('#<link[^>]+href=["\']([^"\']+)["\'][^>]+rel=["\'][^"\']*canonical[^"\']*["\'][^>]*>#i', $html, $match)) {
+            $canonical = html_entity_decode(trim($match[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        }
+        $document['title'] = $title;
+        $document['description'] = $description;
+        $document['canonical'] = $canonical;
+        $document['text'] = trim(preg_replace('/\s+/', ' ', strip_tags(preg_replace('#<(script|style)[^>]*>.*?</\\1>#is', ' ', $html) ?? $html)) ?? '');
+        return $document;
+    }
+
+    private static function fetchDocument(string $url, bool $includeBody = false): array
+    {
+        if (!preg_match('#^https?://#i', $url)) return ['error' => 'URL must use HTTP or HTTPS.', 'status' => 0];
+        $headers = [];
+        $body = '';
+        $status = 0;
+        $effectiveUrl = $url;
+        if (function_exists('curl_init')) {
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 5, CURLOPT_TIMEOUT => 12, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_USERAGENT => 'AAF SEO Tool/1.0', CURLOPT_HEADER => true]);
+            $response = curl_exec($ch);
+            if (is_string($response)) {
+                $parts = preg_split("/\r?\n\r?\n/", $response, 2);
+                $head = $parts[0] ?? '';
+                $body = $parts[1] ?? '';
+                if (preg_match('#HTTP/\S+\s+(\d{3})#', $head, $match)) $status = (int) $match[1];
+                foreach (preg_split('/\r?\n/', $head) ?: [] as $line) {
+                    if (str_contains($line, ':')) [$name, $value] = array_map('trim', explode(':', $line, 2));
+                    if (isset($name)) $headers[strtolower($name)] = $value;
+                }
+            }
+            $effectiveUrl = (string) (curl_getinfo($ch, CURLINFO_EFFECTIVE_URL) ?: $url);
+            curl_close($ch);
+        } else {
+            $context = stream_context_create(['http' => ['timeout' => 12, 'user_agent' => 'AAF SEO Tool/1.0', 'follow_location' => 1]]);
+            $body = @file_get_contents($url, false, $context);
+            $status = 0;
+            foreach ($http_response_header ?? [] as $line) {
+                if (preg_match('#HTTP/\S+\s+(\d{3})#', $line, $match)) $status = (int) $match[1];
+                if (str_contains($line, ':')) [$name, $value] = array_map('trim', explode(':', $line, 2));
+                if (isset($name)) $headers[strtolower($name)] = $value;
+            }
+            if ($body === false) $body = '';
+        }
+        return ['url' => $url, 'effective_url' => $effectiveUrl, 'status' => $status, 'headers' => $headers, 'body' => $includeBody ? $body : '', 'error' => $status === 0 ? 'Unable to retrieve URL.' : null];
+    }
+
     private static function sitemapXml(array $urls): array
     {
         $xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">";
@@ -86,6 +223,10 @@ final class ToolProcessor
         $safeSource = realpath($candidate);
         if ($safeSource === false || !is_file($safeSource) || str_contains($safeSource, "\0")) {
             return ['operation' => $operation, 'error' => 'A valid uploaded image path is required.', 'filename' => (string) $source];
+        }
+        $external = self::imageMagickOperation($safeSource, $operation, $input);
+        if ($external !== null) {
+            return $external;
         }
         if (!extension_loaded('gd')) {
             $png = self::pngOperation($safeSource, $operation, $input);
@@ -121,6 +262,55 @@ final class ToolProcessor
             imagedestroy($output);
         }
         imagedestroy($image);
+        return ['operation' => $operation, 'output' => '/uploads/' . basename($target)];
+    }
+
+    private static function imageMagickOperation(string $source, string $operation, array $input): ?array
+    {
+        $binary = trim((string) shell_exec('command -v magick 2>/dev/null'));
+        if ($binary === '') $binary = trim((string) shell_exec('command -v convert 2>/dev/null'));
+        if ($binary === '') {
+            if (class_exists('Imagick')) {
+                try {
+                    $image = new \Imagick($source);
+                    $width = max(1, (int) ($input['width'] ?? $image->getImageWidth()));
+                    $height = max(1, (int) ($input['height'] ?? $image->getImageHeight()));
+                    $directory = dirname(__DIR__, 2) . '/public/uploads';
+                    if (!is_dir($directory)) mkdir($directory, 0700, true);
+                    $target = $directory . '/' . pathinfo($source, PATHINFO_FILENAME) . '-' . $operation . '-' . bin2hex(random_bytes(4));
+                    if ($operation === 'resize') { $image->resizeImage($width, $height, \Imagick::FILTER_LANCZOS, 1); $target .= '.png'; }
+                    elseif ($operation === 'crop') { $image->cropImage($width, $height, 0, 0); $target .= '.png'; }
+                    elseif ($operation === 'compress') { $image->setImageCompressionQuality(max(10, min(100, (int) ($input['quality'] ?? 85)))); $target .= '.jpg'; }
+                    elseif ($operation === 'format') { $target .= '.jpg'; }
+                    elseif ($operation === 'convert') { $target .= '.jpg'; }
+                    elseif ($operation === 'watermark') { $draw = new \ImagickDraw(); $draw->setFillColor('#ffffff'); $draw->setFontSize(max(12, intdiv($image->getImageHeight(), 12))); $image->annotateImage($draw, 12, 30, 0, (string) ($input['text'] ?? 'AAF')); $target .= '.png'; }
+                    $image->writeImage($target);
+                    $image->clear();
+                    return ['operation' => $operation, 'output' => '/uploads/' . basename($target)];
+                } catch (\Throwable $e) {
+                    return ['operation' => $operation, 'error' => 'Imagick processing failed: ' . $e->getMessage()];
+                }
+            }
+            return null;
+        }
+        $directory = dirname(__DIR__, 2) . '/public/uploads';
+        if (!is_dir($directory)) mkdir($directory, 0700, true);
+        $base = $directory . '/' . pathinfo($source, PATHINFO_FILENAME) . '-' . $operation . '-' . bin2hex(random_bytes(4));
+        $width = max(1, (int) ($input['width'] ?? 0));
+        $height = max(1, (int) ($input['height'] ?? 0));
+        $quality = max(10, min(100, (int) ($input['quality'] ?? 85)));
+        $target = $base . ($operation === 'compress' || $operation === 'convert' || $operation === 'format-converter' ? '.jpg' : '.png');
+        $args = match ($operation) {
+            'resize' => '-resize ' . escapeshellarg(($width ?: 800) . 'x' . ($height ?: 800)),
+            'crop' => '-crop ' . escapeshellarg(($width ?: 800) . 'x' . ($height ?: 800) . '+0+0') . ' +repage',
+            'compress' => '-quality ' . escapeshellarg((string) $quality),
+            'convert', 'format', 'format-converter' => '-quality ' . escapeshellarg((string) $quality),
+            'watermark' => '-fill white -undercolor "#00000080" -gravity SouthEast -pointsize 24 -annotate +12+12 ' . escapeshellarg((string) ($input['text'] ?? 'AAF')),
+            default => '',
+        };
+        $command = escapeshellarg($binary) . ' ' . escapeshellarg($source) . ' ' . $args . ' ' . escapeshellarg($target) . ' 2>&1';
+        exec($command, $output, $status);
+        if ($status !== 0 || !is_file($target)) return ['operation' => $operation, 'error' => 'ImageMagick processing failed.', 'detail' => implode("\n", $output)];
         return ['operation' => $operation, 'output' => '/uploads/' . basename($target)];
     }
 

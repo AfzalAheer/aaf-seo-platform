@@ -1,6 +1,8 @@
 <?php
 $csrf = htmlspecialchars($_SESSION['_aaf_csrf'] ?? '', ENT_QUOTES, 'UTF-8');
 $active = $active ?? '';
+$flash = $_SESSION['_flash'] ?? null;
+unset($_SESSION['_flash']);
 ?>
 <!doctype html>
 <html lang="en">
@@ -30,5 +32,5 @@ $active = $active ?? '';
 <a class="<?= $active==='audit'?'active':'' ?>" href="/admin/audit">Audit</a>
 <a class="<?= $active==='backup'?'active':'' ?>" href="/admin/backup">Backup</a>
 </nav></aside>
-<main class="main"><div class="topbar"><h1><?= htmlspecialchars($title ?? 'Admin', ENT_QUOTES, 'UTF-8') ?></h1></div><?= $content ?? '' ?></main>
+<main class="main"><div class="topbar"><h1><?= htmlspecialchars($title ?? 'Admin', ENT_QUOTES, 'UTF-8') ?></h1></div><?php if (is_string($flash) && $flash !== ''): ?><div class="notice" role="status"><?= htmlspecialchars($flash, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?><?= $content ?? '' ?></main>
 </div></body></html>

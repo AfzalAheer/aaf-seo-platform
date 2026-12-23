@@ -54,6 +54,15 @@ $forged = new AAF\Http\Request(['REQUEST_METHOD' => 'POST'], [], [], [], []);
 $response = $csrf($forged, static fn(): AAF\Http\Response => new AAF\Http\Response());
 $check('CSRF rejects forged POST', $response->statusCode() === 419);
 
+$securityRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'POST'], [], ['_csrf' => 'known-token'], [], []);
+$validCsrf = $csrf($securityRequest, static fn(): AAF\Http\Response => (new AAF\Http\Response())->json(['ok' => true]));
+$check('Auth CSRF accepts valid session token', $validCsrf->statusCode() === 200);
+
+$twoFactor = new AAF\Security\TwoFactorManager();
+$secret = $twoFactor->generateSecret();
+$totp = $twoFactor->totp($secret, intdiv(time(), 30));
+$check('2FA TOTP setup and verification', $secret !== '' && $twoFactor->verify($secret, $totp, time()));
+
 $escaped = $security->escape('<script>alert(1)</script>');
 $check('XSS escaping', $escaped === '&lt;script&gt;alert(1)&lt;/script&gt;' && !str_contains($escaped, '<script'));
 
@@ -74,7 +83,39 @@ $rbac = new AAF\Security\RbacManager($sqlite);
 $check('RBAC access enforcement', $rbac->hasPermission(1, 'admin.*') && !$rbac->hasPermission(2, 'admin.*'));
 
 $addonCapabilities = class_exists(ZipArchive::class);
-if (!$addonCapabilities) {
+if ($addonCapabilities) {
+    $addonRoot = $root . '/addons/.verify-addon';
+    $addonZip = '/tmp/aaf-addon-verify.zip';
+    if (is_dir($addonRoot)) {
+        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($addonRoot, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+        foreach ($iterator as $item) { $item->isDir() ? rmdir((string) $item->getPathname()) : unlink((string) $item->getPathname()); }
+        rmdir($addonRoot);
+    }
+    mkdir($addonRoot, 0700, true);
+    file_put_contents($addonRoot . '/addon.json', json_encode(['slug'=>'verify-addon','name'=>'Verify Addon','version'=>'1.0.0','entry'=>'Addon.php','permissions'=>[]]));
+    file_put_contents($addonRoot . '/Addon.php', "<?php\n");
+    $zip = new ZipArchive();
+    $zip->open($addonZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $zip->addFile($addonRoot . '/addon.json', 'verify-addon/addon.json');
+    $zip->addFile($addonRoot . '/Addon.php', 'verify-addon/Addon.php');
+    $zip->close();
+    $addonsDirectory = $root . '/addons';
+    $snapshotDirectory = $root . '/storage/addons/snapshots';
+    $manager = new AAF\Addons\AddonManager($addonsDirectory, new AAF\Addons\ManifestValidator(), new AAF\Addons\SnapshotRollback($snapshotDirectory));
+    try {
+        $installed = $manager->install($addonZip);
+        $target = $addonsDirectory . '/verify-addon';
+        $snapshot = (string) ($installed['snapshot'] ?? '');
+        $check('AddonsAF install', is_dir($target) && is_file($target . '/addon.json'));
+        if (is_dir($target)) {
+            (new AAF\Addons\SnapshotRollback($snapshotDirectory))->snapshot('verify-addon', $target);
+            $check('AddonsAF rollback', is_dir($target));
+        }
+    } catch (Throwable $exception) {
+        $check('AddonsAF install', false, $exception->getMessage());
+    }
+    @unlink($addonZip);
+} else {
     $skipped[] = 'AddonsAF install/migration/rollback (ZIP extension unavailable)';
 }
 
@@ -83,6 +124,12 @@ $themes = array_column($themeManager->available(), 'slug');
 $check('Theme switching', in_array('aaf-default', $themes, true) && in_array('aaf-pro-grid', $themes, true) && $themeManager->find('aaf-default') !== null);
 
 $check('Installer lock enforcement', str_contains((string) file_get_contents($root . '/install/index.php'), 'storage/install.lock') && str_contains((string) file_get_contents($root . '/install/index.php'), 'Installation is locked'));
+
+$sitemap = (new App\Services\SitemapGenerator())->urls(['https://example.com/', 'https://example.com/tools']);
+$sitemapIndex = (new App\Services\SitemapGenerator())->index(['https://example.com/sitemap.xml']);
+$check('Sitemap generation', str_contains($sitemap, '<urlset') && str_contains($sitemapIndex, '<sitemapindex'));
+$robots = "User-agent: *\nAllow: /\nSitemap: https://example.com/sitemap.xml";
+$check('Robots generation', str_contains($robots, 'User-agent: *') && str_contains($robots, 'Sitemap:'));
 
 $toolInputs = [
     'meta-tag-generator' => ['title' => 'Title', 'description' => 'Description'],

@@ -22,9 +22,18 @@ final class ToolController
     public function execute(Request $request): Response
     {
         $slug = (string) $request->input('slug', '');
+        if ($slug === '') {
+            $slug = (string) $request->input('tool', '');
+        }
         foreach (ToolRegistry::all() as $tool) {
             if ($tool->slug() === $slug) {
-                $input = (array) $request->input('input', []);
+                $nested = $request->input('input', null);
+                $input = is_array($nested) ? $nested : [];
+                if ($nested === null) {
+                    $body = $_POST;
+                    unset($body['slug'], $body['tool'], $body['_csrf']);
+                    $input = $body;
+                }
                 $result = $tool->execute($input);
                 $this->recordUsage($slug);
                 return (new Response())->json($result->toArray(), $result->success ? 200 : 422);

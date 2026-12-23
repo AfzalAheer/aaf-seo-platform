@@ -1,6 +1,9 @@
 <?php
-declare(strict_types=1); require_once __DIR__.'/layout.php';
-$content=<<<'HTML'
-<section class="auth-shell"><form class="auth-card" action="/auth/login" method="post"><h1>Welcome back</h1><p>Sign in to your AAF account.</p><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required><button type="submit">Sign in</button><p><a href="/password/reset">Forgot password?</a></p><p>New here? <a href="/register">Create an account</a></p></form></section>
-HTML;
-echo aaf_default_layout($title??'Login',$content,'Sign in to your AAF Platform account.');
+ declare(strict_types=1); require_once __DIR__.'/layout.php';
+ $csrf = htmlspecialchars($_SESSION['_aaf_csrf'] ?? '', ENT_QUOTES, 'UTF-8');
+ $flash = $_SESSION['_flash_error'] ?? '';
+ unset($_SESSION['_flash_error']);
+ $content = '<section class="auth-shell"><div class="auth-card"><header><p class="eyebrow">Secure account access</p><h1>Welcome back</h1><p>Sign in to AAF Platform.</p></header>';
+ $content .= $flash !== '' ? '<div class="notice danger" role="alert">'.htmlspecialchars((string)$flash,ENT_QUOTES,'UTF-8').'</div>' : '';
+ $content .= '<form action="/auth/login" method="post" novalidate><input type="hidden" name="_csrf" value="'.$csrf.'"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" required><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" minlength="12" required><div class="auth-actions"><button type="submit">Sign in</button><a href="/password/reset">Forgot password?</a></div></form><p>New to AAF Platform? <a href="/register">Create an account</a></p></div></section>';
+ echo aaf_default_layout($title ?? 'Login', $content, 'Sign in to your AAF Platform account.');

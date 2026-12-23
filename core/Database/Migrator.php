@@ -31,15 +31,12 @@ final class Migrator
             if (!is_array($migration) || !isset($migration['up']) || !is_callable($migration['up'])) {
                 throw new \RuntimeException('Invalid migration: ' . $file);
             }
-            $this->pdo->beginTransaction();
             try {
                 ($migration['up'])($this->pdo);
                 $statement = $this->pdo->prepare('INSERT INTO migrations (id) VALUES (?)');
                 $statement->execute([$id]);
-                $this->pdo->commit();
                 $ran[] = $id;
             } catch (\Throwable $exception) {
-                $this->pdo->rollBack();
                 throw $exception;
             }
         }
