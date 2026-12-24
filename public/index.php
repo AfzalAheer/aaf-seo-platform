@@ -81,5 +81,21 @@ $pipeline->use(static function (Request $request, callable $next) use ($containe
     return $next($request);
 });
 
+$pipeline->use(static function (Request $request, callable $next) use ($container): Response {
+    $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
+    if ($userId < 1) return $next($request);
+    try {
+        $sessions = $container->get(\AAF\Security\SessionManager::class);
+        if (!$sessions->isActive($userId, session_id())) {
+            unset($_SESSION['aaf_user_id']);
+            return (new Response())->json(['error' => 'Session expired or revoked; sign in again'], 401);
+        }
+        $sessions->touch(session_id());
+    } catch (\Throwable) {
+        return (new Response())->json(['error' => 'Session service unavailable'], 503);
+    }
+    return $next($request);
+});
+
 $response = $pipeline->run($request, static fn(Request $request): Response => $router->dispatch($request));
 $response->send();
