@@ -27,13 +27,15 @@ final class LicenseController extends AdminControllerBase
             $decoded = base64_decode(strtr($token, '-_', '+/') . str_repeat('=', (4 - strlen($token) % 4) % 4), true);
             $claims = is_string($decoded) ? (array) json_decode($decoded, true) : [];
         }
+        $appConfig = require dirname(__DIR__, 3) . '/config/app.php';
+        $currentVersion = (string) ($appConfig['version'] ?? '0.0.0');
         $update = null;
         $updateError = '';
         try {
             $manifestUrl = preg_replace('~/v1/licenses/verify/?$~', '/v1/releases/latest', (string) ($config['verification_url'] ?? ''));
             if (is_string($manifestUrl) && $manifestUrl !== '' && $manifestUrl !== (string) ($config['verification_url'] ?? '')) {
                 $client = new SignedUpdateClient($manifestUrl, (string) ($config['public_key'] ?? ''), dirname(__DIR__, 3) . '/storage/updates');
-                $update = $client->check('0.5.0', 'stable');
+                $update = $client->check($currentVersion, 'stable');
             }
         } catch (\Throwable $e) {
             $updateError = $e->getMessage();
@@ -64,7 +66,7 @@ final class LicenseController extends AdminControllerBase
             </section>
             <section class="card">
                 <h2>Product updates</h2>
-                <p><strong>Current version:</strong> 0.5.0</p>
+                <p><strong>Current version:</strong> <?= htmlspecialchars($currentVersion, ENT_QUOTES, 'UTF-8') ?></p>
                 <p><strong>Latest stable:</strong> <?= $updateVersion ?></p>
                 <p><strong>Status:</strong> <?= $updateAvailable ? 'Update available' : 'No newer signed release found' ?></p>
                 <?php if ($updateNotes !== ''): ?><p><?= $updateNotes ?></p><?php endif; ?>
@@ -120,7 +122,7 @@ final class LicenseController extends AdminControllerBase
             $manifestUrl = preg_replace('~/v1/licenses/verify/?$~', '/v1/releases/latest', (string) ($config['verification_url'] ?? ''));
             if (!is_string($manifestUrl) || $manifestUrl === (string) ($config['verification_url'] ?? '')) throw new RuntimeException('Update manifest endpoint is not configured.');
             $client = new SignedUpdateClient($manifestUrl, (string) ($config['public_key'] ?? ''), dirname(__DIR__, 3) . '/storage/updates');
-            $checked = $client->check('0.5.0', 'stable');
+            $checked = $client->check((string) ((require dirname(__DIR__, 3) . '/config/app.php')['version'] ?? '0.0.0'), 'stable');
             if (!(bool) ($checked['available'] ?? false)) throw new RuntimeException('No newer signed update is available.');
             $staged = $client->stage((array) $checked['manifest']);
             $_SESSION['_flash'] = ['type' => 'success', 'message' => 'Update package verified and staged (' . $staged['files'] . ' files). Applying it is not enabled until rollback-safe deployment is implemented.'];
