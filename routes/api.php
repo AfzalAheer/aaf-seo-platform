@@ -95,12 +95,17 @@ $router->post('/auth/2fa/verify', static function (Request $request) use ($conta
         unset($_SESSION['aaf_pending_login_user_id'], $_SESSION['aaf_pending_login_at'], $_SESSION['aaf_pending_2fa_attempts']);
         return (new Response())->json(['error' => 'Too many verification attempts; sign in again'], 429);
     }
+    $pdo = null;
     try {
         $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
-        $stmt = $pdo->prepare('SELECT two_factor_secret,two_factor_recovery_codes,status FROM users WHERE id = ? LIMIT 1');
+        $pdo->beginTransaction();
+        $stmt = $pdo->prepare('SELECT two_factor_secret,two_factor_recovery_codes,status FROM users WHERE id = ? LIMIT 1 FOR UPDATE');
         $stmt->execute([$userId]);
         $user = $stmt->fetch(\PDO::FETCH_ASSOC);
-        if (!is_array($user) || ($user['status'] ?? '') !== 'active') return (new Response())->json(['error' => 'Invalid verification code'], 401);
+        if (!is_array($user) || ($user['status'] ?? '') !== 'active') {
+            $pdo->commit();
+            return (new Response())->json(['error' => 'Invalid verification code'], 401);
+        }
         $code = strtoupper(trim((string) $request->input('code', '')));
         $valid = $container->get(\AAF\Security\TwoFactorManager::class)->verify((string) ($user['two_factor_secret'] ?? ''), $code);
         $hashes = json_decode((string) ($user['two_factor_recovery_codes'] ?? '[]'), true);
@@ -115,16 +120,20 @@ $router->post('/auth/2fa/verify', static function (Request $request) use ($conta
             }
         }
         if (!$valid) {
+            $pdo->commit();
             $_SESSION['aaf_pending_2fa_attempts'] = (int) ($_SESSION['aaf_pending_2fa_attempts'] ?? 0) + 1;
             if ($_SESSION['aaf_pending_2fa_attempts'] >= 5) unset($_SESSION['aaf_pending_login_user_id'], $_SESSION['aaf_pending_login_at'], $_SESSION['aaf_pending_2fa_attempts']);
             return (new Response())->json(['error' => 'Invalid verification code'], 401);
         }
         session_regenerate_id(true);
+        $container->get(\AAF\Security\SessionManager::class)->track($userId, session_id(), (string) ($_SERVER['REMOTE_ADDR'] ?? ''), substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? 'Unknown device'), 0, 255));
+        $pdo->commit();
         $_SESSION['aaf_user_id'] = $userId;
         unset($_SESSION['aaf_pending_login_user_id'], $_SESSION['aaf_pending_login_at'], $_SESSION['aaf_pending_2fa_attempts']);
-        $container->get(\AAF\Security\SessionManager::class)->track($userId, session_id(), (string) ($_SERVER['REMOTE_ADDR'] ?? ''), substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? 'Unknown device'), 0, 255));
         return (new Response())->json(['status' => 'authenticated']);
     } catch (\Throwable) {
+        if ($pdo instanceof \PDO && $pdo->inTransaction()) $pdo->rollBack();
+        unset($_SESSION['aaf_user_id']);
         return (new Response())->json(['error' => 'Verification temporarily unavailable'], 503);
     }
 });
