@@ -19,7 +19,7 @@ POST JSON to the configured `AAF_LICENSE_API_URL`:
 }
 ```
 
-The endpoint must validate the code server-side with Envato and enforce its own replay, duplicate-activation, transfer, revocation, rate-limit, and audit policies. Never trust a client-provided purchase status.
+The endpoint must validate the code server-side with Envato's author sale lookup (`GET https://api.envato.com/v3/market/author/sale?code=...`) using the author's private personal token, then compare the returned item ID with the configured AAF CodeCanyon item ID. It must enforce replay, duplicate-activation, transfer, revocation, rate-limit, and audit policies. Never trust a client-provided purchase status. Envato's official API documentation describes the author sale lookup and personal-token authentication.
 
 ## Signed response contract
 
@@ -64,3 +64,8 @@ The signature is over the exact token string, not re-serialized JSON. Invalid co
 - License API timeout/5xx during install: do not activate; preserve entered installer progress and let the buyer retry.
 - After activation: the signed token is validated locally, so temporary vendor outages do not immediately disable a legitimate installation. Revalidation and revocation take effect at the next successful refresh/token expiry; define a documented grace policy on the vendor service.
 - Never corrupt files, hide errors, or damage a buyer's data as an anti-piracy measure.
+
+
+## Envato author verification
+
+The vendor service should call the official author endpoint `/v3/market/author/sale` with the purchase code and the vendor's private Bearer token. Accept only a sale whose returned `item.id` equals the configured CodeCanyon item ID for AAF. Keep the token server-side; never put it in buyer `.env`, HTML, JavaScript, or logs. The API call should be rate-limited and its error classes should be mapped separately (invalid purchase, token/permission error, throttling, temporary outage).
