@@ -51,20 +51,22 @@ $router->post('/password/reset', static function (Request $request) use ($securi
             $password = (string) $request->input('password', '');
             $confirmation = (string) $request->input('password_confirmation', '');
             if (strlen($password) < 12 || !hash_equals($password, $confirmation)) return (new Response())->status(422)->header('Content-Type', 'text/html; charset=utf-8')->body('Passwords must match and contain at least 12 characters.');
-            $stmt = $pdo->prepare('SELECT user_id FROM password_reset_tokens WHERE token_hash = ? AND used_at IS NULL AND expires_at > UTC_TIMESTAMP() LIMIT 1');
-            $stmt->execute([hash('sha256', $token)]);
-            $userId = (int) $stmt->fetchColumn();
-            if ($userId > 0) {
-                $pdo->beginTransaction();
-                try {
+            $pdo->beginTransaction();
+            try {
+                $stmt = $pdo->prepare('SELECT user_id FROM password_reset_tokens WHERE token_hash = ? AND used_at IS NULL AND expires_at > UTC_TIMESTAMP() LIMIT 1 FOR UPDATE');
+                $stmt->execute([hash('sha256', $token)]);
+                $userId = (int) $stmt->fetchColumn();
+                if ($userId > 0) {
                     $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([$security->hashPassword($password), $userId]);
-                    $pdo->prepare('UPDATE password_reset_tokens SET used_at = UTC_TIMESTAMP() WHERE user_id = ? AND used_at IS NULL')->execute([$userId]);
+                    $consume = $pdo->prepare('UPDATE password_reset_tokens SET used_at = UTC_TIMESTAMP() WHERE token_hash = ? AND used_at IS NULL');
+                    $consume->execute([hash('sha256', $token)]);
+                    if ($consume->rowCount() !== 1) throw new RuntimeException('Password reset token was already consumed');
                     $pdo->prepare('UPDATE user_sessions SET revoked_at = UTC_TIMESTAMP() WHERE user_id = ? AND revoked_at IS NULL')->execute([$userId]);
-                    $pdo->commit();
-                } catch (\Throwable $e) {
-                    if ($pdo->inTransaction()) $pdo->rollBack();
-                    throw $e;
                 }
+                $pdo->commit();
+            } catch (\Throwable $e) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                throw $e;
             }
             return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body($generic);
         }
@@ -74,13 +76,17 @@ $router->post('/password/reset', static function (Request $request) use ($securi
             $stmt->execute([$email]);
             $userId = (int) $stmt->fetchColumn();
             if ($userId > 0) {
-                $rawToken = bin2hex(random_bytes(32));
-                $pdo->prepare('DELETE FROM password_reset_tokens WHERE user_id = ?')->execute([$userId]);
-                $pdo->prepare('INSERT INTO password_reset_tokens (user_id,token_hash,expires_at) VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 60 MINUTE))')->execute([$userId, hash('sha256', $rawToken)]);
-                $baseUrl = rtrim((string) (getenv('APP_URL') ?: 'http://localhost'), '/');
-                $url = $baseUrl.'/password/reset?token='.rawurlencode($rawToken);
-                if (!(new \\AAF\\Support\\SmtpMailer())->sendPasswordReset($pdo, $email, $url)) {
+                $recent = $pdo->prepare('SELECT 1 FROM password_reset_tokens WHERE user_id = ? AND created_at > DATE_SUB(UTC_TIMESTAMP(), INTERVAL 5 MINUTE) LIMIT 1');
+                $recent->execute([$userId]);
+                if (!$recent->fetchColumn()) {
+                    $rawToken = bin2hex(random_bytes(32));
                     $pdo->prepare('DELETE FROM password_reset_tokens WHERE user_id = ?')->execute([$userId]);
+                    $pdo->prepare('INSERT INTO password_reset_tokens (user_id,token_hash,expires_at) VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 60 MINUTE))')->execute([$userId, hash('sha256', $rawToken)]);
+                    $baseUrl = rtrim((string) (getenv('APP_URL') ?: 'http://localhost'), '/');
+                    $url = $baseUrl.'/password/reset?token='.rawurlencode($rawToken);
+                    if (!(new AAFSupportSmtpMailer())->sendPasswordReset($pdo, $email, $url)) {
+                        $pdo->prepare('DELETE FROM password_reset_tokens WHERE user_id = ?')->execute([$userId]);
+                    }
                 }
             }
         }
