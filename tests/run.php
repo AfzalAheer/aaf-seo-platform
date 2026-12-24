@@ -29,7 +29,7 @@ foreach ($iterator as $file) {
     if (!$file->isFile() || $file->getExtension() !== 'php') {
         continue;
     }
-    $path = str_replace('\\', '/', $file->getPathname());
+    $path = str_replace('\', '/', $file->getPathname());
     if (str_contains($path, '/vendor/') || str_contains($path, '/.git/') || str_contains($path, '/storage/')) {
         continue;
     }
@@ -204,9 +204,9 @@ $licenseClaims = [
 $licenseToken = rtrim(strtr(base64_encode(json_encode($licenseClaims, JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
 $licenseSignature = rtrim(strtr(base64_encode(sodium_crypto_sign_detached($licenseToken, $secretKey)), '+/', '-_'), '=');
 $publicKeyEncoded = base64_encode($publicKey);
-$check('Signed license accepts matching installation and domain', App\\Services\\LicenseClient::validateStoredToken($licenseToken, $licenseSignature, $publicKeyEncoded, $licenseInstallation, $licenseDomain));
-$check('Signed license rejects a different domain', !App\\Services\\LicenseClient::validateStoredToken($licenseToken, $licenseSignature, $publicKeyEncoded, $licenseInstallation, 'attacker.example'));
-$check('Signed license rejects tampered token', !App\\Services\\LicenseClient::validateStoredToken($licenseToken . 'x', $licenseSignature, $publicKeyEncoded, $licenseInstallation, $licenseDomain));
+$check('Signed license accepts matching installation and domain', App\Services\LicenseClient::validateStoredToken($licenseToken, $licenseSignature, $publicKeyEncoded, $licenseInstallation, $licenseDomain));
+$check('Signed license rejects a different domain', !App\Services\LicenseClient::validateStoredToken($licenseToken, $licenseSignature, $publicKeyEncoded, $licenseInstallation, 'attacker.example'));
+$check('Signed license rejects tampered token', !App\Services\LicenseClient::validateStoredToken($licenseToken . 'x', $licenseSignature, $publicKeyEncoded, $licenseInstallation, $licenseDomain));
 
 $analyticsFile = sys_get_temp_dir() . '/aaf-analytics-' . bin2hex(random_bytes(5)) . '.json';
 $analyticsService = new App\Services\AnalyticsService($analyticsFile);
