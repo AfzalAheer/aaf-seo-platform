@@ -3,6 +3,18 @@ $analytics = $analytics ?? [];
 $recentAudit = $recentAudit ?? [];
 $catalog = $catalog ?? [];
 ?>
+<?php
+$updateNoticePath = dirname(__DIR__, 2) . '/storage/update-status.json';
+$updateNotice = is_file($updateNoticePath) ? json_decode((string) @file_get_contents($updateNoticePath), true) : null;
+if (is_array($updateNotice) && !empty($updateNotice['available'])):
+?>
+<section class="card" style="margin-bottom:16px;border-color:#86efac">
+    <strong>AAF update <?= htmlspecialchars((string)($updateNotice['version'] ?? ''), ENT_QUOTES, 'UTF-8') ?> is available.</strong>
+    <p><?= nl2br(htmlspecialchars((string)($updateNotice['notes'] ?? ''), ENT_QUOTES, 'UTF-8')) ?></p>
+    <a class="button" href="/admin/license">Review signed update</a>
+</section>
+<?php endif; ?>
+
 <div class="page-header">
     <div>
         <span class="eyebrow">AAF CONTROL CENTER</span>
