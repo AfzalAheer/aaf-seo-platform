@@ -53,7 +53,9 @@ if ($redirect !== null) {
 
 $pipeline->use(new \AAF\Security\CsrfMiddleware($security));
 $pipeline->use(static function (Request $request, callable $next) use ($container): Response {
-    if (!str_starts_with($request->path(), '/admin')) {
+    $path = $request->path();
+    $adminOnlyWrite = $request->method() === 'POST' && in_array($path, ['/blog/save', '/robots.txt', '/ads.txt'], true);
+    if (!str_starts_with($path, '/admin') && !$adminOnlyWrite) {
         return $next($request);
     }
 
