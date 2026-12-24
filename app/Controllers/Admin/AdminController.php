@@ -7,12 +7,17 @@ namespace App\Controllers\Admin;
 use AAF\Http\Request;
 use AAF\Http\Response;
 use App\Services\AnalyticsService;
+use App\Services\DatabaseAnalyticsService;
 
 final class AdminController extends AdminControllerBase
 {
     public function liveAnalytics(Request $request): Response
     {
-        return (new Response())->json((new AnalyticsService(dirname(__DIR__, 3) . '/storage/analytics/events.json'))->summary());
+        try {
+            return (new Response())->json((new DatabaseAnalyticsService($this->pdo, (string) (getenv('APP_KEY') ?: '')))->summary());
+        } catch (\Throwable) {
+            return (new Response())->json((new AnalyticsService(dirname(__DIR__, 3) . '/storage/analytics/events.json'))->summary());
+        }
     }
 
     public function dashboard(Request $request): Response
@@ -29,7 +34,11 @@ final class AdminController extends AdminControllerBase
         try {
             $recentAudit = $this->pdo->query('SELECT action, entity_type, created_at FROM admin_audit_logs ORDER BY created_at DESC LIMIT 8')->fetchAll();
         } catch (\Throwable) {}
-        $analytics = (new AnalyticsService(dirname(__DIR__, 3) . '/storage/analytics/events.json'))->summary();
+        try {
+            $analytics = (new DatabaseAnalyticsService($this->pdo, (string) (getenv('APP_KEY') ?: '')))->summary();
+        } catch (\Throwable) {
+            $analytics = (new AnalyticsService(dirname(__DIR__, 3) . '/storage/analytics/events.json'))->summary();
+        }
         ob_start();
         include dirname(__DIR__, 3) . '/resources/views/admin/dashboard.php';
         return $this->html('Dashboard', 'dashboard', (string) ob_get_clean());
