@@ -18,7 +18,15 @@ $signature = is_array($state) ? (string) ($state['signature'] ?? '') : (string) 
 $installation = (string) (getenv('APP_INSTALLATION_ID') ?: '');
 $domain = strtolower((string) (parse_url((string) (getenv('APP_URL') ?: ''), PHP_URL_HOST) ?: ''));
 $client = new App\Services\LicenseClient((string) ($config['verification_url'] ?? ''), (string) ($config['public_key'] ?? ''));
-$result = $client->refreshEntitlement($token, $signature, $installation, $domain);
+try {
+    $result = $client->refreshEntitlement($token, $signature, $installation, $domain);
+} catch (\\DomainException $e) {
+    $revoked = ['token'=>'','signature'=>'','revoked'=>true,'reason'=>$e->getMessage(),'checked_at'=>gmdate(DATE_ATOM)];
+    if (!is_dir(dirname($statePath))) mkdir(dirname($statePath), 0700, true);
+    file_put_contents($statePath, json_encode($revoked, JSON_THROW_ON_ERROR), LOCK_EX);
+    chmod($statePath, 0600);
+    throw $e;
+}
 if (!is_dir(dirname($statePath)) && !mkdir(dirname($statePath), 0700, true) && !is_dir(dirname($statePath))) {
     throw new RuntimeException('Cannot create private storage directory.');
 }
