@@ -110,6 +110,11 @@ final class LicenseController extends AdminControllerBase
             chmod($temp, 0600);
             if (!rename($temp, $path)) { @unlink($temp); throw new RuntimeException('Cannot atomically save renewed license.'); }
             $_SESSION['_flash'] = ['type' => 'success', 'message' => 'License entitlement renewed successfully.'];
+        } catch (\DomainException $e) {
+            $revokedPath = dirname(__DIR__, 3) . '/storage/license-entitlement.json';
+            @file_put_contents($revokedPath, json_encode(['token'=>'','signature'=>'','revoked'=>true]), LOCK_EX);
+            @chmod($revokedPath, 0600);
+            $_SESSION['_flash'] = ['type' => 'error', 'message' => $e->getMessage()];
         } catch (\Throwable $e) {
             $_SESSION['_flash'] = ['type' => 'error', 'message' => $e->getMessage()];
         }
