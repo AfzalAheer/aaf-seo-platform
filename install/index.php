@@ -138,7 +138,6 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AAF Installation</title>
 <style>body{font-family:system-ui;max-width:48rem;margin:2rem auto;padding:1rem}fieldset{margin:1rem 0}label{display:block;margin:.5rem 0}.ok{color:#166534}.error{color:#991b1b}.steps{display:flex;gap:.5rem}
-<style>
 :root{color-scheme:light;--green:#059669;--green-dark:#047857;--ink:#12251f;--muted:#64756e;--line:#dce9e3;--surface:#fff}
 *{box-sizing:border-box}
 body{max-width:none;min-height:100vh;margin:0;padding:36px 18px;display:grid;place-items:center;background:radial-gradient(circle at 10% 5%,#d1fae5 0,transparent 34%),radial-gradient(circle at 90% 95%,#ccfbf1 0,transparent 30%),#f3f8f5;color:var(--ink);font:15px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -157,7 +156,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .steps:before{content:"";width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 0 4px #10b98122}
 .ok{padding:11px 13px;border-radius:10px;background:#ecfdf5;color:#166534}.error{padding:11px 13px;border-radius:10px;background:#fef2f2;color:#991b1b}
 @media(max-width:560px){body{padding:14px 10px}.installer-shell{padding:22px 16px;border-radius:18px}fieldset{padding:15px}}
-</style></style></head>
+</style></head>
 <body>
 <main class="installer-shell">
 <header class="installer-brand"><span class="installer-mark">AAF</span><div><strong>AAF Installation Wizard</strong><small>Secure setup · Afzal Aheer Framework</small></div></header>
