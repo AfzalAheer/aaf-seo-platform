@@ -84,7 +84,7 @@ $router->post('/password/reset', static function (Request $request) use ($securi
                     $pdo->prepare('INSERT INTO password_reset_tokens (user_id,token_hash,expires_at) VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 60 MINUTE))')->execute([$userId, hash('sha256', $rawToken)]);
                     $baseUrl = rtrim((string) (getenv('APP_URL') ?: 'http://localhost'), '/');
                     $url = $baseUrl.'/password/reset?token='.rawurlencode($rawToken);
-                    if (!(new AAFSupportSmtpMailer())->sendPasswordReset($pdo, $email, $url)) {
+                    if (!(new \AAF\Support\SmtpMailer())->sendPasswordReset($pdo, $email, $url)) {
                         $pdo->prepare('DELETE FROM password_reset_tokens WHERE user_id = ?')->execute([$userId]);
                     }
                 }
