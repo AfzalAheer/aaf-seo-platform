@@ -20,12 +20,14 @@ $router->get('/assets/app.js', static function () use ($basePath): Response {
 $router->get('/', static function (Request $request) use ($config, $security): Response {
     return (new Response())->json(['name' => $config->get('app.name'), 'status' => 'ok', 'csrf_token' => $security->csrfToken()]);
 });
-$router->get('/login', static function () use ($basePath): Response {
+$router->get('/login', static function () use ($basePath, $security): Response {
+    $security->csrfToken();
     ob_start();
     include $basePath . '/themes/aaf-default/templates/login.php';
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
-$router->get('/register', static function () use ($basePath): Response {
+$router->get('/register', static function () use ($basePath, $security): Response {
+    $security->csrfToken();
     ob_start();
     include $basePath . '/themes/aaf-default/templates/register.php';
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
