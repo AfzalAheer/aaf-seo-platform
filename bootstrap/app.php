@@ -24,6 +24,12 @@ function bootAAF(string $basePath): array
     $env->load($basePath . '/.env');
 
     $container = new Container();
+    $container->singleton(EventDispatcher::class, static fn(): EventDispatcher => new EventDispatcher());
+    $providerManager = new ProviderManager($container);
+    $providerClasses = require $basePath . '/bootstrap/providers.php';
+    $providerManager->register(is_array($providerClasses) ? $providerClasses : []);
+    $providerManager->boot();
+    $container->instance(ProviderManager::class, $providerManager);
     $config = new ConfigManager();
     $config->loadDirectory($basePath . '/config');
 
@@ -49,6 +55,7 @@ function bootAAF(string $basePath): array
 
     return [
         'container' => $container,
+        'provider_manager' => $providerManager,
         'config' => $config,
         'logger' => $logger,
     ];
