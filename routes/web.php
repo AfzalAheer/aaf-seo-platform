@@ -77,7 +77,7 @@ $router->post('/password/reset', static function (Request $request) use ($securi
                 $rawToken = bin2hex(random_bytes(32));
                 $pdo->prepare('DELETE FROM password_reset_tokens WHERE user_id = ?')->execute([$userId]);
                 $pdo->prepare('INSERT INTO password_reset_tokens (user_id,token_hash,expires_at) VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 60 MINUTE))')->execute([$userId, hash('sha256', $rawToken)]);
-                $settings = $pdo->query("SELECT \`key\`,\`value\` FROM settings WHERE \`key\` IN ('smtp_from_address','smtp_from_name')")->fetchAll(\PDO::FETCH_KEY_PAIR);
+                $settings = $pdo->query("SELECT `key`,`value` FROM settings WHERE `key` IN ('smtp_from_address','smtp_from_name')")->fetchAll(\PDO::FETCH_KEY_PAIR);
                 $from = (string) ($settings['smtp_from_address'] ?? '');
                 $fromName = (string) ($settings['smtp_from_name'] ?? 'Account Security');
                 $baseUrl = rtrim((string) (getenv('APP_URL') ?: 'http://localhost'), '/');
