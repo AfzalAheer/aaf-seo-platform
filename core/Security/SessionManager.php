@@ -69,6 +69,23 @@ final class SessionManager
         $statement->execute([$userId]);
     }
 
+    public function revokeCurrent(int $userId, string $sessionId): void
+    {
+        $statement = $this->connection->getPdo()->prepare(
+            'UPDATE user_sessions SET revoked_at = UTC_TIMESTAMP() WHERE user_id = ? AND session_id_hash = ? AND revoked_at IS NULL'
+        );
+        $statement->execute([$userId, hash('sha256', $sessionId)]);
+    }
+
+    public function isActive(int $userId, string $sessionId): bool
+    {
+        $statement = $this->connection->getPdo()->prepare(
+            'SELECT 1 FROM user_sessions WHERE user_id = ? AND session_id_hash = ? AND revoked_at IS NULL LIMIT 1'
+        );
+        $statement->execute([$userId, hash('sha256', $sessionId)]);
+        return (bool) $statement->fetchColumn();
+    }
+
     /**
      * Execute the activeSessions operation.
      *

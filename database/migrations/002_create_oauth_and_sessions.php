@@ -38,6 +38,7 @@ return [
             expires_at DATETIME NOT NULL,
             used_at DATETIME NULL,
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE KEY uq_password_reset_token_hash (token_hash),
             INDEX idx_reset_user_expiry (user_id, expires_at),
             CONSTRAINT fk_reset_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");

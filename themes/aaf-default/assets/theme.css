@@ -1077,3 +1077,5 @@ html[dir="rtl"] .header-actions {
     color: #000;
   }
 }
+
+.auth-card[hidden] { display: none !important; }

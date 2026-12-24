@@ -20,23 +20,85 @@ $router->get('/assets/app.js', static function () use ($basePath): Response {
 $router->get('/', static function (Request $request) use ($config, $security): Response {
     return (new Response())->json(['name' => $config->get('app.name'), 'status' => 'ok', 'csrf_token' => $security->csrfToken()]);
 });
-$router->get('/login', static function () use ($basePath): Response {
+$router->get('/login', static function () use ($basePath, $security): Response {
+    $security->csrfToken();
     ob_start();
     include $basePath . '/themes/aaf-default/templates/login.php';
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
-$router->get('/register', static function () use ($basePath): Response {
+$router->get('/register', static function () use ($basePath, $security): Response {
+    $security->csrfToken();
     ob_start();
     include $basePath . '/themes/aaf-default/templates/register.php';
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
-$router->get('/password/reset', static function () use ($security): Response {
-    $token = htmlspecialchars($security->csrfToken(), ENT_QUOTES, 'UTF-8');
-    $html = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Password reset</title><main><h1>Reset password</h1><form method="post" action="/password/reset"><input type="hidden" name="_csrf" value="' . $token . '"><label>Email <input name="email" type="email" required></label><button>Request reset</button></form></main></html>';
-    return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body($html);
+$router->get('/password/reset', static function (Request $request) use ($security): Response {
+    $csrf = htmlspecialchars($security->csrfToken(), ENT_QUOTES, 'UTF-8');
+    $token = htmlspecialchars((string) $request->query('token', ''), ENT_QUOTES, 'UTF-8');
+    if ($token !== '') {
+        $form = '<h1>Choose a new password</h1><form method="post" action="/password/reset"><input type="hidden" name="_csrf" value="'.$csrf.'"><input type="hidden" name="token" value="'.$token.'"><label>New password <input name="password" type="password" minlength="12" autocomplete="new-password" required></label><label>Confirm password <input name="password_confirmation" type="password" minlength="12" autocomplete="new-password" required></label><button>Update password</button></form>';
+    } else {
+        $form = '<h1>Reset password</h1><form method="post" action="/password/reset"><input type="hidden" name="_csrf" value="'.$csrf.'"><label>Email <input name="email" type="email" autocomplete="email" required></label><button>Request reset</button></form>';
+    }
+    return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Password reset</title><main>'.$form.'<p><a href="/login">Back to sign in</a></p></main></html>');
 });
-$router->post('/password/reset', static fn(Request $request): Response => (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body('<!doctype html><html><meta charset="utf-8"><title>Reset requested</title><main><h1>Reset requested</h1><p>If an account exists for that email, reset instructions will be sent.</p></main></html>'));
+$router->post('/password/reset', static function (Request $request) use ($security, $container): Response {
+    $generic = '<!doctype html><html lang="en"><meta charset="utf-8"><title>Password reset</title><main><h1>Request processed</h1><p>If the account exists, reset instructions will be sent. If a valid reset link was supplied, the password will be updated.</p><a href="/login">Return to sign in</a></main></html>';
+    try {
+        $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+        $token = trim((string) $request->input('token', ''));
+        if ($token !== '') {
+            $password = (string) $request->input('password', '');
+            $confirmation = (string) $request->input('password_confirmation', '');
+            if (strlen($password) < 12 || !hash_equals($password, $confirmation)) return (new Response())->status(422)->header('Content-Type', 'text/html; charset=utf-8')->body('Passwords must match and contain at least 12 characters.');
+            $pdo->beginTransaction();
+            try {
+                $stmt = $pdo->prepare('SELECT user_id FROM password_reset_tokens WHERE token_hash = ? AND used_at IS NULL AND expires_at > UTC_TIMESTAMP() LIMIT 1 FOR UPDATE');
+                $stmt->execute([hash('sha256', $token)]);
+                $userId = (int) $stmt->fetchColumn();
+                if ($userId > 0) {
+                    $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([$security->hashPassword($password), $userId]);
+                    $consume = $pdo->prepare('UPDATE password_reset_tokens SET used_at = UTC_TIMESTAMP() WHERE token_hash = ? AND used_at IS NULL');
+                    $consume->execute([hash('sha256', $token)]);
+                    if ($consume->rowCount() !== 1) throw new RuntimeException('Password reset token was already consumed');
+                    $pdo->prepare('UPDATE user_sessions SET revoked_at = UTC_TIMESTAMP() WHERE user_id = ? AND revoked_at IS NULL')->execute([$userId]);
+                }
+                $pdo->commit();
+            } catch (\Throwable $e) {
+                if ($pdo->inTransaction()) $pdo->rollBack();
+                throw $e;
+            }
+            return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body($generic);
+        }
+        $email = strtolower(trim((string) $request->input('email', '')));
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) !== false) {
+            $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ? AND status = 'active' LIMIT 1");
+            $stmt->execute([$email]);
+            $userId = (int) $stmt->fetchColumn();
+            if ($userId > 0) {
+                $recent = $pdo->prepare('SELECT 1 FROM password_reset_tokens WHERE user_id = ? AND created_at > DATE_SUB(UTC_TIMESTAMP(), INTERVAL 5 MINUTE) LIMIT 1');
+                $recent->execute([$userId]);
+                if (!$recent->fetchColumn()) {
+                    $rawToken = bin2hex(random_bytes(32));
+                    $pdo->prepare('DELETE FROM password_reset_tokens WHERE user_id = ?')->execute([$userId]);
+                    $pdo->prepare('INSERT INTO password_reset_tokens (user_id,token_hash,expires_at) VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 60 MINUTE))')->execute([$userId, hash('sha256', $rawToken)]);
+                    $baseUrl = rtrim((string) (getenv('APP_URL') ?: 'http://localhost'), '/');
+                    $url = $baseUrl.'/password/reset?token='.rawurlencode($rawToken);
+                    if (!(new \AAF\Support\SmtpMailer())->sendPasswordReset($pdo, $email, $url)) {
+                        $pdo->prepare('DELETE FROM password_reset_tokens WHERE user_id = ?')->execute([$userId]);
+                    }
+                }
+            }
+        }
+        return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body($generic);
+    } catch (\Throwable) {
+        return (new Response())->status(503)->header('Content-Type', 'text/html; charset=utf-8')->body('Password reset is temporarily unavailable.');
+    }
+});
 $router->get('/dashboard', static function () use ($basePath): Response {
+    if ((int) ($_SESSION['aaf_user_id'] ?? 0) < 1) {
+        return (new Response())->status(401)->header('Location', '/login')->body('Authentication required');
+    }
     ob_start();
     include $basePath . '/themes/aaf-default/templates/user-dashboard.php';
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());

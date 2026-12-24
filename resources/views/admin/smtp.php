@@ -58,7 +58,7 @@ Username</label>
 <div class="field">
 <label>
 Password</label>
-<input name="smtp_password" type="password" autocomplete="new-password" value="<?= htmlspecialchars((string)($smtp['smtp_password'] ?? ''),ENT_QUOTES,'UTF-8') ?>">
+<input name="smtp_password" type="password" autocomplete="new-password" value="" placeholder="Leave blank to keep current password">
 </div>
 
 <div class="grid-2">

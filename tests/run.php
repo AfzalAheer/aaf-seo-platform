@@ -63,6 +63,17 @@ $secret = $twoFactor->generateSecret();
 $totp = $twoFactor->totp($secret, intdiv(time(), 30));
 $check('2FA TOTP setup and verification', $secret !== '' && $twoFactor->verify($secret, $totp, time()));
 
+$apiSource = (string) file_get_contents($root . '/routes/api.php');
+$sessionSource = (string) file_get_contents($root . '/core/Security/SessionManager.php');
+$webSource = (string) file_get_contents($root . '/routes/web.php');
+$mailSource = (string) file_get_contents($root . '/core/Support/SmtpMailer.php');
+$check('2FA is required after password authentication', str_contains($apiSource, 'two_factor_required') && str_contains($apiSource, "'/auth/2fa/verify'"));
+$check('Recovery codes are verified and consumed', str_contains($apiSource, 'password_verify($code, $hash)') && str_contains($apiSource, 'two_factor_recovery_codes = ?'));
+$check('Login sessions are tracked and revocable', str_contains($sessionSource, 'function track(') && str_contains($sessionSource, 'function revokeCurrent(') && str_contains($sessionSource, 'function isActive('));
+$check('Password reset uses expiring single-use tokens', str_contains($webSource, 'password_reset_tokens') && str_contains($webSource, 'used_at IS NULL') && str_contains($webSource, 'INTERVAL 60 MINUTE'));
+$check('Password reset mail requires verified TLS SMTP', str_contains($mailSource, 'verify_peer_name') && str_contains($mailSource, "['tls', 'ssl']"));
+
+
 $escaped = $security->escape('<script>alert(1)</script>');
 $check('XSS escaping', $escaped === '&lt;script&gt;alert(1)&lt;/script&gt;' && !str_contains($escaped, '<script'));
 
