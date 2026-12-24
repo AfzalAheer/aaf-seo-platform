@@ -29,7 +29,7 @@ foreach ($iterator as $file) {
     if (!$file->isFile() || $file->getExtension() !== 'php') {
         continue;
     }
-    $path = str_replace('\', '/', $file->getPathname());
+    $path = str_replace('\\', '/', $file->getPathname());
     if (str_contains($path, '/vendor/') || str_contains($path, '/.git/') || str_contains($path, '/storage/')) {
         continue;
     }
