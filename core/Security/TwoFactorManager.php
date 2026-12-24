@@ -31,7 +31,7 @@ final class TwoFactorManager
     public function verify(string $secret, string $code, ?int $timestamp = null, int $window = 1): bool
     {
         $code = preg_replace('/\D/', '', $code) ?? '';
-        if (strlen($code) !== 6) {
+        if (strlen($code) !== 6 || $this->base32Decode($secret) === '') {
             return false;
         }
         $counter = intdiv($timestamp ?? time(), 30);
