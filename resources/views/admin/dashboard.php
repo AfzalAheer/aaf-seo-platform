@@ -16,9 +16,9 @@ $catalog = $catalog ?? [];
 </div>
 
 <section class="kpi-grid" aria-label="Website analytics">
-    <article class="card kpi"><span class="kpi-label">Visitors online</span><strong class="kpi-value"><?= number_format((int)($analytics['online'] ?? 0)) ?></strong><span class="kpi-change"><span class="live-dot"></span> Active in last 5 minutes</span></article>
-    <article class="card kpi"><span class="kpi-label">Pageviews today</span><strong class="kpi-value"><?= number_format((int)($analytics['pageviews_today'] ?? 0)) ?></strong><span class="kpi-change">UTC day · all public pages</span></article>
-    <article class="card kpi"><span class="kpi-label">Unique visitors today</span><strong class="kpi-value"><?= number_format((int)($analytics['unique_visitors_today'] ?? 0)) ?></strong><span class="kpi-change">Privacy-preserving session estimate</span></article>
+    <article class="card kpi"><span class="kpi-label">Visitors online</span><strong class="kpi-value" id="liveOnline"><?= number_format((int)($analytics['online'] ?? 0)) ?></strong><span class="kpi-change"><span class="live-dot"></span> Active in last 5 minutes</span></article>
+    <article class="card kpi"><span class="kpi-label">Pageviews today</span><strong class="kpi-value" id="livePageviews"><?= number_format((int)($analytics['pageviews_today'] ?? 0)) ?></strong><span class="kpi-change">UTC day · all public pages</span></article>
+    <article class="card kpi"><span class="kpi-label">Unique visitors today</span><strong class="kpi-value" id="liveUnique"><?= number_format((int)($analytics['unique_visitors_today'] ?? 0)) ?></strong><span class="kpi-change">Privacy-preserving session estimate</span></article>
     <article class="card kpi"><span class="kpi-label">Registered users</span><strong class="kpi-value"><?= number_format((int)($kpis['users'] ?? 0)) ?></strong><span class="kpi-change">All registered accounts</span></article>
 </section>
 
@@ -70,3 +70,23 @@ $catalog = $catalog ?? [];
     <?php if (empty($recentAudit)): ?><tr><td colspan="3" class="empty-state">No administrative events recorded.</td></tr><?php endif; ?>
     </tbody></table></div></article>
 </section>
+
+<script nonce="<?= htmlspecialchars((string)($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+(() => {
+  const number = value => new Intl.NumberFormat().format(Number(value || 0));
+  const refresh = async () => {
+    try {
+      const response = await fetch('/admin/analytics/live', {credentials:'same-origin', headers:{'Accept':'application/json'}});
+      if (!response.ok) return;
+      const data = await response.json();
+      const online = document.getElementById('liveOnline');
+      const views = document.getElementById('livePageviews');
+      const unique = document.getElementById('liveUnique');
+      if (online) online.textContent = number(data.online);
+      if (views) views.textContent = number(data.pageviews_today);
+      if (unique) unique.textContent = number(data.unique_visitors_today);
+    } catch (_) {}
+  };
+  window.setInterval(refresh, 30000);
+})();
+</script>
