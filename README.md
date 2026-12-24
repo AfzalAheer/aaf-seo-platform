@@ -1,12 +1,77 @@
-# aaf-seo-platform
-Afzal aheer frame work 
+# Afzal Aheer Framework (AAF) — SEO Tools Platform
 
+AAF is a PHP 8.2+ SEO tools platform built on a reusable framework, with 32 built-in tools, an administrative control center, a theme engine, AddonsAF extensions, content/SEO modules, privacy-conscious analytics, and a separate vendor licensing service.
 
-## Buyer installation scheduled tasks
+## Runtime requirements
 
-Configure the hosting control panel cron to run these scripts using the same PHP CLI version as the site:
+- PHP 8.2 or newer.
+- MySQL 8.0+ or MariaDB 10.6+ with PDO MySQL.
+- PHP extensions: PDO, pdo_mysql, mbstring, OpenSSL, JSON, Sodium, ZIP (for add-on/update archives), GD (for image tools).
+- HTTPS in production.
+- Writable `storage/`, `addons/`, and `themes/` directories during installation/management.
 
-- Daily: `php /absolute/path/to/aaf/scripts/refresh-license.php` — renews the signed 30-day entitlement over HTTPS and stores it atomically in `storage/license-entitlement.json` with restrictive permissions. The purchase code is not resent.
-- Daily: `php /absolute/path/to/aaf/scripts/prune-analytics.php` — removes analytics events older than 30 days.
+Redis/APCu and a Node.js build step are not required.
 
-A signed entitlement remains locally verifiable during a temporary vendor outage until its expiry. Revocation takes effect on the next successful heartbeat; the 30-day expiry is the maximum offline window. The buyer dashboard also offers a manual refresh action.
+## Repository structure
+
+- `core/`: reusable AAF framework components.
+- `app/`: SEO Tools application, controllers, services, and built-in tools.
+- `addons/`: AddonsAF extensions.
+- `themes/`: presentation-only themes.
+- `database/migrations/`: sequential database migrations.
+- `install/`: self-locking web installer.
+- `vendor-service/`: separately deployed vendor licensing API and Main Admin.
+- `scripts/`: CLI maintenance and scheduled tasks.
+
+## Build and install
+
+1. Deploy the buyer application with the web document root pointed at `public/`.
+2. Configure the buyer build with the vendor HTTPS verification URL and matching Ed25519 public key (`AAF_LICENSE_API_URL`, `AAF_LICENSE_PUBLIC_KEY`). Do not put the Envato personal token or signing private key in the buyer package.
+3. Configure PHP hosting with the required extensions and create a dedicated MySQL database/user.
+4. Open `/install`, enter the original CodeCanyon purchase code, verify it, then complete database and administrator setup.
+5. Confirm `storage/install.lock` exists and remove write access to the installer if the hosting setup permits.
+6. Set up the three daily cron jobs documented below.
+
+The installer intentionally refuses to continue when production vendor verification is not configured. Do not distribute a production package with empty licensing settings.
+
+## Buyer administration
+
+The buyer admin includes dashboard analytics, users, roles, tools, categories, themes, AddonsAF, ads, SEO/redirects, blog CMS, settings, SMTP, cache, logs, audit trail, backups, diagnostics, and License & Updates.
+
+Analytics stores page paths without query strings, a daily HMAC of the PHP session ID, device category, optional country code from a trusted Cloudflare ingress, and referring hostname only. It does not persist raw IP addresses, complete user-agent strings, or browser fingerprints. Online visitors are estimated from page activity in the preceding five minutes; this is not a socket-level connection count.
+
+For country attribution, set `TRUST_CLOUDFLARE_COUNTRY=true` only if requests cannot bypass Cloudflare and the origin trusts its country header.
+
+## Scheduled tasks
+
+Run these using the same PHP CLI runtime as the website:
+
+- Daily: `php /absolute/path/to/aaf/scripts/refresh-license.php`
+- Daily: `php /absolute/path/to/aaf/scripts/check-updates.php`
+- Daily: `php /absolute/path/to/aaf/scripts/prune-analytics.php`
+
+License entitlements are signed and locally verifiable for up to 30 days. Revocation takes effect on the next successful heartbeat; if the cron job is not run, the cached entitlement can remain valid until its expiry.
+
+## Vendor service
+
+Deploy `vendor-service/` separately on an HTTPS host with its own database. Import `vendor-service/schema.sql`, configure its secret environment variables, and use the separate `/admin` control center to review activations, revoke/transfer licenses, and publish signed release manifests.
+
+Before production, configure the real Envato CodeCanyon item ID, private Envato personal token, vendor database credentials, Ed25519 signing secret, vendor admin token/password hash, and buyer public key. See `vendor-service/README.md`.
+
+## Updates
+
+The buyer verifies signed release metadata and package SHA-256, checks compatibility, and stages a ZIP only after rejecting unsafe paths, symlinks, and oversized archives. Applying a package to the live tree is intentionally not enabled yet. A complete one-click updater still requires atomic deployment or a tested shared-hosting fallback, database backup/migration strategy, health checks, and automatic rollback.
+
+## Development and tests
+
+```sh
+composer dump-autoload
+php tests/run.php
+php tests/phase2.php
+```
+
+Run the full test suite and live database/browser checks before deployment. Automated syntax/regression tests do not replace a shared-hosting compatibility test, subdirectory routing test, or Lighthouse/WCAG audit.
+
+## Release status
+
+The buyer dashboard, database analytics, installer purchase gate, signed entitlement client, vendor service foundation, signed release verification/staging, provider lifecycle, event dispatcher, and AddonsAF provider discovery are in active development on a feature branch. This repository alone does not deploy the vendor service or provide the actual Envato credentials/item ID.
