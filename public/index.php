@@ -138,7 +138,7 @@ $pipeline->use(static function (Request $request, callable $next) use ($config, 
     $signature = is_array($licenseState) ? (string) ($licenseState['signature'] ?? '') : ($licenseStateExists ? '' : (string) (getenv('APP_LICENSE_SIGNATURE') ?: ''));
     $publicKey = (string) ($licenseConfig['public_key'] ?? '');
 
-    if (!\\App\\Services\\LicenseClient::validateStoredToken($token, $signature, $publicKey, $installationId, $domain)) {
+    if (!\App\Services\LicenseClient::validateStoredToken($token, $signature, $publicKey, $installationId, $domain)) {
         if ($request->method() === 'GET') {
             $html = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AAF License Required</title><body style="font:16px/1.6 system-ui;max-width:620px;margin:12vh auto;padding:24px;color:#123"><h1>AAF license verification required</h1><p>This installation does not currently have a valid signed product entitlement. SEO tools are unavailable until the license is restored.</p><p><a href="/admin/license">Open license and updates</a></p></body></html>';
             return (new Response())->status(402)->header('Content-Type', 'text/html; charset=utf-8')->body($html);
