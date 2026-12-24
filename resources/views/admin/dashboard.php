@@ -48,11 +48,20 @@ $catalog = $catalog ?? [];
     </article>
 </section>
 
+<section class="grid-2 dashboard-panels">    <article class="panel">
+        <header class="panel-header"><div><h2>Top tools today</h2><p class="panel-subtitle">Most frequently used SEO tools</p></div><span class="panel-tag">Today</span></header>
+        <div class="panel-body"><?php if (!empty($analytics['top_tools'])): ?><div class="rank-list"><?php $maxTool=max(1,...array_values($analytics['top_tools'])); foreach($analytics['top_tools'] as $tool=>$uses): ?><div class="rank-row"><div class="rank-label"><span><?= htmlspecialchars((string)$tool,ENT_QUOTES,'UTF-8') ?></span><strong><?= number_format((int)$uses) ?></strong></div><div class="rank-track"><span style="width:<?= min(100,(int)round(((int)$uses/$maxTool)*100)) ?>%"></span></div></div><?php endforeach; ?></div><?php else: ?><p class="empty-state">No tool visits recorded today.</p><?php endif; ?></div>
+    </article>
+    <article class="panel">
+        <header class="panel-header"><div><h2>Traffic sources</h2><p class="panel-subtitle">Referring domains only; URL parameters are discarded</p></div><span class="panel-tag">Today</span></header>
+        <div class="panel-body"><?php if (!empty($analytics['referrers'])): ?><div class="country-list"><?php foreach($analytics['referrers'] as $host=>$count): ?><div><span><?= htmlspecialchars((string)$host,ENT_QUOTES,'UTF-8') ?></span><strong><?= number_format((int)$count) ?></strong></div><?php endforeach; ?></div><?php else: ?><p class="empty-state">No external referrers recorded today.</p><?php endif; ?></div>
+    </article>
+</section>
 <section class="panel dashboard-recent">
     <header class="panel-header"><div><h2>Recent visitor activity</h2><p class="panel-subtitle">Recent page visits · visitor identities are not exposed</p></div><span class="panel-tag">30-day retention</span></header>
-    <div class="table-wrap"><table><thead><tr><th>Page / tool</th><th>Country</th><th>Device</th><th>Visited at (UTC)</th></tr></thead><tbody>
-    <?php foreach (($analytics['recent'] ?? []) as $visit): ?><tr><td><strong><?= htmlspecialchars((string)($visit['path'] ?? ''), ENT_QUOTES, 'UTF-8') ?></strong></td><td><?= htmlspecialchars((string)($visit['country_code'] ?? '—'), ENT_QUOTES, 'UTF-8') ?></td><td><?= htmlspecialchars(ucfirst((string)($visit['device_type'] ?? 'unknown')), ENT_QUOTES, 'UTF-8') ?></td><td><?= htmlspecialchars((string)($visit['created_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td></tr><?php endforeach; ?>
-    <?php if (empty($analytics['recent'])): ?><tr><td colspan="4" class="empty-state">No visitor activity yet.</td></tr><?php endif; ?>
+    <div class="table-wrap"><table><thead><tr><th>Page / tool</th><th>Country</th><th>Device</th><th>Referrer</th><th>Visited at (UTC)</th></tr></thead><tbody>
+    <?php foreach (($analytics['recent'] ?? []) as $visit): ?><tr><td><strong><?= htmlspecialchars((string)($visit['path'] ?? ''), ENT_QUOTES, 'UTF-8') ?></strong></td><td><?= htmlspecialchars((string)($visit['country_code'] ?? '—'), ENT_QUOTES, 'UTF-8') ?></td><td><?= htmlspecialchars(ucfirst((string)($visit['device_type'] ?? 'unknown')), ENT_QUOTES, 'UTF-8') ?></td><td><?= htmlspecialchars((string)($visit['referrer_host'] ?? 'Direct / unknown'), ENT_QUOTES, 'UTF-8') ?></td><td><?= htmlspecialchars((string)($visit['created_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td></tr><?php endforeach; ?>
+    <?php if (empty($analytics['recent'])): ?><tr><td colspan="5" class="empty-state">No visitor activity yet.</td></tr><?php endif; ?>
     </tbody></table></div>
 </section>
 
