@@ -30,6 +30,8 @@ $security = $container->get(SecurityManager::class);
 $router = $container->get(Router::class);
 /** @var MiddlewarePipeline $pipeline */
 $pipeline = $container->get(MiddlewarePipeline::class);
+$addonLoadReport = (new AddonProviderLoader($basePath . '/addons', $container->get(HookManager::class), $container))->loadActive();
+$container->get(HookManager::class)->doAction('aaf.booted', $container);
 
 $security->configureSecureSession($request);
 $security->applyHttpHeaders($request);
