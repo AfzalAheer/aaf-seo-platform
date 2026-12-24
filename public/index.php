@@ -121,7 +121,7 @@ $pipeline->use(static function (Request $request, callable $next) use ($config):
     $signature = (string) (getenv('APP_LICENSE_SIGNATURE') ?: '');
     $publicKey = (string) ($licenseConfig['public_key'] ?? '');
 
-    if (!\\App\\Services\\LicenseClient::validateStoredToken($token, $signature, $publicKey, $installationId, $domain)) {
+    if (!\App\Services\LicenseClient::validateStoredToken($token, $signature, $publicKey, $installationId, $domain)) {
         return (new Response())->status(402)->json([
             'error' => 'A valid AAF license is required to execute tools.',
             'code' => 'license_required',
