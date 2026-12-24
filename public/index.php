@@ -50,7 +50,7 @@ if ($redirect !== null) {
     exit;
 }
 
-$pipeline->use(new \\AAF\\Security\\CsrfMiddleware($security));
+$pipeline->use(new \AAF\Security\\CsrfMiddleware($security));
 $pipeline->use(static function (Request $request, callable $next) use ($container): Response {
     if (!str_starts_with($request->path(), '/admin')) {
         return $next($request);
@@ -62,19 +62,19 @@ $pipeline->use(static function (Request $request, callable $next) use ($containe
     }
 
     try {
-        $pdo = $container->get(\\AAF\\Database\\Connection::class)->getPdo();
+        $pdo = $container->get(\AAF\Database\\Connection::class)->getPdo();
         $statement = $pdo->prepare('SELECT role_id, status FROM users WHERE id = ? LIMIT 1');
         $statement->execute([$userId]);
-        $user = $statement->fetch(\\PDO::FETCH_ASSOC);
+        $user = $statement->fetch(\PDO::FETCH_ASSOC);
         if (!is_array($user) || ($user['status'] ?? '') !== 'active' || (int) ($user['role_id'] ?? 0) < 1) {
             return (new Response())->json(['error' => 'Forbidden'], 403);
         }
 
-        $rbac = new \\AAF\\Security\\RbacManager($pdo);
+        $rbac = new \AAF\Security\\RbacManager($pdo);
         if (!$rbac->hasPermission((int) $user['role_id'], 'admin.*')) {
             return (new Response())->json(['error' => 'Forbidden'], 403);
         }
-    } catch (\\Throwable) {
+    } catch (\Throwable) {
         return (new Response())->json(['error' => 'Authorization service unavailable'], 503);
     }
 
