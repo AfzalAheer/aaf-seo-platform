@@ -107,5 +107,29 @@ $pipeline->use(static function (Request $request, callable $next) use ($containe
     return $next($request);
 });
 
+$pipeline->use(static function (Request $request, callable $next) use ($config): Response {
+    $licenseConfig = (array) $config->get('license', []);
+    $protectedPaths = ['/tools/execute', '/api/tools/execute'];
+    if (!(bool) ($licenseConfig['enforce'] ?? false) || !in_array($request->path(), $protectedPaths, true)) {
+        return $next($request);
+    }
+
+    $appUrl = (string) $config->get('app.url', '');
+    $domain = strtolower((string) (parse_url($appUrl, PHP_URL_HOST) ?: ''));
+    $installationId = (string) (getenv('APP_INSTALLATION_ID') ?: '');
+    $token = (string) (getenv('APP_LICENSE_TOKEN') ?: '');
+    $signature = (string) (getenv('APP_LICENSE_SIGNATURE') ?: '');
+    $publicKey = (string) ($licenseConfig['public_key'] ?? '');
+
+    if (!\\App\\Services\\LicenseClient::validateStoredToken($token, $signature, $publicKey, $installationId, $domain)) {
+        return (new Response())->status(402)->json([
+            'error' => 'A valid AAF license is required to execute tools.',
+            'code' => 'license_required',
+            'license_url' => '/admin/license',
+        ]);
+    }
+    return $next($request);
+});
+
 $response = $pipeline->run($request, static fn(Request $request): Response => $router->dispatch($request));
 $response->send();
