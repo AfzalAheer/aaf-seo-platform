@@ -26,6 +26,7 @@ $connection = $container->get(\AAF\Database\Connection::class);
 $security = $container->get(\AAF\Security\SecurityManager::class);
 
 $router->get('/admin', static fn(): Response => (new AdminController($connection))->dashboard(Request::fromGlobals()));
+$router->get('/admin/analytics/live', static fn(): Response => (new AdminController($connection))->liveAnalytics(Request::fromGlobals()));
 $router->get('/admin/tools', static fn(): Response => (new ToolsController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/tools/update', static fn(): Response => (new ToolsController($connection, $security))->update(Request::fromGlobals()));
 $router->get('/admin/users', static fn(): Response => (new UsersController($connection, $security))->index(Request::fromGlobals()));
