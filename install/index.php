@@ -26,8 +26,16 @@ require $basePath . '/vendor/autoload.php';
 $step = max(1, min(4, (int) ($_POST['step'] ?? $_GET['step'] ?? 1)));
 $errors = [];
 $success = [];
+if (empty($_SESSION['aaf_installation_id'])) {
+    $_SESSION['aaf_installation_id'] = bin2hex(random_bytes(16));
+}
+$installationId = (string) $_SESSION['aaf_installation_id'];
+$hostHeader = (string) ($_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? '');
+$installDomain = strtolower((string) (parse_url('https://' . $hostHeader, PHP_URL_HOST) ?: ''));
+$licenseApiUrl = (string) (getenv('AAF_LICENSE_API_URL') ?: '');
+$licensePublicKey = (string) (getenv('AAF_LICENSE_PUBLIC_KEY') ?: '');
 
-$requiredExtensions = ['pdo', 'mbstring', 'openssl', 'json'];
+$requiredExtensions = ['pdo', 'mbstring', 'openssl', 'json', 'sodium'];
 $missingExtensions = array_values(array_filter($requiredExtensions, static fn(string $extension): bool => !extension_loaded($extension)));
 $pdoMysql = in_array('mysql', PDO::getAvailableDrivers(), true);
 
@@ -52,7 +60,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         http_response_code(419);
         exit('Invalid CSRF token. Reload the installer and try again.');
     }
-    if ($step === 2) {
+    if ($step === 1) {
+        $purchaseCode = trim((string) ($_POST['purchase_code'] ?? ''));
+        try {
+            if ($licenseApiUrl === '' || $licensePublicKey === '') {
+                throw new RuntimeException('The vendor licensing service is not configured yet. Contact the product author before installing this build.');
+            }
+            $licenseClient = new \\App\\Services\\LicenseClient($licenseApiUrl, $licensePublicKey);
+            $verifiedLicense = $licenseClient->verifyPurchaseCode($purchaseCode, $installationId, $installDomain);
+            $_SESSION['aaf_install_license'] = $verifiedLicense;
+            $step = 2;
+            $success[] = 'Purchase code verified. Continue with database setup.';
+        } catch (Throwable $exception) {
+            $errors[] = $exception->getMessage();
+        }
+    } elseif ($step === 2) {
+        if (!is_array($_SESSION['aaf_install_license'] ?? null)) {
+            $step = 1;
+            $errors[] = 'Verify a valid CodeCanyon purchase code before database setup.';
+        } else {
         $host = trim((string) ($_POST['db_host'] ?? '127.0.0.1'));
         $port = (int) ($_POST['db_port'] ?? 3306);
         $database = trim((string) ($_POST['db_database'] ?? ''));
@@ -75,6 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $errors[] = 'Database connection failed.';
             }
         }
+        }
     } elseif ($step === 3) {
         $adminName = trim((string) ($_POST['admin_name'] ?? ''));
         $adminEmail = trim((string) ($_POST['admin_email'] ?? ''));
@@ -88,7 +115,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($step === 4) {
         $db = $_SESSION['aaf_install_db'] ?? null;
         $admin = $_SESSION['aaf_install_admin'] ?? null;
-        if (!is_array($db) || !is_array($admin)) {
+        $license = $_SESSION['aaf_install_license'] ?? null;
+        if (!is_array($db) || !is_array($admin) || !is_array($license)) {
             $errors[] = 'Installation state is incomplete.';
         } else {
             try {
@@ -121,6 +149,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'DB_PASSWORD=' . $db['password'],
                     'SESSION_SAVE_PATH=storage/sessions',
                     'APP_KEY=' . bin2hex(random_bytes(32)),
+                    'APP_INSTALLATION_ID=' . $installationId,
+                    'APP_LICENSE_TOKEN=' . (string) $license['token'],
+                    'APP_LICENSE_SIGNATURE=' . (string) $license['signature'],
+                    'AAF_LICENSE_PUBLIC_KEY=' . $licensePublicKey,
+                    'AAF_LICENSE_API_URL=' . $licenseApiUrl,
+                    'AAF_LICENSE_ENFORCEMENT=true',
                 ];
                 file_put_contents($basePath . '/.env', implode(PHP_EOL, $env) . PHP_EOL, LOCK_EX);
                 file_put_contents($lockFile, gmdate(DATE_ATOM), LOCK_EX);
@@ -165,12 +199,19 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 <?php foreach ($errors as $error): ?><p class="error"><?= $escape($error) ?></p><?php endforeach; ?>
 <?php foreach ($success as $message): ?><p class="ok"><?= $escape($message) ?></p><?php endforeach; ?>
 <?php if ($step === 1): ?>
-<form method="get"><fieldset><legend>Requirements</legend>
+<form method="post"><input type="hidden" name="_csrf" value="<?= $csrfToken ?>"><input type="hidden" name="step" value="1">
+<fieldset><legend>Server requirements</legend>
 <p>PHP <?= PHP_VERSION ?> <?= version_compare(PHP_VERSION, '8.2.0', '>=') ? '<span class="ok">supported</span>' : '<span class="error">unsupported</span>' ?></p>
 <p>PDO MySQL: <?= $pdoMysql ? '<span class="ok">available</span>' : '<span class="error">missing</span>' ?></p>
 <p>Missing extensions: <?= $missingExtensions === [] ? '<span class="ok">none</span>' : $escape(implode(', ', $missingExtensions)) ?></p>
 <p>Writable directories: <?= count($writableDirectories) ?>/5</p>
-</fieldset><input type="hidden" name="step" value="2"><button <?= version_compare(PHP_VERSION, '8.2.0', '<') || $pdoMysql === false || $missingExtensions !== [] ? 'disabled' : '' ?>>Continue</button></form>
+</fieldset>
+<fieldset><legend>CodeCanyon purchase verification</legend>
+<p>Enter the original purchase code from your CodeCanyon account. Verification is performed securely by the vendor server before installation continues.</p>
+<label>Purchase Code <input name="purchase_code" type="password" autocomplete="off" minlength="20" maxlength="100" required></label>
+<p>Your purchase code is not saved in the installation configuration.</p>
+</fieldset>
+<button <?= version_compare(PHP_VERSION, '8.2.0', '<') || $pdoMysql === false || $missingExtensions !== [] ? 'disabled' : '' ?>>Verify purchase and continue</button></form>
 <?php elseif ($step === 2): ?>
 <form method="post"><input type="hidden" name="_csrf" value="<?= $csrfToken ?>"><input type="hidden" name="step" value="2"><fieldset><legend>Database</legend>
 <label>Host <input name="db_host" value="127.0.0.1" required></label>
