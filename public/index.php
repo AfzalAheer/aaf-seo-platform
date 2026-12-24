@@ -107,10 +107,11 @@ $pipeline->use(static function (Request $request, callable $next) use ($containe
     return $next($request);
 });
 
-$pipeline->use(static function (Request $request, callable $next) use ($config): Response {
+$pipeline->use(static function (Request $request, callable $next) use ($config, $basePath): Response {
     $licenseConfig = (array) $config->get('license', []);
-    $protectedPaths = ['/tools/execute', '/api/tools/execute'];
-    if (!(bool) ($licenseConfig['enforce'] ?? false) || !in_array($request->path(), $protectedPaths, true)) {
+    $path = $request->path();
+    $protectedToolPath = $path === '/tools' || $path === '/api/tools' || $path === '/tools/execute' || $path === '/api/tools/execute' || preg_match('~^/tools/[a-z0-9-]+$~', $path) === 1;
+    if (!(bool) ($licenseConfig['enforce'] ?? false) || !$protectedToolPath) {
         return $next($request);
     }
 
