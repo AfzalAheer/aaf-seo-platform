@@ -187,6 +187,27 @@ foreach (App\Tools\ToolRegistry::all() as $tool) {
 $check('Execution of all 32 tools', count(App\Tools\ToolRegistry::all()) === 32 && $toolFailures === [], implode('; ', $toolFailures));
 
 
+$keyPair = sodium_crypto_sign_keypair();
+$secretKey = sodium_crypto_sign_secretkey($keyPair);
+$publicKey = sodium_crypto_sign_publickey($keyPair);
+$licenseInstallation = bin2hex(random_bytes(16));
+$licenseDomain = 'buyer.example';
+$licenseClaims = [
+    'status' => 'valid',
+    'product_id' => 'aaf-seo-platform',
+    'license_id' => 'test-license',
+    'installation_id' => $licenseInstallation,
+    'domain' => $licenseDomain,
+    'iat' => time(),
+    'exp' => time() + 3600,
+];
+$licenseToken = rtrim(strtr(base64_encode(json_encode($licenseClaims, JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
+$licenseSignature = rtrim(strtr(base64_encode(sodium_crypto_sign_detached($licenseToken, $secretKey)), '+/', '-_'), '=');
+$publicKeyEncoded = base64_encode($publicKey);
+$check('Signed license accepts matching installation and domain', App\\Services\\LicenseClient::validateStoredToken($licenseToken, $licenseSignature, $publicKeyEncoded, $licenseInstallation, $licenseDomain));
+$check('Signed license rejects a different domain', !App\\Services\\LicenseClient::validateStoredToken($licenseToken, $licenseSignature, $publicKeyEncoded, $licenseInstallation, 'attacker.example'));
+$check('Signed license rejects tampered token', !App\\Services\\LicenseClient::validateStoredToken($licenseToken . 'x', $licenseSignature, $publicKeyEncoded, $licenseInstallation, $licenseDomain));
+
 $analyticsFile = sys_get_temp_dir() . '/aaf-analytics-' . bin2hex(random_bytes(5)) . '.json';
 $analyticsService = new App\Services\AnalyticsService($analyticsFile);
 $analyticsService->record('/tools/word-counter', [
