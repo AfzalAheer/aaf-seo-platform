@@ -234,7 +234,7 @@ final class VendorLicenseApi
             'installation_id' => $installation,
             'domain' => $domain,
             'iat' => time(),
-            'exp' => time() + 7 * 86400,
+            'exp' => time() + 30 * 86400,
         ];
         $token = rtrim(strtr(base64_encode(json_encode($claims, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
         $signature = sodium_crypto_sign_detached($token, $this->signingSecret);
