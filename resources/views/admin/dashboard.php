@@ -4,7 +4,7 @@ $recentAudit = $recentAudit ?? [];
 $catalog = $catalog ?? [];
 ?>
 <?php
-$updateNoticePath = dirname(__DIR__, 2) . '/storage/update-status.json';
+$updateNoticePath = dirname(__DIR__, 3) . '/storage/update-status.json';
 $updateNotice = is_file($updateNoticePath) ? json_decode((string) @file_get_contents($updateNoticePath), true) : null;
 if (is_array($updateNotice) && !empty($updateNotice['available'])):
 ?>
