@@ -133,7 +133,10 @@ final class VendorLicenseApi
     {
         $input = $this->jsonInput();
         $token = (string) ($input['license_token'] ?? '');
-        $signature = base64_decode((string) ($input['signature'] ?? ''), true);
+        $signatureText = (string) ($input['signature'] ?? '');
+        $signature = preg_match('/^[A-Za-z0-9_-]+$/', $signatureText)
+            ? base64_decode(strtr($signatureText, '-_', '+/') . str_repeat('=', (4 - strlen($signatureText) % 4) % 4), true)
+            : false;
         if ($token === '' || $signature === false || strlen($signature) !== SODIUM_CRYPTO_SIGN_BYTES
             || !sodium_crypto_sign_verify_detached($signature, $token, $this->publicKey)) {
             throw new DomainException('A valid signed entitlement is required.');
