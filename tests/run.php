@@ -47,6 +47,37 @@ $check('DI container resolution', $container->get('test.value') === 42);
 
 $config = new AAF\Support\ConfigManager();
 $config->loadDirectory($root . '/config');
+$providerContainer = new AAF\Container\Container();
+$providerManager = new AAF\Container\ProviderManager($providerContainer);
+$providerFixture = new class extends AAF\Container\ServiceProvider {
+    public function register(AAF\Container\Container $container): void { $container->instance('provider.registered', true); }
+    public function boot(AAF\Container\Container $container): void { $container->instance('provider.booted', true); }
+};
+$providerClass = get_class($providerFixture);
+$providerManager->register([$providerClass]);
+$providerManager->boot();
+$check('Service providers register before boot and boot once', $providerManager->isBooted() && $providerManager->count() === 1 && $providerContainer->get('provider.registered') === true && $providerContainer->get('provider.booted') === true);
+$eventDispatcher = new AAF\Events\EventDispatcher();
+$eventOrder = [];
+$eventDispatcher->listen('test.event', static function ($value) use (&$eventOrder) { $eventOrder[] = 'late'; return $value . '-late'; }, 20);
+$eventDispatcher->listen('test.event', static function ($value) use (&$eventOrder) { $eventOrder[] = 'early'; return $value . '-early'; }, 5);
+$eventResult = $eventDispatcher->dispatch('test.event', 'start');
+$check('Event dispatcher respects listener priority', $eventOrder === ['early','late'] && $eventResult === 'start-early-late');
+
+$addonFixtureRoot = sys_get_temp_dir() . '/aaf-addon-provider-' . bin2hex(random_bytes(4));
+$addonFixture = $addonFixtureRoot . '/fixture-addon';
+mkdir($addonFixture, 0700, true);
+file_put_contents($addonFixture . '/.active', '1');
+file_put_contents($addonFixture . '/addon.json', json_encode(['slug'=>'fixture-addon','entry'=>'Provider.php','provider_class'=>'TestAddonProviderFixture','permissions'=>['hooks']]));
+file_put_contents($addonFixture . '/Provider.php', "<?php class TestAddonProviderFixture { public function register(\\AAF\\Events\\HookManager \\$hooks): void { \\$hooks->addFilter('fixture.filter', static fn(\\$value) => \\$value . '-loaded'); } }");
+$fixtureHooks = new AAF\Events\HookManager();
+$addonLoader = new AAF\Addons\AddonProviderLoader($addonFixtureRoot, $fixtureHooks, new AAF\Container\Container());
+$addonLoad = $addonLoader->loadActive();
+$check('Active AddonsAF providers are auto-discovered', $addonLoad['loaded'] === ['fixture-addon'] && $fixtureHooks->applyFilters('fixture.filter', 'ok') === 'ok-loaded');
+$fixtureIterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($addonFixtureRoot, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+foreach ($fixtureIterator as $fixtureItem) { $fixtureItem->isDir() ? rmdir((string)$fixtureItem->getPathname()) : unlink((string)$fixtureItem->getPathname()); }
+rmdir($addonFixtureRoot);
+
 $security = new AAF\Security\SecurityManager($config);
 $_SESSION['_aaf_csrf'] = 'known-token';
 $csrf = new AAF\Security\CsrfMiddleware($security);
