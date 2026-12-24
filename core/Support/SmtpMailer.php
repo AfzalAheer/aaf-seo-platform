@@ -13,7 +13,7 @@ final class SmtpMailer
     {
         if (filter_var($recipient, FILTER_VALIDATE_EMAIL) === false) return false;
 
-        $stmt = $pdo->query("SELECT `key`, `value` FROM settings WHERE `key` IN ('smtp_host','smtp_port','smtp_username','smtp_password','smtp_encryption','smtp_from_address','smtp_from_name')");
+        $stmt = $pdo->query("SELECT `key`, `value` FROM settings WHERE `group` = 'mail' AND `key` IN ('smtp_host','smtp_port','smtp_username','smtp_password','smtp_encryption','smtp_from_address','smtp_from_name')");
         $settings = $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
         $host = trim((string) ($settings['smtp_host'] ?? ''));
         $port = (int) ($settings['smtp_port'] ?? 0);
