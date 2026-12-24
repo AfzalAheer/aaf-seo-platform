@@ -69,3 +69,9 @@ The signature is over the exact token string, not re-serialized JSON. Invalid co
 ## Envato author verification
 
 The vendor service should call the official author endpoint `/v3/market/author/sale` with the purchase code and the vendor's private Bearer token. Accept only a sale whose returned `item.id` equals the configured CodeCanyon item ID for AAF. Keep the token server-side; never put it in buyer `.env`, HTML, JavaScript, or logs. The API call should be rate-limited and its error classes should be mapped separately (invalid purchase, token/permission error, throttling, temporary outage).
+
+## Buyer-side signed update staging
+
+`App\\Services\\SignedUpdateClient` checks the vendor's latest release manifest, verifies its Ed25519 detached signature against the buyer package's public key, checks product/version/PHP compatibility, downloads over verified HTTPS, validates SHA-256, and inspects ZIP entries for traversal, absolute paths, symlinks, excessive file counts and expansion size. It only stages a verified archive in private storage; it does not extract or replace production files.
+
+Do not expose one-click installation until a separate apply phase implements maintenance mode, a complete code+database backup, safe extraction to a new release directory, atomic switch where hosting supports it, migration compatibility, health checks, and automatic rollback. On shared hosting without atomic directory switching, retain a manual-confirmation fallback and never overwrite the active tree before a verified backup.
