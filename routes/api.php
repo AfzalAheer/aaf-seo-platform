@@ -54,8 +54,9 @@ $router->post('/auth/register', static function (Request $request) use ($contain
         $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
         $statement = $pdo->prepare('INSERT INTO users (name,email,password_hash,status) VALUES (?, ?, ?, ?)');
         $statement->execute([$name, $email, password_hash($password, PASSWORD_ARGON2ID), 'active']);
-        $_SESSION['aaf_user_id'] = (int) $pdo->lastInsertId();
         session_regenerate_id(true);
+        $_SESSION['aaf_user_id'] = (int) $pdo->lastInsertId();
+        $container->get(\AAF\Security\SessionManager::class)->track((int) $_SESSION['aaf_user_id'], session_id(), (string) ($_SERVER['REMOTE_ADDR'] ?? ''), substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? 'Unknown device'), 0, 255));
         return (new Response())->json(['status' => 'registered']);
     } catch (\Throwable $e) {
         return (new Response())->json(['error' => 'Registration temporarily unavailable'], 409);
