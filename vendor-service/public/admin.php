@@ -117,6 +117,7 @@ if (!$loggedIn) {
 } elseif (!$pdo instanceof PDO) {
     echo '<section class="card">Vendor database unavailable. Check the service configuration.</section>';
 } else {
+    $totalLicenses=(int)$pdo->query('SELECT COUNT(*) FROM vendor_licenses')->fetchColumn();
     $licenses=$pdo->query('SELECT license_id,product_id,sale_code_last4,installation_id,domain,item_id,buyer,activated_at,last_verified_at,revoked_at FROM vendor_licenses ORDER BY id DESC LIMIT 100')->fetchAll();
     $releaseRows=$pdo->query('SELECT version,channel,created_at FROM vendor_releases ORDER BY id DESC LIMIT 10')->fetchAll();
     echo '<div class="grid"><section class="card"><h2>License overview</h2><p><strong>Total activations:</strong> '.count($licenses).'</p><p class="muted">Showing the latest 100 licenses. Purchase codes are not stored in full.</p><form method="post"><input type="hidden" name="csrf" value="'.$csrf.'"><input type="hidden" name="action" value="logout"><button class="danger">Sign out</button></form></section><section class="card"><h2>Publish signed release</h2><form method="post"><input type="hidden" name="csrf" value="'.$csrf.'"><input type="hidden" name="action" value="publish"><div class="field"><label>Version</label><input name="version" placeholder="0.6.0" required></div><div class="field"><label>Channel</label><select name="channel"><option>stable</option><option>beta</option></select></div><div class="field"><label>HTTPS package URL</label><input name="package_url" type="url" required></div><div class="field"><label>Package SHA-256</label><input name="sha256" minlength="64" maxlength="64" required></div><div class="field"><label>Release notes</label><textarea name="notes"></textarea></div><button>Sign and publish</button></form></section></div>';
@@ -124,7 +125,10 @@ if (!$loggedIn) {
     foreach($licenses as $lic){
         $id=vendorH((string)$lic['license_id']);$active=$lic['revoked_at']===null;
         echo '<tr><td>'.$id.'</td><td>••••'.vendorH((string)$lic['sale_code_last4']).'</td><td>'.vendorH((string)$lic['domain']).'</td><td>'.vendorH((string)$lic['installation_id']).'</td><td>'.($active?'Active':'Revoked').'</td><td>';
-        if($active) echo '<form method="post" class="inline"><input type="hidden" name="csrf" value="'.$csrf.'"><input type="hidden" name="action" value="revoke"><input type="hidden" name="license_id" value="'.$id.'"><input type="hidden" name="reason" value="Vendor dashboard revocation"><button class="danger">Revoke</button></form>';
+        if($active) {
+            echo '<form method="post" class="inline"><input type="hidden" name="csrf" value="'.$csrf.'"><input type="hidden" name="action" value="revoke"><input type="hidden" name="license_id" value="'.$id.'"><input type="hidden" name="reason" value="Vendor dashboard revocation"><button class="danger">Revoke</button></form>';
+            echo '<details><summary>Transfer binding</summary><form method="post"><input type="hidden" name="csrf" value="'.$csrf.'"><input type="hidden" name="action" value="transfer"><input type="hidden" name="license_id" value="'.$id.'"><div class="field"><label>New installation UUID</label><input name="installation_id" minlength="32" maxlength="32" required></div><div class="field"><label>New domain</label><input name="domain" required></div><button>Transfer license</button></form></details>';
+        }
         echo '</td></tr>';
     }
     echo '</tbody></table></div></section><section class="card"><h2>Recent releases</h2><div class="table-wrap"><table><tr><th>Version</th><th>Channel</th><th>Published</th></tr>';
