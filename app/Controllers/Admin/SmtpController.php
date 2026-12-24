@@ -13,7 +13,7 @@ final class SmtpController extends AdminControllerBase{
   *
   * @return mixed
   */
- private function value(string$key):string{$stmt=$this->pdo->prepare("SELECT `value` FROM settings WHERE `group`=\'mail\' AND `key`=? LIMIT 1");$stmt->execute([$key]);return (string)($stmt->fetchColumn()?:'');}
+ private function value(string$key):string{$stmt=$this->pdo->prepare("SELECT `value` FROM settings WHERE `group`='mail' AND `key`=? LIMIT 1");$stmt->execute([$key]);return (string)($stmt->fetchColumn()?:'');}
  /**
   * Execute the index operation.
   *
