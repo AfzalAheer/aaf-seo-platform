@@ -3,7 +3,7 @@
   "name": "Sample SEO Audit Pro",
   "version": "1.0.0",
   "entry": "AddonServiceProvider.php",
-  "provider_class": "Addons\\\\SampleSeoAuditPro\\\\AddonServiceProvider",
+  "provider_class": "Addons\\SampleSeoAuditPro\\AddonServiceProvider",
   "permissions": ["hooks", "migrations", "settings", "routes"],
   "description": "Demonstration add-on for isolated migrations, hooks, settings, and routes."
 }
