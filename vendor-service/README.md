@@ -5,7 +5,7 @@ This is the central vendor-side service. Deploy it on a separate HTTPS host and 
 ## Endpoints
 
 - `GET /health`: minimal health status.
-- `POST /v1/licenses/verify`: calls Envato's official author sale lookup, validates the returned item ID, prevents one purchase from being activated on multiple installation/domain pairs, and returns a 7-day Ed25519-signed entitlement.
+- `POST /v1/licenses/verify`: calls Envato's official author sale lookup, validates the returned item ID, prevents one purchase from being activated on multiple installation/domain pairs, and returns a 30-day Ed25519-signed entitlement.
 - `POST /v1/licenses/heartbeat`: renews an entitlement for an already registered installation, unless revoked.
 - `POST /v1/admin/licenses/revoke`: vendor-admin-only license revocation.
 - `POST /v1/admin/releases/publish`: vendor-admin-only signed release manifest publication.
@@ -45,3 +45,8 @@ The publish endpoint signs canonical JSON containing product, version, channel, 
 ## Limitations
 
 The separate `/admin` vendor control center provides password-authenticated license listing, revocation, binding transfer, and signed release publishing. Protect it with HTTPS, a strong password hash, network restrictions where possible, and routine security updates. It shows only the last four purchase-code characters; full purchase codes are never stored. A transfer should be an audited vendor-admin operation that revokes the old binding before activating the new one; do not allow buyer-side domain changes to silently bypass binding.
+
+
+Buyer cron schedule (in addition to daily license refresh and analytics cleanup):
+
+- Daily: `php /absolute/path/to/aaf/scripts/check-updates.php` — verifies the vendor's signed stable release manifest and writes a small private status cache. The buyer dashboard displays an update notice when a newer release is available. The license page can stage and hash-verify the package; applying it remains intentionally disabled until rollback-safe deployment is complete.
