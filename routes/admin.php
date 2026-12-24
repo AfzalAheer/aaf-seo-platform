@@ -21,10 +21,15 @@ use App\Controllers\Admin\AdsController;
 use App\Controllers\Admin\SeoController;
 use App\Controllers\Admin\BlogCmsController;
 use App\Controllers\Admin\DiagnosticsController;
+use App\Controllers\Admin\LicenseController;
+
 
 $connection = $container->get(\AAF\Database\Connection::class);
 $security = $container->get(\AAF\Security\SecurityManager::class);
 
+$router->get('/admin/license', static fn(): Response => (new LicenseController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/license/refresh', static fn(): Response => (new LicenseController($connection, $security))->refresh(Request::fromGlobals()));
+$router->post('/admin/license/stage', static fn(): Response => (new LicenseController($connection, $security))->stage(Request::fromGlobals()));
 $router->get('/admin', static fn(): Response => (new AdminController($connection))->dashboard(Request::fromGlobals()));
 $router->get('/admin/analytics/live', static fn(): Response => (new AdminController($connection))->liveAnalytics(Request::fromGlobals()));
 $router->get('/admin/tools', static fn(): Response => (new ToolsController($connection, $security))->index(Request::fromGlobals()));
