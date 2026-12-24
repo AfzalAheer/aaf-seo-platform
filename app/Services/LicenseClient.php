@@ -144,6 +144,8 @@ final class LicenseClient
             && ($claims['product_id'] ?? '') === self::PRODUCT_ID
             && hash_equals($installationId, (string) ($claims['installation_id'] ?? ''))
             && hash_equals(strtolower($domain), strtolower((string) ($claims['domain'] ?? '')))
+            && !empty($claims['license_id'])
+            && (int) ($claims['iat'] ?? 0) <= time() + 300
             && (int) ($claims['exp'] ?? 0) > time();
     }
 
