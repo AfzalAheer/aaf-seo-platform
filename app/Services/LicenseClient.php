@@ -123,6 +123,56 @@ final class LicenseClient
         return ['token' => $token, 'signature' => $signature, 'claims' => $claims];
     }
 
+    /**
+     * Renew an existing entitlement without resending the purchase code.
+     *
+     * @return array{token:string,signature:string,claims:array<string,mixed>}
+     */
+    public function refreshEntitlement(string $token, string $signature, string $installationId, string $domain): array
+    {
+        $endpoint = preg_replace('~/verify/?$~', '/heartbeat', $this->verificationUrl);
+        if (!is_string($endpoint) || $endpoint === $this->verificationUrl) {
+            throw new RuntimeException('The configured license URL must end in /v1/licenses/verify.');
+        }
+        $parts = parse_url($endpoint);
+        if (!is_array($parts) || strtolower((string) ($parts['scheme'] ?? '')) !== 'https' || empty($parts['host'])) {
+            throw new RuntimeException('The license heartbeat endpoint must use HTTPS.');
+        }
+        if (!self::validateStoredToken($token, $signature, $this->publicKeyBase64, $installationId, $domain)) {
+            throw new RuntimeException('The current signed license is invalid or expired; re-enter the purchase code.');
+        }
+        $payload = json_encode(['license_token' => $token, 'signature' => $signature], JSON_THROW_ON_ERROR);
+        $context = stream_context_create([
+            'http' => [
+                'method' => 'POST',
+                'header' => "Content-Type: application/json\\r\\nAccept: application/json\\r\\n",
+                'content' => $payload,
+                'timeout' => max(3, min(15, $this->timeoutSeconds)),
+                'ignore_errors' => true,
+                'follow_location' => 0,
+            ],
+            'ssl' => ['verify_peer' => true, 'verify_peer_name' => true, 'allow_self_signed' => false],
+        ]);
+        $body = @file_get_contents($endpoint, false, $context);
+        $status = 0;
+        foreach (($http_response_header ?? []) as $header) {
+            if (preg_match('/^HTTP\\/\\S+\\s+(\\d{3})/', $header, $match)) $status = (int) $match[1];
+        }
+        if (!is_string($body) || $body === '' || $status >= 500 || $status === 429 || $status === 0) {
+            throw new RuntimeException('License renewal service is temporarily unavailable.');
+        }
+        $response = json_decode($body, true);
+        if ($status !== 200 || !is_array($response) || ($response['status'] ?? '') !== 'valid') {
+            throw new RuntimeException('License renewal was denied. Contact product support.');
+        }
+        $newToken = (string) ($response['license_token'] ?? '');
+        $newSignature = (string) ($response['signature'] ?? '');
+        if (!self::validateStoredToken($newToken, $newSignature, $this->publicKeyBase64, $installationId, $domain)) {
+            throw new RuntimeException('Renewed license signature could not be verified.');
+        }
+        return ['token' => $newToken, 'signature' => $newSignature, 'claims' => json_decode(self::decodeBase64Url($newToken), true)];
+    }
+
     public static function validateStoredToken(string $token, string $signature, string $publicKeyBase64, string $installationId, string $domain): bool
     {
         if (!function_exists('sodium_crypto_sign_verify_detached') || $token === '' || $signature === '') {
