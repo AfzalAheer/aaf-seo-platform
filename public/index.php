@@ -9,6 +9,7 @@ use AAF\Http\Router;
 use AAF\Security\SecurityManager;
 use AAF\Support\ConfigManager;
 use App\Services\AnalyticsService;
+use App\Services\DatabaseAnalyticsService;
 use App\Services\RedirectManager;
 
 $basePath = dirname(__DIR__);
@@ -43,14 +44,22 @@ require $basePath . '/routes/api.php';
 require $basePath . '/routes/web.php';
 require $basePath . '/routes/admin.php';
 
-(new AnalyticsService($basePath . '/storage/analytics/events.json'))->record($request->path(), [
+try {
+    (new DatabaseAnalyticsService($container->get(\AAF\Database\Connection::class)->getPdo(), (string) (getenv('APP_KEY') ?: '')))->record($request->path(), [
     'method' => $request->method(),
     'session_id' => session_id(),
     'app_key' => (string) (getenv('APP_KEY') ?: ''),
     'user_agent' => (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''),
     'trusted_cloudflare_country' => filter_var(getenv('TRUST_CLOUDFLARE_COUNTRY') ?: 'false', FILTER_VALIDATE_BOOLEAN),
     'country_code' => (string) ($_SERVER['HTTP_CF_IPCOUNTRY'] ?? ''),
+    'referrer' => (string) ($_SERVER['HTTP_REFERER'] ?? ''),
 ]);
+} catch (Throwable) {
+    (new AnalyticsService($basePath . '/storage/analytics/events.json'))->record($request->path(), [
+        'method' => $request->method(), 'session_id' => session_id(), 'app_key' => (string) (getenv('APP_KEY') ?: ''),
+        'user_agent' => (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''),
+    ]);
+}
 $redirectManager = new RedirectManager($basePath . '/storage/cache/redirects.json');
 $redirect = $redirectManager->find($request->path());
 if ($redirect !== null) {
