@@ -114,10 +114,14 @@ $router->post('/auth/2fa/verify', static function (Request $request) use ($conta
                 }
             }
         }
-        if (!$valid) {\n            $_SESSION['aaf_pending_2fa_attempts'] = (int) ($_SESSION['aaf_pending_2fa_attempts'] ?? 0) + 1;\n            if ($_SESSION['aaf_pending_2fa_attempts'] >= 5) unset($_SESSION['aaf_pending_login_user_id'], $_SESSION['aaf_pending_login_at'], $_SESSION['aaf_pending_2fa_attempts']);\n            return (new Response())->json(['error' => 'Invalid verification code'], 401);\n        }
+        if (!$valid) {
+            $_SESSION['aaf_pending_2fa_attempts'] = (int) ($_SESSION['aaf_pending_2fa_attempts'] ?? 0) + 1;
+            if ($_SESSION['aaf_pending_2fa_attempts'] >= 5) unset($_SESSION['aaf_pending_login_user_id'], $_SESSION['aaf_pending_login_at'], $_SESSION['aaf_pending_2fa_attempts']);
+            return (new Response())->json(['error' => 'Invalid verification code'], 401);
+        }
         session_regenerate_id(true);
         $_SESSION['aaf_user_id'] = $userId;
-        unset($_SESSION['aaf_pending_login_user_id'], $_SESSION['aaf_pending_login_at']);
+        unset($_SESSION['aaf_pending_login_user_id'], $_SESSION['aaf_pending_login_at'], $_SESSION['aaf_pending_2fa_attempts']);
         $container->get(\AAF\Security\SessionManager::class)->track($userId, session_id(), (string) ($_SERVER['REMOTE_ADDR'] ?? ''), substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? 'Unknown device'), 0, 255));
         return (new Response())->json(['status' => 'authenticated']);
     } catch (\Throwable) {
