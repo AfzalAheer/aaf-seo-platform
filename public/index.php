@@ -125,7 +125,7 @@ $pipeline->use(static function (Request $request, callable $next) use ($config):
         return (new Response())->status(402)->json([
             'error' => 'A valid AAF license is required to execute tools.',
             'code' => 'license_required',
-            'license_url' => '/admin/license',
+            'license_url' => '/admin/settings',
         ]);
     }
     return $next($request);
