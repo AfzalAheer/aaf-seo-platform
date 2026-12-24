@@ -1,0 +1,130 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use PDO;
+use Throwable;
+
+/**
+ * Database-backed, privacy-preserving first-party analytics.
+ * No raw IP, full user-agent, query string, or fingerprint is persisted.
+ */
+final class DatabaseAnalyticsService
+{
+    public function __construct(private readonly PDO $pdo, private readonly string $appKey)
+    {
+    }
+
+    public function record(string $path, array $context = []): void
+    {
+        if (($context['method'] ?? 'GET') !== 'GET' || $this->appKey === '' || empty($context['session_id'])) return;
+        if ($this->isExcludedPath($path)) return;
+
+        $path = '/' . ltrim((string) (parse_url($path, PHP_URL_PATH) ?: '/'), '/');
+        $path = substr($path, 0, 300);
+        $visitorHash = hash_hmac('sha256', (string) $context['session_id'] . '|' . gmdate('Y-m-d'), $this->appKey);
+        $ua = strtolower((string) ($context['user_agent'] ?? ''));
+        $device = preg_match('/tablet|ipad/', $ua) ? 'tablet' : (preg_match('/mobile|android|iphone/', $ua) ? 'mobile' : 'desktop');
+        $country = null;
+        if (($context['trusted_cloudflare_country'] ?? false) === true) {
+            $candidate = strtoupper((string) ($context['country_code'] ?? ''));
+            if (preg_match('/^[A-Z]{2}$/', $candidate) === 1 && !in_array($candidate, ['XX', 'T1'], true)) $country = $candidate;
+        }
+        $tool = preg_match('~^/tools/([a-z0-9-]+)$~', $path, $matches) === 1 ? $matches[1] : null;
+        $referrerHost = null;
+        $referrer = trim((string) ($context['referrer'] ?? ''));
+        if ($referrer !== '') {
+            $host = parse_url($referrer, PHP_URL_HOST);
+            if (is_string($host) && preg_match('/^[a-z0-9.-]{1,253}$/i', $host)) $referrerHost = strtolower($host);
+        }
+        try {
+            $stmt = $this->pdo->prepare('INSERT INTO analytics_events (created_at, path, tool_slug, country_code, device_type, visitor_hash, referrer_host) VALUES (?, ?, ?, ?, ?, ?, ?)');
+            $stmt->execute([gmdate('Y-m-d H:i:s'), $path, $tool, $country, $device, $visitorHash, $referrerHost]);
+        } catch (Throwable) {
+            // Analytics is best-effort and must never interrupt public requests.
+        }
+    }
+
+    public function summary(int $liveWindowSeconds = 300): array
+    {
+        $todayStart = gmdate('Y-m-d 00:00:00');
+        $liveSince = gmdate('Y-m-d H:i:s', time() - max(60, min(900, $liveWindowSeconds)));
+        $views = $this->scalar('SELECT COUNT(*) FROM analytics_events WHERE created_at >= ?', [$todayStart]);
+        $visitors = $this->scalar('SELECT COUNT(DISTINCT visitor_hash) FROM analytics_events WHERE created_at >= ?', [$todayStart]);
+        $online = $this->scalar('SELECT COUNT(DISTINCT visitor_hash) FROM analytics_events WHERE created_at >= ?', [$liveSince]);
+        $topPages = $this->grouped('SELECT path AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? GROUP BY path ORDER BY total DESC LIMIT 8', [$todayStart]);
+        $topTools = $this->grouped('SELECT tool_slug AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? AND tool_slug IS NOT NULL GROUP BY tool_slug ORDER BY total DESC LIMIT 8', [$todayStart]);
+        $countries = $this->grouped('SELECT country_code AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? AND country_code IS NOT NULL GROUP BY country_code ORDER BY total DESC LIMIT 8', [$todayStart]);
+        $devices = $this->grouped('SELECT device_type AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? GROUP BY device_type', [$todayStart]);
+        $referrers = $this->grouped('SELECT referrer_host AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? AND referrer_host IS NOT NULL GROUP BY referrer_host ORDER BY total DESC LIMIT 8', [$todayStart]);
+        $recent = $this->rows('SELECT path, tool_slug, country_code, device_type, referrer_host, created_at FROM analytics_events ORDER BY id DESC LIMIT 12');
+        $deviceMap = ['desktop' => 0, 'mobile' => 0, 'tablet' => 0];
+        foreach ($devices as $row) if (isset($deviceMap[$row['label']])) $deviceMap[$row['label']] = (int) $row['total'];
+        return [
+            'online' => $online,
+            'pageviews_today' => $views,
+            'unique_visitors_today' => $visitors,
+            'top_pages' => $this->toMap($topPages),
+            'top_tools' => $this->toMap($topTools),
+            'countries' => $this->toMap($countries),
+            'devices' => $deviceMap,
+            'referrers' => $this->toMap($referrers),
+            'recent' => array_map(static function (array $row): array {
+                return [
+                    'path' => (string) $row['path'],
+                    'tool_slug' => (string) ($row['tool_slug'] ?? ''),
+                    'country_code' => (string) ($row['country_code'] ?? '—'),
+                    'device_type' => (string) ($row['device_type'] ?? 'unknown'),
+                    'referrer_host' => (string) ($row['referrer_host'] ?? 'Direct / unknown'),
+                    'created_at' => (string) $row['created_at'],
+                ];
+            }, $recent),
+            'retention_days' => 30,
+            'live_window_seconds' => $liveWindowSeconds,
+        ];
+    }
+
+    public function prune(int $retentionDays = 30): int
+    {
+        $days = max(7, min(90, $retentionDays));
+        $stmt = $this->pdo->prepare('DELETE FROM analytics_events WHERE created_at < ?');
+        $stmt->execute([gmdate('Y-m-d H:i:s', time() - $days * 86400)]);
+        return $stmt->rowCount();
+    }
+
+    private function scalar(string $sql, array $params): int
+    {
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn();
+    }
+
+    private function grouped(string $sql, array $params): array
+    {
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    private function rows(string $sql): array
+    {
+        return $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    private function toMap(array $rows): array
+    {
+        $result = [];
+        foreach ($rows as $row) $result[(string) $row['label']] = (int) $row['total'];
+        return $result;
+    }
+
+    private function isExcludedPath(string $path): bool
+    {
+        return $path === '/health' || $path === '/favicon.ico'
+            || str_starts_with($path, '/admin') || str_starts_with($path, '/api/')
+            || str_starts_with($path, '/auth/') || str_starts_with($path, '/assets/')
+            || str_starts_with($path, '/themes/') || str_starts_with($path, '/analytics/');
+    }
+}
