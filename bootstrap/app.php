@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use AAF\Container\Container;
+use AAF\Container\ProviderManager;
+use AAF\Events\EventDispatcher;
 use AAF\Events\HookManager;
 use AAF\Http\MiddlewarePipeline;
 use AAF\Http\Request;
