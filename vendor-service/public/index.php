@@ -131,6 +131,7 @@ final class VendorLicenseApi
 
     private function heartbeat(): never
     {
+        $this->rateLimit('heartbeat', 120, 3600);
         $input = $this->jsonInput();
         $token = (string) ($input['license_token'] ?? '');
         $signatureText = (string) ($input['signature'] ?? '');
