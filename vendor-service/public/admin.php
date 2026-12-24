@@ -13,6 +13,16 @@ function vendorDb(): PDO {
     ]);
 }
 function vendorH(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
+function vendorAdminLoginAllowed(?PDO $pdo): bool {
+    $key = vendorEnv('AAF_LICENSE_HASH_KEY');
+    if (!$pdo instanceof PDO || strlen($key) < 32) return false;
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+    $bucket = hash_hmac('sha256', 'vendor-admin-login|' . $ip, $key);
+    $pdo->prepare('INSERT INTO vendor_rate_limits (bucket_key,window_start,hits) VALUES (?,FROM_UNIXTIME(FLOOR(UNIX_TIMESTAMP(UTC_TIMESTAMP())/900)*900),0) ON DUPLICATE KEY UPDATE hits=IF(window_start<VALUES(window_start),0,hits),window_start=GREATEST(window_start,VALUES(window_start))')->execute([$bucket]);
+    $stmt=$pdo->prepare('SELECT hits FROM vendor_rate_limits WHERE bucket_key=?');
+    $stmt->execute([$bucket]);
+    return (int)$stmt->fetchColumn() < 10;
+}
 
 $isHttps = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') || (int) ($_SERVER['SERVER_PORT'] ?? 0) === 443;
 session_name('AAF_VENDOR_ADMIN');
@@ -39,12 +49,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Security token expired. Reload and try again.';
     } elseif (($_POST['action'] ?? '') === 'login') {
         $password = (string) ($_POST['password'] ?? '');
-        if ($adminHash !== '' && password_verify($password, $adminHash)) {
+        if (!vendorAdminLoginAllowed($pdo)) {
+            usleep(300000);
+            $error = 'Too many login attempts. Try again later.';
+        } elseif ($adminHash !== '' && password_verify($password, $adminHash)) {
             session_regenerate_id(true);
             $_SESSION['vendor_admin'] = true;
             $_SESSION['csrf'] = bin2hex(random_bytes(32));
             $loggedIn = true;
         } else {
+            if ($pdo instanceof PDO) {
+                $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+                $key = vendorEnv('AAF_LICENSE_HASH_KEY');
+                if (strlen($key) >= 32) {
+                    $bucket = hash_hmac('sha256', 'vendor-admin-login|' . $ip, $key);
+                    $pdo->prepare('UPDATE vendor_rate_limits SET hits=hits+1 WHERE bucket_key=?')->execute([$bucket]);
+                }
+            }
             usleep(400000);
             $error = 'Invalid administrator credentials.';
         }
