@@ -15,6 +15,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
 {
     $titleText = htmlspecialchars($title, ENT_QUOTES, 'UTF-8');
     $descriptionText = htmlspecialchars($description, ENT_QUOTES, 'UTF-8');
+    $csrfToken = htmlspecialchars((string) ($_SESSION['_aaf_csrf'] ?? ''), ENT_QUOTES, 'UTF-8');
     $year = date('Y');
     $schemaJson = $schema === [] ? '' : '<script type="application/ld+json">' . json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';
 
@@ -24,7 +25,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="csrf-token" content="<?= htmlspecialchars((string) ($_SESSION['_aaf_csrf'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+  <meta name="csrf-token" content="$csrfToken">
   <meta name="description" content="$descriptionText">
   <meta name="theme-color" content="#3157d5">
   <title>$titleText · AAF Pro Grid</title>
