@@ -117,8 +117,10 @@ $pipeline->use(static function (Request $request, callable $next) use ($config):
     $appUrl = (string) $config->get('app.url', '');
     $domain = strtolower((string) (parse_url($appUrl, PHP_URL_HOST) ?: ''));
     $installationId = (string) (getenv('APP_INSTALLATION_ID') ?: '');
-    $token = (string) (getenv('APP_LICENSE_TOKEN') ?: '');
-    $signature = (string) (getenv('APP_LICENSE_SIGNATURE') ?: '');
+    $licenseStatePath = $basePath . '/storage/license-entitlement.json';
+    $licenseState = is_file($licenseStatePath) ? json_decode((string) @file_get_contents($licenseStatePath), true) : null;
+    $token = is_array($licenseState) ? (string) ($licenseState['token'] ?? '') : (string) (getenv('APP_LICENSE_TOKEN') ?: '');
+    $signature = is_array($licenseState) ? (string) ($licenseState['signature'] ?? '') : (string) (getenv('APP_LICENSE_SIGNATURE') ?: '');
     $publicKey = (string) ($licenseConfig['public_key'] ?? '');
 
     if (!\App\Services\LicenseClient::validateStoredToken($token, $signature, $publicKey, $installationId, $domain)) {
