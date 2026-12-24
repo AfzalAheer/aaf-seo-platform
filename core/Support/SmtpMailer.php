@@ -11,6 +11,12 @@ final class SmtpMailer
 {
     public function sendPasswordReset(PDO $pdo, string $recipient, string $resetUrl): bool
     {
+        $body = "A password reset was requested for your account.\n\nOpen this link within 60 minutes:\n".$resetUrl."\n\nIf you did not request this, ignore this email.";
+        return $this->sendMessage($pdo, $recipient, 'Password reset request', $body);
+    }
+
+    public function sendMessage(PDO $pdo, string $recipient, string $subjectText, string $body): bool
+    {
         if (filter_var($recipient, FILTER_VALIDATE_EMAIL) === false) return false;
 
         $stmt = $pdo->query("SELECT `key`, `value` FROM settings WHERE `group` = 'mail' AND `key` IN ('smtp_host','smtp_port','smtp_username','smtp_password','smtp_encryption','smtp_from_address','smtp_from_name')");
@@ -79,10 +85,9 @@ final class SmtpMailer
 
             $safeName = str_replace(["\r", "\n", '"'], '', $fromName);
             $encodedName = '=?UTF-8?B?' . base64_encode($safeName) . '?=';
-            $subject = '=?UTF-8?B?' . base64_encode('Password reset request') . '?=';
-            $body = "A password reset was requested for your account.\r\n\r\n"
-                . "Open this link within 60 minutes:\r\n" . $resetUrl . "\r\n\r\n"
-                . "If you did not request this, ignore this email.";
+            $subject = '=?UTF-8?B?' . base64_encode(str_replace(["\r", "\n"], '', $subjectText)) . '?=';
+            $body = str_replace(["\r\n", "\r"], "\n", $body);
+            $body = str_replace("\n", "\r\n", $body);
             $body = preg_replace('/^\./m', '..', $body) ?? $body;
             $message = 'From: ' . $encodedName . ' <' . $from . ">\r\n"
                 . 'To: ' . $recipient . "\r\n"
