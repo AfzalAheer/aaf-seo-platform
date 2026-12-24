@@ -7,16 +7,59 @@
 declare(strict_types=1);
 
 /**
+ * Resolve full SEO-friendly URL using APP_URL from .env.
+ */
+if (!function_exists('aaf_base_url')) {
+    function aaf_base_url(string $path = ''): string
+    {
+        $appUrl = rtrim((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), '/');
+        if ($appUrl === '') {
+            $scheme = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') ? 'https' : 'http';
+            $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+            $scriptDir = str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '')));
+            $basePath = ($scriptDir === '/' || $scriptDir === '.') ? '' : $scriptDir;
+            $appUrl = $scheme . '://' . $host . $basePath;
+        }
+        $cleanPath = '/' . ltrim($path, '/');
+        return $path === '' ? $appUrl . '/' : $appUrl . $cleanPath;
+    }
+}
+
+/**
  * Execute the aaf_default_layout operation.
  *
- * @return mixed
+ * @return string
  */
 function aaf_default_layout(string $title, string $content, string $description = '', array $schema = []): string
 {
     $titleText = htmlspecialchars($title, ENT_QUOTES, 'UTF-8');
     $descriptionText = htmlspecialchars($description, ENT_QUOTES, 'UTF-8');
     $year = date('Y');
+    $baseUrl = rtrim(aaf_base_url(), '/');
+
+    // Build clean canonical URL for current page
+    $reqPath = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
+    $basePath = (string) parse_url($baseUrl, PHP_URL_PATH);
+    if ($basePath !== '' && $basePath !== '/' && str_starts_with($reqPath, $basePath)) {
+        $reqPath = substr($reqPath, strlen($basePath));
+    }
+    $canonicalUrl = htmlspecialchars($baseUrl . '/' . ltrim($reqPath, '/'), ENT_QUOTES, 'UTF-8');
+
     $schemaJson = $schema === [] ? '' : '<script type="application/ld+json">' . json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';
+    $orgSchema = json_encode([
+        '@context' => 'https://schema.org',
+        '@type' => 'Organization',
+        'name' => 'AAF Platform',
+        'url' => $baseUrl . '/',
+        'logo' => $baseUrl . '/themes/aaf-default/assets/logo.svg',
+    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+    // Automatically prefix all root-relative href="/..." and action="/..." inside $content with $baseUrl
+    $content = preg_replace_callback(
+        '/\b(href|action|src)="\/([^"]*)"/i',
+        static fn(array $m): string => $m[1] . '="' . $baseUrl . '/' . $m[2] . '"',
+        $content
+    ) ?? $content;
 
     return <<<HTML
 <!doctype html>
@@ -27,32 +70,32 @@ function aaf_default_layout(string $title, string $content, string $description 
   <meta name="description" content="$descriptionText">
   <meta name="theme-color" content="#3157d5">
   <title>$titleText · AAF Platform</title>
-  <link rel="canonical" href="">
-  <link rel="stylesheet" href="/themes/aaf-default/assets/theme.css">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"AAF Platform","url":"/","logo":"/themes/aaf-default/assets/logo.svg"}</script>
+  <link rel="canonical" href="$canonicalUrl">
+  <link rel="stylesheet" href="$baseUrl/themes/aaf-default/assets/theme.css">
+  <script type="application/ld+json">$orgSchema</script>
   $schemaJson
-  <script src="/themes/aaf-default/assets/theme.js" defer></script>
+  <script src="$baseUrl/themes/aaf-default/assets/theme.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
   <div class="drawer-overlay" aria-hidden="true"></div>
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="/" aria-label="AAF Platform home">
+      <a class="brand" href="$baseUrl/" aria-label="AAF Platform home">
         <span class="brand-mark" aria-hidden="true">A</span>
         <span>AAF Platform</span>
       </a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation">☰</button>
       <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
-        <a href="/tools">Tools</a>
-        <a href="/category/seo">Categories</a>
-        <a href="/blog">Blog</a>
-        <a href="/dashboard">Dashboard</a>
-        <a href="/login">Sign in</a>
+        <a href="$baseUrl/tools">Tools</a>
+        <a href="$baseUrl/category/seo">Categories</a>
+        <a href="$baseUrl/blog">Blog</a>
+        <a href="$baseUrl/dashboard">Dashboard</a>
+        <a href="$baseUrl/login">Sign in</a>
       </nav>
       <div class="header-actions">
         <button class="icon-button hide-mobile" type="button" data-theme-action="dark" aria-pressed="false" aria-label="Toggle dark mode">◐</button>
-        <a class="button hide-mobile" href="/register">Create account</a>
+        <a class="button hide-mobile" href="$baseUrl/register">Create account</a>
       </div>
     </div>
   </header>
@@ -83,15 +126,15 @@ function aaf_default_layout(string $title, string $content, string $description 
         </section>
         <nav aria-label="Product navigation">
           <strong>Product</strong>
-          <p><a href="/tools">All tools</a></p>
-          <p><a href="/category/seo">SEO tools</a></p>
-          <p><a href="/blog">Journal</a></p>
+          <p><a href="$baseUrl/tools">All tools</a></p>
+          <p><a href="$baseUrl/category/seo">SEO tools</a></p>
+          <p><a href="$baseUrl/blog">Journal</a></p>
         </nav>
         <nav aria-label="Company navigation">
           <strong>Company</strong>
-          <p><a href="/privacy">Privacy</a></p>
-          <p><a href="/terms">Terms</a></p>
-          <p><a href="/contact">Contact</a></p>
+          <p><a href="$baseUrl/privacy">Privacy</a></p>
+          <p><a href="$baseUrl/terms">Terms</a></p>
+          <p><a href="$baseUrl/contact">Contact</a></p>
         </nav>
       </div>
       <div class="footer-bottom">&copy; $year AAF Platform. Built for accessible productivity.</div>

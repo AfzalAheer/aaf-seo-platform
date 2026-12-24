@@ -6,7 +6,7 @@ Audit trail</h1>
 Review privileged actions and configuration changes across the platform.</p>
 </div>
 <div class="page-actions">
-<button class="button secondary" type="button" onclick="window.print()">
+<button class="button secondary" type="button" data-admin-print>
 Print report</button>
 </div>
 </div>

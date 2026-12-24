@@ -32,7 +32,15 @@ final class SecurityManager
      */
     public function applyHttpHeaders(Request $request): void
     {
+        // A fresh nonce allows only the trusted inline admin style/script blocks
+        // rendered by the application while keeping the Content Security Policy strict.
+        $cspNonce = base64_encode(random_bytes(18));
+        $_SERVER['AAF_CSP_NONCE'] = $cspNonce;
+
         foreach ((array) $this->config->get('security.headers', []) as $name => $value) {
+            if (strcasecmp((string) $name, 'Content-Security-Policy') === 0 && is_string($value)) {
+                $value = str_replace('%NONCE%', $cspNonce, $value);
+            }
             header($name . ': ' . $value);
         }
         if ($request->isHttps()) {
@@ -107,15 +115,22 @@ final class SecurityManager
     /**
      * Execute the hashPassword operation.
      *
-     * @return mixed
+     * @return string
      */
     public function hashPassword(string $password): string
     {
-        $hash = password_hash($password, PASSWORD_ARGON2ID, [
-            'memory_cost' => 65536,
-            'time_cost' => 4,
-            'threads' => 1,
-        ]);
+        if (defined('PASSWORD_ARGON2ID')) {
+            $hash = password_hash($password, PASSWORD_ARGON2ID, [
+                'memory_cost' => 65536,
+                'time_cost' => 4,
+                'threads' => 1,
+            ]);
+        } else {
+            $hash = password_hash($password, PASSWORD_BCRYPT, [
+                'cost' => 12,
+            ]);
+        }
+
         if (!is_string($hash)) {
             throw new \RuntimeException('Password hashing failed');
         }

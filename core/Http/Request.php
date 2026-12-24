@@ -58,13 +58,28 @@ final class Request
     /**
      * Execute the path operation.
      *
-     * @return mixed
+     * @return string
      */
     public function path(): string
     {
         $uri = (string) ($this->server['REQUEST_URI'] ?? '/');
         $path = parse_url($uri, PHP_URL_PATH);
-        return is_string($path) ? ($path === '' ? '/' : $path) : '/';
+        $path = is_string($path) ? $path : '/';
+
+        $scriptName = (string) ($this->server['SCRIPT_NAME'] ?? '');
+        $baseDir = str_replace('\\', '/', dirname($scriptName));
+
+        if ($baseDir !== '/' && $baseDir !== '.' && str_starts_with($path, $baseDir)) {
+            $path = substr($path, strlen($baseDir));
+        } elseif ($scriptName !== '' && str_starts_with($path, $scriptName)) {
+            $path = substr($path, strlen($scriptName));
+        }
+
+        if ($path === '' || $path === '/index.php') {
+            return '/';
+        }
+
+        return '/' . ltrim($path, '/');
     }
 
     /**

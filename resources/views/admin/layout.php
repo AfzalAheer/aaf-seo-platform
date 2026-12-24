@@ -1,5 +1,6 @@
 <?php
 $csrf = htmlspecialchars($_SESSION['_aaf_csrf'] ?? '', ENT_QUOTES, 'UTF-8');
+$cspNonce = htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES, 'UTF-8');
 $active = $active ?? 'dashboard';
 $title = $title ?? 'Administration';
 $flash = $_SESSION['_flash'] ?? null;
@@ -39,7 +40,7 @@ $nav = [
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?> · AAF Admin</title>
-    <style>
+    <style nonce="<?= $cspNonce ?>">
         :root {
             --brand: #4f46e5;
             --brand-hover: #4338ca;
@@ -207,7 +208,7 @@ $nav = [
     </div>
 </div>
 <div class="toast-stack" id="toastStack" aria-live="polite"></div>
-<script>
+<script nonce="<?= $cspNonce ?>">
 const root = document.documentElement;
 const savedTheme = localStorage.getItem('aaf-admin-theme');
 if (savedTheme === 'dark') root.dataset.theme = 'dark';
@@ -245,6 +246,7 @@ function toast(message) {
     document.getElementById('toastStack').appendChild(item);
     setTimeout(() => item.remove(), 4000);
 }
+document.querySelectorAll('[data-admin-print]').forEach(button => button.addEventListener('click', () => window.print()));
 document.getElementById('adminSearch').addEventListener('keydown', event => {
     if (event.key === 'Enter') {
         const term = event.currentTarget.value.trim();

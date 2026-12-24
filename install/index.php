@@ -26,6 +26,14 @@ $success = [];
 $requiredExtensions = ['pdo', 'mbstring', 'openssl', 'json'];
 $missingExtensions = array_values(array_filter($requiredExtensions, static fn(string $extension): bool => !extension_loaded($extension)));
 $pdoMysql = in_array('mysql', PDO::getAvailableDrivers(), true);
+
+// Auto-create required storage subdirectories if missing
+foreach (['/storage', '/storage/cache', '/storage/logs', '/storage/sessions'] as $subDir) {
+    if (!is_dir($basePath . $subDir)) {
+        @mkdir($basePath . $subDir, 0755, true);
+    }
+}
+
 $writableDirectories = array_filter([
     $basePath . '/storage',
     $basePath . '/storage/cache',
@@ -83,16 +91,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
                 $migrator = new AAF\Database\Migrator($pdo, $basePath . '/database/migrations');
                 $migrator->migrate();
-                $passwordHash = password_hash((string) $admin['adminPassword'], PASSWORD_ARGON2ID);
+
+                // Safe fallback from Argon2id to Bcrypt (PASSWORD_DEFAULT) if Argon2id is unsupported
+                $hashAlgo = defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_DEFAULT;
+                $passwordHash = password_hash((string) $admin['adminPassword'], $hashAlgo);
                 if (!is_string($passwordHash)) {
                     throw new RuntimeException('Password hashing failed.');
                 }
+
                 (new Database\Seeds\InitialSeeder())->run($pdo, (string) $admin['adminName'], (string) $admin['adminEmail'], $passwordHash);
                 $env = [
                     'APP_NAME="AAF SEO Platform"',
                     'APP_ENV=production',
                     'APP_DEBUG=false',
-                    'APP_URL=' . ($_POST['app_url'] ?? 'http://localhost'),
+                    'APP_URL=' . rtrim((string) ($_POST['app_url'] ?? 'http://localhost'), '/'),
                     'DB_HOST=' . $db['host'],
                     'DB_PORT=' . $db['port'],
                     'DB_DATABASE=' . $db['database'],
@@ -144,6 +156,6 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
 <label>Password <input name="admin_password" type="password" minlength="12" required></label>
 </fieldset><button>Continue</button></form>
 <?php else: ?>
-<form method="post"><input type="hidden" name="step" value="4"><fieldset><legend>Finalize</legend><label>Application URL <input name="app_url" type="url" value="http://localhost" required></label><p>Review the database and administrator settings, then finalize.</p></fieldset><button <?= $pdoMysql ? '' : 'disabled' ?>>Finalize installation</button></form>
+<form method="post"><input type="hidden" name="step" value="4"><fieldset><legend>Finalize</legend><label>Application URL <input name="app_url" type="url" value="http://localhost:8000/MYOWNSCRIPT" required></label><p>Review the database and administrator settings, then finalize.</p></fieldset><button <?= $pdoMysql ? '' : 'disabled' ?>>Finalize installation</button></form>
 <?php endif; ?>
 </body></html>

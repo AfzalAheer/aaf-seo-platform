@@ -200,7 +200,7 @@ Review settings changes against staging, document the expected effect, and retai
 
 
 
-<script>
+<script nonce="<?= htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
 
 document.getElementById('settingsSearch').addEventListener('input',event=>
 
