@@ -17,9 +17,10 @@ final class LicenseController extends AdminControllerBase
         $config = require dirname(__DIR__, 3) . '/config/license.php';
         $installationId = (string) (getenv('APP_INSTALLATION_ID') ?: '');
         $licenseStatePath = dirname(__DIR__, 3) . '/storage/license-entitlement.json';
-        $licenseState = is_file($licenseStatePath) ? json_decode((string) @file_get_contents($licenseStatePath), true) : null;
-        $token = is_array($licenseState) ? (string) ($licenseState['token'] ?? '') : (string) (getenv('APP_LICENSE_TOKEN') ?: '');
-        $signature = is_array($licenseState) ? (string) ($licenseState['signature'] ?? '') : (string) (getenv('APP_LICENSE_SIGNATURE') ?: '');
+        $licenseStateExists = is_file($licenseStatePath);
+        $licenseState = $licenseStateExists ? json_decode((string) @file_get_contents($licenseStatePath), true) : null;
+        $token = is_array($licenseState) ? (string) ($licenseState['token'] ?? '') : ($licenseStateExists ? '' : (string) (getenv('APP_LICENSE_TOKEN') ?: ''));
+        $signature = is_array($licenseState) ? (string) ($licenseState['signature'] ?? '') : ($licenseStateExists ? '' : (string) (getenv('APP_LICENSE_SIGNATURE') ?: ''));
         $domain = strtolower((string) (parse_url((string) (getenv('APP_URL') ?: ''), PHP_URL_HOST) ?: ''));
         $valid = LicenseClient::validateStoredToken($token, $signature, (string) ($config['public_key'] ?? ''), $installationId, $domain);
         $claims = [];
