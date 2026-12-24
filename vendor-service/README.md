@@ -20,7 +20,8 @@ This is the central vendor-side service. Deploy it on a separate HTTPS host and 
    - `ENVATO_ITEM_ID` (the real AAF CodeCanyon item ID)
    - `ENVATO_PERSONAL_TOKEN` (private author personal token with sale lookup permission)
    - `AAF_LICENSE_SIGNING_SECRET` (base64 Ed25519 secret key, 64 bytes)
-   - `AAF_VENDOR_ADMIN_TOKEN` (random 32+ byte secret)
+   - `AAF_VENDOR_ADMIN_TOKEN` (random 32+ byte secret for API administration)
+   - `AAF_VENDOR_ADMIN_PASSWORD_HASH` (PHP `password_hash()` output for the separate web dashboard)
    - `AAF_LICENSE_HASH_KEY` (independent random 32+ byte HMAC key)
 4. Derive the matching public key with PHP Sodium and configure that base64 public key as `AAF_LICENSE_PUBLIC_KEY` in buyer build configuration.
 5. Restrict admin endpoints at the network layer where possible; rotate admin and Envato credentials; enable HTTPS and server-side request logging with purchase codes redacted.
@@ -43,4 +44,4 @@ The publish endpoint signs canonical JSON containing product, version, channel, 
 
 ## Limitations
 
-The first vendor service release intentionally uses a minimal authenticated API rather than an unrestricted web control panel. License listing/search, transfer approval workflow, notification delivery and support UI remain follow-on work. A transfer should be an audited vendor-admin operation that revokes the old binding before activating the new one; do not allow buyer-side domain changes to silently bypass binding.
+The separate `/admin` vendor control center provides password-authenticated license listing, revocation, binding transfer, and signed release publishing. Protect it with HTTPS, a strong password hash, network restrictions where possible, and routine security updates. It shows only the last four purchase-code characters; full purchase codes are never stored. A transfer should be an audited vendor-admin operation that revokes the old binding before activating the new one; do not allow buyer-side domain changes to silently bypass binding.
