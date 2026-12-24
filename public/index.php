@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use AAF\Http\MiddlewarePipeline;
+use AAF\Addons\AddonProviderLoader;
+use AAF\Events\HookManager;
 use AAF\Http\Request;
 use AAF\Http\Response;
 use AAF\Http\Router;
