@@ -32,6 +32,7 @@ $pipeline = $container->get(MiddlewarePipeline::class);
 
 $security->configureSecureSession($request);
 $security->applyHttpHeaders($request);
+$security->csrfToken();
 
 if (str_starts_with($request->path(), '/install') && is_file($basePath . '/storage/install.lock')) {
     (new Response())->status(403)->json(['error' => 'Installation is locked'])->send();
