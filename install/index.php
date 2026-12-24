@@ -137,9 +137,31 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AAF Installation</title>
-<style>body{font-family:system-ui;max-width:48rem;margin:2rem auto;padding:1rem}fieldset{margin:1rem 0}label{display:block;margin:.5rem 0}.ok{color:#166534}.error{color:#991b1b}.steps{display:flex;gap:.5rem}</style></head>
+<style>body{font-family:system-ui;max-width:48rem;margin:2rem auto;padding:1rem}fieldset{margin:1rem 0}label{display:block;margin:.5rem 0}.ok{color:#166534}.error{color:#991b1b}.steps{display:flex;gap:.5rem}
+<style>
+:root{color-scheme:light;--green:#059669;--green-dark:#047857;--ink:#12251f;--muted:#64756e;--line:#dce9e3;--surface:#fff}
+*{box-sizing:border-box}
+body{max-width:none;min-height:100vh;margin:0;padding:36px 18px;display:grid;place-items:center;background:radial-gradient(circle at 10% 5%,#d1fae5 0,transparent 34%),radial-gradient(circle at 90% 95%,#ccfbf1 0,transparent 30%),#f3f8f5;color:var(--ink);font:15px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.installer-shell{width:min(760px,100%);padding:clamp(22px,5vw,44px);background:rgba(255,255,255,.96);border:1px solid #dce9e3;border-radius:24px;box-shadow:0 24px 70px #123c2b18}
+.installer-brand{display:flex;align-items:center;gap:13px;padding-bottom:22px;border-bottom:1px solid var(--line);margin-bottom:26px}
+.installer-mark{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(135deg,#34d399,#047857);color:white;font-size:19px;font-weight:900;box-shadow:0 8px 20px #05966935}
+.installer-brand strong{display:block;font-size:16px;letter-spacing:.02em}.installer-brand small{display:block;color:var(--muted);font-size:12px}
+h1{font-size:clamp(25px,5vw,34px);line-height:1.15;letter-spacing:-.04em;margin:0 0 8px}body>h1{display:none}
+p{color:var(--muted)}fieldset{border:1px solid var(--line);border-radius:15px;padding:20px;margin:20px 0;background:#fbfefc}legend{padding:0 8px;color:#047857;font-size:13px;font-weight:800}
+label{display:block;margin:13px 0;color:#243b32;font-weight:700;font-size:13px}
+input{display:block;width:100%;min-height:46px;margin-top:6px;padding:10px 13px;border:1px solid #cbdcd3;border-radius:10px;background:white;color:#12251f;font:inherit;outline:none;transition:border-color .15s,box-shadow .15s}
+input:focus{border-color:#10b981;box-shadow:0 0 0 4px #10b98120}
+button{min-height:46px;padding:0 20px;border-radius:11px;background:linear-gradient(100deg,#059669,#047857);color:white;font-weight:800;box-shadow:0 8px 18px #0596692b}
+button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.steps{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#ecfdf5;border:1px solid #c7f0dc;border-radius:12px;color:#047857;font-size:13px;font-weight:800}
+.steps:before{content:"";width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 0 4px #10b98122}
+.ok{padding:11px 13px;border-radius:10px;background:#ecfdf5;color:#166534}.error{padding:11px 13px;border-radius:10px;background:#fef2f2;color:#991b1b}
+@media(max-width:560px){body{padding:14px 10px}.installer-shell{padding:22px 16px;border-radius:18px}fieldset{padding:15px}}
+</style></style></head>
 <body>
-<h1>AAF Installation Wizard</h1>
+<main class="installer-shell">
+<header class="installer-brand"><span class="installer-mark">AAF</span><div><strong>AAF Installation Wizard</strong><small>Secure setup · Afzal Aheer Framework</small></div></header>
+<h1>Let's set up your platform</h1>
 <div class="steps"><strong>Step <?= $step ?> of 4</strong></div>
 <?php foreach ($errors as $error): ?><p class="error"><?= $escape($error) ?></p><?php endforeach; ?>
 <?php foreach ($success as $message): ?><p class="ok"><?= $escape($message) ?></p><?php endforeach; ?>
@@ -167,4 +189,5 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
 <?php else: ?>
 <form method="post"><input type="hidden" name="_csrf" value="<?= $csrfToken ?>"><input type="hidden" name="step" value="4"><fieldset><legend>Finalize</legend><label>Application URL <input name="app_url" type="url" value="http://localhost:8000/MYOWNSCRIPT" required></label><p>Review the database and administrator settings, then finalize.</p></fieldset><button <?= $pdoMysql ? '' : 'disabled' ?>>Finalize installation</button></form>
 <?php endif; ?>
+</main>
 </body></html>
