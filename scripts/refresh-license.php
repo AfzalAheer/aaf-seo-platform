@@ -20,7 +20,7 @@ $domain = strtolower((string) (parse_url((string) (getenv('APP_URL') ?: ''), PHP
 $client = new App\Services\LicenseClient((string) ($config['verification_url'] ?? ''), (string) ($config['public_key'] ?? ''));
 try {
     $result = $client->refreshEntitlement($token, $signature, $installation, $domain);
-} catch (\\DomainException $e) {
+} catch (\DomainException $e) {
     $revoked = ['token'=>'','signature'=>'','revoked'=>true,'reason'=>$e->getMessage(),'checked_at'=>gmdate(DATE_ATOM)];
     if (!is_dir(dirname($statePath))) mkdir(dirname($statePath), 0700, true);
     file_put_contents($statePath, json_encode($revoked, JSON_THROW_ON_ERROR), LOCK_EX);
