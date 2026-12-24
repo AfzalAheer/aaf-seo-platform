@@ -37,6 +37,9 @@ $router->get('/password/reset', static function () use ($security): Response {
 });
 $router->post('/password/reset', static fn(Request $request): Response => (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body('<!doctype html><html><meta charset="utf-8"><title>Reset requested</title><main><h1>Reset requested</h1><p>If an account exists for that email, reset instructions will be sent.</p></main></html>'));
 $router->get('/dashboard', static function () use ($basePath): Response {
+    if ((int) ($_SESSION['aaf_user_id'] ?? 0) < 1) {
+        return (new Response())->status(401)->header('Location', '/login')->body('Authentication required');
+    }
     ob_start();
     include $basePath . '/themes/aaf-default/templates/user-dashboard.php';
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
