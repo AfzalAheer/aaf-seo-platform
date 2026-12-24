@@ -150,7 +150,13 @@
   }
 
   async function apiRequest(url, options) {
-    const response = await fetch(url, options);
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
+    const headers = new Headers((options && options.headers) || {});
+    if (csrf) headers.set("X-CSRF-Token", csrf);
+    if (options && typeof options.body === "string" && !headers.has("Content-Type")) {
+      headers.set("Content-Type", "application/json");
+    }
+    const response = await fetch(url, { ...options, headers: headers });
     let payload = {};
     try {
       payload = await response.json();
@@ -161,6 +167,50 @@
       throw new Error(payload.error || "Request failed.");
     }
     return payload;
+  }
+
+  const loginForm = document.querySelector("[data-auth-form]");
+  const twoFactorForm = document.querySelector("[data-2fa-form]");
+  const authMessage = document.querySelector("[data-auth-message]");
+  if (loginForm && twoFactorForm) {
+    loginForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const button = loginForm.querySelector('[type="submit"]');
+      if (button) button.disabled = true;
+      try {
+        const payload = Object.fromEntries(new FormData(loginForm).entries());
+        const result = await apiRequest("/auth/login", { method: "POST", body: JSON.stringify(payload) });
+        if (result.status === "two_factor_required") {
+          loginForm.hidden = true;
+          twoFactorForm.hidden = false;
+          twoFactorForm.querySelector("input[name=code]")?.focus();
+          if (authMessage) authMessage.textContent = "Password accepted. Complete the second verification step.";
+        } else if (result.status === "authenticated") {
+          window.location.assign("/dashboard");
+        }
+      } catch (error) {
+        if (authMessage) authMessage.textContent = error.message;
+        announce(error.message);
+      } finally {
+        if (button) button.disabled = false;
+      }
+    });
+
+    twoFactorForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const button = twoFactorForm.querySelector('[type="submit"]');
+      if (button) button.disabled = true;
+      try {
+        const payload = Object.fromEntries(new FormData(twoFactorForm).entries());
+        const result = await apiRequest("/auth/2fa/verify", { method: "POST", body: JSON.stringify(payload) });
+        if (result.status === "authenticated") window.location.assign("/dashboard");
+      } catch (error) {
+        if (authMessage) authMessage.textContent = error.message;
+        announce(error.message);
+      } finally {
+        if (button) button.disabled = false;
+      }
+    });
   }
 
   const toolCatalog = [
