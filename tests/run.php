@@ -186,6 +186,27 @@ foreach (App\Tools\ToolRegistry::all() as $tool) {
 }
 $check('Execution of all 32 tools', count(App\Tools\ToolRegistry::all()) === 32 && $toolFailures === [], implode('; ', $toolFailures));
 
+
+$analyticsFile = sys_get_temp_dir() . '/aaf-analytics-' . bin2hex(random_bytes(5)) . '.json';
+$analyticsService = new App\Services\AnalyticsService($analyticsFile);
+$analyticsService->record('/tools/word-counter', [
+    'method' => 'GET', 'session_id' => 'session-one', 'app_key' => 'test-app-key',
+    'user_agent' => 'Mozilla/5.0 (Android Mobile)', 'trusted_cloudflare_country' => true,
+    'country_code' => 'PK',
+]);
+$analyticsService->record('/admin', [
+    'method' => 'GET', 'session_id' => 'admin-session', 'app_key' => 'test-app-key',
+]);
+$analyticsService->record('/tools/slug-generator', [
+    'method' => 'POST', 'session_id' => 'session-two', 'app_key' => 'test-app-key',
+]);
+$analyticsSummary = $analyticsService->summary();
+$analyticsRows = $analyticsService->rows();
+$check('Analytics records public GET pageviews only', count($analyticsRows) === 1 && ($analyticsRows[0]['tool_slug'] ?? '') === 'word-counter');
+$check('Analytics provides live, daily, country and device aggregates', ($analyticsSummary['online'] ?? 0) === 1 && ($analyticsSummary['pageviews_today'] ?? 0) === 1 && ($analyticsSummary['countries']['PK'] ?? 0) === 1 && ($analyticsSummary['devices']['mobile'] ?? 0) === 1);
+$check('Analytics avoids raw IP and user-agent storage', !array_key_exists('ip_address', $analyticsRows[0]) && !array_key_exists('user_agent', $analyticsRows[0]) && isset($analyticsRows[0]['visitor_hash']));
+@unlink($analyticsFile);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
