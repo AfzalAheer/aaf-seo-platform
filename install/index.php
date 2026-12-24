@@ -66,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($licenseApiUrl === '' || $licensePublicKey === '') {
                 throw new RuntimeException('The vendor licensing service is not configured yet. Contact the product author before installing this build.');
             }
-            $licenseClient = new \\App\\Services\\LicenseClient($licenseApiUrl, $licensePublicKey);
+            $licenseClient = new \App\Services\LicenseClient($licenseApiUrl, $licensePublicKey);
             $verifiedLicense = $licenseClient->verifyPurchaseCode($purchaseCode, $installationId, $installDomain);
             $_SESSION['aaf_install_license'] = $verifiedLicense;
             $step = 2;
