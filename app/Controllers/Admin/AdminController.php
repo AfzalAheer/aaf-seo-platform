@@ -10,6 +10,11 @@ use App\Services\AnalyticsService;
 
 final class AdminController extends AdminControllerBase
 {
+    public function liveAnalytics(Request $request): Response
+    {
+        return (new Response())->json((new AnalyticsService(dirname(__DIR__, 3) . '/storage/analytics/events.json'))->summary());
+    }
+
     public function dashboard(Request $request): Response
     {
         $count = static function (\PDO $pdo, string $table): int {
