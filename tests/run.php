@@ -47,6 +47,47 @@ $check('DI container resolution', $container->get('test.value') === 42);
 
 $config = new AAF\Support\ConfigManager();
 $config->loadDirectory($root . '/config');
+$providerContainer = new AAF\Container\Container();
+$providerManager = new AAF\Container\ProviderManager($providerContainer);
+$providerFixture = new class extends AAF\Container\ServiceProvider {
+    public function register(AAF\Container\Container $container): void { $container->instance('provider.registered', true); }
+    public function boot(AAF\Container\Container $container): void { $container->instance('provider.booted', true); }
+};
+$providerClass = get_class($providerFixture);
+$providerManager->register([$providerClass]);
+$providerManager->boot();
+$check('Service providers register before boot and boot once', $providerManager->isBooted() && $providerManager->count() === 1 && $providerContainer->get('provider.registered') === true && $providerContainer->get('provider.booted') === true);
+$eventDispatcher = new AAF\Events\EventDispatcher();
+$eventOrder = [];
+$eventDispatcher->listen('test.event', static function ($value) use (&$eventOrder) { $eventOrder[] = 'late'; return $value . '-late'; }, 20);
+$eventDispatcher->listen('test.event', static function ($value) use (&$eventOrder) { $eventOrder[] = 'early'; return $value . '-early'; }, 5);
+$eventResult = $eventDispatcher->dispatch('test.event', 'start');
+$check('Event dispatcher respects listener priority', $eventOrder === ['early','late'] && $eventResult === 'start-early-late');
+
+$addonFixtureRoot = sys_get_temp_dir() . '/aaf-addon-provider-' . bin2hex(random_bytes(4));
+$addonFixture = $addonFixtureRoot . '/fixture-addon';
+mkdir($addonFixture, 0700, true);
+file_put_contents($addonFixture . '/.active', '1');
+file_put_contents($addonFixture . '/addon.json', json_encode(['slug'=>'fixture-addon','entry'=>'Provider.php','provider_class'=>'TestAddonProviderFixture','permissions'=>['hooks']]));
+$providerSource = <<<'PHP'
+<?php
+class TestAddonProviderFixture
+{
+    public function register(\AAF\Events\HookManager $hooks): void
+    {
+        $hooks->addFilter('fixture.filter', static fn($value) => $value . '-loaded');
+    }
+}
+PHP;
+file_put_contents($addonFixture . '/Provider.php', $providerSource);
+$fixtureHooks = new AAF\Events\HookManager();
+$addonLoader = new AAF\Addons\AddonProviderLoader($addonFixtureRoot, $fixtureHooks, new AAF\Container\Container());
+$addonLoad = $addonLoader->loadActive();
+$check('Active AddonsAF providers are auto-discovered', $addonLoad['loaded'] === ['fixture-addon'] && $fixtureHooks->applyFilters('fixture.filter', 'ok') === 'ok-loaded');
+$fixtureIterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($addonFixtureRoot, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+foreach ($fixtureIterator as $fixtureItem) { $fixtureItem->isDir() ? rmdir((string)$fixtureItem->getPathname()) : unlink((string)$fixtureItem->getPathname()); }
+rmdir($addonFixtureRoot);
+
 $security = new AAF\Security\SecurityManager($config);
 $_SESSION['_aaf_csrf'] = 'known-token';
 $csrf = new AAF\Security\CsrfMiddleware($security);
@@ -185,6 +226,65 @@ foreach (App\Tools\ToolRegistry::all() as $tool) {
     }
 }
 $check('Execution of all 32 tools', count(App\Tools\ToolRegistry::all()) === 32 && $toolFailures === [], implode('; ', $toolFailures));
+
+
+$keyPair = sodium_crypto_sign_keypair();
+$secretKey = sodium_crypto_sign_secretkey($keyPair);
+$publicKey = sodium_crypto_sign_publickey($keyPair);
+$licenseInstallation = bin2hex(random_bytes(16));
+$licenseDomain = 'buyer.example';
+$licenseClaims = [
+    'status' => 'valid',
+    'product_id' => 'aaf-seo-platform',
+    'license_id' => 'test-license',
+    'installation_id' => $licenseInstallation,
+    'domain' => $licenseDomain,
+    'iat' => time(),
+    'exp' => time() + 3600,
+];
+$licenseToken = rtrim(strtr(base64_encode(json_encode($licenseClaims, JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
+$licenseSignature = rtrim(strtr(base64_encode(sodium_crypto_sign_detached($licenseToken, $secretKey)), '+/', '-_'), '=');
+$publicKeyEncoded = base64_encode($publicKey);
+$check('Signed license accepts matching installation and domain', App\Services\LicenseClient::validateStoredToken($licenseToken, $licenseSignature, $publicKeyEncoded, $licenseInstallation, $licenseDomain));
+$check('Signed license rejects a different domain', !App\Services\LicenseClient::validateStoredToken($licenseToken, $licenseSignature, $publicKeyEncoded, $licenseInstallation, 'attacker.example'));
+$check('Signed license rejects tampered token', !App\Services\LicenseClient::validateStoredToken($licenseToken . 'x', $licenseSignature, $publicKeyEncoded, $licenseInstallation, $licenseDomain));
+
+$analyticsDb = new PDO('sqlite::memory:');
+$analyticsDb->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$analyticsDb->exec('CREATE TABLE analytics_events (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, path TEXT NOT NULL, tool_slug TEXT NULL, country_code TEXT NULL, device_type TEXT NOT NULL, visitor_hash TEXT NOT NULL, referrer_host TEXT NULL)');
+$dbAnalytics = new App\Services\DatabaseAnalyticsService($analyticsDb, 'test-app-key');
+$dbAnalytics->record('/tools/keyword-density?secret=query', [
+    'method'=>'GET','session_id'=>'test-session','user_agent'=>'Mozilla Android Mobile',
+    'trusted_cloudflare_country'=>true,'country_code'=>'PK','referrer'=>'https://www.google.com/search?q=private',
+]);
+$dbSummary = $dbAnalytics->summary();
+$storedEvent = $analyticsDb->query('SELECT * FROM analytics_events LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+$check('Database analytics stores page, tool, country and device aggregates', $dbSummary['pageviews_today'] === 1 && ($dbSummary['top_tools']['keyword-density'] ?? 0) === 1 && ($dbSummary['countries']['PK'] ?? 0) === 1 && $dbSummary['devices']['mobile'] === 1);
+$check('Database analytics stores referrer host without query strings', ($storedEvent['referrer_host'] ?? '') === 'www.google.com' && !str_contains((string)$storedEvent['path'], '?') && !array_key_exists('user_agent', $storedEvent));
+$dbAnalytics->record('/admin/settings', ['method'=>'GET','session_id'=>'test-session','app_key'=>'test-app-key']);
+$dbAnalytics->record('/tools/keyword-density', ['method'=>'POST','session_id'=>'test-session','app_key'=>'test-app-key']);
+$check('Database analytics excludes admin and non-GET events', $dbAnalytics->summary()['pageviews_today'] === 1);
+$check('Signed update verifier and vendor service are present', class_exists(App\Services\SignedUpdateClient::class) && is_file($root . '/vendor-service/public/index.php') && is_file($root . '/vendor-service/public/admin.php'));
+
+$analyticsFile = sys_get_temp_dir() . '/aaf-analytics-' . bin2hex(random_bytes(5)) . '.json';
+$analyticsService = new App\Services\AnalyticsService($analyticsFile);
+$analyticsService->record('/tools/word-counter', [
+    'method' => 'GET', 'session_id' => 'session-one', 'app_key' => 'test-app-key',
+    'user_agent' => 'Mozilla/5.0 (Android Mobile)', 'trusted_cloudflare_country' => true,
+    'country_code' => 'PK',
+]);
+$analyticsService->record('/admin', [
+    'method' => 'GET', 'session_id' => 'admin-session', 'app_key' => 'test-app-key',
+]);
+$analyticsService->record('/tools/slug-generator', [
+    'method' => 'POST', 'session_id' => 'session-two', 'app_key' => 'test-app-key',
+]);
+$analyticsSummary = $analyticsService->summary();
+$analyticsRows = $analyticsService->rows();
+$check('Analytics records public GET pageviews only', count($analyticsRows) === 1 && ($analyticsRows[0]['tool_slug'] ?? '') === 'word-counter');
+$check('Analytics provides live, daily, country and device aggregates', ($analyticsSummary['online'] ?? 0) === 1 && ($analyticsSummary['pageviews_today'] ?? 0) === 1 && ($analyticsSummary['countries']['PK'] ?? 0) === 1 && ($analyticsSummary['devices']['mobile'] ?? 0) === 1);
+$check('Analytics avoids raw IP and user-agent storage', !array_key_exists('ip_address', $analyticsRows[0]) && !array_key_exists('user_agent', $analyticsRows[0]) && isset($analyticsRows[0]['visitor_hash']));
+@unlink($analyticsFile);
 
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {

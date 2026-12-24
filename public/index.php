@@ -3,12 +3,15 @@
 declare(strict_types=1);
 
 use AAF\Http\MiddlewarePipeline;
+use AAF\Addons\AddonProviderLoader;
+use AAF\Events\HookManager;
 use AAF\Http\Request;
 use AAF\Http\Response;
 use AAF\Http\Router;
 use AAF\Security\SecurityManager;
 use AAF\Support\ConfigManager;
 use App\Services\AnalyticsService;
+use App\Services\DatabaseAnalyticsService;
 use App\Services\RedirectManager;
 
 $basePath = dirname(__DIR__);
@@ -29,6 +32,8 @@ $security = $container->get(SecurityManager::class);
 $router = $container->get(Router::class);
 /** @var MiddlewarePipeline $pipeline */
 $pipeline = $container->get(MiddlewarePipeline::class);
+$addonLoadReport = (new AddonProviderLoader($basePath . '/addons', $container->get(HookManager::class), $container))->loadActive();
+$container->get(HookManager::class)->doAction('aaf.booted', $container);
 
 $security->configureSecureSession($request);
 $security->applyHttpHeaders($request);
@@ -43,7 +48,22 @@ require $basePath . '/routes/api.php';
 require $basePath . '/routes/web.php';
 require $basePath . '/routes/admin.php';
 
-(new AnalyticsService($basePath . '/storage/analytics/events.json'))->record($request->path());
+try {
+    (new DatabaseAnalyticsService($container->get(\AAF\Database\Connection::class)->getPdo(), (string) (getenv('APP_KEY') ?: '')))->record($request->path(), [
+    'method' => $request->method(),
+    'session_id' => session_id(),
+    'app_key' => (string) (getenv('APP_KEY') ?: ''),
+    'user_agent' => (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''),
+    'trusted_cloudflare_country' => filter_var(getenv('TRUST_CLOUDFLARE_COUNTRY') ?: 'false', FILTER_VALIDATE_BOOLEAN),
+    'country_code' => (string) ($_SERVER['HTTP_CF_IPCOUNTRY'] ?? ''),
+    'referrer' => (string) ($_SERVER['HTTP_REFERER'] ?? ''),
+]);
+} catch (Throwable) {
+    (new AnalyticsService($basePath . '/storage/analytics/events.json'))->record($request->path(), [
+        'method' => $request->method(), 'session_id' => session_id(), 'app_key' => (string) (getenv('APP_KEY') ?: ''),
+        'user_agent' => (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''),
+    ]);
+}
 $redirectManager = new RedirectManager($basePath . '/storage/cache/redirects.json');
 $redirect = $redirectManager->find($request->path());
 if ($redirect !== null) {
@@ -96,6 +116,38 @@ $pipeline->use(static function (Request $request, callable $next) use ($containe
         $sessions->touch(session_id());
     } catch (\Throwable) {
         return (new Response())->json(['error' => 'Session service unavailable'], 503);
+    }
+    return $next($request);
+});
+
+$pipeline->use(static function (Request $request, callable $next) use ($config, $basePath): Response {
+    $licenseConfig = (array) $config->get('license', []);
+    $path = $request->path();
+    $protectedToolPath = $path === '/tools' || $path === '/api/tools' || $path === '/tools/execute' || $path === '/api/tools/execute' || preg_match('~^/tools/[a-z0-9-]+$~', $path) === 1;
+    if (!(bool) ($licenseConfig['enforce'] ?? false) || !$protectedToolPath) {
+        return $next($request);
+    }
+
+    $appUrl = (string) $config->get('app.url', '');
+    $domain = strtolower((string) (parse_url($appUrl, PHP_URL_HOST) ?: ''));
+    $installationId = (string) (getenv('APP_INSTALLATION_ID') ?: '');
+    $licenseStatePath = $basePath . '/storage/license-entitlement.json';
+    $licenseStateExists = is_file($licenseStatePath);
+    $licenseState = $licenseStateExists ? json_decode((string) @file_get_contents($licenseStatePath), true) : null;
+    $token = is_array($licenseState) ? (string) ($licenseState['token'] ?? '') : ($licenseStateExists ? '' : (string) (getenv('APP_LICENSE_TOKEN') ?: ''));
+    $signature = is_array($licenseState) ? (string) ($licenseState['signature'] ?? '') : ($licenseStateExists ? '' : (string) (getenv('APP_LICENSE_SIGNATURE') ?: ''));
+    $publicKey = (string) ($licenseConfig['public_key'] ?? '');
+
+    if (!\App\Services\LicenseClient::validateStoredToken($token, $signature, $publicKey, $installationId, $domain)) {
+        if ($request->method() === 'GET') {
+            $html = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AAF License Required</title><body style="font:16px/1.6 system-ui;max-width:620px;margin:12vh auto;padding:24px;color:#123"><h1>AAF license verification required</h1><p>This installation does not currently have a valid signed product entitlement. SEO tools are unavailable until the license is restored.</p><p><a href="/admin/license">Open license and updates</a></p></body></html>';
+            return (new Response())->status(402)->header('Content-Type', 'text/html; charset=utf-8')->body($html);
+        }
+        return (new Response())->status(402)->json([
+            'error' => 'A valid AAF license is required to execute tools.',
+            'code' => 'license_required',
+            'license_url' => '/admin/license',
+        ]);
     }
     return $next($request);
 });

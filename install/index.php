@@ -26,8 +26,16 @@ require $basePath . '/vendor/autoload.php';
 $step = max(1, min(4, (int) ($_POST['step'] ?? $_GET['step'] ?? 1)));
 $errors = [];
 $success = [];
+if (empty($_SESSION['aaf_installation_id'])) {
+    $_SESSION['aaf_installation_id'] = bin2hex(random_bytes(16));
+}
+$installationId = (string) $_SESSION['aaf_installation_id'];
+$hostHeader = (string) ($_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? '');
+$installDomain = strtolower((string) (parse_url('https://' . $hostHeader, PHP_URL_HOST) ?: ''));
+$licenseApiUrl = (string) (getenv('AAF_LICENSE_API_URL') ?: '');
+$licensePublicKey = (string) (getenv('AAF_LICENSE_PUBLIC_KEY') ?: '');
 
-$requiredExtensions = ['pdo', 'mbstring', 'openssl', 'json'];
+$requiredExtensions = ['pdo', 'mbstring', 'openssl', 'json', 'sodium'];
 $missingExtensions = array_values(array_filter($requiredExtensions, static fn(string $extension): bool => !extension_loaded($extension)));
 $pdoMysql = in_array('mysql', PDO::getAvailableDrivers(), true);
 
@@ -52,7 +60,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         http_response_code(419);
         exit('Invalid CSRF token. Reload the installer and try again.');
     }
-    if ($step === 2) {
+    if ($step === 1) {
+        $purchaseCode = trim((string) ($_POST['purchase_code'] ?? ''));
+        try {
+            if ($licenseApiUrl === '' || $licensePublicKey === '') {
+                throw new RuntimeException('The vendor licensing service is not configured yet. Contact the product author before installing this build.');
+            }
+            $licenseClient = new \App\Services\LicenseClient($licenseApiUrl, $licensePublicKey);
+            $verifiedLicense = $licenseClient->verifyPurchaseCode($purchaseCode, $installationId, $installDomain);
+            $_SESSION['aaf_install_license'] = $verifiedLicense;
+            $step = 2;
+            $success[] = 'Purchase code verified. Continue with database setup.';
+        } catch (Throwable $exception) {
+            $errors[] = $exception->getMessage();
+        }
+    } elseif ($step === 2) {
+        if (!is_array($_SESSION['aaf_install_license'] ?? null)) {
+            $step = 1;
+            $errors[] = 'Verify a valid CodeCanyon purchase code before database setup.';
+        } else {
         $host = trim((string) ($_POST['db_host'] ?? '127.0.0.1'));
         $port = (int) ($_POST['db_port'] ?? 3306);
         $database = trim((string) ($_POST['db_database'] ?? ''));
@@ -75,6 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $errors[] = 'Database connection failed.';
             }
         }
+        }
     } elseif ($step === 3) {
         $adminName = trim((string) ($_POST['admin_name'] ?? ''));
         $adminEmail = trim((string) ($_POST['admin_email'] ?? ''));
@@ -88,7 +115,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($step === 4) {
         $db = $_SESSION['aaf_install_db'] ?? null;
         $admin = $_SESSION['aaf_install_admin'] ?? null;
-        if (!is_array($db) || !is_array($admin)) {
+        $license = $_SESSION['aaf_install_license'] ?? null;
+        if (!is_array($db) || !is_array($admin) || !is_array($license)) {
             $errors[] = 'Installation state is incomplete.';
         } else {
             try {
@@ -121,6 +149,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'DB_PASSWORD=' . $db['password'],
                     'SESSION_SAVE_PATH=storage/sessions',
                     'APP_KEY=' . bin2hex(random_bytes(32)),
+                    'APP_INSTALLATION_ID=' . $installationId,
+                    'APP_LICENSE_TOKEN=' . (string) $license['token'],
+                    'APP_LICENSE_SIGNATURE=' . (string) $license['signature'],
+                    'AAF_LICENSE_PUBLIC_KEY=' . $licensePublicKey,
+                    'AAF_LICENSE_API_URL=' . $licenseApiUrl,
+                    'AAF_LICENSE_ENFORCEMENT=true',
                 ];
                 file_put_contents($basePath . '/.env', implode(PHP_EOL, $env) . PHP_EOL, LOCK_EX);
                 file_put_contents($lockFile, gmdate(DATE_ATOM), LOCK_EX);
@@ -137,19 +171,47 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AAF Installation</title>
-<style>body{font-family:system-ui;max-width:48rem;margin:2rem auto;padding:1rem}fieldset{margin:1rem 0}label{display:block;margin:.5rem 0}.ok{color:#166534}.error{color:#991b1b}.steps{display:flex;gap:.5rem}</style></head>
+<style>body{font-family:system-ui;max-width:48rem;margin:2rem auto;padding:1rem}fieldset{margin:1rem 0}label{display:block;margin:.5rem 0}.ok{color:#166534}.error{color:#991b1b}.steps{display:flex;gap:.5rem}
+:root{color-scheme:light;--green:#059669;--green-dark:#047857;--ink:#12251f;--muted:#64756e;--line:#dce9e3;--surface:#fff}
+*{box-sizing:border-box}
+body{max-width:none;min-height:100vh;margin:0;padding:36px 18px;display:grid;place-items:center;background:radial-gradient(circle at 10% 5%,#d1fae5 0,transparent 34%),radial-gradient(circle at 90% 95%,#ccfbf1 0,transparent 30%),#f3f8f5;color:var(--ink);font:15px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.installer-shell{width:min(760px,100%);padding:clamp(22px,5vw,44px);background:rgba(255,255,255,.96);border:1px solid #dce9e3;border-radius:24px;box-shadow:0 24px 70px #123c2b18}
+.installer-brand{display:flex;align-items:center;gap:13px;padding-bottom:22px;border-bottom:1px solid var(--line);margin-bottom:26px}
+.installer-mark{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(135deg,#34d399,#047857);color:white;font-size:19px;font-weight:900;box-shadow:0 8px 20px #05966935}
+.installer-brand strong{display:block;font-size:16px;letter-spacing:.02em}.installer-brand small{display:block;color:var(--muted);font-size:12px}
+h1{font-size:clamp(25px,5vw,34px);line-height:1.15;letter-spacing:-.04em;margin:0 0 8px}body>h1{display:none}
+p{color:var(--muted)}fieldset{border:1px solid var(--line);border-radius:15px;padding:20px;margin:20px 0;background:#fbfefc}legend{padding:0 8px;color:#047857;font-size:13px;font-weight:800}
+label{display:block;margin:13px 0;color:#243b32;font-weight:700;font-size:13px}
+input{display:block;width:100%;min-height:46px;margin-top:6px;padding:10px 13px;border:1px solid #cbdcd3;border-radius:10px;background:white;color:#12251f;font:inherit;outline:none;transition:border-color .15s,box-shadow .15s}
+input:focus{border-color:#10b981;box-shadow:0 0 0 4px #10b98120}
+button{min-height:46px;padding:0 20px;border-radius:11px;background:linear-gradient(100deg,#059669,#047857);color:white;font-weight:800;box-shadow:0 8px 18px #0596692b}
+button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.steps{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#ecfdf5;border:1px solid #c7f0dc;border-radius:12px;color:#047857;font-size:13px;font-weight:800}
+.steps:before{content:"";width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 0 4px #10b98122}
+.ok{padding:11px 13px;border-radius:10px;background:#ecfdf5;color:#166534}.error{padding:11px 13px;border-radius:10px;background:#fef2f2;color:#991b1b}
+@media(max-width:560px){body{padding:14px 10px}.installer-shell{padding:22px 16px;border-radius:18px}fieldset{padding:15px}}
+</style></head>
 <body>
-<h1>AAF Installation Wizard</h1>
+<main class="installer-shell">
+<header class="installer-brand"><span class="installer-mark">AAF</span><div><strong>AAF Installation Wizard</strong><small>Secure setup · Afzal Aheer Framework</small></div></header>
+<h1>Let's set up your platform</h1>
 <div class="steps"><strong>Step <?= $step ?> of 4</strong></div>
 <?php foreach ($errors as $error): ?><p class="error"><?= $escape($error) ?></p><?php endforeach; ?>
 <?php foreach ($success as $message): ?><p class="ok"><?= $escape($message) ?></p><?php endforeach; ?>
 <?php if ($step === 1): ?>
-<form method="get"><fieldset><legend>Requirements</legend>
+<form method="post"><input type="hidden" name="_csrf" value="<?= $csrfToken ?>"><input type="hidden" name="step" value="1">
+<fieldset><legend>Server requirements</legend>
 <p>PHP <?= PHP_VERSION ?> <?= version_compare(PHP_VERSION, '8.2.0', '>=') ? '<span class="ok">supported</span>' : '<span class="error">unsupported</span>' ?></p>
 <p>PDO MySQL: <?= $pdoMysql ? '<span class="ok">available</span>' : '<span class="error">missing</span>' ?></p>
 <p>Missing extensions: <?= $missingExtensions === [] ? '<span class="ok">none</span>' : $escape(implode(', ', $missingExtensions)) ?></p>
 <p>Writable directories: <?= count($writableDirectories) ?>/5</p>
-</fieldset><input type="hidden" name="step" value="2"><button <?= version_compare(PHP_VERSION, '8.2.0', '<') || $pdoMysql === false || $missingExtensions !== [] ? 'disabled' : '' ?>>Continue</button></form>
+</fieldset>
+<fieldset><legend>CodeCanyon purchase verification</legend>
+<p>Enter the original purchase code from your CodeCanyon account. Verification is performed securely by the vendor server before installation continues.</p>
+<label>Purchase Code <input name="purchase_code" type="password" autocomplete="off" minlength="20" maxlength="100" required></label>
+<p>Your purchase code is not saved in the installation configuration.</p>
+</fieldset>
+<button <?= version_compare(PHP_VERSION, '8.2.0', '<') || $pdoMysql === false || $missingExtensions !== [] ? 'disabled' : '' ?>>Verify purchase and continue</button></form>
 <?php elseif ($step === 2): ?>
 <form method="post"><input type="hidden" name="_csrf" value="<?= $csrfToken ?>"><input type="hidden" name="step" value="2"><fieldset><legend>Database</legend>
 <label>Host <input name="db_host" value="127.0.0.1" required></label>
@@ -167,4 +229,5 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
 <?php else: ?>
 <form method="post"><input type="hidden" name="_csrf" value="<?= $csrfToken ?>"><input type="hidden" name="step" value="4"><fieldset><legend>Finalize</legend><label>Application URL <input name="app_url" type="url" value="http://localhost:8000/MYOWNSCRIPT" required></label><p>Review the database and administrator settings, then finalize.</p></fieldset><button <?= $pdoMysql ? '' : 'disabled' ?>>Finalize installation</button></form>
 <?php endif; ?>
+</main>
 </body></html>

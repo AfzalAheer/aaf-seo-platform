@@ -50,14 +50,43 @@ final class AddonManager
             throw new RuntimeException('Invalid addon ZIP.');
         }
         $manifestName = null;
+        $seenPaths = [];
+        $expandedBytes = 0;
+        if ($zip->numFiles < 1 || $zip->numFiles > 2000) {
+            $zip->close();
+            throw new RuntimeException('Addon ZIP contains an unsupported number of entries.');
+        }
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $name = str_replace('\\', '/', (string) $zip->getNameIndex($i));
-            if (str_starts_with($name, '/') || str_contains($name, '../') || str_contains($name, "\0")) {
+            $segments = explode('/', rtrim($name, '/'));
+            if ($name === '' || str_starts_with($name, '/') || preg_match('/^[A-Za-z]:/', $name)
+                || str_contains($name, "\0") || in_array('..', $segments, true) || in_array('.', $segments, true)
+                || isset($seenPaths[$name])) {
                 $zip->close();
-                throw new RuntimeException('Addon ZIP contains unsafe paths.');
+                throw new RuntimeException('Addon ZIP contains unsafe or duplicate paths.');
             }
-            if (preg_match('#(^|/)addon\.json$#', $name)) {
-                $manifestName ??= $name;
+            $seenPaths[$name] = true;
+            $stat = $zip->statIndex($i);
+            $expandedBytes += (int) ($stat['size'] ?? 0);
+            if ($expandedBytes > 100 * 1024 * 1024) {
+                $zip->close();
+                throw new RuntimeException('Addon ZIP expands beyond the 100 MB safety limit.');
+            }
+            $opsys = 0;
+            $attributes = 0;
+            if ($zip->getExternalAttributesIndex($i, $opsys, $attributes) && $opsys === ZipArchive::OPSYS_UNIX) {
+                $mode = ($attributes >> 16) & 0170000;
+                if ($mode === 0120000) {
+                    $zip->close();
+                    throw new RuntimeException('Addon ZIP symlinks are not allowed.');
+                }
+            }
+            if (preg_match('#(^|/)addon\\.json$#', $name)) {
+                if ($manifestName !== null) {
+                    $zip->close();
+                    throw new RuntimeException('Addon ZIP must contain exactly one addon.json manifest.');
+                }
+                $manifestName = $name;
             }
         }
         if ($manifestName === null) {

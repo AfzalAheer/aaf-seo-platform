@@ -1,76 +1,210 @@
 <?php
 
-/**
- * app/Services/AnalyticsService.php component for the AAF platform.
- */
-
 declare(strict_types=1);
 
 namespace App\Services;
 
 /**
- * AnalyticsService class implementation.
+ * Privacy-conscious first-party analytics.
+ *
+ * Stores aggregate-friendly page events without raw IP addresses, raw user agents,
+ * query strings, or browser fingerprints. Country attribution is only accepted
+ * when the operator explicitly enables a trusted Cloudflare proxy header.
  */
 final class AnalyticsService
 {
-    /**
-     * Execute the __construct operation.
-     *
-     * @return mixed
-     */
     public function __construct(private readonly string $file)
     {
     }
 
-    /**
-     * Execute the record operation.
-     *
-     * @return mixed
-     */
-    public function record(string $path): void
+    public function record(string $path, array $context = []): void
     {
-        $rows = $this->rows();
-        $rows[] = ['date' => gmdate('Y-m-d'), 'path' => $path, 'created_at' => gmdate(DATE_ATOM)];
-        file_put_contents($this->file, json_encode(array_slice($rows, -10000), JSON_UNESCAPED_SLASHES));
+        if (($context['method'] ?? 'GET') !== 'GET' || $this->isExcludedPath($path)) {
+            return;
+        }
+
+        $sessionId = (string) ($context['session_id'] ?? '');
+        if ($sessionId === '') {
+            return;
+        }
+
+        $appKey = (string) ($context['app_key'] ?? '');
+        if ($appKey === '') {
+            return;
+        }
+
+        $visitorHash = hash_hmac('sha256', $sessionId . '|' . gmdate('Y-m-d'), $appKey);
+        $country = null;
+        if (($context['trusted_cloudflare_country'] ?? false) === true) {
+            $candidate = strtoupper((string) ($context['country_code'] ?? ''));
+            if (preg_match('/^[A-Z]{2}$/', $candidate) === 1 && $candidate !== 'XX' && $candidate !== 'T1') {
+                $country = $candidate;
+            }
+        }
+
+        $ua = strtolower((string) ($context['user_agent'] ?? ''));
+        $device = preg_match('/tablet|ipad/', $ua) ? 'tablet'
+            : (preg_match('/mobile|android|iphone/', $ua) ? 'mobile' : 'desktop');
+        $tool = null;
+        if (preg_match('~^/tools/([a-z0-9-]+)$~', $path, $matches) === 1 && $matches[1] !== '') {
+            $tool = $matches[1];
+        }
+
+        $directory = dirname($this->file);
+        if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
+            return;
+        }
+
+        $handle = @fopen($this->file, 'c+');
+        if ($handle === false) {
+            return;
+        }
+
+        try {
+            if (!flock($handle, LOCK_EX)) {
+                return;
+            }
+            $contents = stream_get_contents($handle);
+            $rows = is_string($contents) && $contents !== '' ? json_decode($contents, true) : [];
+            if (!is_array($rows)) {
+                $rows = [];
+            }
+            $cutoff = time() - (30 * 86400);
+            $rows = array_values(array_filter($rows, static function ($row) use ($cutoff): bool {
+                $timestamp = is_array($row) ? strtotime((string) ($row['created_at'] ?? '')) : false;
+                return $timestamp !== false && $timestamp >= $cutoff;
+            }));
+            $rows[] = [
+                'created_at' => gmdate(DATE_ATOM),
+                'path' => substr($path, 0, 300),
+                'tool_slug' => $tool,
+                'country_code' => $country,
+                'device_type' => $device,
+                'visitor_hash' => $visitorHash,
+            ];
+            if (count($rows) > 100000) {
+                $rows = array_slice($rows, -100000);
+            }
+            rewind($handle);
+            ftruncate($handle, 0);
+            fwrite($handle, json_encode($rows, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+            fflush($handle);
+            flock($handle, LOCK_UN);
+        } catch (\Throwable) {
+            // Analytics must never interrupt the visitor's page request.
+        } finally {
+            fclose($handle);
+        }
     }
 
-    /**
-     * Execute the rows operation.
-     *
-     * @return mixed
-     */
     public function rows(): array
     {
-        $rows = is_file($this->file) ? json_decode((string) file_get_contents($this->file), true) : [];
+        if (!is_file($this->file)) {
+            return [];
+        }
+        $rows = json_decode((string) @file_get_contents($this->file), true);
         return is_array($rows) ? $rows : [];
     }
 
-    /**
-     * Execute the exportJson operation.
-     *
-     * @return mixed
-     */
+    public function summary(int $liveWindowSeconds = 300): array
+    {
+        $rows = $this->rows();
+        $today = gmdate('Y-m-d');
+        $now = time();
+        $viewsToday = 0;
+        $visitorsToday = [];
+        $liveVisitors = [];
+        $topPages = [];
+        $countries = [];
+        $devices = ['desktop' => 0, 'mobile' => 0, 'tablet' => 0];
+        $recent = [];
+
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $created = strtotime((string) ($row['created_at'] ?? ''));
+            if ($created === false) {
+                continue;
+            }
+            $path = (string) ($row['path'] ?? '/');
+            $hash = (string) ($row['visitor_hash'] ?? '');
+            if ($created >= $now - $liveWindowSeconds && $hash !== '') {
+                $liveVisitors[$hash] = true;
+            }
+            if (gmdate('Y-m-d', $created) !== $today) {
+                continue;
+            }
+            $viewsToday++;
+            if ($hash !== '') {
+                $visitorsToday[$hash] = true;
+            }
+            $topPages[$path] = ($topPages[$path] ?? 0) + 1;
+            $country = (string) ($row['country_code'] ?? '');
+            if ($country !== '') {
+                $countries[$country] = ($countries[$country] ?? 0) + 1;
+            }
+            $device = (string) ($row['device_type'] ?? '');
+            if (isset($devices[$device])) {
+                $devices[$device]++;
+            }
+            $recent[] = [
+                'path' => $path,
+                'created_at' => (string) ($row['created_at'] ?? ''),
+                'country_code' => $country !== '' ? $country : '—',
+                'device_type' => $device !== '' ? $device : 'unknown',
+                'tool_slug' => (string) ($row['tool_slug'] ?? ''),
+            ];
+        }
+
+        arsort($topPages);
+        arsort($countries);
+        return [
+            'online' => count($liveVisitors),
+            'pageviews_today' => $viewsToday,
+            'unique_visitors_today' => count($visitorsToday),
+            'top_pages' => array_slice($topPages, 0, 8, true),
+            'countries' => array_slice($countries, 0, 8, true),
+            'devices' => $devices,
+            'recent' => array_slice(array_reverse($recent), 0, 12),
+            'retention_days' => 30,
+            'live_window_seconds' => $liveWindowSeconds,
+        ];
+    }
+
     public function exportJson(): string
     {
         return json_encode($this->rows(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
     }
 
-    /**
-     * Execute the exportCsv operation.
-     *
-     * @return mixed
-     */
     public function exportCsv(): string
     {
-        $rows = $this->rows();
         $output = fopen('php://temp', 'r+');
-        fputcsv($output, ['date', 'path', 'created_at']);
-        foreach ($rows as $row) {
-            fputcsv($output, [(string) ($row['date'] ?? ''), (string) ($row['path'] ?? ''), (string) ($row['created_at'] ?? '')]);
+        fputcsv($output, ['created_at', 'path', 'tool_slug', 'country_code', 'device_type']);
+        foreach ($this->rows() as $row) {
+            fputcsv($output, [
+                (string) ($row['created_at'] ?? ''),
+                (string) ($row['path'] ?? ''),
+                (string) ($row['tool_slug'] ?? ''),
+                (string) ($row['country_code'] ?? ''),
+                (string) ($row['device_type'] ?? ''),
+            ]);
         }
         rewind($output);
         $csv = stream_get_contents($output);
         fclose($output);
         return (string) $csv;
+    }
+
+    private function isExcludedPath(string $path): bool
+    {
+        return $path === '/health'
+            || $path === '/favicon.ico'
+            || str_starts_with($path, '/admin')
+            || str_starts_with($path, '/api/')
+            || str_starts_with($path, '/auth/')
+            || str_starts_with($path, '/assets/')
+            || str_starts_with($path, '/themes/')
+            || str_starts_with($path, '/analytics/');
     }
 }
