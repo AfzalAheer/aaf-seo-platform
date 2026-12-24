@@ -162,6 +162,9 @@ final class LicenseClient
             throw new RuntimeException('License renewal service is temporarily unavailable.');
         }
         $response = json_decode($body, true);
+        if ($status === 403 || (is_array($response) && ($response['status'] ?? '') === 'denied')) {
+            throw new \\DomainException('The vendor has revoked or transferred this license.');
+        }
         if ($status !== 200 || !is_array($response) || ($response['status'] ?? '') !== 'valid') {
             throw new RuntimeException('License renewal was denied. Contact product support.');
         }
