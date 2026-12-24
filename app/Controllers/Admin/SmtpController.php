@@ -38,5 +38,5 @@ final class SmtpController extends AdminControllerBase{
   *
   * @return mixed
   */
- public function test(Request $request):Response{if(!$this->verifyCsrf($this->security,$request->input('_csrf','')))return$this->forbidden();$to=trim((string)$request->input('smtp_test_address',''));if(filter_var($to,FILTER_VALIDATE_EMAIL)===false)return(new Response())->status(422)->json(['error'=>'Valid recipient required']);$from=$this->value('smtp_from_address')?:'noreply@localhost';$ok=@mail($to,'AAF SMTP test','SMTP test from AAF Admin','From: '.$from);return(new Response())->json(['status'=>$ok?'sent':'failed'],$ok?200:503);}
+ public function test(Request $request):Response{if(!$this->verifyCsrf($this->security,$request->input('_csrf','')))return$this->forbidden();$to=trim((string)$request->input('smtp_test_address',''));if(filter_var($to,FILTER_VALIDATE_EMAIL)===false)return(new Response())->status(422)->json(['error'=>'Valid recipient required']);$ok=(new \AAF\Support\SmtpMailer())->sendMessage($this->pdo,$to,'AAF SMTP test','SMTP test from AAF Admin.');return(new Response())->json(['status'=>$ok?'sent':'failed'],$ok?200:503);}
 }
