@@ -28,12 +28,16 @@ $router->post('/auth/login', static function (Request $request) use ($container,
         $stmt->execute([$email]);
         $user = $stmt->fetch(\PDO::FETCH_ASSOC);
         if (!is_array($user) || !password_verify($password, (string) $user['password_hash']) || ($user['status'] ?? '') !== 'active') return (new Response())->json(['error' => 'Invalid credentials'], 401);
+        $existingUserId = (int) ($_SESSION['aaf_user_id'] ?? 0);
+        if ($existingUserId > 0) $container->get(\AAF\Security\SessionManager::class)->revokeCurrent($existingUserId, session_id());
+        unset($_SESSION['aaf_user_id']);
+        session_regenerate_id(true);
         if ((int) ($user['two_factor_enabled'] ?? 0) === 1) {
             $_SESSION['aaf_pending_login_user_id'] = (int) $user['id'];
             $_SESSION['aaf_pending_login_at'] = time();
+            $_SESSION['aaf_pending_2fa_attempts'] = 0;
             return (new Response())->json(['status' => 'two_factor_required'], 202);
         }
-        session_regenerate_id(true);
         $_SESSION['aaf_user_id'] = (int) $user['id'];
         $container->get(\AAF\Security\SessionManager::class)->track((int) $user['id'], session_id(), (string) ($_SERVER['REMOTE_ADDR'] ?? ''), substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? 'Unknown device'), 0, 255));
         return (new Response())->json(['status' => 'authenticated']);
@@ -84,8 +88,12 @@ $router->post('/auth/2fa/verify', static function (Request $request) use ($conta
     $userId = (int) ($_SESSION['aaf_pending_login_user_id'] ?? 0);
     $startedAt = (int) ($_SESSION['aaf_pending_login_at'] ?? 0);
     if ($userId < 1 || $startedAt < time() - 300) {
-        unset($_SESSION['aaf_pending_login_user_id'], $_SESSION['aaf_pending_login_at']);
+        unset($_SESSION['aaf_pending_login_user_id'], $_SESSION['aaf_pending_login_at'], $_SESSION['aaf_pending_2fa_attempts']);
         return (new Response())->json(['error' => 'Login challenge expired; sign in again'], 401);
+    }
+    if ((int) ($_SESSION['aaf_pending_2fa_attempts'] ?? 0) >= 5) {
+        unset($_SESSION['aaf_pending_login_user_id'], $_SESSION['aaf_pending_login_at'], $_SESSION['aaf_pending_2fa_attempts']);
+        return (new Response())->json(['error' => 'Too many verification attempts; sign in again'], 429);
     }
     try {
         $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
@@ -106,7 +114,7 @@ $router->post('/auth/2fa/verify', static function (Request $request) use ($conta
                 }
             }
         }
-        if (!$valid) return (new Response())->json(['error' => 'Invalid verification code'], 401);
+        if (!$valid) {\n            $_SESSION['aaf_pending_2fa_attempts'] = (int) ($_SESSION['aaf_pending_2fa_attempts'] ?? 0) + 1;\n            if ($_SESSION['aaf_pending_2fa_attempts'] >= 5) unset($_SESSION['aaf_pending_login_user_id'], $_SESSION['aaf_pending_login_at'], $_SESSION['aaf_pending_2fa_attempts']);\n            return (new Response())->json(['error' => 'Invalid verification code'], 401);\n        }
         session_regenerate_id(true);
         $_SESSION['aaf_user_id'] = $userId;
         unset($_SESSION['aaf_pending_login_user_id'], $_SESSION['aaf_pending_login_at']);
