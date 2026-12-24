@@ -57,10 +57,10 @@ final class AddonManager
             throw new RuntimeException('Addon ZIP contains an unsupported number of entries.');
         }
         for ($i = 0; $i < $zip->numFiles; $i++) {
-            $name = str_replace('\\\\', '/', (string) $zip->getNameIndex($i));
+            $name = str_replace('\\', '/', (string) $zip->getNameIndex($i));
             $segments = explode('/', rtrim($name, '/'));
             if ($name === '' || str_starts_with($name, '/') || preg_match('/^[A-Za-z]:/', $name)
-                || str_contains($name, "\\0") || in_array('..', $segments, true) || in_array('.', $segments, true)
+                || str_contains($name, "\0") || in_array('..', $segments, true) || in_array('.', $segments, true)
                 || isset($seenPaths[$name])) {
                 $zip->close();
                 throw new RuntimeException('Addon ZIP contains unsafe or duplicate paths.');
