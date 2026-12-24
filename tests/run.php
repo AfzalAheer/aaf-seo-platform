@@ -208,6 +208,23 @@ $check('Signed license accepts matching installation and domain', App\Services\L
 $check('Signed license rejects a different domain', !App\Services\LicenseClient::validateStoredToken($licenseToken, $licenseSignature, $publicKeyEncoded, $licenseInstallation, 'attacker.example'));
 $check('Signed license rejects tampered token', !App\Services\LicenseClient::validateStoredToken($licenseToken . 'x', $licenseSignature, $publicKeyEncoded, $licenseInstallation, $licenseDomain));
 
+$analyticsDb = new PDO('sqlite::memory:');
+$analyticsDb->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$analyticsDb->exec('CREATE TABLE analytics_events (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, path TEXT NOT NULL, tool_slug TEXT NULL, country_code TEXT NULL, device_type TEXT NOT NULL, visitor_hash TEXT NOT NULL, referrer_host TEXT NULL)');
+$dbAnalytics = new App\Services\DatabaseAnalyticsService($analyticsDb, 'test-app-key');
+$dbAnalytics->record('/tools/keyword-density?secret=query', [
+    'method'=>'GET','session_id'=>'test-session','user_agent'=>'Mozilla Android Mobile',
+    'trusted_cloudflare_country'=>true,'country_code'=>'PK','referrer'=>'https://www.google.com/search?q=private',
+]);
+$dbSummary = $dbAnalytics->summary();
+$storedEvent = $analyticsDb->query('SELECT * FROM analytics_events LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+$check('Database analytics stores page, tool, country and device aggregates', $dbSummary['pageviews_today'] === 1 && ($dbSummary['top_tools']['keyword-density'] ?? 0) === 1 && ($dbSummary['countries']['PK'] ?? 0) === 1 && $dbSummary['devices']['mobile'] === 1);
+$check('Database analytics stores referrer host without query strings', ($storedEvent['referrer_host'] ?? '') === 'www.google.com' && !str_contains((string)$storedEvent['path'], '?') && !array_key_exists('user_agent', $storedEvent));
+$dbAnalytics->record('/admin/settings', ['method'=>'GET','session_id'=>'test-session','app_key'=>'test-app-key']);
+$dbAnalytics->record('/tools/keyword-density', ['method'=>'POST','session_id'=>'test-session','app_key'=>'test-app-key']);
+$check('Database analytics excludes admin and non-GET events', $dbAnalytics->summary()['pageviews_today'] === 1);
+$check('Signed update verifier and vendor service are present', class_exists(App\Services\SignedUpdateClient::class) && is_file($root . '/vendor-service/public/index.php') && is_file($root . '/vendor-service/public/admin.php'));
+
 $analyticsFile = sys_get_temp_dir() . '/aaf-analytics-' . bin2hex(random_bytes(5)) . '.json';
 $analyticsService = new App\Services\AnalyticsService($analyticsFile);
 $analyticsService->record('/tools/word-counter', [
