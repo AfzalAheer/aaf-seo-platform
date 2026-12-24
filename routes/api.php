@@ -18,7 +18,7 @@ $router->get('/auth/status', static function (): Response {
 });
 $router->post('/auth/login', static function (Request $request) use ($container, $security): Response {
     $token = (string) $request->input('_csrf', '');
-    if ($token !== '' && !$security->validateCsrf($token)) {
+    if (!$security->validateCsrf($token)) {
         return (new Response())->json(['error' => 'Invalid CSRF token'], 419);
     }
     if (!in_array('mysql', PDO::getAvailableDrivers(), true)) {
@@ -46,7 +46,7 @@ $router->post('/auth/login', static function (Request $request) use ($container,
 });
 $router->post('/auth/register', static function (Request $request) use ($container, $security): Response {
     $token = (string) $request->input('_csrf', '');
-    if ($token !== '' && !$security->validateCsrf($token)) return (new Response())->json(['error' => 'Invalid CSRF token'], 419);
+    if (!$security->validateCsrf($token)) return (new Response())->json(['error' => 'Invalid CSRF token'], 419);
     $name = trim((string) $request->input('name', ''));
     $email = strtolower(trim((string) $request->input('email', '')));
     $password = (string) $request->input('password', '');
@@ -70,11 +70,11 @@ $router->post('/auth/logout', static function (): Response {
     return (new Response())->json(['status' => 'logged_out']);
 });
 $router->get('/auth/2fa/setup', static function () use ($container): Response {
-    if (isset($_SESSION['aaf_user_id'])) {
-        return (new Response())->json(['error' => 'User account 2FA setup requires an authenticated account'], 401);
+    if ((int) ($_SESSION['aaf_user_id'] ?? 0) < 1) {
+        return (new Response())->json(['error' => 'Unauthenticated'], 401);
     }
     $secret = $container->get(\AAF\Security\TwoFactorManager::class)->generateSecret();
-    $_SESSION['aaf_phase2_2fa_secret'] = $secret;
+    $_SESSION['aaf_pending_2fa_secret'] = $secret;
     return (new Response())->json(['secret' => $secret]);
 });
 $router->get('/auth/sessions', static function (): Response {
