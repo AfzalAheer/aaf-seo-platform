@@ -119,8 +119,7 @@ final class VendorLicenseApi
                 $stmt->execute([substr($code, -4), $existing['id']]);
             } else {
                 $stmt = $this->db->prepare('INSERT INTO vendor_licenses (license_id, product_id, purchase_hash, sale_code_last4, installation_id, domain, item_id, buyer, activated_at, last_verified_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())');
-                $buyer = (string) ($sale['buyer'] ?? '');
-                $stmt->execute([$licenseId, $this->productId, $purchaseHash, substr($code, -4), $installation, $domain, $saleItemId, substr($buyer, 0, 190)]);
+                $stmt->execute([$licenseId, $this->productId, $purchaseHash, substr($code, -4), $installation, $domain, $saleItemId, '']);
             }
             $this->db->commit();
         } catch (Throwable $e) {
@@ -133,11 +132,24 @@ final class VendorLicenseApi
     private function heartbeat(): never
     {
         $input = $this->jsonInput();
-        $licenseId = (string) ($input['license_id'] ?? '');
-        $installation = (string) ($input['installation_id'] ?? '');
-        $domain = $this->normalizeDomain((string) ($input['domain'] ?? ''));
+        $token = (string) ($input['license_token'] ?? '');
+        $signature = base64_decode((string) ($input['signature'] ?? ''), true);
+        if ($token === '' || $signature === false || strlen($signature) !== SODIUM_CRYPTO_SIGN_BYTES
+            || !sodium_crypto_sign_verify_detached($signature, $token, $this->publicKey)) {
+            throw new DomainException('A valid signed entitlement is required.');
+        }
+        $claimsJson = base64_decode(strtr($token, '-_', '+/') . str_repeat('=', (4 - strlen($token) % 4) % 4), true);
+        $claims = $claimsJson === false ? null : json_decode($claimsJson, true);
+        if (!is_array($claims) || ($claims['status'] ?? '') !== 'valid'
+            || ($claims['product_id'] ?? '') !== $this->productId
+            || (int) ($claims['exp'] ?? 0) <= time()) {
+            throw new DomainException('The signed entitlement is expired or invalid.');
+        }
+        $licenseId = (string) ($claims['license_id'] ?? '');
+        $installation = (string) ($claims['installation_id'] ?? '');
+        $domain = $this->normalizeDomain((string) ($claims['domain'] ?? ''));
         if (!preg_match('/^[a-f0-9]{32}$/', $licenseId) || !preg_match('/^[a-f0-9]{32}$/', $installation)) {
-            throw new InvalidArgumentException('Invalid license identity.');
+            throw new DomainException('The signed entitlement claims are invalid.');
         }
         $stmt = $this->db->prepare('SELECT id, revoked_at FROM vendor_licenses WHERE license_id = ? AND installation_id = ? AND domain = ? LIMIT 1');
         $stmt->execute([$licenseId, $installation, $domain]);
@@ -257,7 +269,7 @@ final class VendorLicenseApi
         $key = hash_hmac('sha256', $scope . '|' . $ip, $this->hashKey);
         $this->db->beginTransaction();
         try {
-            $this->db->prepare('INSERT IGNORE INTO vendor_rate_limits (bucket_key, window_start, hits) VALUES (?, FROM_UNIXTIME(FLOOR(UNIX_TIMESTAMP(UTC_TIMESTAMP()) / ?) * ?), 0)')
+            $this->db->prepare('INSERT INTO vendor_rate_limits (bucket_key, window_start, hits) VALUES (?, FROM_UNIXTIME(FLOOR(UNIX_TIMESTAMP(UTC_TIMESTAMP()) / ?) * ?), 0) ON DUPLICATE KEY UPDATE hits = IF(window_start < VALUES(window_start), 0, hits), window_start = GREATEST(window_start, VALUES(window_start))')
                 ->execute([$key, $window, $window]);
             $stmt = $this->db->prepare('SELECT hits, window_start FROM vendor_rate_limits WHERE bucket_key = ? FOR UPDATE');
             $stmt->execute([$key]);
