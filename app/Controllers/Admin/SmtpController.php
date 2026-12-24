@@ -32,7 +32,7 @@ final class SmtpController extends AdminControllerBase{
   *
   * @return mixed
   */
- public function save(Request $request):Response{if(!$this->verifyCsrf($this->security,$request->input('_csrf','')))return$this->forbidden();$stmt=$this->pdo->prepare('UPDATE settings SET `value`=? WHERE `key`=?');foreach(['smtp_host','smtp_port','smtp_username','smtp_password','smtp_encryption','smtp_from_address','smtp_from_name']as$key){$stmt->execute([(string)$request->input($key,''),$key]);}$this->audit('update','smtp');return(new Response())->header('Location','/admin/smtp')->status(302)->body('');}
+ public function save(Request $request):Response{if(!$this->verifyCsrf($this->security,$request->input('_csrf','')))return$this->forbidden();$stmt=$this->pdo->prepare("INSERT INTO settings (`group`,`key`,`value`) VALUES ('mail',?,?) ON DUPLICATE KEY UPDATE `value`=VALUES(`value`)");foreach(['smtp_host','smtp_port','smtp_username','smtp_encryption','smtp_from_address','smtp_from_name']as$key){$stmt->execute([(string)$request->input($key,''),$key]);}$password=trim((string)$request->input('smtp_password',''));if($password!=='')$stmt->execute([$password,'smtp_password']);$this->audit('update','smtp');return(new Response())->header('Location','/admin/smtp')->status(302)->body('');}
  /**
   * Execute the test operation.
   *
