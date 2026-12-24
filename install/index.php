@@ -10,6 +10,10 @@ $basePath = dirname(__DIR__);
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
+if (empty($_SESSION['_aaf_csrf']) || !is_string($_SESSION['_aaf_csrf'])) {
+    $_SESSION['_aaf_csrf'] = bin2hex(random_bytes(32));
+}
+$csrfToken = htmlspecialchars($_SESSION['_aaf_csrf'], ENT_QUOTES, 'UTF-8');
 $lockFile = $basePath . '/storage/install.lock';
 if (is_file($lockFile)) {
     http_response_code(403);
@@ -43,6 +47,11 @@ $writableDirectories = array_filter([
 ], static fn(string $directory): bool => is_dir($directory) && is_writable($directory));
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $submittedToken = (string) ($_POST['_csrf'] ?? '');
+    if ($submittedToken === '' || !hash_equals((string) $_SESSION['_aaf_csrf'], $submittedToken)) {
+        http_response_code(419);
+        exit('Invalid CSRF token. Reload the installer and try again.');
+    }
     if ($step === 2) {
         $host = trim((string) ($_POST['db_host'] ?? '127.0.0.1'));
         $port = (int) ($_POST['db_port'] ?? 3306);
@@ -142,7 +151,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
 <p>Writable directories: <?= count($writableDirectories) ?>/5</p>
 </fieldset><input type="hidden" name="step" value="2"><button <?= version_compare(PHP_VERSION, '8.2.0', '<') || $pdoMysql === false || $missingExtensions !== [] ? 'disabled' : '' ?>>Continue</button></form>
 <?php elseif ($step === 2): ?>
-<form method="post"><input type="hidden" name="step" value="2"><fieldset><legend>Database</legend>
+<form method="post"><input type="hidden" name="_csrf" value="<?= $csrfToken ?>"><input type="hidden" name="step" value="2"><fieldset><legend>Database</legend>
 <label>Host <input name="db_host" value="127.0.0.1" required></label>
 <label>Port <input name="db_port" type="number" value="3306" required></label>
 <label>Database <input name="db_database" required></label>
@@ -150,12 +159,12 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
 <label>Password <input name="db_password" type="password"></label>
 </fieldset><button>Test connection</button></form>
 <?php elseif ($step === 3): ?>
-<form method="post"><input type="hidden" name="step" value="3"><fieldset><legend>Super Admin</legend>
+<form method="post"><input type="hidden" name="_csrf" value="<?= $csrfToken ?>"><input type="hidden" name="step" value="3"><fieldset><legend>Super Admin</legend>
 <label>Name <input name="admin_name" required></label>
 <label>Email <input name="admin_email" type="email" required></label>
 <label>Password <input name="admin_password" type="password" minlength="12" required></label>
 </fieldset><button>Continue</button></form>
 <?php else: ?>
-<form method="post"><input type="hidden" name="step" value="4"><fieldset><legend>Finalize</legend><label>Application URL <input name="app_url" type="url" value="http://localhost:8000/MYOWNSCRIPT" required></label><p>Review the database and administrator settings, then finalize.</p></fieldset><button <?= $pdoMysql ? '' : 'disabled' ?>>Finalize installation</button></form>
+<form method="post"><input type="hidden" name="_csrf" value="<?= $csrfToken ?>"><input type="hidden" name="step" value="4"><fieldset><legend>Finalize</legend><label>Application URL <input name="app_url" type="url" value="http://localhost:8000/MYOWNSCRIPT" required></label><p>Review the database and administrator settings, then finalize.</p></fieldset><button <?= $pdoMysql ? '' : 'disabled' ?>>Finalize installation</button></form>
 <?php endif; ?>
 </body></html>
