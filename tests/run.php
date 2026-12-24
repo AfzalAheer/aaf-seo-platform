@@ -69,7 +69,17 @@ $addonFixture = $addonFixtureRoot . '/fixture-addon';
 mkdir($addonFixture, 0700, true);
 file_put_contents($addonFixture . '/.active', '1');
 file_put_contents($addonFixture . '/addon.json', json_encode(['slug'=>'fixture-addon','entry'=>'Provider.php','provider_class'=>'TestAddonProviderFixture','permissions'=>['hooks']]));
-file_put_contents($addonFixture . '/Provider.php', "<?php class TestAddonProviderFixture { public function register(\\AAF\\Events\\HookManager \\$hooks): void { \\$hooks->addFilter('fixture.filter', static fn(\\$value) => \\$value . '-loaded'); } }");
+$providerSource = <<<'PHP'
+<?php
+class TestAddonProviderFixture
+{
+    public function register(\\AAF\\Events\\HookManager $hooks): void
+    {
+        $hooks->addFilter('fixture.filter', static fn($value) => $value . '-loaded');
+    }
+}
+PHP;
+file_put_contents($addonFixture . '/Provider.php', $providerSource);
 $fixtureHooks = new AAF\Events\HookManager();
 $addonLoader = new AAF\Addons\AddonProviderLoader($addonFixtureRoot, $fixtureHooks, new AAF\Container\Container());
 $addonLoad = $addonLoader->loadActive();
