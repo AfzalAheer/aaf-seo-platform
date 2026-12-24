@@ -16,8 +16,10 @@ final class LicenseController extends AdminControllerBase
     {
         $config = require dirname(__DIR__, 3) . '/config/license.php';
         $installationId = (string) (getenv('APP_INSTALLATION_ID') ?: '');
-        $token = (string) (getenv('APP_LICENSE_TOKEN') ?: '');
-        $signature = (string) (getenv('APP_LICENSE_SIGNATURE') ?: '');
+        $licenseStatePath = dirname(__DIR__, 3) . '/storage/license-entitlement.json';
+        $licenseState = is_file($licenseStatePath) ? json_decode((string) @file_get_contents($licenseStatePath), true) : null;
+        $token = is_array($licenseState) ? (string) ($licenseState['token'] ?? '') : (string) (getenv('APP_LICENSE_TOKEN') ?: '');
+        $signature = is_array($licenseState) ? (string) ($licenseState['signature'] ?? '') : (string) (getenv('APP_LICENSE_SIGNATURE') ?: '');
         $domain = strtolower((string) (parse_url((string) (getenv('APP_URL') ?: ''), PHP_URL_HOST) ?: ''));
         $valid = LicenseClient::validateStoredToken($token, $signature, (string) ($config['public_key'] ?? ''), $installationId, $domain);
         $claims = [];
@@ -86,9 +88,13 @@ final class LicenseController extends AdminControllerBase
         $config = require dirname(__DIR__, 3) . '/config/license.php';
         $client = new LicenseClient((string) ($config['verification_url'] ?? ''), (string) ($config['public_key'] ?? ''));
         try {
+            $licenseStatePath = dirname(__DIR__, 3) . '/storage/license-entitlement.json';
+            $licenseState = is_file($licenseStatePath) ? json_decode((string) @file_get_contents($licenseStatePath), true) : null;
+            $oldToken = is_array($licenseState) ? (string) ($licenseState['token'] ?? '') : (string) (getenv('APP_LICENSE_TOKEN') ?: '');
+            $oldSignature = is_array($licenseState) ? (string) ($licenseState['signature'] ?? '') : (string) (getenv('APP_LICENSE_SIGNATURE') ?: '');
             $result = $client->refreshEntitlement(
-                (string) (getenv('APP_LICENSE_TOKEN') ?: ''),
-                (string) (getenv('APP_LICENSE_SIGNATURE') ?: ''),
+                $oldToken,
+                $oldSignature,
                 (string) (getenv('APP_INSTALLATION_ID') ?: ''),
                 strtolower((string) (parse_url((string) (getenv('APP_URL') ?: ''), PHP_URL_HOST) ?: ''))
             );
