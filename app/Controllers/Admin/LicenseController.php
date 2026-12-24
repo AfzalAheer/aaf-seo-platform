@@ -92,9 +92,10 @@ final class LicenseController extends AdminControllerBase
         $client = new LicenseClient((string) ($config['verification_url'] ?? ''), (string) ($config['public_key'] ?? ''));
         try {
             $licenseStatePath = dirname(__DIR__, 3) . '/storage/license-entitlement.json';
-            $licenseState = is_file($licenseStatePath) ? json_decode((string) @file_get_contents($licenseStatePath), true) : null;
-            $oldToken = is_array($licenseState) ? (string) ($licenseState['token'] ?? '') : (string) (getenv('APP_LICENSE_TOKEN') ?: '');
-            $oldSignature = is_array($licenseState) ? (string) ($licenseState['signature'] ?? '') : (string) (getenv('APP_LICENSE_SIGNATURE') ?: '');
+            $licenseStateExists = is_file($licenseStatePath);
+            $licenseState = $licenseStateExists ? json_decode((string) @file_get_contents($licenseStatePath), true) : null;
+            $oldToken = is_array($licenseState) ? (string) ($licenseState['token'] ?? '') : ($licenseStateExists ? '' : (string) (getenv('APP_LICENSE_TOKEN') ?: ''));
+            $oldSignature = is_array($licenseState) ? (string) ($licenseState['signature'] ?? '') : ($licenseStateExists ? '' : (string) (getenv('APP_LICENSE_SIGNATURE') ?: ''));
             $result = $client->refreshEntitlement(
                 $oldToken,
                 $oldSignature,
