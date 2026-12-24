@@ -73,7 +73,7 @@ $providerSource = <<<'PHP'
 <?php
 class TestAddonProviderFixture
 {
-    public function register(\\AAF\\Events\\HookManager $hooks): void
+    public function register(\AAF\Events\HookManager $hooks): void
     {
         $hooks->addFilter('fixture.filter', static fn($value) => $value . '-loaded');
     }
