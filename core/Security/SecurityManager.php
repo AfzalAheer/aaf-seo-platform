@@ -59,22 +59,35 @@ final class SecurityManager
             return;
         }
         $savePath = dirname(__DIR__, 2) . '/' . (getenv('SESSION_SAVE_PATH') ?: 'storage/sessions');
-        if (is_dir($savePath)) {
-            session_save_path($savePath);
+        if (is_link($savePath)) {
+            throw new \RuntimeException('Session storage must not be a symbolic link.');
         }
+        if (!is_dir($savePath) && !mkdir($savePath, 0700, true) && !is_dir($savePath)) {
+            throw new \RuntimeException('Unable to create secure session storage.');
+        }
+        @chmod($savePath, 0700);
+        session_save_path($savePath);
+
+        $ttl = max(300, (int) $this->config->get('security.session.ttl', 7200));
+        $secureCookie = $request->isHttps();
         $cookieName = (string) $this->config->get('security.session.cookie_name', 'aaf_session');
         session_name($cookieName);
         session_set_cookie_params([
-            'lifetime' => (int) $this->config->get('security.session.ttl', 7200),
+            'lifetime' => $ttl,
             'path' => '/',
             'domain' => '',
-            'secure' => $request->isHttps(),
+            'secure' => $secureCookie,
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
         ini_set('session.use_strict_mode', '1');
+        ini_set('session.use_only_cookies', '1');
+        ini_set('session.use_trans_sid', '0');
+        ini_set('session.use_cookies', '1');
+        ini_set('session.cookie_secure', $secureCookie ? '1' : '0');
         ini_set('session.cookie_httponly', '1');
         ini_set('session.cookie_samesite', 'Lax');
+        ini_set('session.gc_maxlifetime', (string) $ttl);
         session_start();
     }
 
