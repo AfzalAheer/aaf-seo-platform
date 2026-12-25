@@ -131,7 +131,7 @@ const { chromium } = require('playwright');
       await modal.getByRole('button', { name: 'Save tool settings' }).click();
       await page.waitForURL('**/admin/tools**', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
-      record(new URL(page.url()).searchParams.get('q') === 'Word Counter CI QA', 'Editing a tool did not preserve Admin Tools search filter.');
+      record(new URL(page.url()).searchParams.get('q') === 'Word Counter', 'Editing a tool did not preserve the original Admin Tools search filter.');
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
       record(await row.locator('[data-modal-open]').count() === 1, 'Tool edit/save did not persist updated name and slug.');
       record((await row.textContent().catch(() => '')).includes('/tools/word-counter-ci-check'), 'Updated public slug is not shown.');
@@ -146,7 +146,7 @@ const { chromium } = require('playwright');
       await page.locator('button[form="bulkTools"]').click();
       await page.waitForURL('**/admin/tools**', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
-      record(new URL(page.url()).searchParams.get('q') === 'Word Counter CI QA', 'Bulk action did not preserve Admin Tools search filter.');
+      record(new URL(page.url()).searchParams.get('q') === 'Word Counter', 'Bulk action did not preserve the original Admin Tools search filter.');
       // Active-only filtering should hide the just-disabled row. Change to the
       // inactive view before asserting and selecting it for re-enablement.
 
