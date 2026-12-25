@@ -152,7 +152,7 @@ Continue source-led inspection and update this register with exact file paths an
 
 ## Outstanding AAF engineering queue
 
-1. Run CI for publisher signer and verify an actual generated archive through the buyer `AddonManager`.
+1. **Completed CI gate:** GitHub Actions run [51733596958](https://github.com/AfzalAheer/aaf-seo-platform/actions/runs/51733596958) passed the full `tests/run.php` regression suite and `tests/phase2.php` security checks on PR #5 head `9ba617a2b1d25adaf4605ea11982f1f28371a59d`. This confirms the repository's automated regression/security suite for that exact head; it does not replace a production buyer-install test or close the other release gates.
 2. Define publisher key IDs, multi-key trust configuration, key rotation/revocation, and compromise recovery.
 3. Add signing provenance and reproducible package build metadata; keep secrets in a secret manager.
 4. Audit installed add-on integrity at activation/load time, not only at upload time.
@@ -180,5 +180,5 @@ Never record a planned task as completed. Never store credentials, private keys,
 - Added `.github/workflows/php-tests.yml` to run `php tests/run.php` on pushes and pull requests using PHP 8.2 with curl, GD, mbstring, PDO SQLite, Sodium, SQLite3, and ZIP.
 - Updated `vendor-service/ADDON-PUBLISHING.md` to accurately describe the installed-provider runtime integrity gate and its limitations.
 - Commits: documentation correction `e13f5e2408a14566601ac7fc39ac18841870df9a`; CI workflow `3228b84ab220ed832ae48740d54cf06deb72b7dd`.
-- Current CI status at register update: GitHub returned no workflow run and no commit status for the workflow commit. The workflow file is committed, but execution is **not verified**. Do not claim CI passed.
+- The first standalone workflow attempt was invalid at the run level (failed before creating a job) and was removed. The existing PHP security/regression workflow was broadened on `main` to include all pull requests and feature-branch pushes; the PR branch uses the same trigger policy. This produced GitHub Actions run [51733596958](https://github.com/AfzalAheer/aaf-seo-platform/actions/runs/51733596958), which completed successfully on PR #5 head `9ba617a2b1d25adaf4605ea11982f1f28371a59d`: checkout, PHP 8.3 setup, Composer install, `php tests/run.php`, and `php tests/phase2.php` all passed. Any later commit changes the head and requires its own CI run.
 - Next gate: obtain a real run for the current PR head and resolve any failures before considering merge.
