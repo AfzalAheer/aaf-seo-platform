@@ -113,9 +113,10 @@ final class AuthController
             );
             $statement->execute([$name, $email, $this->auth->hashPassword($password)]);
             $userId = (int) $pdo->lastInsertId();
+            $expiresAt = gmdate('Y-m-d H:i:s', time() + 86400);
             $pdo->prepare(
-                'INSERT INTO email_verification_tokens (user_id, token_hash, expires_at) VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 24 HOUR))'
-            )->execute([$userId, hash('sha256', $rawToken)]);
+                'INSERT INTO email_verification_tokens (user_id, token_hash, expires_at) VALUES (?, ?, ?)'
+            )->execute([$userId, hash('sha256', $rawToken), $expiresAt]);
             $pdo->commit();
         } catch (Throwable $exception) {
             if ($pdo->inTransaction()) {
@@ -145,19 +146,21 @@ final class AuthController
         $pdo = $this->connection->getPdo();
         $pdo->beginTransaction();
         try {
+            $forUpdate = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
             $statement = $pdo->prepare(
-                'SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND used_at IS NULL AND expires_at > UTC_TIMESTAMP() LIMIT 1 FOR UPDATE'
+                'SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND used_at IS NULL AND expires_at > ? LIMIT 1' . $forUpdate
             );
-            $statement->execute([hash('sha256', $rawToken)]);
+            $statement->execute([hash('sha256', $rawToken), gmdate('Y-m-d H:i:s')]);
             $userId = (int) $statement->fetchColumn();
             if ($userId < 1) {
                 $pdo->commit();
                 return (new Response())->status(400)->body('This verification link is invalid or expired.');
             }
-            $pdo->prepare('UPDATE users SET status = ?, email_verified_at = UTC_TIMESTAMP() WHERE id = ?')
-                ->execute(['active', $userId]);
-            $pdo->prepare('UPDATE email_verification_tokens SET used_at = UTC_TIMESTAMP() WHERE token_hash = ?')
-                ->execute([hash('sha256', $rawToken)]);
+            $verifiedAt = gmdate('Y-m-d H:i:s');
+            $pdo->prepare('UPDATE users SET status = ?, email_verified_at = ? WHERE id = ?')
+                ->execute(['active', $verifiedAt, $userId]);
+            $pdo->prepare('UPDATE email_verification_tokens SET used_at = ? WHERE token_hash = ?')
+                ->execute([$verifiedAt, hash('sha256', $rawToken)]);
             $pdo->commit();
         } catch (Throwable $exception) {
             if ($pdo->inTransaction()) {
