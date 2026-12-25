@@ -521,3 +521,15 @@ Security interpretation: this legacy design is highly privileged executable exte
 6. Analytics reports should preserve AAF's minimization policy: no raw IP/browser exposure, and no untrusted remote values or URLs inserted into HTML.
 
 Evidence is static source inspection only at this stage. No live MySQL restore, browser test, or dedicated adversarial test has been performed for these modules. No AtoZ source code or schema has been copied.
+
+
+## AAF User Management hardening — PR #15 (merged 2026-12-25)
+
+- AAF PR #15, [Harden AAF user management and complete filtering](https://github.com/AfzalAheer/aaf-seo-platform/pull/15), was merged into `main` with squash commit `09a2f113224c3604a008a4d1cbc66440f356b7d4`.
+- The user directory now performs database-side name/email search, role and status filtering, a bounded 25-row page size, a separate count query, and filter-preserving previous/next navigation.
+- The user-management view no longer contains nested forms. Edit and status-change operations are separate POST forms with CSRF tokens.
+- Create/update validate name, email, password length, duplicate email, and role assignment. Non-Super Admin actors cannot assign a role containing permissions they do not hold; only an active Super Admin may assign the Super Admin role.
+- A user cannot suspend their own account. The last active Super Admin cannot be demoted or suspended.
+- Regression coverage added for database-side filtering/pagination, duplicate-email and role-assignment guards, self-suspension/last-Super-Admin protections, and valid form structure.
+- Exact PR-head CI run `51748444021` passed the PHP regression suite and phase-two security checks. Post-merge main push run `51748518294` also passed both checks.
+- Remaining QA: verify filter/pagination behavior on live MySQL with large datasets and different collations; exercise all create/edit/suspend flows in desktop/mobile browsers; test concurrent Super Admin demotion/suspension requests (the current guard is application-level and must not be treated as a proven concurrency lock).
