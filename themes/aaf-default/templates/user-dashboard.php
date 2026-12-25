@@ -31,14 +31,14 @@ $content=<<<'HTML'
       <h2>Two-factor authentication</h2>
       <p>Confirm your current password before generating an authenticator secret. The secret is encrypted before it is stored.</p>
       <form action="/account/2fa/begin" method="post">
-        <input type="hidden" name="_csrf" value="<?= $csrf ?>">
+        <input type="hidden" name="_csrf" value="__CSRF__">
         <label for="two-factor-password">Current password</label>
         <input id="two-factor-password" type="password" name="password" autocomplete="current-password" required>
         <button class="button" type="submit">Begin 2FA setup</button>
       </form>
       <p>After adding the returned secret to your authenticator app, confirm it here:</p>
       <form action="/account/2fa/confirm" method="post">
-        <input type="hidden" name="_csrf" value="<?= $csrf ?>">
+        <input type="hidden" name="_csrf" value="__CSRF__">
         <label for="two-factor-confirm-code">Authenticator code</label>
         <input id="two-factor-confirm-code" name="code" inputmode="numeric" autocomplete="one-time-code" required>
         <button class="button" type="submit">Confirm 2FA</button>
@@ -51,7 +51,7 @@ $content=<<<'HTML'
     </article>
     <article class="dashboard-panel">
       <form action="/auth/logout" method="post">
-        <input type="hidden" name="_csrf" value="<?= $csrf ?>">
+        <input type="hidden" name="_csrf" value="__CSRF__">
         <button type="submit">Sign out</button>
       </form>
     </article>
@@ -59,5 +59,6 @@ $content=<<<'HTML'
 </div>
 <aside class="ad-zone container" aria-label="Advertisement"><span>Advertisement · Account</span></aside>
 HTML;
+$content = str_replace('__CSRF__', $csrf, $content);
 $schema=['@context' => 'https://schema.org','@type' => 'ProfilePage','name' => 'AAF Platform User Dashboard'];
 echo aaf_default_layout($title??'Dashboard',$content,'Manage favorites, tool history, 2FA, and active sessions.', $schema);
