@@ -35,6 +35,7 @@ $router->get('/register', static function () use ($basePath, $security): Respons
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
 
+$router->get('/email/verify', static fn(Request $request): Response => $container->get(AuthController::class)->verifyEmail($request));
 $router->post('/auth/login', static fn(Request $request): Response => $container->get(AuthController::class)->login($request));
 $router->post('/auth/register', static fn(Request $request): Response => $container->get(AuthController::class)->register($request));
 $router->post('/auth/logout', static fn(Request $request): Response => $container->get(AuthController::class)->logout($request));
