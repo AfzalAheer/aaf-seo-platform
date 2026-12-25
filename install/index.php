@@ -34,6 +34,15 @@ $hostHeader = (string) ($_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? '');
 $installDomain = strtolower((string) (parse_url('https://' . $hostHeader, PHP_URL_HOST) ?: ''));
 $licenseApiUrl = (string) (getenv('AAF_LICENSE_API_URL') ?: '');
 $licensePublicKey = (string) (getenv('AAF_LICENSE_PUBLIC_KEY') ?: '');
+$appEnvironment = strtolower((string) (getenv('APP_ENV') ?: 'local'));
+$remoteAddress = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+$requestHost = strtolower((string) (parse_url('http://' . $hostHeader, PHP_URL_HOST) ?: ''));
+$isLoopbackAddress = in_array($remoteAddress, ['127.0.0.1', '::1'], true);
+$isLoopbackHost = in_array($requestHost, ['localhost', '127.0.0.1', '::1'], true);
+$localDevelopmentMode = $appEnvironment === 'local'
+    && filter_var(getenv('AAF_LOCAL_INSTALL_MODE') ?: 'false', FILTER_VALIDATE_BOOLEAN)
+    && $isLoopbackAddress
+    && $isLoopbackHost;
 
 $requiredExtensions = ['pdo', 'mbstring', 'openssl', 'json', 'sodium'];
 $missingExtensions = array_values(array_filter($requiredExtensions, static fn(string $extension): bool => !extension_loaded($extension)));
@@ -63,6 +72,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($step === 1) {
         $purchaseCode = trim((string) ($_POST['purchase_code'] ?? ''));
         try {
+            if ($localDevelopmentMode) {
+                $_SESSION['aaf_install_local_mode'] = true;
+                $_SESSION['aaf_install_license'] = ['token' => '', 'signature' => ''];
+                $step = 2;
+                $success[] = 'Local development mode enabled. No production license was created.';
+            } else {
             if ($licenseApiUrl === '' || $licensePublicKey === '') {
                 throw new RuntimeException('The vendor licensing service is not configured yet. Contact the product author before installing this build.');
             }
@@ -71,11 +86,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['aaf_install_license'] = $verifiedLicense;
             $step = 2;
             $success[] = 'Purchase code verified. Continue with database setup.';
+            }
         } catch (Throwable $exception) {
             $errors[] = $exception->getMessage();
         }
     } elseif ($step === 2) {
-        if (!is_array($_SESSION['aaf_install_license'] ?? null)) {
+        $hasLocalInstallState = $localDevelopmentMode && ($_SESSION['aaf_install_local_mode'] ?? false) === true;
+        if (!is_array($_SESSION['aaf_install_license'] ?? null) || (!$hasLocalInstallState && empty($_SESSION['aaf_install_license']['token']))) {
             $step = 1;
             $errors[] = 'Verify a valid CodeCanyon purchase code before database setup.';
         } else {
@@ -116,7 +133,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $db = $_SESSION['aaf_install_db'] ?? null;
         $admin = $_SESSION['aaf_install_admin'] ?? null;
         $license = $_SESSION['aaf_install_license'] ?? null;
-        if (!is_array($db) || !is_array($admin) || !is_array($license)) {
+        $localInstall = $localDevelopmentMode && ($_SESSION['aaf_install_local_mode'] ?? false) === true;
+        if (!is_array($db) || !is_array($admin) || !is_array($license) || (!$localInstall && empty($license['token']))) {
             $errors[] = 'Installation state is incomplete.';
         } else {
             try {
@@ -139,8 +157,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 (new Database\Seeds\InitialSeeder())->run($pdo, (string) $admin['adminName'], (string) $admin['adminEmail'], $passwordHash);
                 $env = [
                     'APP_NAME="AAF SEO Platform"',
-                    'APP_ENV=production',
-                    'APP_DEBUG=false',
+                    'APP_ENV=' . ($localInstall ? 'local' : 'production'),
+                    'APP_DEBUG=' . ($localInstall ? 'true' : 'false'),
+                    'AAF_LOCAL_INSTALL_MODE=' . ($localInstall ? 'true' : 'false'),
                     'APP_URL=' . rtrim((string) ($_POST['app_url'] ?? 'http://localhost'), '/'),
                     'DB_HOST=' . $db['host'],
                     'DB_PORT=' . $db['port'],
@@ -154,7 +173,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'APP_LICENSE_SIGNATURE=' . (string) $license['signature'],
                     'AAF_LICENSE_PUBLIC_KEY=' . $licensePublicKey,
                     'AAF_LICENSE_API_URL=' . $licenseApiUrl,
-                    'AAF_LICENSE_ENFORCEMENT=true',
+                    'AAF_LICENSE_ENFORCEMENT=' . ($localInstall ? 'false' : 'true'),
                 ];
                 file_put_contents($basePath . '/.env', implode(PHP_EOL, $env) . PHP_EOL, LOCK_EX);
                 file_put_contents($lockFile, gmdate(DATE_ATOM), LOCK_EX);
@@ -206,12 +225,19 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 <p>Missing extensions: <?= $missingExtensions === [] ? '<span class="ok">none</span>' : $escape(implode(', ', $missingExtensions)) ?></p>
 <p>Writable directories: <?= count($writableDirectories) ?>/5</p>
 </fieldset>
+<?php if ($localDevelopmentMode): ?>
+<fieldset><legend>Local development setup</legend>
+<p class="ok">Loopback-only development mode is active. This creates a local installation without a signed production entitlement. It is not a license and must never be used on a public or production server.</p>
+</fieldset>
+<button <?= version_compare(PHP_VERSION, '8.2.0', '<') || $pdoMysql === false || $missingExtensions !== [] ? 'disabled' : '' ?>>Continue with local setup</button>
+<?php else: ?>
 <fieldset><legend>CodeCanyon purchase verification</legend>
 <p>Enter the original purchase code from your CodeCanyon account. Verification is performed securely by the vendor server before installation continues.</p>
 <label>Purchase Code <input name="purchase_code" type="password" autocomplete="off" minlength="20" maxlength="100" required></label>
 <p>Your purchase code is not saved in the installation configuration.</p>
 </fieldset>
-<button <?= version_compare(PHP_VERSION, '8.2.0', '<') || $pdoMysql === false || $missingExtensions !== [] ? 'disabled' : '' ?>>Verify purchase and continue</button></form>
+<button <?= version_compare(PHP_VERSION, '8.2.0', '<') || $pdoMysql === false || $missingExtensions !== [] ? 'disabled' : '' ?>>Verify purchase and continue</button>
+<?php endif; ?></form>
 <?php elseif ($step === 2): ?>
 <form method="post"><input type="hidden" name="_csrf" value="<?= $csrfToken ?>"><input type="hidden" name="step" value="2"><fieldset><legend>Database</legend>
 <label>Host <input name="db_host" value="127.0.0.1" required></label>
