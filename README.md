@@ -112,3 +112,14 @@ The migration runner records SHA-256 checksums, serializes migration execution, 
 ## Release status
 
 The buyer dashboard, database analytics, installer purchase gate, signed entitlement client, vendor service foundation, signed release verification/staging, provider lifecycle, event dispatcher, AddonsAF provider discovery, publisher key rotation/revocation, granular admin RBAC, staged update rollback, and migration integrity checks are implemented on main and remain under active development. This is not yet a production-ready release: live shared-hosting deployment, vendor service configuration, migration recovery drills, and full update-package deployment tests remain outstanding. This repository alone does not provide the actual Envato credentials or item ID.
+
+
+## Authentication and account security
+
+The account lifecycle uses server-side login, registration, logout, and email-verification routes. New registrations remain pending until their one-use email-verification link is confirmed, so configure SMTP settings before enabling public registration. Set `APP_URL` to the canonical HTTPS origin and `APP_ENV=production` in production.
+
+Login rotates the PHP session ID, records a hash of the new ID, applies per-IP/per-account rate limits, and upgrades legacy password hashes after successful authentication. Logout and account session revocation invalidate the tracked session; a revoked session identifier is never reactivated. Password reset also revokes the user's API tokens.
+
+TOTP secrets are encrypted at rest with libsodium secretbox. Configure a unique, random `AAF_2FA_ENCRYPTION_KEY` of at least 32 characters before users enable 2FA. Existing plaintext TOTP secrets remain readable for compatibility and should be replaced through user re-enrollment. Recovery codes are stored as password hashes and consumed once.
+
+The file-backed rate limiter uses process locks and is suitable for a single-host deployment. Multi-node deployments should replace it with a shared atomic store. Email-verification resend UI, 2FA disable/recovery-code regeneration UX, and login anomaly notifications remain release follow-ups.
