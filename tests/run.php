@@ -1141,7 +1141,16 @@ $themeManager = new AAF\Theme\ThemeManager($root . '/themes', $root . '/storage/
 $themes = array_column($themeManager->available(), 'slug');
 $check('Theme switching', in_array('aaf-default', $themes, true) && in_array('aaf-pro-grid', $themes, true) && $themeManager->find('aaf-default') !== null);
 
-$check('Installer lock enforcement', str_contains((string) file_get_contents($root . '/install/index.php'), 'storage/install.lock') && str_contains((string) file_get_contents($root . '/install/index.php'), 'Installation is locked'));
+$installerSource = (string) file_get_contents($root . '/install/index.php');
+$publicFrontController = (string) file_get_contents($root . '/public/index.php');
+$check(
+    'Installer permits repeat installation without an install lock and gates the public frontend until configured',
+    !str_contains($installerSource, 'storage/install.lock')
+        && !str_contains($installerSource, 'Installation is locked')
+        && !str_contains($installerSource, 'file_put_contents($lockFile')
+        && str_contains($publicFrontController, "if (!is_file($basePath . '/.env'))")
+        && str_contains($publicFrontController, "header('Location: /install', true, 302)")
+);
 
 $sitemap = (new App\Services\SitemapGenerator())->urls(['https://example.com/', 'https://example.com/tools']);
 $sitemapIndex = (new App\Services\SitemapGenerator())->index(['https://example.com/sitemap.xml']);
