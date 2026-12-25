@@ -28,62 +28,6 @@ final class AdminController extends AdminControllerBase
         $count = static function (\PDO $pdo, string $table): int {
             try { return (int) $pdo->query("SELECT COUNT(*) FROM {$table}")->fetchColumn(); } catch (\Throwable) { return 0; }
         };
-        $todayStart = gmdate('Y-m-d 00:00:00');
-        $newUsersToday = 0;
-        try {
-            $todayUsers = $this->pdo->prepare('SELECT COUNT(*) FROM users WHERE created_at >= ?');
-            $todayUsers->execute([$todayStart]);
-            $newUsersToday = (int) $todayUsers->fetchColumn();
-        } catch (\Throwable) {
-        }
-
-        $activeUsers = 0;
-        try {
-            $activeUsers = (int) $this->pdo->query("SELECT COUNT(*) FROM users WHERE status = 'active'")->fetchColumn();
-        } catch (\Throwable) {
-            $activeUsers = $count($this->pdo, 'users');
-        }
-
-        $activeTools = 0;
-        try {
-            $activeTools = (int) $this->pdo->query('SELECT COUNT(*) FROM tools WHERE is_active = 1 AND maintenance_mode = 0')->fetchColumn();
-        } catch (\Throwable) {
-            $activeTools = $count($this->pdo, 'tools');
-        }
-
-        $kpis = [
-            'users' => $count($this->pdo, 'users'),
-            'active_users' => $activeUsers,
-            'new_users_today' => $newUsersToday,
-            'tools' => $count($this->pdo, 'tools'),
-            'active_tools' => $activeTools,
-            'categories' => $count($this->pdo, 'tool_categories'),
-            'posts' => $count($this->pdo, 'posts'),
-            'audit' => $count($this->pdo, 'admin_audit_logs'),
-        ];
-        $recentUsers = [];
-        $basePath = dirname(__DIR__, 3);
-        $serverSnapshot = (new AdminServerHealthService())->snapshot(
-            $this->pdo,
-            $basePath . '/storage'
-        );
-
-        $appConfig = require $basePath . '/config/app.php';
-        $installedVersion = (string) ($appConfig['version'] ?? 'Unknown');
-        $updateNotice = null;
-        $releaseAnnouncement = null;
-        $releaseAnnouncementState = 'not_checked';
-        $updateStatusPath = $basePath . '/storage/update-status.json';
-        $licenseConfig = require $basePath . '/config/license.php';
-        $releaseStatus = (new VerifiedReleaseStatusService(
-            $updateStatusPath,
-            $installedVersion,
-            (string) ($licenseConfig['public_key'] ?? '')
-        ))->read();
-        $releaseAnnouncement = $releaseStatus['announcement'];
-        $updateNotice = $releaseStatus['update_notice'];
-        $releaseAnnouncementState = $releaseStatus['state'];
-
         $viewerPermissions = [];
         try {
             $permissionQuery = $this->pdo->prepare(
@@ -124,6 +68,69 @@ final class AdminController extends AdminControllerBase
         $canViewBlog = $hasPermission('blog.view');
         $canViewAuthHistory = $hasPermission('auth.audit.view');
 
+        $todayStart = gmdate('Y-m-d 00:00:00');
+        $newUsersToday = 0;
+        if ($canViewUsers) {
+            try {
+                $todayUsers = $this->pdo->prepare('SELECT COUNT(*) FROM users WHERE created_at >= ?');
+                $todayUsers->execute([$todayStart]);
+                $newUsersToday = (int) $todayUsers->fetchColumn();
+            } catch (\Throwable) {
+            }
+        }
+
+        $activeUsers = 0;
+        if ($canViewUsers) {
+            try {
+                $activeUsers = (int) $this->pdo->query("SELECT COUNT(*) FROM users WHERE status = 'active'")->fetchColumn();
+            } catch (\Throwable) {
+                $activeUsers = $count($this->pdo, 'users');
+            }
+        }
+
+        $activeTools = 0;
+        if ($canViewTools) {
+            try {
+                $activeTools = (int) $this->pdo->query('SELECT COUNT(*) FROM tools WHERE is_active = 1 AND maintenance_mode = 0')->fetchColumn();
+            } catch (\Throwable) {
+                $activeTools = $count($this->pdo, 'tools');
+            }
+        }
+
+        $kpis = [
+            'users' => $canViewUsers ? $count($this->pdo, 'users') : 0,
+            'active_users' => $activeUsers,
+            'new_users_today' => $newUsersToday,
+            'tools' => $canViewTools ? $count($this->pdo, 'tools') : 0,
+            'active_tools' => $activeTools,
+            'categories' => $canViewTools ? $count($this->pdo, 'tool_categories') : 0,
+            'posts' => $canViewBlog ? $count($this->pdo, 'posts') : 0,
+            'audit' => $canViewAudit ? $count($this->pdo, 'admin_audit_logs') : 0,
+        ];
+        $recentUsers = [];
+        $basePath = dirname(__DIR__, 3);
+        $serverSnapshot = $canViewDiagnostics
+            ? (new AdminServerHealthService())->snapshot($this->pdo, $basePath . '/storage')
+            : [];
+
+        $appConfig = require $basePath . '/config/app.php';
+        $installedVersion = (string) ($appConfig['version'] ?? 'Unknown');
+        $updateNotice = null;
+        $releaseAnnouncement = null;
+        $releaseAnnouncementState = 'not_checked';
+        $updateStatusPath = $basePath . '/storage/update-status.json';
+        $licenseConfig = require $basePath . '/config/license.php';
+        $releaseStatus = (new VerifiedReleaseStatusService(
+            $updateStatusPath,
+            $installedVersion,
+            (string) ($licenseConfig['public_key'] ?? '')
+        ))->read();
+        $releaseAnnouncement = $releaseStatus['announcement'];
+        $updateNotice = $releaseStatus['update_notice'];
+        $releaseAnnouncementState = $releaseStatus['state'];
+
+
+
         $recentAudit = [];
         if ($canViewAudit) {
             try {
@@ -147,10 +154,25 @@ final class AdminController extends AdminControllerBase
                 error_log('[AAF dashboard] Authentication history unavailable: ' . $exception->getMessage());
             }
         }
-        try {
-            $analytics = (new DatabaseAnalyticsService($this->pdo, (string) (getenv('APP_KEY') ?: '')))->summary();
-        } catch (\Throwable) {
-            $analytics = (new AnalyticsService(dirname(__DIR__, 3) . '/storage/analytics/events.json'))->summary();
+        if ($canViewAnalytics) {
+            try {
+                $analytics = (new DatabaseAnalyticsService($this->pdo, (string) (getenv('APP_KEY') ?: '')))->summary();
+            } catch (\Throwable) {
+                $analytics = (new AnalyticsService(dirname(__DIR__, 3) . '/storage/analytics/events.json'))->summary();
+            }
+        } else {
+            $analytics = [
+                'online' => 0,
+                'pageviews_today' => 0,
+                'unique_visitors_today' => 0,
+                'daily_trend' => [],
+                'top_pages' => [],
+                'top_tools' => [],
+                'countries' => [],
+                'devices' => ['desktop' => 0, 'mobile' => 0, 'tablet' => 0],
+                'referrers' => [],
+                'recent' => [],
+            ];
         }
         ob_start();
         include dirname(__DIR__, 3) . '/resources/views/admin/dashboard.php';
