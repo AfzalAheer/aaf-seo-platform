@@ -157,6 +157,9 @@ const { chromium } = require('playwright');
       await page.locator('button[form="bulkTools"]').click();
       await page.waitForURL('**/admin/tools', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
+      // Bulk actions also redirect to the unfiltered listing. Reapply the
+      // search before checking the row, which may not be on the first page.
+      await page.goto(baseURL + '/admin/tools?q=Word%20Counter%20CI%20QA', { waitUntil: 'networkidle' });
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
       record((await row.locator('.status').textContent().catch(() => '')).trim() === 'Enabled', 'Bulk enable did not restore tool status.');
 
