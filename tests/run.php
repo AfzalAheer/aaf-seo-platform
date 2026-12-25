@@ -583,12 +583,12 @@ if ($addonCapabilities) {
     $publisherPackageValid = false;
     if ($publisherStatus === 0) {
         try {
-            $publisherKeyringManager = new AAF\\Addons\\AddonManager(
+            $publisherKeyringManager = new AAF\Addons\AddonManager(
                 $addonsDirectory,
-                new AAF\\Addons\\ManifestValidator(),
-                new AAF\\Addons\\SnapshotRollback($snapshotDirectory),
-                new AAF\\Addons\\SignatureVerifier(),
-                new AAF\\Addons\\TrustedKeyring(['publisher-fixture-2026' => base64_encode($addonPublicKey)])
+                new AAF\Addons\ManifestValidator(),
+                new AAF\Addons\SnapshotRollback($snapshotDirectory),
+                new AAF\Addons\SignatureVerifier(),
+                new AAF\Addons\TrustedKeyring(['publisher-fixture-2026' => base64_encode($addonPublicKey)])
             );
             $publisherManifest = $publisherKeyringManager->inspectZip($publisherZip);
             $publisherZipReader = new ZipArchive();
