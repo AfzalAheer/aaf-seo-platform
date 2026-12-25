@@ -1148,7 +1148,7 @@ $check(
     !str_contains($installerSource, 'storage/install.lock')
         && !str_contains($installerSource, 'Installation is locked')
         && !str_contains($installerSource, 'file_put_contents($lockFile')
-        && str_contains($publicFrontController, "if (!is_file($basePath . '/.env'))")
+        && str_contains($publicFrontController, "if (!is_file(\$basePath . '/.env'))")
         && str_contains($publicFrontController, "header('Location: /install', true, 302)")
 );
 
