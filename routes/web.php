@@ -127,6 +127,8 @@ $router->get('/account/sessions', static fn(Request $request): Response => $cont
 $router->post('/account/sessions/revoke', static fn(Request $request): Response => $container->get(UserAccountController::class)->revokeSession($request));
 $router->post('/account/2fa/begin', static fn(Request $request): Response => $container->get(UserAccountController::class)->beginTwoFactor($request));
 $router->post('/account/2fa/confirm', static fn(Request $request): Response => $container->get(UserAccountController::class)->confirmTwoFactor($request));
+$router->post('/account/2fa/disable', static fn(Request $request): Response => $container->get(UserAccountController::class)->disableTwoFactor($request));
+$router->post('/account/2fa/recovery-codes/regenerate', static fn(Request $request): Response => $container->get(UserAccountController::class)->regenerateRecoveryCodes($request));
 foreach (['seo', 'text', 'image', 'developer', 'calculator', 'marketing'] as $categorySlug) {
     $router->get('/category/' . $categorySlug, static function () use ($basePath, $categorySlug): Response {
         ob_start();
