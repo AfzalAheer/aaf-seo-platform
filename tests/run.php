@@ -153,6 +153,25 @@ $check(
         && ($tamperedLoad['errors']['fixture-addon'] ?? '') === 'Installed add-on signature or file integrity verification failed.'
 );
 file_put_contents($addonFixture . '/Provider.php', $providerSource);
+
+// A directory symlink must be rejected too; LEAVES_ONLY traversal can hide
+// the link itself, so the verifier must inspect directory entries directly.
+$linkedDirectory = $addonFixtureRoot . '/outside-linked-directory';
+mkdir($linkedDirectory, 0700, true);
+file_put_contents($linkedDirectory . '/outside.txt', 'outside');
+$symlinkPath = $addonFixture . '/linked-directory';
+if (@symlink($linkedDirectory, $symlinkPath)) {
+    $check(
+        'Symlinked installed add-on directories are rejected',
+        !$fixtureVerifier->verifyInstalledDirectory($addonFixture, base64_encode($fixturePublicKey))
+    );
+    unlink($symlinkPath);
+} else {
+    $skipped[] = 'AddonsAF symlink-directory verification (symlink creation unavailable)';
+}
+unlink($linkedDirectory . '/outside.txt');
+rmdir($linkedDirectory);
+
 $fixtureIterator = new RecursiveIteratorIterator(
     new RecursiveDirectoryIterator($addonFixtureRoot, FilesystemIterator::SKIP_DOTS),
     RecursiveIteratorIterator::CHILD_FIRST
