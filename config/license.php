@@ -14,13 +14,12 @@ $localDevelopmentAllowed = $appEnvironment === 'local'
     && $isLoopbackAddress;
 
 // A local-mode .env copied to a public host must not disable licensing.
-$enforceLicense = !$localDevelopmentAllowed && filter_var(
-    getenv('AAF_LICENSE_ENFORCEMENT') ?: ($appEnvironment === 'production' ? 'true' : 'false'),
-    FILTER_VALIDATE_BOOLEAN
-);
-if (!$localDevelopmentAllowed && $appEnvironment === 'local' && ($isLoopbackHost === false || $isLoopbackAddress === false)) {
-    $enforceLicense = true;
-}
+$enforceLicense = $appEnvironment === 'production'
+    || (!$localDevelopmentAllowed && $appEnvironment === 'local')
+    || (!$localDevelopmentAllowed && filter_var(
+        getenv('AAF_LICENSE_ENFORCEMENT') ?: 'false',
+        FILTER_VALIDATE_BOOLEAN
+    ));
 
 return [
     'product_id' => 'aaf-seo-platform',
