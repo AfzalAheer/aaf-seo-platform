@@ -1105,7 +1105,13 @@ $dbAnalytics->record('/tools/keyword-density?secret=query', [
     'method'=>'GET','session_id'=>'test-session','user_agent'=>'Mozilla Android Mobile',
     'trusted_cloudflare_country'=>true,'country_code'=>'PK','referrer'=>'https://www.google.com/search?q=private',
 ]);
+$yesterdayUtc = gmdate('Y-m-d 12:00:00', time() - 86400);
+$historicalEvent = $analyticsDb->prepare('INSERT INTO analytics_events (created_at,path,tool_slug,country_code,device_type,visitor_hash,referrer_host) VALUES (?,?,?,?,?,?,?)');
+$historicalEvent->execute([$yesterdayUtc, '/tools/word-counter', 'word-counter', null, 'desktop', 'prior-day-visitor', null]);
 $dbSummary = $dbAnalytics->summary();
+$dbTrend = $dbSummary['daily_trend'] ?? [];
+$yesterdayTrend = array_values(array_filter($dbTrend, static fn (array $day): bool => ($day['date'] ?? '') === gmdate('Y-m-d', time() - 86400)));
+$check('Database analytics returns seven UTC trend buckets with daily pageview and unique counts', count($dbTrend) === 7 && ($yesterdayTrend[0]['pageviews'] ?? 0) === 1 && ($yesterdayTrend[0]['unique_visitors'] ?? 0) === 1 && ($dbTrend[6]['date'] ?? '') === gmdate('Y-m-d'));
 $storedEvent = $analyticsDb->query('SELECT * FROM analytics_events LIMIT 1')->fetch(PDO::FETCH_ASSOC);
 $check('Database analytics stores page, tool, country and device aggregates', $dbSummary['pageviews_today'] === 1 && ($dbSummary['top_tools']['keyword-density'] ?? 0) === 1 && ($dbSummary['countries']['PK'] ?? 0) === 1 && $dbSummary['devices']['mobile'] === 1);
 $check('Database analytics stores referrer host without query strings', ($storedEvent['referrer_host'] ?? '') === 'www.google.com' && !str_contains((string)$storedEvent['path'], '?') && !array_key_exists('user_agent', $storedEvent));
@@ -1131,6 +1137,7 @@ $analyticsSummary = $analyticsService->summary();
 $analyticsRows = $analyticsService->rows();
 $check('Analytics records public GET pageviews only', count($analyticsRows) === 1 && ($analyticsRows[0]['tool_slug'] ?? '') === 'word-counter');
 $check('Analytics provides live, daily, country and device aggregates', ($analyticsSummary['online'] ?? 0) === 1 && ($analyticsSummary['pageviews_today'] ?? 0) === 1 && ($analyticsSummary['countries']['PK'] ?? 0) === 1 && ($analyticsSummary['devices']['mobile'] ?? 0) === 1);
+$check('File analytics returns seven daily trend buckets including zero-traffic days', count($analyticsSummary['daily_trend'] ?? []) === 7 && ($analyticsSummary['daily_trend'][6]['pageviews'] ?? 0) === 1 && ($analyticsSummary['daily_trend'][6]['date'] ?? '') === gmdate('Y-m-d'));
 $check('Analytics avoids raw IP and user-agent storage', !array_key_exists('ip_address', $analyticsRows[0]) && !array_key_exists('user_agent', $analyticsRows[0]) && isset($analyticsRows[0]['visitor_hash']));
 @unlink($analyticsFile);
 
