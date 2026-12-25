@@ -125,6 +125,22 @@ $check(
         && $fixtureHooks->applyFilters('fixture.filter', 'ok') === 'ok-loaded'
         && $fixtureContainer->get('fixture.booted') === true
 );
+
+$revokedFixtureContainer = new AAF\Container\Container();
+$revokedFixtureKeyring = new AAF\Addons\TrustedKeyring(
+    ['legacy' => base64_encode($fixturePublicKey)],
+    ['legacy']
+);
+$revokedFixtureLoad = (new AAF\Addons\AddonProviderLoader(
+    $addonFixtureRoot,
+    $revokedFixtureContainer,
+    $revokedFixtureKeyring
+))->loadActive();
+$check(
+    'Revoked publisher key blocks installed provider loading',
+    $revokedFixtureLoad['loaded'] === []
+        && ($revokedFixtureLoad['errors']['fixture-addon'] ?? '') === 'Installed add-on signature or file integrity verification failed.'
+);
 $fixtureVerifier = new AAF\Addons\SignatureVerifier();
 $check(
     'Installed add-on integrity is verified before provider execution',
