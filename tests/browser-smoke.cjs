@@ -39,6 +39,16 @@ const { chromium } = require('playwright');
         record(!!heading && heading.trim() !== '', route + ' has no main heading at ' + width + 'px.');
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
         record(!overflow, route + ' has horizontal page overflow at ' + width + 'px.');
+        if (route === '/login' || route === '/register' || route === '/password/reset' || route.startsWith('/email/verify')) {
+          const card = page.locator('.auth-card').first();
+          record(await card.isVisible(), route + ' has no visible authentication card at ' + width + 'px.');
+          const fits = await card.evaluate((el, viewportWidth) => {
+            const rect = el.getBoundingClientRect();
+            return rect.left >= -1 && rect.right <= viewportWidth + 1;
+          }, width);
+          record(fits, route + ' authentication card does not fit the viewport at ' + width + 'px.');
+          record(await page.locator('.auth-form button').first().isVisible(), route + ' primary action is not visible at ' + width + 'px.');
+        }
       }
 
       record(assetStatuses.includes(200), 'Theme JavaScript did not load successfully at ' + width + 'px.');
