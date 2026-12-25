@@ -67,14 +67,18 @@ $tempOutput = $outputFinal . '.tmp-' . bin2hex(random_bytes(6));
 $files = [];
 $iterator = new RecursiveIteratorIterator(
     new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS),
-    RecursiveIteratorIterator::LEAVES_ONLY
+    RecursiveIteratorIterator::SELF_FIRST
 );
 foreach ($iterator as $item) {
+    // Inspect directories too: LEAVES_ONLY may hide a symlinked directory.
     if ($item->isLink()) {
         throw new RuntimeException('Symlinks are not allowed in publisher add-on packages.');
     }
-    if (!$item->isFile()) {
+    if ($item->isDir()) {
         continue;
+    }
+    if (!$item->isFile()) {
+        throw new RuntimeException('Only regular files and directories are allowed in publisher add-on packages.');
     }
     $absolute = $item->getPathname();
     $relative = str_replace(chr(92), '/', substr($absolute, strlen($sourcePrefix)));
