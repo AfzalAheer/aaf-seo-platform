@@ -90,8 +90,9 @@ final class ToolController
         }
         if ((int) $record['captcha_enabled'] === 1) {
             $appHost = (string) (parse_url((string) (getenv('APP_URL') ?: ''), PHP_URL_HOST) ?: '');
+            $siteKey = trim((string) (getenv('TURNSTILE_SITE_KEY') ?: ''));
             $verifier = new TurnstileVerifier((string) (getenv('TURNSTILE_SECRET_KEY') ?: ''), $appHost !== '' ? $appHost : null);
-            if (!$verifier->isConfigured()) {
+            if ($siteKey === '' || !$verifier->isConfigured()) {
                 return (new Response())->json(['error' => 'CAPTCHA verification is not configured'], 503);
             }
             $captchaToken = (string) $request->input('cf-turnstile-response', $request->input('captcha_token', ''));
