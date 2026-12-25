@@ -68,24 +68,56 @@ $addonFixtureRoot = sys_get_temp_dir() . '/aaf-addon-provider-' . bin2hex(random
 $addonFixture = $addonFixtureRoot . '/fixture-addon';
 mkdir($addonFixture, 0700, true);
 file_put_contents($addonFixture . '/.active', '1');
-file_put_contents($addonFixture . '/addon.json', json_encode(['slug'=>'fixture-addon','entry'=>'Provider.php','provider_class'=>'TestAddonProviderFixture','permissions'=>['hooks']]));
+file_put_contents($addonFixture . '/addon.json', json_encode([
+    'slug' => 'fixture-addon',
+    'name' => 'Fixture Addon',
+    'version' => '1.0.0',
+    'entry' => 'Provider.php',
+    'provider_class' => 'TestAddonProviderFixture',
+    'permissions' => ['hooks'],
+]));
 $providerSource = <<<'PHP'
 <?php
-class TestAddonProviderFixture
+final class TestAddonProviderFixture extends \AAF\Container\ServiceProvider
 {
-    public function register(\AAF\Events\HookManager $hooks): void
+    public function register(\AAF\Container\Container $container): void
     {
-        $hooks->addFilter('fixture.filter', static fn($value) => $value . '-loaded');
+        $container->instance('fixture.registered', true);
+        $container->get(\AAF\Events\HookManager::class)->addFilter(
+            'fixture.filter',
+            static fn($value) => $value . '-loaded'
+        );
+    }
+
+    public function boot(\AAF\Container\Container $container): void
+    {
+        if ($container->get('fixture.registered') !== true) {
+            throw new \RuntimeException('Provider booted before registration completed.');
+        }
+        $container->instance('fixture.booted', true);
     }
 }
 PHP;
 file_put_contents($addonFixture . '/Provider.php', $providerSource);
+$fixtureContainer = new AAF\Container\Container();
 $fixtureHooks = new AAF\Events\HookManager();
-$addonLoader = new AAF\Addons\AddonProviderLoader($addonFixtureRoot, $fixtureHooks, new AAF\Container\Container());
+$fixtureContainer->instance(AAF\Events\HookManager::class, $fixtureHooks);
+$addonLoader = new AAF\Addons\AddonProviderLoader($addonFixtureRoot, $fixtureContainer);
 $addonLoad = $addonLoader->loadActive();
-$check('Active AddonsAF providers are auto-discovered', $addonLoad['loaded'] === ['fixture-addon'] && $fixtureHooks->applyFilters('fixture.filter', 'ok') === 'ok-loaded');
-$fixtureIterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($addonFixtureRoot, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
-foreach ($fixtureIterator as $fixtureItem) { $fixtureItem->isDir() ? rmdir((string)$fixtureItem->getPathname()) : unlink((string)$fixtureItem->getPathname()); }
+$check(
+    'Active AddonsAF providers use the two-phase service-provider lifecycle',
+    $addonLoad['loaded'] === ['fixture-addon']
+        && $addonLoad['skipped'] === []
+        && $fixtureHooks->applyFilters('fixture.filter', 'ok') === 'ok-loaded'
+        && $fixtureContainer->get('fixture.booted') === true
+);
+$fixtureIterator = new RecursiveIteratorIterator(
+    new RecursiveDirectoryIterator($addonFixtureRoot, FilesystemIterator::SKIP_DOTS),
+    RecursiveIteratorIterator::CHILD_FIRST
+);
+foreach ($fixtureIterator as $fixtureItem) {
+    $fixtureItem->isDir() ? rmdir((string) $fixtureItem->getPathname()) : unlink((string) $fixtureItem->getPathname());
+}
 rmdir($addonFixtureRoot);
 
 $security = new AAF\Security\SecurityManager($config);
@@ -136,37 +168,63 @@ $check('RBAC access enforcement', $rbac->hasPermission(1, 'admin.*') && !$rbac->
 
 $addonCapabilities = class_exists(ZipArchive::class);
 if ($addonCapabilities) {
-    $addonRoot = $root . '/addons/.verify-addon';
-    $addonZip = '/tmp/aaf-addon-verify.zip';
-    if (is_dir($addonRoot)) {
-        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($addonRoot, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
-        foreach ($iterator as $item) { $item->isDir() ? rmdir((string) $item->getPathname()) : unlink((string) $item->getPathname()); }
-        rmdir($addonRoot);
-    }
-    mkdir($addonRoot, 0700, true);
-    file_put_contents($addonRoot . '/addon.json', json_encode(['slug'=>'verify-addon','name'=>'Verify Addon','version'=>'1.0.0','entry'=>'Addon.php','permissions'=>[]]));
-    file_put_contents($addonRoot . '/Addon.php', "<?php\n");
+    $verificationRoot = sys_get_temp_dir() . '/aaf-addon-install-' . bin2hex(random_bytes(4));
+    $addonsDirectory = $verificationRoot . '/addons';
+    $snapshotDirectory = $verificationRoot . '/snapshots';
+    $packageDirectory = $verificationRoot . '/package';
+    mkdir($addonsDirectory . '/verify-addon', 0700, true);
+    mkdir($packageDirectory, 0700, true);
+    file_put_contents($addonsDirectory . '/verify-addon/original.txt', 'restore-me');
+    file_put_contents($packageDirectory . '/addon.json', json_encode([
+        'slug' => 'verify-addon',
+        'name' => 'Verify Addon',
+        'version' => '1.0.0',
+        'entry' => 'Addon.php',
+        'permissions' => [],
+    ]));
+    file_put_contents($packageDirectory . '/Addon.php', "<?php\n");
+    $addonZip = $verificationRoot . '/verify-addon.zip';
     $zip = new ZipArchive();
     $zip->open($addonZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
-    $zip->addFile($addonRoot . '/addon.json', 'verify-addon/addon.json');
-    $zip->addFile($addonRoot . '/Addon.php', 'verify-addon/Addon.php');
+    $zip->addFile($packageDirectory . '/addon.json', 'verify-addon/addon.json');
+    $zip->addFile($packageDirectory . '/Addon.php', 'verify-addon/Addon.php');
     $zip->close();
-    $addonsDirectory = $root . '/addons';
-    $snapshotDirectory = $root . '/storage/addons/snapshots';
-    $manager = new AAF\Addons\AddonManager($addonsDirectory, new AAF\Addons\ManifestValidator(), new AAF\Addons\SnapshotRollback($snapshotDirectory));
+
+    $manager = new AAF\Addons\AddonManager(
+        $addonsDirectory,
+        new AAF\Addons\ManifestValidator(),
+        new AAF\Addons\SnapshotRollback($snapshotDirectory)
+    );
     try {
         $installed = $manager->install($addonZip);
         $target = $addonsDirectory . '/verify-addon';
         $snapshot = (string) ($installed['snapshot'] ?? '');
-        $check('AddonsAF install', is_dir($target) && is_file($target . '/addon.json'));
-        if (is_dir($target)) {
-            (new AAF\Addons\SnapshotRollback($snapshotDirectory))->snapshot('verify-addon', $target);
-            $check('AddonsAF rollback', is_dir($target));
-        }
+        $check('AddonsAF install uses isolated temporary directories', is_file($target . '/addon.json') && $snapshot !== '');
+        (new AAF\Addons\SnapshotRollback($snapshotDirectory))->rollback($snapshot, $target);
+        $check(
+            'AddonsAF rollback restores the previous add-on contents',
+            is_file($target . '/original.txt')
+                && file_get_contents($target . '/original.txt') === 'restore-me'
+                && !is_file($target . '/addon.json')
+        );
     } catch (Throwable $exception) {
-        $check('AddonsAF install', false, $exception->getMessage());
+        $check('AddonsAF isolated install and rollback', false, $exception->getMessage());
     }
-    @unlink($addonZip);
+
+    $removeTree = static function (string $directory) use (&$removeTree): void {
+        if (!is_dir($directory)) {
+            return;
+        }
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST
+        );
+        foreach ($iterator as $item) {
+            $item->isDir() ? rmdir((string) $item->getPathname()) : unlink((string) $item->getPathname());
+        }
+        rmdir($directory);
+    };
+    $removeTree($verificationRoot);
 } else {
     $skipped[] = 'AddonsAF install/migration/rollback (ZIP extension unavailable)';
 }
