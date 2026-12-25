@@ -61,7 +61,7 @@ final class ToolController
         }
 
         $stmt = $this->pdo->prepare(
-            'SELECT id, slug, name, class_name, is_active, maintenance_mode, access_level, captcha_enabled
+            'SELECT t.id, t.slug, t.name, t.class_name, t.is_active, t.maintenance_mode, t.access_level, t.captcha_enabled
              FROM tools t INNER JOIN tool_categories c ON c.id = t.category_id WHERE t.slug = ? AND c.is_active = 1 LIMIT 1'
         );
         $stmt->execute([$slug]);
