@@ -28,7 +28,7 @@ final class AddonsController extends AdminControllerBase
     private function manager(): AddonManager
     {
         $root = dirname(__DIR__, 3);
-        return new AddonManager($root . '/addons', new ManifestValidator(), new SnapshotRollback($root . '/storage/addons/snapshots'));
+        return new AddonManager(\n            $root . '/addons',\n            new ManifestValidator(),\n            new SnapshotRollback($root . '/storage/addons/snapshots'),\n            new SignatureVerifier(),\n            getenv('AAF_ADDON_PUBLIC_KEY') ?: null\n        );
     }
     /**
      * Execute the root operation.
