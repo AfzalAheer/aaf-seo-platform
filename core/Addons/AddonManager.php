@@ -68,14 +68,17 @@ final class AddonManager
         }
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $name = str_replace('\\', '/', (string) $zip->getNameIndex($i));
-            $segments = explode('/', rtrim($name, '/'));
-            if ($name === '' || str_starts_with($name, '/') || preg_match('/^[A-Za-z]:/', $name)
-                || str_contains($name, "\0") || in_array('..', $segments, true) || in_array('.', $segments, true)
-                || isset($seenPaths[$name])) {
+            $normalizedName = rtrim($name, '/');
+            $segments = explode('/', $normalizedName);
+            $pathKey = strtolower($normalizedName);
+            if ($name === '' || $normalizedName === '' || str_starts_with($name, '/') || preg_match('/^[A-Za-z]:/', $name)
+                || str_contains($name, "\0") || str_contains($name, '//')
+                || in_array('', $segments, true) || in_array('..', $segments, true) || in_array('.', $segments, true)
+                || isset($seenPaths[$pathKey])) {
                 $zip->close();
                 throw new RuntimeException('Addon ZIP contains unsafe or duplicate paths.');
             }
-            $seenPaths[$name] = true;
+            $seenPaths[$pathKey] = true;
             $stat = $zip->statIndex($i);
             $expandedBytes += (int) ($stat['size'] ?? 0);
             if ($expandedBytes > 100 * 1024 * 1024) {
