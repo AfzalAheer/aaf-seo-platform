@@ -73,14 +73,6 @@ $addonFixtureRoot = sys_get_temp_dir() . '/aaf-addon-provider-' . bin2hex(random
 $addonFixture = $addonFixtureRoot . '/fixture-addon';
 mkdir($addonFixture, 0700, true);
 file_put_contents($addonFixture . '/.active', '1');
-file_put_contents($addonFixture . '/addon.json', json_encode([
-    'slug' => 'fixture-addon',
-    'name' => 'Fixture Addon',
-    'version' => '1.0.0',
-    'entry' => 'Provider.php',
-    'provider_class' => 'TestAddonProviderFixture',
-    'permissions' => ['hooks'],
-]));
 $providerSource = <<<'PHP'
 <?php
 final class TestAddonProviderFixture extends \AAF\Container\ServiceProvider
@@ -104,10 +96,27 @@ final class TestAddonProviderFixture extends \AAF\Container\ServiceProvider
 }
 PHP;
 file_put_contents($addonFixture . '/Provider.php', $providerSource);
+$fixtureKeyPair = sodium_crypto_sign_keypair();
+$fixtureSecretKey = sodium_crypto_sign_secretkey($fixtureKeyPair);
+$fixturePublicKey = sodium_crypto_sign_publickey($fixtureKeyPair);
+$fixtureManifest = [
+    'slug' => 'fixture-addon',
+    'name' => 'Fixture Addon',
+    'version' => '1.0.0',
+    'entry' => 'Provider.php',
+    'provider_class' => 'TestAddonProviderFixture',
+    'permissions' => ['hooks'],
+    'files' => ['Provider.php' => hash('sha256', $providerSource)],
+];
+$fixtureManifest['signature'] = base64_encode(sodium_crypto_sign_detached(
+    AAF\Addons\SignatureVerifier::canonicalPayload($fixtureManifest),
+    $fixtureSecretKey
+));
+file_put_contents($addonFixture . '/addon.json', json_encode($fixtureManifest, JSON_THROW_ON_ERROR));
 $fixtureContainer = new AAF\Container\Container();
 $fixtureHooks = new AAF\Events\HookManager();
 $fixtureContainer->instance(AAF\Events\HookManager::class, $fixtureHooks);
-$addonLoader = new AAF\Addons\AddonProviderLoader($addonFixtureRoot, $fixtureContainer);
+$addonLoader = new AAF\Addons\AddonProviderLoader($addonFixtureRoot, $fixtureContainer, base64_encode($fixturePublicKey));
 $addonLoad = $addonLoader->loadActive();
 $check(
     'Active AddonsAF providers use the two-phase service-provider lifecycle',
@@ -116,6 +125,24 @@ $check(
         && $fixtureHooks->applyFilters('fixture.filter', 'ok') === 'ok-loaded'
         && $fixtureContainer->get('fixture.booted') === true
 );
+$fixtureVerifier = new AAF\Addons\SignatureVerifier();
+$check(
+    'Installed add-on integrity is verified before provider execution',
+    $fixtureVerifier->verifyInstalledDirectory($addonFixture, base64_encode($fixturePublicKey))
+);
+file_put_contents($addonFixture . '/Provider.php', $providerSource . "\n// tampered after installation");
+$tamperedContainer = new AAF\Container\Container();
+$tamperedLoad = (new AAF\Addons\AddonProviderLoader(
+    $addonFixtureRoot,
+    $tamperedContainer,
+    base64_encode($fixturePublicKey)
+))->loadActive();
+$check(
+    'Modified installed add-on is blocked before provider execution',
+    $tamperedLoad['loaded'] === []
+        && ($tamperedLoad['errors']['fixture-addon'] ?? '') === 'Installed add-on signature or file integrity verification failed.'
+);
+file_put_contents($addonFixture . '/Provider.php', $providerSource);
 $fixtureIterator = new RecursiveIteratorIterator(
     new RecursiveDirectoryIterator($addonFixtureRoot, FilesystemIterator::SKIP_DOTS),
     RecursiveIteratorIterator::CHILD_FIRST
