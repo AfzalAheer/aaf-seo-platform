@@ -194,4 +194,140 @@ final class UserAccountController
         unset($_SESSION['aaf_pending_2fa_secret'], $_SESSION['aaf_pending_2fa_started_at']);
         return (new Response())->json(['status' => 'enabled', 'recovery_codes' => $codes]);
     }
+    public function disableTwoFactor(Request $request): Response
+    {
+        $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
+        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+        if ($userId < 1) {
+            return (new Response())->json(['error' => 'Unauthenticated'], 401);
+        }
+        if (!$this->rateLimiter->allow('2fa-disable:' . $userId . ':' . $ip, 3, 900)) {
+            return (new Response())->json(['error' => 'Too many attempts'], 429);
+        }
+        $statement = $this->connection->getPdo()->prepare(
+            'SELECT password_hash, two_factor_secret, two_factor_recovery_codes, two_factor_enabled FROM users WHERE id = ? LIMIT 1'
+        );
+        $statement->execute([$userId]);
+        $user = $statement->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($user) || (int) $user['two_factor_enabled'] !== 1) {
+            return (new Response())->json(['error' => 'Two-factor authentication is not enabled'], 409);
+        }
+        if (!password_verify((string) $request->input('password', ''), (string) $user['password_hash'])) {
+            return (new Response())->json(['error' => 'Current password is incorrect'], 403);
+        }
+        $code = strtoupper(trim((string) $request->input('code', '')));
+        $secret = $this->twoFactor->decryptSecret(
+            (string) $user['two_factor_secret'],
+            (string) (getenv('AAF_2FA_ENCRYPTION_KEY') ?: '')
+        );
+        $validCode = $secret !== null && $this->twoFactor->verify($secret, $code);
+        if (!$validCode && !$this->consumeRecoveryCode($userId, $code)) {
+            return (new Response())->json(['error' => 'Invalid authenticator or recovery code'], 422);
+        }
+
+        $this->connection->getPdo()->prepare(
+            'UPDATE users SET two_factor_secret = NULL, two_factor_enabled = 0, two_factor_recovery_codes = NULL WHERE id = ?'
+        )->execute([$userId]);
+        if (!$this->rotateAllSessions($userId)) {
+            return (new Response())->json(['error' => 'Two-factor authentication was disabled. Sign in again.'], 503);
+        }
+        return (new Response())->json(['status' => 'disabled']);
+    }
+
+    public function regenerateRecoveryCodes(Request $request): Response
+    {
+        $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
+        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+        if ($userId < 1) {
+            return (new Response())->json(['error' => 'Unauthenticated'], 401);
+        }
+        if (!$this->rateLimiter->allow('2fa-recovery-regenerate:' . $userId . ':' . $ip, 3, 900)) {
+            return (new Response())->json(['error' => 'Too many attempts'], 429);
+        }
+        $statement = $this->connection->getPdo()->prepare(
+            'SELECT password_hash, two_factor_secret, two_factor_enabled FROM users WHERE id = ? LIMIT 1'
+        );
+        $statement->execute([$userId]);
+        $user = $statement->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($user) || (int) $user['two_factor_enabled'] !== 1) {
+            return (new Response())->json(['error' => 'Two-factor authentication is not enabled'], 409);
+        }
+        if (!password_verify((string) $request->input('password', ''), (string) $user['password_hash'])) {
+            return (new Response())->json(['error' => 'Current password is incorrect'], 403);
+        }
+        $secret = $this->twoFactor->decryptSecret(
+            (string) $user['two_factor_secret'],
+            (string) (getenv('AAF_2FA_ENCRYPTION_KEY') ?: '')
+        );
+        if ($secret === null || !$this->twoFactor->verify($secret, (string) $request->input('code', ''))) {
+            return (new Response())->json(['error' => 'Invalid authenticator code'], 422);
+        }
+
+        $codes = $this->twoFactor->generateRecoveryCodes();
+        $algorithm = defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_BCRYPT;
+        $hashes = array_map(static fn(string $code): string => password_hash($code, $algorithm), $codes);
+        $this->connection->getPdo()->prepare('UPDATE users SET two_factor_recovery_codes = ? WHERE id = ?')
+            ->execute([json_encode($hashes, JSON_THROW_ON_ERROR), $userId]);
+        if (!$this->rotateAllSessions($userId)) {
+            return (new Response())->json(['error' => 'Recovery codes were rotated. Sign in again.'], 503);
+        }
+        return (new Response())->json(['status' => 'rotated', 'recovery_codes' => $codes]);
+    }
+
+    private function consumeRecoveryCode(int $userId, string $code): bool
+    {
+        if ($code === '') {
+            return false;
+        }
+        $pdo = $this->connection->getPdo();
+        $pdo->beginTransaction();
+        try {
+            $statement = $pdo->prepare('SELECT two_factor_recovery_codes FROM users WHERE id = ? LIMIT 1 FOR UPDATE');
+            $statement->execute([$userId]);
+            $hashes = json_decode((string) $statement->fetchColumn(), true);
+            if (!is_array($hashes)) {
+                $pdo->commit();
+                return false;
+            }
+            foreach ($hashes as $index => $hash) {
+                if (is_string($hash) && password_verify($code, $hash)) {
+                    unset($hashes[$index]);
+                    $pdo->prepare('UPDATE users SET two_factor_recovery_codes = ? WHERE id = ?')
+                        ->execute([json_encode(array_values($hashes), JSON_THROW_ON_ERROR), $userId]);
+                    $pdo->commit();
+                    return true;
+                }
+            }
+            $pdo->commit();
+            return false;
+        } catch (\Throwable $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            error_log('[AAF 2FA] Recovery-code operation failed: ' . $exception->getMessage());
+            return false;
+        }
+    }
+
+    private function rotateAllSessions(int $userId): bool
+    {
+        try {
+            $this->sessions->revoke($userId);
+            if (!session_regenerate_id(true)) {
+                return false;
+            }
+            $this->sessions->track(
+                $userId,
+                session_id(),
+                (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown'),
+                substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? 'Unknown device'), 0, 255)
+            );
+            $_SESSION['_aaf_csrf'] = bin2hex(random_bytes(32));
+            return true;
+        } catch (\Throwable $exception) {
+            error_log('[AAF 2FA] Session rotation failed: ' . $exception->getMessage());
+            return false;
+        }
+    }
+
 }
