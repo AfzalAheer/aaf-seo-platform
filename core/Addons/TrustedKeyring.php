@@ -41,21 +41,21 @@ final class TrustedKeyring
         $rawKeyring = getenv('AAF_ADDON_TRUSTED_KEYS');
         if (is_string($rawKeyring) && trim($rawKeyring) !== '') {
             try {
-                $decoded = json_decode($rawKeyring, true, 16, JSON_THROW_ON_ERROR);
+                $decoded = json_decode($rawKeyring, false, 16, JSON_THROW_ON_ERROR);
             } catch (\Throwable $exception) {
                 throw new RuntimeException('AAF_ADDON_TRUSTED_KEYS must be valid JSON.', 0, $exception);
             }
-            if (!is_array($decoded) || array_is_list($decoded)) {
+            if (!$decoded instanceof \stdClass) {
                 throw new RuntimeException('AAF_ADDON_TRUSTED_KEYS must be a JSON object keyed by key ID.');
             }
-            $keys = $decoded;
+            $keys = get_object_vars($decoded);
         }
 
         // Backward compatibility for existing buyer installs. New publishers
         // should configure AAF_ADDON_TRUSTED_KEYS and sign with explicit IDs.
         $legacyKey = getenv('AAF_ADDON_PUBLIC_KEY');
         if (is_string($legacyKey) && trim($legacyKey) !== '') {
-            if (isset($keys['legacy']) && !hash_equals((string) $keys['legacy'], trim($legacyKey))) {
+            if (isset($keys['legacy']) && (!is_string($keys['legacy']) || !hash_equals($keys['legacy'], trim($legacyKey)))) {
                 throw new RuntimeException('Legacy add-on public key conflicts with keyring entry "legacy".');
             }
             $keys['legacy'] ??= trim($legacyKey);
