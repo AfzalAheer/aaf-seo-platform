@@ -114,6 +114,10 @@ final class UserAccountController
         if ($userId < 1) {
             return (new Response())->json(['error' => 'Unauthenticated'], 401);
         }
+        $encryptionKey = (string) (getenv('AAF_2FA_ENCRYPTION_KEY') ?: '');
+        if (strlen($encryptionKey) < 32 || !function_exists('sodium_crypto_secretbox')) {
+            return (new Response())->json(['error' => 'Configure a 32-character AAF_2FA_ENCRYPTION_KEY and sodium before enabling 2FA'], 503);
+        }
         $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
         if (!$this->rateLimiter->allow('2fa-setup:' . $userId . ':' . $ip, 3, 900)) {
             return (new Response())->json(['error' => 'Too many setup attempts'], 429);
