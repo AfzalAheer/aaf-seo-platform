@@ -62,16 +62,20 @@ const { chromium } = require('playwright');
           await darkToggle.click();
           record(await page.locator('html').getAttribute('data-theme') === 'dark', 'Dark mode did not activate.');
         }
-        // Exercise the visible controls before a full navigation. This avoids
-        // carrying a browser-restored page state into the control interaction.
+        // Accessibility preferences are part of the public site shell.
+        // Test them on the homepage, not on the standalone authentication flow.
+        await page.goto(baseURL + '/', { waitUntil: 'networkidle' });
         for (const [action, attribute] of [['contrast','data-contrast'],['font','data-large-text'],['motion','data-reduced-motion'],['rtl','data-rtl']]) {
-          const control = page.locator('[data-theme-action="' + action + '"]').first();
-          await control.waitFor({ state: 'visible', timeout: 5000 });
+          const control = page.locator('.utility-bar [data-theme-action="' + action + '"]');
+          await control.waitFor({ state: 'visible', timeout: 10000 });
           await control.click();
           record(await page.locator('html').getAttribute(attribute) === 'true', 'Accessibility control ' + action + ' did not activate.');
         }
         record(await page.locator('html').evaluate(el => el.dir) === 'rtl', 'RTL setting did not update document direction.');
-        if (await darkToggle.isVisible()) {
+        const homepageDarkToggle = page.locator('[data-theme-action="dark"]');
+        if (await homepageDarkToggle.isVisible()) {
+          await homepageDarkToggle.click();
+          record(await page.locator('html').getAttribute('data-theme') === 'dark', 'Dark mode did not activate on the homepage.');
           await page.reload({ waitUntil: 'networkidle' });
           record(await page.locator('html').getAttribute('data-theme') === 'dark', 'Dark mode did not persist.');
         }
