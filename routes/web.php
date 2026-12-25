@@ -276,9 +276,41 @@ $router->post('/ads.txt', static function (Request $request) use ($basePath): Re
     file_put_contents($basePath . '/storage/ads.txt', $body);
     return (new Response())->json(['status' => 'saved']);
 });
-$router->get('/sitemap.xml', static function (): Response {
+$router->get('/sitemap.xml', static function () use ($container): Response {
     $base = rtrim((string) (getenv('APP_URL') ?: 'http://localhost'), '/');
-    return (new Response())->header('Content-Type', 'application/xml; charset=utf-8')->body((new SitemapGenerator())->urls([$base . '/', $base . '/tools', $base . '/sitemap.xml']));
+    $urls = [$base . '/', $base . '/tools'];
+    try {
+        $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+        $categories = $pdo->query(
+            'SELECT slug FROM tool_categories WHERE is_active = 1 ORDER BY sort_order, name'
+        )->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($categories as $categorySlug) {
+            $urls[] = $base . '/category/' . rawurlencode((string) $categorySlug);
+        }
+        $tools = $pdo->query(
+            'SELECT t.slug, t.canonical_url
+             FROM tools t
+             INNER JOIN tool_categories c ON c.id = t.category_id
+             WHERE t.is_active = 1 AND t.maintenance_mode = 0 AND c.is_active = 1
+             ORDER BY t.sort_order, t.name'
+        )->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($tools as $tool) {
+            $canonical = trim((string) ($tool['canonical_url'] ?? ''));
+            $path = $canonical !== '' ? $canonical : '/tools/' . rawurlencode((string) $tool['slug']);
+            if (!str_starts_with($path, '/') || str_starts_with($path, '//') || preg_match('/[\r\n]/', $path)) {
+                continue;
+            }
+            $urls[] = $base . $path;
+        }
+        $urls = array_values(array_unique($urls));
+        return (new Response())->header('Content-Type', 'application/xml; charset=utf-8')
+            ->header('Cache-Control', 'public, max-age=300, stale-while-revalidate=60')
+            ->body((new SitemapGenerator())->urls($urls));
+    } catch (\Throwable $exception) {
+        error_log('[AAF sitemap] ' . $exception->getMessage());
+        return (new Response())->status(503)->header('Content-Type', 'text/plain; charset=utf-8')
+            ->body('Sitemap is temporarily unavailable.');
+    }
 });
 $router->get('/sitemap-index.xml', static function (): Response {
     $base = rtrim((string) (getenv('APP_URL') ?: 'http://localhost'), '/');
