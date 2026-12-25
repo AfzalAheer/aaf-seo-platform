@@ -26,7 +26,8 @@ $content = <<<'HTML'
       <input id="secondary-title" name="title" type="text" maxlength="255" placeholder="Optional title">
       <label for="secondary-description">Description <span class="sr-only">(optional)</span></label>
       <textarea id="secondary-description" name="description" maxlength="500" placeholder="Optional description"></textarea>
-      {{CAPTCHA_WIDGET}}\n      <button type="submit"><span class="loading-spinner" aria-hidden="true"></span><span>Run tool</span></button>
+      {{CAPTCHA_WIDGET}}
+      <button type="submit"><span class="loading-spinner" aria-hidden="true"></span><span>Run tool</span></button>
     </form>
     <section class="result-panel" aria-live="polite">
       <div class="result-heading">
