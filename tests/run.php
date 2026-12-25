@@ -678,9 +678,6 @@ $check(
 if (session_status() === PHP_SESSION_ACTIVE) {
     session_destroy();
 }
-if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_start();
-}
 $webRoutesForAuth = (string) file_get_contents($root . '/routes/web.php');
 $check(
     'Login and registration forms have server-side POST routes',
