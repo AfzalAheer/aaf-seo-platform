@@ -1589,7 +1589,7 @@ file_put_contents($noReleaseStatusFile, json_encode([
     'manifest' => null,
     'signature' => null,
 ], JSON_THROW_ON_ERROR));
-$noReleaseStatus = (new App\\Services\\VerifiedReleaseStatusService(
+$noReleaseStatus = (new App\Services\VerifiedReleaseStatusService(
     $noReleaseStatusFile,
     '1.2.0',
     $publicKeyEncoded,
