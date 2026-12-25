@@ -58,6 +58,26 @@ Deploy `vendor-service/` separately on an HTTPS host with its own database. Impo
 
 Before production, configure the real Envato CodeCanyon item ID, private Envato personal token, vendor database credentials, Ed25519 signing secret, vendor admin token/password hash, and buyer public key. See `vendor-service/README.md`.
 
+## AddonsAF package trust
+
+Add-on ZIP files are accepted only when their `addon.json` contains a publisher
+Ed25519 signature and a complete `files` map of SHA-256 hashes for every
+non-manifest archive file. The signature covers the canonical JSON manifest
+with the `signature` field omitted; the signed file map binds the signature to
+the archive contents. Unsigned packages, unknown signing keys, missing files,
+extra files, and changed file contents are rejected before extraction.
+
+Configure `AAF_ADDON_PUBLIC_KEY` as the base64-encoded 32-byte Ed25519 public
+key supplied by the trusted AAF publisher. The corresponding private key must
+remain outside buyer installations. If the public key is unset or malformed,
+add-on installation fails closed. Do not use a private key as this setting.
+
+Add-on PHP providers and PHP migrations execute with the permissions of the
+buyer application. A valid signature proves publisher integrity, not that the
+code is harmless; install only packages from a publisher you trust. The
+publisher-side package signing and key-rotation/revocation workflow must be
+configured before distributing production add-ons.
+
 ## Updates
 
 The buyer verifies signed release metadata and package SHA-256, checks compatibility, and stages a ZIP only after rejecting unsafe paths, symlinks, and oversized archives. Applying a package to the live tree is intentionally not enabled yet. A complete one-click updater still requires atomic deployment or a tested shared-hosting fallback, database backup/migration strategy, health checks, and automatic rollback.
