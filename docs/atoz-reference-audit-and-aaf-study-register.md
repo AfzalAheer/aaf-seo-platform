@@ -428,3 +428,12 @@ Security interpretation: this legacy design is highly privileged executable exte
 ### Validation
 - New branch: `feature/auth-recovery-and-2fa-management`; current-head CI must pass before merge.
 - No AtoZ source code is copied. AtoZ SEO Tools v4 remains the named behavioral reference for authentication and account lifecycle study.
+
+
+## Email verification link-prefetch hardening — 2026-12-25
+
+- Review identified that the verification email linked directly to a state-changing GET endpoint. Link-preview bots, mail-security scanners, and browser prefetchers can follow GET links automatically and consume one-time tokens before the account owner opens the email.
+- Changed GET `/email/verify?token=...` into a confirmation page only. It validates token shape, escapes the token, emits no-store/no-referrer headers, and does not activate the account.
+- Added POST `/email/verify` for the actual one-time token consumption. The controller now independently validates the session CSRF token in addition to global middleware.
+- Updated regression tests for the POST flow and route/form wiring.
+- This is an independent AAF implementation. AtoZ SEO Tools v4 remains the named behavioral study reference; no AtoZ source is copied.
