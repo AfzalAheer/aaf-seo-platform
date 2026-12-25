@@ -1146,9 +1146,9 @@ $inactiveCategoryDb->exec('CREATE TABLE tool_categories (id INTEGER PRIMARY KEY,
 $inactiveCategoryDb->exec('CREATE TABLE tools (id INTEGER PRIMARY KEY, category_id INTEGER, slug TEXT, name TEXT, class_name TEXT, is_active INTEGER, maintenance_mode INTEGER, access_level TEXT, captcha_enabled INTEGER)');
 $inactiveCategoryDb->exec("INSERT INTO tool_categories (id, is_active) VALUES (1, 0)");
 $inactiveCategoryInsert = $inactiveCategoryDb->prepare('INSERT INTO tools (id, category_id, slug, name, class_name, is_active, maintenance_mode, access_level, captcha_enabled) VALUES (1, 1, ?, ?, ?, 1, 0, ?, 0)');
-$inactiveCategoryInsert->execute(['word-counter', 'Word Counter', App\\Tools\\Text\\WordCounter::class, 'public']);
-$inactiveCategoryResponse = (new App\\Controllers\\Tools\\ToolController($inactiveCategoryDb))->execute(
-    new AAF\\Http\\Request(['REQUEST_METHOD' => 'POST'], [], ['slug' => 'word-counter'], [], [])
+$inactiveCategoryInsert->execute(['word-counter', 'Word Counter', App\Tools\Text\WordCounter::class, 'public']);
+$inactiveCategoryResponse = (new App\Controllers\Tools\ToolController($inactiveCategoryDb))->execute(
+    new AAF\Http\Request(['REQUEST_METHOD' => 'POST'], [], ['slug' => 'word-counter'], [], [])
 );
 $check('Tools in inactive categories cannot execute through the public API', $inactiveCategoryResponse->statusCode() === 404);
 @unlink($redirectFixture);
