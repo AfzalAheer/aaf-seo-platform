@@ -1563,8 +1563,9 @@ $invalidRelease = $releaseStatusReader->read();
 $check('Dashboard treats malformed cached release metadata as unavailable', ($invalidRelease['state'] ?? '') === 'unavailable');
 @unlink($releaseStatusFile);
 $check(
-    'Signed update checker writes verified provenance only after a verified manifest response',
-    str_contains((string) file_get_contents($root . '/scripts/check-updates.php'), "'verified' => isset")
+    'Signed update checker writes verified provenance only when a signed manifest and signature are both present',
+    str_contains((string) file_get_contents($root . '/scripts/check-updates.php'), "'verified' => $" . "hasSignedManifest")
+        && str_contains((string) file_get_contents($root . '/scripts/check-updates.php'), "$" . "hasSignedManifest = isset($" . "result['manifest'], $" . "result['signature'])")
 );
 
 $updateCheckerSource = (string) file_get_contents($root . '/scripts/check-updates.php');
