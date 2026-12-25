@@ -126,14 +126,22 @@ final class SignatureVerifier
         try {
             $iterator = new \RecursiveIteratorIterator(
                 new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS),
-                \RecursiveIteratorIterator::LEAVES_ONLY
+                \RecursiveIteratorIterator::SELF_FIRST
             );
             foreach ($iterator as $item) {
+                // SELF_FIRST is intentional: LEAVES_ONLY can omit a symlinked
+                // directory itself, allowing an untrusted link to evade the
+                // exact installed-file-set check.
                 if ($item->isLink()) {
                     return false;
                 }
-                if (!$item->isFile()) {
+                if ($item->isDir()) {
                     continue;
+                }
+                if (!$item->isFile()) {
+                    // Reject sockets, FIFOs, devices, and other non-regular
+                    // filesystem entries rather than silently ignoring them.
+                    return false;
                 }
                 $relative = str_replace('\\', '/', substr(
                     (string) $item->getPathname(),
