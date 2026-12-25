@@ -286,3 +286,10 @@ Security interpretation: this legacy design is highly privileged executable exte
 - Source review: static; the AtoZ admin controller/action audit is not complete.
 - Implementation committed to the granular RBAC feature branch; GitHub Actions validation is pending until the branch/PR head completes.
 - Next review: inspect each admin controller for direct invocation paths, role assignment self-escalation, break-glass recovery, and safe handling of permission catalogue changes. UI hiding is not authorization; the middleware remains the enforcement boundary.
+
+
+### Additional privilege-escalation review
+- The first implementation pass exposed a second-order risk: a delegated `roles.manage` user could otherwise edit their own role and grant permissions they did not previously hold.
+- `RolesController::save()` now limits delegated role managers to granting permissions already held by their own active role. Only a Super Admin with `admin.*` can grant broader non-global permissions; the global wildcard itself remains reserved to the built-in Super Admin role.
+- `UsersController` now blocks non-Super Admins from assigning the Super Admin role and blocks an administrator from changing their own role through user management.
+- Route-map regression coverage now checks every route declaration in `routes/admin.php` against `AdminPermissionMap`; adding an unmapped route causes the suite to fail.
