@@ -60,12 +60,14 @@ final class DatabaseAnalyticsService
         $devices = $this->grouped('SELECT device_type AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? GROUP BY device_type', [$todayStart]);
         $referrers = $this->grouped('SELECT referrer_host AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? AND referrer_host IS NOT NULL GROUP BY referrer_host ORDER BY total DESC LIMIT 8', [$todayStart]);
         $recent = $this->rows('SELECT path, tool_slug, country_code, device_type, referrer_host, created_at FROM analytics_events ORDER BY id DESC LIMIT 12');
+        $dailyTrend = $this->dailyTrend();
         $deviceMap = ['desktop' => 0, 'mobile' => 0, 'tablet' => 0];
         foreach ($devices as $row) if (isset($deviceMap[$row['label']])) $deviceMap[$row['label']] = (int) $row['total'];
         return [
             'online' => $online,
             'pageviews_today' => $views,
             'unique_visitors_today' => $visitors,
+            'daily_trend' => $dailyTrend,
             'top_pages' => $this->toMap($topPages),
             'top_tools' => $this->toMap($topTools),
             'countries' => $this->toMap($countries),
@@ -84,6 +86,50 @@ final class DatabaseAnalyticsService
             'retention_days' => 30,
             'live_window_seconds' => $liveWindowSeconds,
         ];
+    }
+
+    /**
+     * Return a complete seven-day UTC trend without retaining visitor identifiers
+     * beyond the existing analytics retention window.
+     *
+     * @return array<int,array{date:string,pageviews:int,unique_visitors:int}>
+     */
+    private function dailyTrend(): array
+    {
+        $now = time();
+        $trend = [];
+        for ($offset = 6; $offset >= 0; $offset--) {
+            $day = gmdate('Y-m-d', $now - ($offset * 86400));
+            $trend[$day] = ['pageviews' => 0, 'unique_visitors' => 0];
+        }
+
+        $start = array_key_first($trend);
+        if (!is_string($start)) {
+            return [];
+        }
+        $statement = $this->pdo->prepare(
+            'SELECT DATE(created_at) AS day, COUNT(*) AS pageviews, COUNT(DISTINCT visitor_hash) AS unique_visitors
+             FROM analytics_events
+             WHERE created_at >= ?
+             GROUP BY DATE(created_at)'
+        );
+        $statement->execute([$start . ' 00:00:00']);
+        foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $day = (string) ($row['day'] ?? '');
+            if (!array_key_exists($day, $trend)) {
+                continue;
+            }
+            $trend[$day] = [
+                'pageviews' => (int) ($row['pageviews'] ?? 0),
+                'unique_visitors' => (int) ($row['unique_visitors'] ?? 0),
+            ];
+        }
+
+        $result = [];
+        foreach ($trend as $day => $counts) {
+            $result[] = ['date' => $day] + $counts;
+        }
+        return $result;
     }
 
     public function prune(int $retentionDays = 30): int

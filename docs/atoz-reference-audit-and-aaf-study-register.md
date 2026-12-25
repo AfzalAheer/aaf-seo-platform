@@ -437,3 +437,52 @@ Security interpretation: this legacy design is highly privileged executable exte
 - Added POST `/email/verify` for the actual one-time token consumption. The controller now independently validates the session CSRF token in addition to global middleware.
 - Updated regression tests for the POST flow and route/form wiring.
 - This is an independent AAF implementation. AtoZ SEO Tools v4 remains the named behavioral study reference; no AtoZ source is copied.
+
+
+## AtoZ admin dashboard deep study → AAF Buyer Dashboard expansion — 2026-12-25
+
+### Original AtoZ source files directly inspected
+- `Upload/admin/controllers/dashboard.php`: dashboard data assembly, metrics, GeoIP lookup, admin history, user history, tool-access history, database/disk values, and vendor update/news request.
+- `Upload/admin/theme/default/dashboard.php`: rendered dashboard cards, chart container, recent-access table, admin-login table, server-information panel, latest-users table, and script-update/news panel.
+- `Upload/admin/controllers/links.php`: complete admin navigation tree and submenu labels.
+- `Upload/admin/app.php` and `Upload/admin/index.php`: admin request lifecycle, session gate, controller dispatch, and layout rendering.
+- `Upload/core/helpers/rainbow_track_helper.php`: `getOnlineUsers()`, `getTodayViews()`, and `getTrackViews()` data calculations.
+- Admin dashboard assets: `Upload/admin/theme/default/dist/js/pages/dashboard.js` and `dashboard2.js`.
+
+### AtoZ dashboard feature map (source-observed)
+1. Four KPI cards: Users Online, Today Pageviews, Today New Users, and Today Unique Visitors.
+2. Seven-day Pageviews History area chart with unique visitors and pageviews as separate series.
+3. Recent Access History table: tool name, username, user location, and date; controller reads the latest seven `recent_history` rows.
+4. Admin Login History table: date, IP, country, and browser; controller reads the latest nine `admin_history` rows and performs GeoIP/browser parsing.
+5. Server Information: server IP, total/free disk space, script directory size, memory use, CPU load, PHP version, MySQL version, and database size.
+6. Latest New Users table: latest seven user records with registration date and GeoIP country.
+7. Script Update panel: installed/latest version, external update link, and latest news. Controller requests `http://api.prothemes.biz/tools/latest_news.php` with domain and purchase code; missing purchase-code state terminates the dashboard request.
+8. The dashboard layout uses two main columns: chart/history on the left and server/latest-users/update information on the right. Dashboard widgets expose collapse/remove controls.
+
+### AtoZ metric calculation and reliability observations
+- `rainbow_track` stores per-day activity in serialized hourly fields (`h0`, `h2`, ... `h22`); helpers deserialize these fields and count page hits, IP buckets, and sessions.
+- The “online” calculation defaults to a 30-minute activity window, not a five-minute window. It walks serialized session data in PHP rather than using a normalized event table.
+- “Unique” counts are derived from IP buckets in the hourly data structure. This is not equivalent to a privacy-preserving unique person count.
+- The controller relies on GeoIP database files, user-agent parsing, host filesystem/server functions, MySQL-specific metadata, and a vendor HTTP request. These dependencies can fail or be unavailable on shared hosting.
+- Admin IP/browser history and visitor location are personal data. Raw server IP, CPU/memory telemetry, and vendor news are not required for the AAF buyer's daily operational overview.
+- The update/news response is decoded and inserted into dashboard output; the inspected rendering path does not consistently escape every remote news field. AAF must not repeat this trust boundary.
+- The navigation tree in `links.php` includes Dashboard; Manage Site (basic settings, maintenance, CAPTCHA, IP bans, DDoS, adblock); Analytics (overview, overall report, visitors log, recent history, online users); SEO Tools; ads; email; administrators; users; pages; interface/languages/themes; sitemap; miscellaneous; add-ons; cron; error log; PHP information; file manager; database editor; database backup; license change; homepage categories; and Google Custom Search API. AtoZ's sidebar is a module navigation system; these modules are not all widgets on the dashboard page.
+
+### Existing AAF dashboard before this expansion
+- Inspected `app/Controllers/Admin/AdminController.php`, `resources/views/admin/dashboard.php`, `app/Services/AnalyticsService.php`, `app/Services/DatabaseAnalyticsService.php`, `resources/views/admin/layout.php`, `routes/admin.php`, `core/Security/AdminPermissionMap.php`, and the users/analytics migrations.
+- Existing dashboard already showed online visitors, today's pageviews, today's unique visitors, registered users, top pages, countries, device categories, top tools, referrer hostnames, recent visitor events, recent audit actions, update notices, and quick links.
+- Existing analytics store no raw visitor IP, complete user-agent, query string, or browser fingerprint. Country attribution is accepted only from an explicitly trusted Cloudflare ingress header.
+- AAF's dashboard route is protected by `dashboard.view`; detailed modules have their own route permissions. Dashboard additions must not expose account email addresses, raw login IPs, server secrets, or filesystem paths to users who only have dashboard access.
+
+### AAF dashboard expansion in progress
+- `AnalyticsService` and `DatabaseAnalyticsService` now expose seven complete UTC-day buckets with pageview and distinct rotating-HMAC visitor counts, including zero-traffic days.
+- `AdminController` now assembles today's new-user count, active-user count, active-tool count, category/post/audit totals, latest seven account registrations (name/status/date only), and a safe runtime snapshot (PHP version, database driver/version, required extension availability).
+- `resources/views/admin/dashboard.php` now renders the seven-day traffic chart, today's new-user KPI, latest registrations, expanded platform inventory, runtime checks, and shortcuts to core management modules while retaining the existing audience, top-page/tool, referrer, recent-visitor, recent-admin-activity, and signed-update notice sections.
+- The dashboard deliberately does not reproduce AtoZ's raw IP/browser display, raw server address, CPU/memory probes, or vendor HTTP news feed. Detailed host diagnostics remain behind the dedicated Diagnostics permission/module.
+- `tests/run.php` adds regression checks for seven-day trend completeness, zero-traffic days, UTC date alignment, and unique-visitor aggregation for both database and file analytics backends.
+
+### Evidence and release status
+- AtoZ dashboard source study: direct static inspection completed for the listed dashboard controller, view, navigation, request lifecycle, and tracking helper. This is not a full audit of every analytics report or every admin controller action.
+- AAF dashboard changes are on `feature/complete-admin-dashboard`; they are not merged yet. Treat the feature as pending until exact-head PHP regression and phase-two security CI pass and the pull request is reviewed.
+- Remaining dashboard QA after CI: exercise the admin route with a migrated MySQL database; verify empty/large datasets; check date-boundary behavior under non-UTC PHP timezone; verify responsive layout and chart labels in mobile browsers; and test least-privilege dashboard-only accounts.
+- No AtoZ source code or database schema has been copied. AtoZ SEO Tools v4 remains the named behavioral reference; AAF's implementation and analytics schema are independently written.
