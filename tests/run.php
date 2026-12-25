@@ -630,6 +630,16 @@ $authController = new App\Controllers\Auth\AuthController(
 );
 $_SESSION['_aaf_csrf'] = bin2hex(random_bytes(32));
 $loginCsrfToken = $_SESSION['_aaf_csrf'];
+$csrfGuard = new ReflectionMethod(App\Controllers\Auth\AuthController::class, 'hasValidCsrfToken');
+$validCsrfRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'POST'], [], ['_csrf' => $loginCsrfToken], [], []);
+$missingCsrfRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'POST'], [], [], [], []);
+$invalidCsrfRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'POST'], [], ['_csrf' => 'invalid-token'], [], []);
+$check(
+    'Auth controller CSRF guard accepts only the active session token',
+    $csrfGuard->invoke($authController, $validCsrfRequest)
+        && !$csrfGuard->invoke($authController, $missingCsrfRequest)
+        && !$csrfGuard->invoke($authController, $invalidCsrfRequest)
+);
 $loginRequest = new AAF\Http\Request(
     ['REQUEST_METHOD' => 'POST', 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_USER_AGENT' => 'AAF auth integration test'],
     [],
