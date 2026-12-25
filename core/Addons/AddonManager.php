@@ -328,7 +328,7 @@ final class AddonManager
                 64,
                 JSON_THROW_ON_ERROR
             );
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             throw new RuntimeException('Installed add-on manifest is invalid.', 0, $exception);
         }
         if (!is_array($manifest)) {
