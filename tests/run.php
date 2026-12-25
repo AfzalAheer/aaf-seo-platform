@@ -716,7 +716,10 @@ $check(
     str_contains($webRoutesForAuth, "post('/auth/login'")
         && str_contains($webRoutesForAuth, "post('/auth/register'")
         && str_contains($webRoutesForAuth, "post('/auth/logout'")
+        && str_contains($webRoutesForAuth, "post('/auth/verification/resend'")
         && str_contains($webRoutesForAuth, "get('/email/verify'")
+        && str_contains($webRoutesForAuth, "post('/account/2fa/disable'")
+        && str_contains($webRoutesForAuth, "post('/account/2fa/recovery-codes/regenerate'")
 );
 $removeUpdateTree($authTestRoot);
 
