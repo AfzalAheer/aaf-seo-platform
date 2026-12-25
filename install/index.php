@@ -63,30 +63,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit('Invalid CSRF token. Reload the installer and try again.');
     }
     if ($step === 1) {
-        $purchaseCode = trim((string) ($_POST['purchase_code'] ?? ''));
-        try {
-            if ($localDevelopmentMode) {
-                $_SESSION['aaf_install_local_mode'] = true;
-                $_SESSION['aaf_install_license'] = ['token' => '', 'signature' => ''];
-                $step = 2;
-                $success[] = 'Local development mode enabled. No production license was created.';
-            } else {
-            if ($licenseApiUrl === '' || $licensePublicKey === '') {
-                throw new RuntimeException('The vendor licensing service is not configured yet. Contact the product author before installing this build.');
-            }
-            $licenseClient = new \App\Services\LicenseClient($licenseApiUrl, $licensePublicKey);
-            $verifiedLicense = $licenseClient->verifyPurchaseCode($purchaseCode, $installationId, $installDomain);
-            $_SESSION['aaf_install_license'] = $verifiedLicense;
-            $step = 2;
-            $success[] = 'Purchase code verified. Continue with database setup.';
-            }
-        } catch (Throwable $exception) {
-            $errors[] = $exception->getMessage();
-        }
+        $step = 2;
+        $success[] = 'Server requirements checked. Continue with database and license setup.';
     } elseif ($step === 2) {
-        $hasLocalInstallState = $localDevelopmentMode && ($_SESSION['aaf_install_local_mode'] ?? false) === true;
-        if (!is_array($_SESSION['aaf_install_license'] ?? null) || (!$hasLocalInstallState && empty($_SESSION['aaf_install_license']['token']))) {
-            $step = 1;
+        $hasLocalInstallState = $localDevelopmentMode;
+        if ($hasLocalInstallState) {
+            $_SESSION['aaf_install_local_mode'] = true;
+            $_SESSION['aaf_install_license'] = ['token' => '', 'signature' => ''];
+        } else {
+            try {
+                if ($licenseApiUrl === '' || $licensePublicKey === '') {
+                    throw new RuntimeException('The vendor licensing service is not configured yet. Contact the product author before installing this build.');
+                }
+                $purchaseCode = trim((string) ($_POST['purchase_code'] ?? ''));
+                if ($purchaseCode === '') {
+                    throw new RuntimeException('A valid purchase code is required.');
+                }
+                $licenseClient = new \\App\\Services\\LicenseClient($licenseApiUrl, $licensePublicKey);
+                $_SESSION['aaf_install_license'] = $licenseClient->verifyPurchaseCode($purchaseCode, $installationId, $installDomain);
+            } catch (Throwable $exception) {
+                $errors[] = $exception->getMessage();
+            }
+        }
+        $hasLicense = is_array($_SESSION['aaf_install_license'] ?? null)
+            && ($hasLocalInstallState || !empty($_SESSION['aaf_install_license']['token']));
+        if (!$hasLicense) {
             $errors[] = 'Verify a valid CodeCanyon purchase code before database setup.';
         } else {
         $host = trim((string) ($_POST['db_host'] ?? '127.0.0.1'));
@@ -104,11 +105,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                     PDO::ATTR_EMULATE_PREPARES => false,
                 ]);
+                $appUrl = trim((string) ($_POST['app_url'] ?? ''));
+                if (filter_var($appUrl, FILTER_VALIDATE_URL) === false || !in_array(strtolower((string) parse_url($appUrl, PHP_URL_SCHEME)), ['http', 'https'], true)) {
+                    throw new RuntimeException('Enter a valid website URL beginning with http:// or https://.');
+                }
                 $_SESSION['aaf_install_db'] = compact('host', 'port', 'database', 'username', 'password');
-                $success[] = 'Database connection succeeded.';
+                $_SESSION['aaf_install_app_url'] = rtrim($appUrl, '/');
+                $success[] = 'Database connection succeeded and purchase code verified.';
                 $step = 3;
             } catch (Throwable $exception) {
-                $errors[] = 'Database connection failed.';
+                $errors[] = 'Database connection failed: ' . $exception->getMessage();
             }
         }
         }
