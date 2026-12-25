@@ -24,6 +24,19 @@ if ($requestedPath === '/install' || $requestedPath === '/install/') {
     exit;
 }
 
+// Never expose the public tools frontend before the installer has completed.
+// The installer writes .env only after schema creation and admin seeding succeed.
+if (!is_file($basePath . '/.env')) {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' || ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'HEAD') {
+        header('Location: /install', true, 302);
+        exit;
+    }
+    http_response_code(503);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['error' => 'Installation required', 'installer' => '/install']);
+    exit;
+}
+
 require $basePath . '/vendor/autoload.php';
 require $basePath . '/bootstrap/app.php';
 
