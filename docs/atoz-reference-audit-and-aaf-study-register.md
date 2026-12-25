@@ -173,3 +173,12 @@ For every future implementation, append:
 - Known risks and next concrete task.
 
 Never record a planned task as completed. Never store credentials, private keys, purchase codes, or other secrets in this register.
+
+
+## PR #5 CI follow-up — 2026-12-25
+
+- Added `.github/workflows/php-tests.yml` to run `php tests/run.php` on pushes and pull requests using PHP 8.2 with curl, GD, mbstring, PDO SQLite, Sodium, SQLite3, and ZIP.
+- Updated `vendor-service/ADDON-PUBLISHING.md` to accurately describe the installed-provider runtime integrity gate and its limitations.
+- Commits: documentation correction `e13f5e2408a14566601ac7fc39ac18841870df9a`; CI workflow `3228b84ab220ed832ae48740d54cf06deb72b7dd`.
+- Current CI status at register update: GitHub returned no workflow run and no commit status for the workflow commit. The workflow file is committed, but execution is **not verified**. Do not claim CI passed.
+- Next gate: obtain a real run for the current PR head and resolve any failures before considering merge.
