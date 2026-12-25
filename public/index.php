@@ -66,6 +66,9 @@ try {
     (new AnalyticsService($basePath . '/storage/analytics/events.json'))->record($request->path(), [
         'method' => $request->method(), 'session_id' => session_id(), 'app_key' => (string) (getenv('APP_KEY') ?: ''),
         'user_agent' => (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''),
+        'trusted_cloudflare_country' => filter_var(getenv('TRUST_CLOUDFLARE_COUNTRY') ?: 'false', FILTER_VALIDATE_BOOLEAN),
+        'country_code' => (string) ($_SERVER['HTTP_CF_IPCOUNTRY'] ?? ''),
+        'referrer' => (string) ($_SERVER['HTTP_REFERER'] ?? ''),
     ]);
 }
 $redirect = null;
