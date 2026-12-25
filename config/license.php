@@ -2,12 +2,29 @@
 
 declare(strict_types=1);
 
+$appEnvironment = strtolower((string) (getenv('APP_ENV') ?: 'local'));
+$hostHeader = (string) ($_SERVER['HTTP_HOST'] ?? '');
+$requestHost = strtolower((string) (parse_url('http://' . $hostHeader, PHP_URL_HOST) ?: ''));
+$remoteAddress = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+$isLoopbackHost = in_array($requestHost, ['localhost', '127.0.0.1', '::1'], true);
+$isLoopbackAddress = in_array($remoteAddress, ['127.0.0.1', '::1'], true);
+$localDevelopmentAllowed = $appEnvironment === 'local'
+    && filter_var(getenv('AAF_LOCAL_INSTALL_MODE') ?: 'false', FILTER_VALIDATE_BOOLEAN)
+    && $isLoopbackHost
+    && $isLoopbackAddress;
+
+// A local-mode .env copied to a public host must not disable licensing.
+$enforceLicense = !$localDevelopmentAllowed && filter_var(
+    getenv('AAF_LICENSE_ENFORCEMENT') ?: ($appEnvironment === 'production' ? 'true' : 'false'),
+    FILTER_VALIDATE_BOOLEAN
+);
+if (!$localDevelopmentAllowed && $appEnvironment === 'local' && ($isLoopbackHost === false || $isLoopbackAddress === false)) {
+    $enforceLicense = true;
+}
+
 return [
     'product_id' => 'aaf-seo-platform',
     'verification_url' => getenv('AAF_LICENSE_API_URL') ?: '',
     'public_key' => getenv('AAF_LICENSE_PUBLIC_KEY') ?: '',
-    'enforce' => filter_var(
-        getenv('AAF_LICENSE_ENFORCEMENT') ?: ((getenv('APP_ENV') ?: 'local') === 'production' ? 'true' : 'false'),
-        FILTER_VALIDATE_BOOLEAN
-    ),
+    'enforce' => $enforceLicense,
 ];
