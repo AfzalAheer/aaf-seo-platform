@@ -38,7 +38,12 @@ final class SnapshotRollback
         if (!is_dir($addonDirectory) || !mkdir($target, 0700, true)) {
             throw new RuntimeException('Unable to create addon snapshot.');
         }
-        $this->copyDirectory($addonDirectory, $target);
+        try {
+            $this->copyDirectory($addonDirectory, $target);
+        } catch (\\Throwable $exception) {
+            $this->removeDirectory($target);
+            throw new RuntimeException('Unable to create a complete add-on snapshot.', 0, $exception);
+        }
         return $target;
     }
 
@@ -73,14 +78,25 @@ final class SnapshotRollback
             \RecursiveIteratorIterator::SELF_FIRST
         );
         foreach ($iterator as $item) {
+            if ($item->isLink()) {
+                throw new RuntimeException('Add-on snapshots cannot contain symbolic links.');
+            }
             $relative = substr((string) $item->getPathname(), strlen(rtrim($source, '/') . '/'));
             $destination = rtrim($target, '/') . '/' . $relative;
             if ($item->isDir()) {
-                if (!is_dir($destination)) {
-                    mkdir($destination, 0700, true);
+                if (!is_dir($destination) && !mkdir($destination, 0700, true) && !is_dir($destination)) {
+                    throw new RuntimeException('Unable to create add-on snapshot directory.');
+                }
+            } elseif ($item->isFile()) {
+                $parent = dirname($destination);
+                if (!is_dir($parent) && !mkdir($parent, 0700, true) && !is_dir($parent)) {
+                    throw new RuntimeException('Unable to create add-on snapshot parent directory.');
+                }
+                if (!copy((string) $item->getPathname(), $destination)) {
+                    throw new RuntimeException('Unable to copy add-on snapshot file.');
                 }
             } else {
-                copy((string) $item->getPathname(), $destination);
+                throw new RuntimeException('Add-on snapshots support only regular files and directories.');
             }
         }
     }
