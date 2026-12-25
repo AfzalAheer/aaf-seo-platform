@@ -181,7 +181,7 @@ if ($addonCapabilities) {
     mkdir($packageDirectory, 0700, true);
     file_put_contents($addonsDirectory . '/verify-addon/original.txt', 'restore-me');
     file_put_contents($packageDirectory . '/Addon.php', "<?php\n");
-    $addonKeyPair = sodium_crypto_sign_keypair();
+    // Build a deterministic-format, ephemeral Ed25519-signed test fixture.\n    $addonKeyPair = sodium_crypto_sign_keypair();
     $addonSecretKey = sodium_crypto_sign_secretkey($addonKeyPair);
     $addonPublicKey = sodium_crypto_sign_publickey($addonKeyPair);
     $addonManifest = [
