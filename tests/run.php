@@ -644,6 +644,36 @@ $authController->login($loginRequest);
 $loggedInSessionId = session_id();
 $loginCreatedTrackedSession = (int) ($_SESSION['aaf_user_id'] ?? 0) === 1
     && $sessionManager->isActive(1, $loggedInSessionId);
+$authPdo->exec('ALTER TABLE users ADD COLUMN email_verified_at DATETIME NULL');
+$authPdo->exec('CREATE TABLE email_verification_tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    token_hash CHAR(64) NOT NULL,
+    expires_at DATETIME NOT NULL,
+    used_at DATETIME NULL
+)');
+$authPdo->prepare("INSERT INTO users (name,email,password_hash,status) VALUES (?,?,?,'pending')")
+    ->execute(['Pending User', 'pending-auth-test@example.invalid', password_hash('another correct password', PASSWORD_BCRYPT)]);
+$pendingUserId = (int) $authPdo->lastInsertId();
+$verificationToken = bin2hex(random_bytes(32));
+$authPdo->prepare('INSERT INTO email_verification_tokens (user_id,token_hash,expires_at) VALUES (?,?,?)')
+    ->execute([$pendingUserId, hash('sha256', $verificationToken), gmdate('Y-m-d H:i:s', time() + 3600)]);
+$verificationRequest = new AAF\Http\Request(
+    ['REQUEST_METHOD' => 'GET'],
+    ['token' => $verificationToken],
+    [],
+    [],
+    []
+);
+$authController->verifyEmail($verificationRequest);
+$verifiedStatus = (string) $authPdo->query("SELECT status FROM users WHERE id = " . $pendingUserId)->fetchColumn();
+$verifiedAt = $authPdo->query("SELECT email_verified_at FROM users WHERE id = " . $pendingUserId)->fetchColumn();
+$usedAt = $authPdo->query('SELECT used_at FROM email_verification_tokens WHERE user_id = ' . $pendingUserId)->fetchColumn();
+$authController->verifyEmail($verificationRequest);
+$check(
+    'Email verification activates pending accounts and consumes tokens once',
+    $verifiedStatus === 'active' && is_string($verifiedAt) && $verifiedAt !== '' && is_string($usedAt) && $usedAt !== ''
+);
 $logoutRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'POST'], [], [], [], []);
 $authController->logout($logoutRequest);
 $check(
@@ -661,6 +691,7 @@ $check(
     str_contains($webRoutesForAuth, "post('/auth/login'")
         && str_contains($webRoutesForAuth, "post('/auth/register'")
         && str_contains($webRoutesForAuth, "post('/auth/logout'")
+        && str_contains($webRoutesForAuth, "get('/email/verify'")
 );
 $removeUpdateTree($authTestRoot);
 
