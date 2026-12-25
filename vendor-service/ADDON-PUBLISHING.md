@@ -56,10 +56,14 @@ The command prints the slug, number of files, final ZIP SHA-256, and output path
 - Test unsigned package rejection and rollback on an existing add-on.
 - Record the source revision, signer key identifier (until key IDs exist, record the public-key fingerprint in the private release record), package SHA-256, CI run, and test result.
 
+## Buyer-side runtime verification
+
+Before an active provider is included, `AddonProviderLoader` verifies the installed `addon.json` against `AAF_ADDON_PUBLIC_KEY` and hashes the installed files. The signed file set must match the installed regular-file set exactly; runtime marker files `.active` and `.disabled` and `addon.json` itself are excluded. Missing trust keys, modified/missing/extra files, and symlinks fail closed. This is an integrity gate, not a sandbox, and a filesystem writer with sufficient privileges may still race verification and file inclusion (TOCTOU).
+
 ## Current limitations / release gates
 
 1. Only one public key is configured. No seamless rotation or revocation is available yet.
 2. No key ID is embedded in the signed manifest yet.
 3. The signer is a CLI utility, not yet a controlled build pipeline with approval/signing attestations.
-4. Buyer-side activation-time integrity revalidation and publisher transparency/audit records remain to be implemented.
+4. Buyer-side provider-load integrity revalidation is implemented in `AddonProviderLoader` through `SignatureVerifier::verifyInstalledDirectory()`. It checks the installed manifest signature, hashes, exact regular-file set, and rejects symlinks before provider PHP is included. Activation-time checks outside provider loading and publisher transparency/audit records remain separate work.
 5. A signature does not make third-party PHP safe. Review source and permissions before signing.
