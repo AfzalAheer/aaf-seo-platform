@@ -236,7 +236,7 @@ final class AddonManager
             if ($backup !== null && is_dir($backup)) {
                 try {
                     $this->removeDirectory($backup);
-                } catch (\\Throwable $cleanupException) {
+                } catch (\Throwable $cleanupException) {
                     // The new verified add-on is already live. Keep the hidden
                     // backup for manual recovery rather than report a false
                     // installation failure after publication.
@@ -249,7 +249,7 @@ final class AddonManager
             if (is_dir($workDirectory)) {
                 try {
                     $this->removeDirectory($workDirectory);
-                } catch (\\Throwable $cleanupException) {
+                } catch (\Throwable $cleanupException) {
                     error_log('[AAF addon install] Staging cleanup failed: ' . $cleanupException->getMessage());
                 }
             }
