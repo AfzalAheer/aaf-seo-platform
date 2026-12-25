@@ -26,7 +26,7 @@ $content = <<<'HTML'
       <input id="secondary-title" name="title" type="text" maxlength="255" placeholder="Optional title">
       <label for="secondary-description">Description <span class="sr-only">(optional)</span></label>
       <textarea id="secondary-description" name="description" maxlength="500" placeholder="Optional description"></textarea>
-      <button type="submit"><span class="loading-spinner" aria-hidden="true"></span><span>Run tool</span></button>
+      {{CAPTCHA_WIDGET}}\n      <button type="submit"><span class="loading-spinner" aria-hidden="true"></span><span>Run tool</span></button>
     </form>
     <section class="result-panel" aria-live="polite">
       <div class="result-heading">
@@ -68,14 +68,24 @@ $aboutHtml = $aboutText !== ''
     ? nl2br(htmlspecialchars($aboutText, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))
     : 'Use this utility to complete a focused task, review the output, and validate it before publishing.';
 $categoryName = (string) ($record['category_name'] ?? 'Online utility');
+$captchaEnabled = (int) ($record['captcha_enabled'] ?? 0) === 1;
+$captchaSiteKey = trim((string) (getenv('TURNSTILE_SITE_KEY') ?: ''));
+$captchaWidget = '';
+if ($captchaEnabled && $captchaSiteKey !== '') {
+    $captchaWidget = '<div class="cf-turnstile" data-sitekey="' . htmlspecialchars($captchaSiteKey, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"></div>'
+        . '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>';
+} elseif ($captchaEnabled) {
+    $captchaWidget = '<p role="alert">CAPTCHA is temporarily unavailable. Please contact the site administrator.</p>';
+}
 $content = str_replace(
-    ['{{TOOL_TITLE}}', '{{TOOL_SLUG}}', '{{TOOL_DESCRIPTION}}', '{{TOOL_CATEGORY}}', '{{TOOL_ABOUT}}'],
+    ['{{TOOL_TITLE}}', '{{TOOL_SLUG}}', '{{TOOL_DESCRIPTION}}', '{{TOOL_CATEGORY}}', '{{TOOL_ABOUT}}', '{{CAPTCHA_WIDGET}}'],
     [
         htmlspecialchars($titleText, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         htmlspecialchars($slug, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         htmlspecialchars($description, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         htmlspecialchars($categoryName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
         $aboutHtml,
+        $captchaWidget,
     ],
     $content
 );
