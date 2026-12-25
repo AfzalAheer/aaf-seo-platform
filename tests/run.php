@@ -70,7 +70,7 @@ $check('Turnstile accepts a valid server-verified token and hostname', $turnstil
 $check('Turnstile rejects a token verified for another hostname', !$turnstileWrongHost->verify('valid-test-token', '127.0.0.1'));
 $check('Turnstile fails closed for empty tokens', !$turnstileValid->verify(''));
 
-$toolsControllerReflection = new ReflectionClass(App\\Controllers\\Admin\\ToolsController::class);
+$toolsControllerReflection = new ReflectionClass(App\Controllers\Admin\ToolsController::class);
 $toolsControllerFixture = $toolsControllerReflection->newInstanceWithoutConstructor();
 $sanitizeAbout = $toolsControllerReflection->getMethod('sanitizeAbout');
 $sanitizedAbout = (string) $sanitizeAbout->invoke(
@@ -1134,7 +1134,7 @@ $sitemapIndex = (new App\Services\SitemapGenerator())->index(['https://example.c
 $check('Sitemap generation', str_contains($sitemap, '<urlset') && str_contains($sitemapIndex, '<sitemapindex'));
 
 $redirectFixture = sys_get_temp_dir() . '/aaf-redirects-' . bin2hex(random_bytes(5)) . '.json';
-$redirectManager = new App\\Services\\RedirectManager($redirectFixture);
+$redirectManager = new App\Services\RedirectManager($redirectFixture);
 $redirectManager->save([['source' => '/external', 'target' => 'https://attacker.example', 'status' => 301]]);
 $check('File-based redirects reject external targets', $redirectManager->find('/external') === null);
 $redirectManager->save([['source' => '/internal-old', 'target' => '/internal-new', 'status' => 301]]);
