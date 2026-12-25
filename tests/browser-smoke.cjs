@@ -42,12 +42,19 @@ const { chromium } = require('playwright');
         if (route === '/login' || route === '/register' || route === '/password/reset' || route.startsWith('/email/verify')) {
           const card = page.locator('.auth-card').first();
           record(await card.isVisible(), route + ' has no visible authentication card at ' + width + 'px.');
-          const fits = await card.evaluate((el, viewportWidth) => {
-            const rect = el.getBoundingClientRect();
-            return rect.left >= -1 && rect.right <= viewportWidth + 1;
-          }, width);
-          record(fits, route + ' authentication card does not fit the viewport at ' + width + 'px.');
-          record(await page.locator('.auth-form button').first().isVisible(), route + ' primary action is not visible at ' + width + 'px.');
+          const cardCount = await card.count();
+          if (cardCount === 0) {
+            const diagnostic = (await page.locator('body').innerText().catch(() => '(body unavailable)')).slice(0, 700);
+            record(false, route + ' returned without .auth-card at ' + width + 'px; HTTP='
+              + (response ? response.status() : 'none') + '; heading=' + heading + '; body=' + diagnostic);
+          } else {
+            const fits = await card.evaluate((el, viewportWidth) => {
+              const rect = el.getBoundingClientRect();
+              return rect.left >= -1 && rect.right <= viewportWidth + 1;
+            }, width);
+            record(fits, route + ' authentication card does not fit the viewport at ' + width + 'px.');
+            record(await page.locator('.auth-form button').first().isVisible(), route + ' primary action is not visible at ' + width + 'px.');
+          }
         }
       }
 
