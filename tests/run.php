@@ -268,6 +268,30 @@ if ($addonCapabilities) {
         new AAF\Addons\SignatureVerifier(),
         base64_encode($addonPublicKey)
     );
+
+    $snapshotSource = $addonsDirectory . '/verify-addon';
+    $snapshotOutside = $verificationRoot . '/snapshot-outside';
+    mkdir($snapshotOutside, 0700, true);
+    file_put_contents($snapshotOutside . '/outside.txt', 'outside');
+    $snapshotLink = $snapshotSource . '/linked-directory';
+    if (@symlink($snapshotOutside, $snapshotLink)) {
+        $snapshotRejected = false;
+        try {
+            (new AAF\Addons\SnapshotRollback($snapshotDirectory))->snapshot('verify-addon', $snapshotSource);
+        } catch (RuntimeException) {
+            $snapshotRejected = true;
+        }
+        $check(
+            'AddonsAF snapshot refuses symlinked source directories without altering originals',
+            $snapshotRejected && file_get_contents($snapshotSource . '/original.txt') === 'restore-me'
+        );
+        unlink($snapshotLink);
+    } else {
+        $skipped[] = 'AddonsAF snapshot symlink-source check (symlink creation unavailable)';
+    }
+    unlink($snapshotOutside . '/outside.txt');
+    rmdir($snapshotOutside);
+
     $publisherSource = $verificationRoot . '/publisher-source';
     mkdir($publisherSource, 0700, true);
     file_put_contents($publisherSource . '/Addon.php', "<?php // publisher package fixture\\n");
@@ -371,6 +395,9 @@ if ($addonCapabilities) {
         $target = $addonsDirectory . '/verify-addon';
         $snapshot = (string) ($installed['snapshot'] ?? '');
         $check('AddonsAF install uses isolated temporary directories', is_file($target . '/addon.json') && $snapshot !== '');
+        $stagingLeftovers = glob($addonsDirectory . '/.install-*') ?: [];
+        $backupLeftovers = glob($addonsDirectory . '/.previous-*') ?: [];
+        $check('AddonsAF atomically publishes verified packages and clears staging', $stagingLeftovers === [] && $backupLeftovers === []);
         $manager->activate('verify-addon');
         $activationPassed = is_file($target . '/.active');
         $manager->activate('verify-addon', false);
