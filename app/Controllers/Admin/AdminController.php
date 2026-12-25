@@ -31,20 +31,20 @@ final class AdminController extends AdminControllerBase
             $todayUsers = $this->pdo->prepare('SELECT COUNT(*) FROM users WHERE created_at >= ?');
             $todayUsers->execute([$todayStart]);
             $newUsersToday = (int) $todayUsers->fetchColumn();
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
         }
 
         $activeUsers = 0;
         try {
             $activeUsers = (int) $this->pdo->query("SELECT COUNT(*) FROM users WHERE status = 'active'")->fetchColumn();
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             $activeUsers = $count($this->pdo, 'users');
         }
 
         $activeTools = 0;
         try {
             $activeTools = (int) $this->pdo->query('SELECT COUNT(*) FROM tools WHERE is_active = 1 AND maintenance_mode = 0')->fetchColumn();
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             $activeTools = $count($this->pdo, 'tools');
         }
 
@@ -62,12 +62,12 @@ final class AdminController extends AdminControllerBase
         try {
             $recentUsers = $this->pdo->query(
                 'SELECT id, name, status, created_at FROM users ORDER BY created_at DESC, id DESC LIMIT 7'
-            )->fetchAll(\\PDO::FETCH_ASSOC);
-        } catch (\\Throwable) {
+            )->fetchAll(\PDO::FETCH_ASSOC);
+        } catch (\Throwable) {
         }
         $serverSnapshot = [
             'php_version' => PHP_VERSION,
-            'database_driver' => (string) $this->pdo->getAttribute(\\PDO::ATTR_DRIVER_NAME),
+            'database_driver' => (string) $this->pdo->getAttribute(\PDO::ATTR_DRIVER_NAME),
             'database_version' => '',
             'extensions' => [
                 'PDO MySQL' => extension_loaded('pdo_mysql'),
@@ -78,8 +78,8 @@ final class AdminController extends AdminControllerBase
             ],
         ];
         try {
-            $serverSnapshot['database_version'] = (string) $this->pdo->getAttribute(\\PDO::ATTR_SERVER_VERSION);
-        } catch (\\Throwable) {
+            $serverSnapshot['database_version'] = (string) $this->pdo->getAttribute(\PDO::ATTR_SERVER_VERSION);
+        } catch (\Throwable) {
             $serverSnapshot['database_version'] = 'Not reported by driver';
         }
         $recentAudit = [];
