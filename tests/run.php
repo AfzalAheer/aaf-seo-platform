@@ -342,6 +342,20 @@ if ($addonCapabilities) {
     }
     $check('AddonsAF rejects tampered package contents before extraction', $tamperRejected);
 
+    $ambiguousZip = $verificationRoot . '/ambiguous-path-addon.zip';
+    $ambiguousArchive = new ZipArchive();
+    $ambiguousArchive->open($ambiguousZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $ambiguousArchive->addFromString('verify-addon/addon.json', json_encode($addonManifest, JSON_THROW_ON_ERROR));
+    $ambiguousArchive->addFromString('verify-addon//Addon.php', "<?php\\n");
+    $ambiguousArchive->close();
+    $ambiguousPathRejected = false;
+    try {
+        $manager->inspectZip($ambiguousZip);
+    } catch (Throwable) {
+        $ambiguousPathRejected = true;
+    }
+    $check('AddonsAF rejects ambiguous archive path aliases', $ambiguousPathRejected);
+
     $unsignedManifest = $addonManifest;
     unset($unsignedManifest['signature']);
     $check(
