@@ -34,7 +34,7 @@ final class AddonManager
         private readonly ManifestValidator $validator,
         private readonly SnapshotRollback $rollback,
         private readonly SignatureVerifier $signatureVerifier,
-        private readonly ?string $addonPublicKey
+        private readonly TrustedKeyring|array|string|null $addonTrustedKeys
     ) {
         if (!is_dir($addonsDirectory)) {
             mkdir($addonsDirectory, 0700, true);
@@ -133,7 +133,7 @@ final class AddonManager
         if (!is_array($manifest)) {
             throw new RuntimeException('Invalid addon manifest.');
         }
-        if (!$this->signatureVerifier->verifyManifest($manifest, $fileHashes, $this->addonPublicKey)) {
+        if (!$this->signatureVerifier->verifyManifest($manifest, $fileHashes, $this->addonTrustedKeys)) {
             throw new RuntimeException('Add-on signature or file integrity verification failed. Only packages signed by the trusted AAF publisher are accepted.');
         }
         return $this->validator->validate($manifest);
@@ -387,7 +387,7 @@ final class AddonManager
      */
     private function assertInstalledIntegrity(string $target): array
     {
-        if (!$this->signatureVerifier->verifyInstalledDirectory($target, $this->addonPublicKey)) {
+        if (!$this->signatureVerifier->verifyInstalledDirectory($target, $this->addonTrustedKeys)) {
             throw new RuntimeException('Installed add-on signature or file integrity verification failed.');
         }
         try {

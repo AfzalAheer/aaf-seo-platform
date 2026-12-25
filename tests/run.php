@@ -125,6 +125,22 @@ $check(
         && $fixtureHooks->applyFilters('fixture.filter', 'ok') === 'ok-loaded'
         && $fixtureContainer->get('fixture.booted') === true
 );
+
+$revokedFixtureContainer = new AAF\Container\Container();
+$revokedFixtureKeyring = new AAF\Addons\TrustedKeyring(
+    ['legacy' => base64_encode($fixturePublicKey)],
+    ['legacy']
+);
+$revokedFixtureLoad = (new AAF\Addons\AddonProviderLoader(
+    $addonFixtureRoot,
+    $revokedFixtureContainer,
+    $revokedFixtureKeyring
+))->loadActive();
+$check(
+    'Revoked publisher key blocks installed provider loading',
+    $revokedFixtureLoad['loaded'] === []
+        && ($revokedFixtureLoad['errors']['fixture-addon'] ?? '') === 'Installed add-on signature or file integrity verification failed.'
+);
 $fixtureVerifier = new AAF\Addons\SignatureVerifier();
 $check(
     'Installed add-on integrity is verified before provider execution',
@@ -134,6 +150,90 @@ $check(
     'Installed add-on integrity fails closed without a trusted key',
     !$fixtureVerifier->verifyInstalledDirectory($addonFixture, null)
 );
+
+$rotationOldPair = sodium_crypto_sign_keypair();
+$rotationNewPair = sodium_crypto_sign_keypair();
+$rotationHashes = ['Provider.php' => hash('sha256', 'key-rotation-fixture')];
+$rotationBase = [
+    'slug' => 'key-rotation-fixture',
+    'name' => 'Key Rotation Fixture',
+    'version' => '1.0.0',
+    'entry' => 'Provider.php',
+    'files' => $rotationHashes,
+];
+$rotationOldManifest = $rotationBase;
+$rotationOldManifest['signature_key_id'] = 'publisher-old';
+$rotationOldManifest['signature'] = base64_encode(sodium_crypto_sign_detached(
+    AAF\Addons\SignatureVerifier::canonicalPayload($rotationOldManifest),
+    sodium_crypto_sign_secretkey($rotationOldPair)
+));
+$rotationNewManifest = $rotationBase;
+$rotationNewManifest['signature_key_id'] = 'publisher-new';
+$rotationNewManifest['signature'] = base64_encode(sodium_crypto_sign_detached(
+    AAF\Addons\SignatureVerifier::canonicalPayload($rotationNewManifest),
+    sodium_crypto_sign_secretkey($rotationNewPair)
+));
+$rotationKeyring = new AAF\Addons\TrustedKeyring([
+    'publisher-old' => base64_encode(sodium_crypto_sign_publickey($rotationOldPair)),
+    'publisher-new' => base64_encode(sodium_crypto_sign_publickey($rotationNewPair)),
+]);
+$check(
+    'AddonsAF keyring accepts overlapping old and new publisher keys',
+    $fixtureVerifier->verifyManifest($rotationOldManifest, $rotationHashes, $rotationKeyring)
+        && $fixtureVerifier->verifyManifest($rotationNewManifest, $rotationHashes, $rotationKeyring)
+);
+$revokedKeyring = new AAF\Addons\TrustedKeyring(
+    $rotationKeyring->keys(),
+    ['publisher-old']
+);
+$check(
+    'AddonsAF key revocation blocks old packages while retaining the new key',
+    !$fixtureVerifier->verifyManifest($rotationOldManifest, $rotationHashes, $revokedKeyring)
+        && $fixtureVerifier->verifyManifest($rotationNewManifest, $rotationHashes, $revokedKeyring)
+);
+$tamperedKeyIdManifest = $rotationNewManifest;
+$tamperedKeyIdManifest['signature_key_id'] = 'publisher-old';
+$unknownKeyIdManifest = $rotationNewManifest;
+$unknownKeyIdManifest['signature_key_id'] = 'publisher-unknown';
+$check(
+    'AddonsAF signature binds the key ID and rejects unknown IDs',
+    !$fixtureVerifier->verifyManifest($tamperedKeyIdManifest, $rotationHashes, $rotationKeyring)
+        && !$fixtureVerifier->verifyManifest($unknownKeyIdManifest, $rotationHashes, $rotationKeyring)
+);
+$legacyKeyring = new AAF\Addons\TrustedKeyring(['legacy' => base64_encode($fixturePublicKey)]);
+$check(
+    'AddonsAF keyring retains compatibility with legacy manifests without key IDs',
+    $fixtureVerifier->verifyManifest($fixtureManifest, ['Provider.php' => hash('sha256', $providerSource)], $legacyKeyring)
+);
+
+$previousTrustedKeys = getenv('AAF_ADDON_TRUSTED_KEYS');
+$previousLegacyPublicKey = getenv('AAF_ADDON_PUBLIC_KEY');
+$previousRevokedKeyIds = getenv('AAF_ADDON_REVOKED_KEY_IDS');
+putenv('AAF_ADDON_TRUSTED_KEYS=' . json_encode([
+    'publisher-old' => base64_encode(sodium_crypto_sign_publickey($rotationOldPair)),
+    'publisher-new' => base64_encode(sodium_crypto_sign_publickey($rotationNewPair)),
+], JSON_THROW_ON_ERROR));
+putenv('AAF_ADDON_PUBLIC_KEY');
+putenv('AAF_ADDON_REVOKED_KEY_IDS=publisher-old');
+$environmentKeyring = AAF\Addons\TrustedKeyring::fromEnvironment();
+$check(
+    'AddonsAF runtime keyring loads trusted keys and revocation IDs from environment',
+    $environmentKeyring->resolve('publisher-new') === base64_encode(sodium_crypto_sign_publickey($rotationNewPair))
+        && $environmentKeyring->isRevoked('publisher-old')
+);
+putenv('AAF_ADDON_TRUSTED_KEYS=[]');
+$invalidKeyringRejected = false;
+try {
+    AAF\Addons\TrustedKeyring::fromEnvironment();
+} catch (RuntimeException) {
+    $invalidKeyringRejected = true;
+}
+$check('AddonsAF rejects malformed trusted-keyring configuration', $invalidKeyringRejected);
+if ($previousTrustedKeys === false) putenv('AAF_ADDON_TRUSTED_KEYS'); else putenv('AAF_ADDON_TRUSTED_KEYS=' . $previousTrustedKeys);
+if ($previousLegacyPublicKey === false) putenv('AAF_ADDON_PUBLIC_KEY'); else putenv('AAF_ADDON_PUBLIC_KEY=' . $previousLegacyPublicKey);
+if ($previousRevokedKeyIds === false) putenv('AAF_ADDON_REVOKED_KEY_IDS'); else putenv('AAF_ADDON_REVOKED_KEY_IDS=' . $previousRevokedKeyIds);
+
+
 file_put_contents($addonFixture . '/unexpected.txt', 'unlisted file');
 $check(
     'Unlisted installed add-on files are rejected',
@@ -504,7 +604,9 @@ if ($addonCapabilities) {
     ], JSON_THROW_ON_ERROR));
     $publisherZip = $verificationRoot . '/publisher-fixture.zip';
     $previousSigningSecret = getenv('AAF_ADDON_SIGNING_SECRET');
+    $previousSigningKeyId = getenv('AAF_ADDON_KEY_ID');
     putenv('AAF_ADDON_SIGNING_SECRET=' . base64_encode($addonSecretKey));
+    putenv('AAF_ADDON_KEY_ID=publisher-fixture-2026');
     $publisherOutput = [];
     exec(
         escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/vendor-service/bin/sign-addon.php')
@@ -517,11 +619,28 @@ if ($addonCapabilities) {
     } else {
         putenv('AAF_ADDON_SIGNING_SECRET=' . $previousSigningSecret);
     }
+    if ($previousSigningKeyId === false) {
+        putenv('AAF_ADDON_KEY_ID');
+    } else {
+        putenv('AAF_ADDON_KEY_ID=' . $previousSigningKeyId);
+    }
     $publisherPackageValid = false;
     if ($publisherStatus === 0) {
         try {
-            $publisherManifest = $manager->inspectZip($publisherZip);
-            $publisherPackageValid = ($publisherManifest['slug'] ?? '') === 'publisher-fixture';
+            $publisherKeyringManager = new AAF\Addons\AddonManager(
+                $addonsDirectory,
+                new AAF\Addons\ManifestValidator(),
+                new AAF\Addons\SnapshotRollback($snapshotDirectory),
+                new AAF\Addons\SignatureVerifier(),
+                new AAF\Addons\TrustedKeyring(['publisher-fixture-2026' => base64_encode($addonPublicKey)])
+            );
+            $publisherManifest = $publisherKeyringManager->inspectZip($publisherZip);
+            $publisherZipReader = new ZipArchive();
+            $publisherZipReader->open($publisherZip);
+            $publisherSignedManifest = json_decode((string) $publisherZipReader->getFromName('addon.json'), true);
+            $publisherZipReader->close();
+            $publisherPackageValid = ($publisherManifest['slug'] ?? '') === 'publisher-fixture'
+                && ($publisherSignedManifest['signature_key_id'] ?? '') === 'publisher-fixture-2026';
         } catch (Throwable) {
             $publisherPackageValid = false;
         }

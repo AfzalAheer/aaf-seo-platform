@@ -343,3 +343,35 @@ Security interpretation: this legacy design is highly privileged executable exte
 - GitHub Actions validation for this feature branch is pending.
 - MySQL DDL is not universally transactional. The failure ledger is a stop-and-repair safeguard, not an automatic schema rollback system.
 - Legacy checksum baselining cannot prove the old migration contents. Future releases should preserve every applied migration file immutably and use forward corrective migrations rather than editing history.
+
+
+## AddonsAF publisher key rotation and revocation — 2026-12-25
+
+### AtoZ reference observations
+- The inspected AtoZ add-on ZIP/ZIPX/ADDONPK workflow used archive extraction and application-privileged `install.php` execution; no cryptographic publisher signature verification was observed in the reviewed buyer-side flow.
+- AAF's Ed25519 manifest verification, exact file hashes, and runtime installed-file verification are independent security controls, not copied from AtoZ.
+
+### Existing AAF code review
+- Inspected `core/Addons/SignatureVerifier.php`, `core/Addons/AddonManager.php`, `core/Addons/AddonProviderLoader.php`, `app/Controllers/Admin/AddonsController.php`, `public/index.php`, and `vendor-service/bin/sign-addon.php`.
+- Static gap: buyer verification accepted one configured public key only. There was no key ID in the signed manifest, no overlap period for key rotation, and no key revocation mechanism. Replacing the single configured key would immediately invalidate all packages signed by the previous key.
+
+### AAF implementation
+- `core/Addons/TrustedKeyring.php`: loads a JSON key-ID-to-public-key map from `AAF_ADDON_TRUSTED_KEYS`, preserves the old `AAF_ADDON_PUBLIC_KEY` setting as the `legacy` key, and reads comma-separated revoked IDs from `AAF_ADDON_REVOKED_KEY_IDS`. Invalid key material, malformed JSON, invalid IDs, and conflicting legacy configuration fail closed.
+- `core/Addons/SignatureVerifier.php`: resolves the manifest's `signature_key_id`, rejects unknown/revoked keys, and verifies the key ID as part of the canonical signed payload. Legacy manifests without an ID resolve only to `legacy`.
+- `core/Addons/AddonManager.php`, `core/Addons/AddonProviderLoader.php`, `public/index.php`, and `app/Controllers/Admin/AddonsController.php`: use the runtime keyring for archive inspection, installation integrity, and provider-load revalidation.
+- `vendor-service/bin/sign-addon.php`: embeds `AAF_ADDON_KEY_ID` in new signed manifests (defaults to `legacy` for backward compatibility).
+- `vendor-service/ADDON-PUBLISHING.md` and README document overlapping-key rotation, revocation, and legacy retirement.
+- `tests/run.php`: covers overlapping old/new keys, revoked key rejection, unknown/tampered key IDs, legacy compatibility, environment loading, provider-load revocation, and publisher CLI signing with an explicit key ID.
+
+### Evidence status and remaining risks
+- Implementation committed to the keyring feature branch; GitHub Actions validation is pending.
+- Revocation is configuration-driven. Buyer installations must receive updated runtime environment configuration before revocation takes effect.
+- Revoking a key intentionally prevents existing add-ons signed by that key from loading; trusted packages must be re-signed and reinstalled under a new key.
+- The signer remains a CLI utility without a controlled approval/signing pipeline or transparency log. Signatures do not sandbox PHP code.
+
+## Merged implementation ledger — 2026-12-25
+- PR #6 atomic AddonsAF snapshot rollback merged: `eee8f0d52425d62fd0857904e7b5321b27355ce4`.
+- PR #7 granular admin RBAC merged: `731f8c4243f424677d32b77100adcaf27215abcc`.
+- PR #8 staged UpdateManager rollback merged: `9f36e638ddcd36376ec45f685995a645d2818956`.
+- PR #9 migration checksums/locking/failure records merged: `cdd60dacedce4343cc0001be484e2f585a7245cb`.
+- Latest evidence for PR #9: 65 PHP regression checks and phase-two security checks passed on push run `51738056880`, PR run `51738065440`, and post-merge run `51738166048`.

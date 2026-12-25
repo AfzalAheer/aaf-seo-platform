@@ -12,7 +12,7 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 if ($argc !== 3) {
-    fwrite(STDERR, "Usage: AAF_ADDON_SIGNING_SECRET=<base64-secret-key> php sign-addon.php <addon-directory> <output.zip>\n");
+    fwrite(STDERR, "Usage: AAF_ADDON_SIGNING_SECRET=<base64-secret-key> AAF_ADDON_KEY_ID=<key-id> php sign-addon.php <addon-directory> <output.zip>\n");
     exit(2);
 }
 if (!extension_loaded('sodium') || !class_exists(ZipArchive::class)) {
@@ -22,6 +22,11 @@ if (!extension_loaded('sodium') || !class_exists(ZipArchive::class)) {
 $secretKey = base64_decode(getenv('AAF_ADDON_SIGNING_SECRET') ?: '', true);
 if ($secretKey === false || strlen($secretKey) !== SODIUM_CRYPTO_SIGN_SECRETKEYBYTES) {
     throw new RuntimeException('AAF_ADDON_SIGNING_SECRET must be a base64-encoded Ed25519 secret key (64 bytes).');
+}
+
+$keyId = getenv('AAF_ADDON_KEY_ID') ?: 'legacy';
+if (!preg_match('/^[a-z0-9][a-z0-9._-]{0,63}$/', $keyId)) {
+    throw new RuntimeException('AAF_ADDON_KEY_ID must be a lowercase key identifier (1-64 characters).');
 }
 
 $source = realpath($argv[1]);
@@ -37,7 +42,7 @@ $manifest = json_decode((string) file_get_contents($manifestPath), true, 64, JSO
 if (!is_array($manifest)) {
     throw new RuntimeException('addon.json must contain a JSON object.');
 }
-unset($manifest['signature'], $manifest['files']);
+unset($manifest['signature'], $manifest['signature_key_id'], $manifest['files']);
 
 foreach (['slug', 'name', 'version', 'entry'] as $field) {
     if (!isset($manifest[$field]) || !is_string($manifest[$field]) || trim($manifest[$field]) === '') {
@@ -96,6 +101,7 @@ if ($files === [] || !isset($files[$entry])) {
     throw new RuntimeException('The manifest entry must exist in the signed package file set.');
 }
 $manifest['files'] = $files;
+$manifest['signature_key_id'] = $keyId;
 
 $normalize = static function (array $value) use (&$normalize): array {
     foreach ($value as &$item) {

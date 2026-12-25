@@ -69,18 +69,23 @@ The original **AtoZ SEO Tools v4** CodeCanyon package is maintained as a source-
 Add-on ZIP files are accepted only when their `addon.json` contains a publisher
 Ed25519 signature and a complete `files` map of SHA-256 hashes for every
 non-manifest archive file. The signature covers the canonical JSON manifest
-with the `signature` field omitted; the signed file map binds the signature to
-the archive contents. Unsigned packages, unknown signing keys, missing files,
-extra files, and changed file contents are rejected before extraction.
+with the `signature` field omitted, including the `signature_key_id`; the
+signed file map binds the signature to the archive contents. Unsigned packages,
+unknown or revoked signing keys, missing files, extra files, and changed file
+contents are rejected before extraction and before provider loading.
 
-Configure `AAF_ADDON_PUBLIC_KEY` as the base64-encoded 32-byte Ed25519 public
-key supplied by the trusted AAF publisher. The corresponding private key must
-remain outside buyer installations. If the public key is unset or malformed,
-add-on installation fails closed. Do not use a private key as this setting.
+Configure `AAF_ADDON_TRUSTED_KEYS` as a JSON object mapping stable key IDs to
+base64-encoded 32-byte Ed25519 public keys. Use `AAF_ADDON_REVOKED_KEY_IDS` as
+a comma-separated list of revoked IDs. The legacy `AAF_ADDON_PUBLIC_KEY`
+setting remains supported as the `legacy` key for existing manifests without
+a key ID. The corresponding private signing keys must remain outside buyer
+installations. If the keyring is missing or malformed, verification fails
+closed. Do not use a private key as a buyer setting.
 
-Publisher signing is documented in `vendor-service/ADDON-PUBLISHING.md`; the
-publisher-only CLI is `vendor-service/bin/sign-addon.php`. Keep its signing
-secret in a publisher secret manager and never include it in buyer packages.
+Publisher signing, overlapping key rotation, and revocation are documented in
+`vendor-service/ADDON-PUBLISHING.md`; the publisher-only CLI is
+`vendor-service/bin/sign-addon.php`. Keep signing secrets in a publisher
+secret manager and never include them in buyer packages.
 
 Add-on PHP providers and PHP migrations execute with the permissions of the
 buyer application. A valid signature proves publisher integrity, not that the
@@ -106,4 +111,4 @@ The migration runner records SHA-256 checksums, serializes migration execution, 
 
 ## Release status
 
-The buyer dashboard, database analytics, installer purchase gate, signed entitlement client, vendor service foundation, signed release verification/staging, provider lifecycle, event dispatcher, AddonsAF provider discovery, granular admin RBAC, and staged update rollback are implemented on main and remain under active development. This is not yet a production-ready release: live shared-hosting deployment, vendor service configuration, migration recovery drills, and full update-package deployment tests remain outstanding. This repository alone does not provide the actual Envato credentials or item ID.
+The buyer dashboard, database analytics, installer purchase gate, signed entitlement client, vendor service foundation, signed release verification/staging, provider lifecycle, event dispatcher, AddonsAF provider discovery, publisher key rotation/revocation, granular admin RBAC, staged update rollback, and migration integrity checks are implemented on main and remain under active development. This is not yet a production-ready release: live shared-hosting deployment, vendor service configuration, migration recovery drills, and full update-package deployment tests remain outstanding. This repository alone does not provide the actual Envato credentials or item ID.
