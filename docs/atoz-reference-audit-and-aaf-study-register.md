@@ -318,3 +318,28 @@ Security interpretation: this legacy design is highly privileged executable exte
 - GitHub Actions validation for this feature branch is pending at the time of this register update.
 - Directory renames are atomic individually on the same filesystem, but the four preserved entries are not a single filesystem transaction. A power failure or privileged concurrent writer can still interrupt the multi-entry swap.
 - `core/Database/Migrator.php` still lacks migration checksums/provenance and concurrency locking. Database DDL transaction guarantees vary by engine; a future migration-hardening task must not claim universal DDL rollback.
+
+
+## AtoZ SQL upgrade study → AAF migration integrity and execution locking — 2026-12-25
+
+### AtoZ reference observations
+- AtoZ upgrade history remains a manual file-overwrite plus SQL upgrade workflow in the inspected package; AAF is building its own migration runner rather than adopting the legacy upgrade scripts.
+- The reference audit records AtoZ schema/upgrade limitations and security gaps; its SQL and PHP migration implementation are not copied.
+
+### Existing AAF code review
+- Inspected `core/Database/Migrator.php`, all `database/migrations/*.php` filenames, `install/index.php`, and the installer call site that runs migrations before the initial seed.
+- Static gaps: applied migrations were tracked only by ID; edited migration files were not detected; simultaneous installers could race; symlinked migration files were not rejected; a MySQL DDL failure could leave partial schema changes and then be blindly retried.
+
+### AAF implementation
+- `core/Database/Migrator.php`: adds SHA-256 checksums to migration records and rejects changes to already-applied migration files.
+- Existing installations with legacy rows and no checksum receive a one-time first-observed checksum baseline. This is not historical proof of the source that originally ran; it protects against later unnoticed edits.
+- MySQL runs use a database-scoped advisory lock (`GET_LOCK`) so different release directories for the same database serialize. SQLite uses a database-path-specific filesystem lock plus a PDO transaction; other drivers use a filesystem lock.
+- Symlinked/out-of-directory migration files are rejected. Applied migration source files must remain present.
+- A MySQL migration failure is recorded in `migration_failures` because DDL may auto-commit; later runs stop until an operator repairs the database and clears the failure record. SQLite migrations run inside a transaction and roll back on failure.
+- `tests/run.php`: adds coverage for checksum recording, unchanged migration skips, changed-file rejection, legacy checksum baselining, SQLite failure rollback, and symlinked migration rejection.
+
+### Evidence status and remaining risks
+- Source review: static; migration files are trusted application code and still execute with database privileges.
+- GitHub Actions validation for this feature branch is pending.
+- MySQL DDL is not universally transactional. The failure ledger is a stop-and-repair safeguard, not an automatic schema rollback system.
+- Legacy checksum baselining cannot prove the old migration contents. Future releases should preserve every applied migration file immutably and use forward corrective migrations rather than editing history.
