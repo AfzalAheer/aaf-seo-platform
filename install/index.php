@@ -81,7 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($purchaseCode === '') {
                     throw new RuntimeException('A valid purchase code is required.');
                 }
-                $licenseClient = new \\App\\Services\\LicenseClient($licenseApiUrl, $licensePublicKey);
+                $licenseClient = new \App\Services\LicenseClient($licenseApiUrl, $licensePublicKey);
                 $_SESSION['aaf_install_license'] = $licenseClient->verifyPurchaseCode($purchaseCode, $installationId, $installDomain);
             } catch (Throwable $exception) {
                 $errors[] = $exception->getMessage();
