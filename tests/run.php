@@ -429,6 +429,7 @@ $check(
         && AAF\Security\AdminPermissionMap::resolve('DELETE', '/admin/users') === null
         && AAF\Security\AdminPermissionMap::resolve('GET', '/analytics/export.json') === 'analytics.view'
         && AAF\Security\AdminPermissionMap::resolve('GET', '/analytics/export.csv') === 'analytics.view'
+        && AAF\Security\AdminPermissionMap::resolve('GET', '/admin/analytics/live') === 'analytics.view'
 );
 
 $adminRoutesSource = (string) file_get_contents($root . '/routes/admin.php');
@@ -1374,7 +1375,7 @@ $check(
     str_contains($adminDashboardControllerSource, "$" . "canViewAnalytics = $" . "hasPermission('analytics.view')")
         && str_contains($adminDashboardControllerSource, 'if ($canViewAnalytics) {')
         && str_contains($adminDashboardControllerSource, "$" . "canViewDiagnostics = $" . "hasPermission('diagnostics.view')")
-        && str_contains($adminDashboardControllerSource, 'if ($canViewDiagnostics)')
+        && str_contains($adminDashboardControllerSource, '$serverSnapshot = $canViewDiagnostics')
 );
 $dashboardViewSource = (string) file_get_contents($root . '/resources/views/admin/dashboard.php');
 $check(
