@@ -863,7 +863,8 @@ $check(
         && str_contains($webRoutesForAuth, "post('/auth/verification/resend'")
         && str_contains($webRoutesForAuth, "get('/email/verify'")
         && str_contains($webRoutesForAuth, "post('/email/verify'")
-        && str_contains($webRoutesForAuth, '<form method="post" action="/email/verify">')
+        && str_contains($webRoutesForAuth, 'action="/email/verify"')
+        && str_contains($webRoutesForAuth, 'name="token" value="\' . $safeToken . \'"')
         && str_contains($webRoutesForAuth, "post('/account/2fa/disable'")
         && str_contains($webRoutesForAuth, "post('/account/2fa/recovery-codes/regenerate'")
 );
