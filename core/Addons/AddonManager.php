@@ -146,51 +146,114 @@ final class AddonManager
      */
     public function install(string $zipPath): array
     {
-        $manifest = $this->inspectZip($zipPath);
-        $target = rtrim($this->addonsDirectory, '/') . '/' . $manifest['slug'];
-        $snapshot = is_dir($target) ? $this->rollback->snapshot((string) $manifest['slug'], $target) : null;
-        if (is_dir($target)) {
-            $this->removeDirectory($target);
+        $addonsRoot = realpath($this->addonsDirectory);
+        if ($addonsRoot === false || !is_dir($addonsRoot) || is_link($this->addonsDirectory)) {
+            throw new RuntimeException('Add-ons directory is unavailable or unsafe.');
         }
-        mkdir($target, 0700, true);
+
+        // Work from a private copy so inspection and extraction use the same
+        // package bytes, then publish the verified tree with a same-filesystem
+        // rename instead of deleting the live add-on before extraction.
+        $workDirectory = $addonsRoot . DIRECTORY_SEPARATOR . '.install-' . bin2hex(random_bytes(8));
+        if (!mkdir($workDirectory, 0700)) {
+            throw new RuntimeException('Unable to create private add-on staging directory.');
+        }
+
+        $target = null;
+        $backup = null;
         try {
+            $packageCopy = $workDirectory . DIRECTORY_SEPARATOR . 'package.zip';
+            if (!copy($zipPath, $packageCopy)) {
+                throw new RuntimeException('Unable to stage uploaded add-on package.');
+            }
+            chmod($packageCopy, 0600);
+
+            $manifest = $this->inspectZip($packageCopy);
+            $slug = (string) $manifest['slug'];
+            $target = $addonsRoot . DIRECTORY_SEPARATOR . $slug;
+            if (is_link($target)) {
+                throw new RuntimeException('Installed add-on target must not be a symbolic link.');
+            }
+
+            $payload = $workDirectory . DIRECTORY_SEPARATOR . 'payload';
+            if (!mkdir($payload, 0700)) {
+                throw new RuntimeException('Unable to create add-on extraction directory.');
+            }
+
             $zip = new ZipArchive();
-            if ($zip->open($zipPath) !== true) {
+            if ($zip->open($packageCopy) !== true) {
                 throw new RuntimeException('Addon ZIP cannot be opened.');
             }
-            $zip->extractTo($target);
-            $zip->close();
-            $manifestPath = $target . '/addon.json';
-            $nested = glob(rtrim($target, '/') . '/*/addon.json') ?: [];
+            try {
+                if (!$zip->extractTo($payload)) {
+                    throw new RuntimeException('Unable to extract add-on package into staging.');
+                }
+            } finally {
+                $zip->close();
+            }
+
+            $manifestPath = $payload . DIRECTORY_SEPARATOR . 'addon.json';
+            $nested = glob($payload . DIRECTORY_SEPARATOR . '*/addon.json') ?: [];
             if (!is_file($manifestPath) && count($nested) === 1) {
                 $nestedRoot = dirname($nested[0]);
-                $this->moveDirectoryContents($nestedRoot, $target);
+                $this->moveDirectoryContents($nestedRoot, $payload);
                 $this->removeDirectory($nestedRoot);
             }
-            if (!is_file($target . '/addon.json')) {
+            if (!is_file($manifestPath)) {
                 throw new RuntimeException('Installed addon manifest is missing.');
             }
-            $installed = json_decode((string) file_get_contents($target . '/addon.json'), true);
+
+            $installed = json_decode((string) file_get_contents($manifestPath), true);
             if (!is_array($installed)) {
                 throw new RuntimeException('Installed addon manifest is invalid.');
             }
             $installed = $this->validator->validate($installed);
-            if (($installed['slug'] ?? null) !== ($manifest['slug'] ?? null)) {
+            if (($installed['slug'] ?? null) !== $slug) {
                 throw new RuntimeException('Installed addon slug does not match archive manifest.');
             }
-            // Re-check the extracted tree, not just the ZIP bytes inspected
-            // before extraction. This binds the on-disk install to the signed
-            // manifest before it can be activated or loaded.
-            $this->assertInstalledIntegrity($target);
-        } catch (\Throwable $exception) {
-            if ($snapshot !== null) {
-                $this->rollback->rollback($snapshot, $target);
-            } else {
-                $this->removeDirectory($target);
+            $this->assertInstalledIntegrity($payload);
+
+            // Keep a user-restorable snapshot and an atomic rename backup.
+            $snapshot = is_dir($target) ? $this->rollback->snapshot($slug, $target) : null;
+            if (file_exists($target)) {
+                $backup = $addonsRoot . DIRECTORY_SEPARATOR . '.previous-' . $slug . '-' . bin2hex(random_bytes(6));
+                if (!rename($target, $backup)) {
+                    throw new RuntimeException('Unable to move the previous add-on into rollback staging.');
+                }
             }
-            throw $exception;
+
+            if (!rename($payload, $target)) {
+                if ($backup !== null && is_dir($backup) && !file_exists($target)) {
+                    if (!rename($backup, $target)) {
+                        error_log('[AAF addon install] Failed to restore atomic backup: ' . $backup);
+                    } else {
+                        $backup = null;
+                    }
+                }
+                throw new RuntimeException('Unable to atomically publish the verified add-on.');
+            }
+
+            if ($backup !== null && is_dir($backup)) {
+                try {
+                    $this->removeDirectory($backup);
+                } catch (\\Throwable $cleanupException) {
+                    // The new verified add-on is already live. Keep the hidden
+                    // backup for manual recovery rather than report a false
+                    // installation failure after publication.
+                    error_log('[AAF addon install] Previous add-on cleanup failed: ' . $cleanupException->getMessage());
+                }
+            }
+
+            return ['manifest' => $manifest, 'snapshot' => $snapshot];
+        } finally {
+            if (is_dir($workDirectory)) {
+                try {
+                    $this->removeDirectory($workDirectory);
+                } catch (\\Throwable $cleanupException) {
+                    error_log('[AAF addon install] Staging cleanup failed: ' . $cleanupException->getMessage());
+                }
+            }
         }
-        return ['manifest' => $manifest, 'snapshot' => $snapshot];
     }
 
     /**
