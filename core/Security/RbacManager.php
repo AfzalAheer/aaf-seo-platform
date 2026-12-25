@@ -3,7 +3,6 @@
 /**
  * core/Security/RbacManager.php component for the AAF platform.
  */
-
 declare(strict_types=1);
 
 namespace AAF\Security;
@@ -11,33 +10,35 @@ namespace AAF\Security;
 use AAF\Database\Connection;
 use PDO;
 
-/**
- * RbacManager class implementation.
- */
+/** Resolves exact permissions and explicit global/domain wildcards. */
 final class RbacManager
 {
-    /**
-     * Execute the __construct operation.
-     *
-     * @return mixed
-     */
-    public function __construct(private readonly Connection|\PDO $connection)
+    public function __construct(private readonly Connection|PDO $connection)
     {
     }
 
-    /**
-     * Execute the hasPermission operation.
-     *
-     * @return mixed
-     */
     public function hasPermission(int $roleId, string $permission): bool
     {
-        $sql = 'SELECT 1 FROM role_permissions rp
-            JOIN permissions p ON p.id = rp.permission_id
-            WHERE rp.role_id = ? AND p.slug = ? LIMIT 1';
+        if ($roleId < 1 || !preg_match('/^[a-z0-9_-]+(?:\.[a-z0-9_-]+)*$/', $permission)) {
+            return false;
+        }
+
+        $candidates = [$permission, 'admin.*'];
+        $segments = explode('.', $permission);
+        if (count($segments) > 1) {
+            $candidates[] = $segments[0] . '.*';
+        }
+        $candidates = array_values(array_unique($candidates));
+        $placeholders = implode(', ', array_fill(0, count($candidates), '?'));
+
         $pdo = $this->connection instanceof Connection ? $this->connection->getPdo() : $this->connection;
-        $statement = $pdo->prepare($sql);
-        $statement->execute([$roleId, $permission]);
+        $statement = $pdo->prepare(
+            "SELECT 1 FROM role_permissions rp
+             JOIN permissions p ON p.id = rp.permission_id
+             WHERE rp.role_id = ? AND p.slug IN ({$placeholders})
+             LIMIT 1"
+        );
+        $statement->execute(array_merge([$roleId], $candidates));
         return (bool) $statement->fetchColumn();
     }
 }
