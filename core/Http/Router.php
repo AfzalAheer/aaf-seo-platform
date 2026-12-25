@@ -43,9 +43,15 @@ final class Router
                 if (!str_contains($route, '{')) {
                     continue;
                 }
-                $quoted = preg_quote($route, '~');
-                $pattern = preg_replace('/\\\\\\\\\\{[a-zA-Z][a-zA-Z0-9_]*\\\\\\\\\\}/', '[^/]+', $quoted);
-                if (is_string($pattern) && preg_match('~^' . $pattern . '$~D', $path) === 1) {
+                $segments = explode('/', trim($route, '/'));
+                $quotedSegments = [];
+                foreach ($segments as $segment) {
+                    $quotedSegments[] = preg_match('/^\{[a-zA-Z][a-zA-Z0-9_]*\}$/', $segment) === 1
+                        ? '[^/]+'
+                        : preg_quote($segment, '~');
+                }
+                $pattern = '~^/' . implode('/', $quotedSegments) . '$~D';
+                if (preg_match($pattern, $path) === 1) {
                     $handler = $candidate;
                     break;
                 }
