@@ -52,7 +52,7 @@ $navPermissions = [
 $nav = [
     'Overview' => [
         'dashboard' => ['label' => 'Dashboard', 'href' => '/admin', 'icon' => 'grid'],
-        'analytics' => ['label' => 'Analytics', 'href' => '/admin/analytics/live', 'icon' => 'chart'],
+        'analytics' => ['label' => 'Analytics', 'href' => '/admin#analytics', 'icon' => 'chart'],
     ],
     'Platform Management' => [
         'users' => ['label' => 'Users', 'href' => '/admin/users', 'icon' => 'users'],
