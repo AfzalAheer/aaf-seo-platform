@@ -227,6 +227,22 @@ $sqlite->exec("INSERT INTO role_permissions VALUES (1,1)");
 $rbac = new AAF\Security\RbacManager($sqlite);
 $check('RBAC access enforcement', $rbac->hasPermission(1, 'admin.*') && !$rbac->hasPermission(2, 'admin.*'));
 
+$sqlite->exec("INSERT INTO permissions VALUES (2,'tools.*')");
+$sqlite->exec("INSERT INTO role_permissions VALUES (2,2)");
+$check(
+    'RBAC supports exact, domain wildcard, and Super Admin grants',
+    $rbac->hasPermission(1, 'users.manage')
+        && $rbac->hasPermission(2, 'tools.view')
+        && !$rbac->hasPermission(2, 'users.view')
+        && !$rbac->hasPermission(0, 'tools.view')
+);
+$check(
+    'Admin route permission map assigns least-privilege permissions and fails closed',
+    AAF\\Security\\AdminPermissionMap::resolve('GET', '/admin/users') === 'users.view'
+        && AAF\\Security\\AdminPermissionMap::resolve('POST', '/admin/backup/restore') === 'backups.restore'
+        && AAF\\Security\\AdminPermissionMap::resolve('DELETE', '/admin/users') === null
+);
+
 $addonCapabilities = class_exists(ZipArchive::class);
 if ($addonCapabilities) {
     $verificationRoot = sys_get_temp_dir() . '/aaf-addon-install-' . bin2hex(random_bytes(4));
