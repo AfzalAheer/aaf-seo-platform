@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use Closure;
+
 /**
  * Privacy-conscious first-party analytics.
  *
@@ -13,13 +15,19 @@ namespace App\Services;
  */
 final class AnalyticsService
 {
-    public function __construct(private readonly string $file)
+    public function __construct(private readonly string $file, private readonly ?Closure $clock = null)
     {
     }
 
     public function record(string $path, array $context = []): void
     {
-        if (($context['method'] ?? 'GET') !== 'GET' || $this->isExcludedPath($path)) {
+        if (($context['method'] ?? 'GET') !== 'GET') {
+            return;
+        }
+
+        $path = (string) (parse_url($path, PHP_URL_PATH) ?: '/');
+        $path = '/' . ltrim(substr($path, 0, 300), '/');
+        if ($this->isExcludedPath($path)) {
             return;
         }
 
@@ -33,7 +41,8 @@ final class AnalyticsService
             return;
         }
 
-        $visitorHash = hash_hmac('sha256', $sessionId . '|' . gmdate('Y-m-d'), $appKey);
+        $now = $this->now();
+        $visitorHash = hash_hmac('sha256', $sessionId . '|' . gmdate('Y-m-d', $now), $appKey);
         $country = null;
         if (($context['trusted_cloudflare_country'] ?? false) === true) {
             $candidate = strtoupper((string) ($context['country_code'] ?? ''));
@@ -48,6 +57,14 @@ final class AnalyticsService
         $tool = null;
         if (preg_match('~^/tools/([a-z0-9-]+)$~', $path, $matches) === 1 && $matches[1] !== '') {
             $tool = $matches[1];
+        }
+        $referrerHost = null;
+        $referrer = trim((string) ($context['referrer'] ?? ''));
+        if ($referrer !== '') {
+            $host = parse_url($referrer, PHP_URL_HOST);
+            if (is_string($host) && preg_match('/^[a-z0-9.-]{1,253}$/i', $host) === 1) {
+                $referrerHost = strtolower($host);
+            }
         }
 
         $directory = dirname($this->file);
@@ -69,18 +86,19 @@ final class AnalyticsService
             if (!is_array($rows)) {
                 $rows = [];
             }
-            $cutoff = time() - (30 * 86400);
+            $cutoff = $this->now() - (30 * 86400);
             $rows = array_values(array_filter($rows, static function ($row) use ($cutoff): bool {
                 $timestamp = is_array($row) ? strtotime((string) ($row['created_at'] ?? '')) : false;
                 return $timestamp !== false && $timestamp >= $cutoff;
             }));
             $rows[] = [
-                'created_at' => gmdate(DATE_ATOM),
+                'created_at' => gmdate(DATE_ATOM, $now),
                 'path' => substr($path, 0, 300),
                 'tool_slug' => $tool,
                 'country_code' => $country,
                 'device_type' => $device,
                 'visitor_hash' => $visitorHash,
+                'referrer_host' => $referrerHost,
             ];
             if (count($rows) > 100000) {
                 $rows = array_slice($rows, -100000);
@@ -102,20 +120,61 @@ final class AnalyticsService
         if (!is_file($this->file)) {
             return [];
         }
-        $rows = json_decode((string) @file_get_contents($this->file), true);
-        return is_array($rows) ? $rows : [];
+
+        $handle = @fopen($this->file, 'c+');
+        if ($handle === false) {
+            return [];
+        }
+
+        try {
+            if (!flock($handle, LOCK_EX)) {
+                return [];
+            }
+            $contents = stream_get_contents($handle);
+            $decoded = is_string($contents) && $contents !== '' ? json_decode($contents, true) : [];
+            $rows = is_array($decoded) ? $decoded : [];
+            $cutoff = $this->now() - (30 * 86400);
+            $retained = array_values(array_filter($rows, static function ($row) use ($cutoff): bool {
+                if (!is_array($row)) {
+                    return false;
+                }
+                $timestamp = strtotime((string) ($row['created_at'] ?? ''));
+                return $timestamp !== false && $timestamp >= $cutoff;
+            }));
+
+            if (!is_array($decoded) || count($retained) !== count($rows)) {
+                rewind($handle);
+                ftruncate($handle, 0);
+                fwrite($handle, json_encode($retained, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+                fflush($handle);
+            }
+            flock($handle, LOCK_UN);
+            return $retained;
+        } catch (\Throwable) {
+            return [];
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    private function now(): int
+    {
+        return $this->clock !== null ? (int) ($this->clock)() : time();
     }
 
     public function summary(int $liveWindowSeconds = 300): array
     {
+        $liveWindowSeconds = max(60, min(900, $liveWindowSeconds));
         $rows = $this->rows();
-        $today = gmdate('Y-m-d');
-        $now = time();
+        $now = $this->now();
+        $today = gmdate('Y-m-d', $now);
         $viewsToday = 0;
         $visitorsToday = [];
         $liveVisitors = [];
         $topPages = [];
         $countries = [];
+        $topTools = [];
+        $referrers = [];
         $devices = ['desktop' => 0, 'mobile' => 0, 'tablet' => 0];
         $recent = [];
         $trend = [];
@@ -154,6 +213,14 @@ final class AnalyticsService
                 $visitorsToday[$hash] = true;
             }
             $topPages[$path] = ($topPages[$path] ?? 0) + 1;
+            $tool = (string) ($row['tool_slug'] ?? '');
+            if ($tool !== '') {
+                $topTools[$tool] = ($topTools[$tool] ?? 0) + 1;
+            }
+            $referrerHost = (string) ($row['referrer_host'] ?? '');
+            if ($referrerHost !== '') {
+                $referrers[$referrerHost] = ($referrers[$referrerHost] ?? 0) + 1;
+            }
             $country = (string) ($row['country_code'] ?? '');
             if ($country !== '') {
                 $countries[$country] = ($countries[$country] ?? 0) + 1;
@@ -168,11 +235,14 @@ final class AnalyticsService
                 'country_code' => $country !== '' ? $country : '—',
                 'device_type' => $device !== '' ? $device : 'unknown',
                 'tool_slug' => (string) ($row['tool_slug'] ?? ''),
+                'referrer_host' => $referrerHost !== '' ? $referrerHost : 'Direct / unknown',
             ];
         }
 
         arsort($topPages);
         arsort($countries);
+        arsort($topTools);
+        arsort($referrers);
         return [
             'online' => count($liveVisitors),
             'pageviews_today' => $viewsToday,
@@ -187,8 +257,10 @@ final class AnalyticsService
                 array_values($trend)
             ),
             'top_pages' => array_slice($topPages, 0, 8, true),
+            'top_tools' => array_slice($topTools, 0, 8, true),
             'countries' => array_slice($countries, 0, 8, true),
             'devices' => $devices,
+            'referrers' => array_slice($referrers, 0, 8, true),
             'recent' => array_slice(array_reverse($recent), 0, 12),
             'retention_days' => 30,
             'live_window_seconds' => $liveWindowSeconds,

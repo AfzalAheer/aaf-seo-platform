@@ -21,12 +21,26 @@ function columnExists(PDO $pdo, string $table, string $column): bool {
     $s->execute([$table, $column]); return (int) $s->fetchColumn() === 1;
 }
 $ran = $migrator->migrate();
-check(count($ran) === 14, 'Expected 14 fresh migrations, got ' . count($ran));
+check(count($ran) === 15, 'Expected 15 fresh migrations, got ' . count($ran));
 check($migrator->migrate() === [], 'Migrate must be idempotent.');
 check(columnExists($pdo, 'tools', 'sort_order'), 'tools.sort_order missing.');
 check(columnExists($pdo, 'tools', 'meta_keywords'), 'tools.meta_keywords missing.');
 check(tableExists($pdo, 'tool_slug_history'), 'tool_slug_history missing.');
 check(tableExists($pdo, 'user_entitlements'), 'user_entitlements missing.');
+$authPermission = $pdo->prepare('SELECT COUNT(*) FROM permissions WHERE slug = ?');
+$authPermission->execute(['auth.audit.view']);
+check((int) $authPermission->fetchColumn() === 1, 'auth.audit.view permission missing.');
+check(tableExists($pdo, 'admin_auth_events'), 'admin_auth_events missing.');
+$m15 = require $root . '/database/migrations/015_add_admin_auth_history_permission.php';
+($m15['down'])($pdo);
+$pdo->prepare('DELETE FROM migrations WHERE id = ?')->execute(['015_add_admin_auth_history_permission']);
+check(!tableExists($pdo, 'admin_auth_events'), '015 rollback failed.');
+$authPermission->execute(['auth.audit.view']);
+check((int) $authPermission->fetchColumn() === 0, '015 permission rollback failed.');
+$reapplied15 = $migrator->migrate();
+check($reapplied15 === ['015_add_admin_auth_history_permission'], '015 re-apply failed.');
+check(tableExists($pdo, 'admin_auth_events'), '015 re-applied table missing.');
+
 $m14 = require $root . '/database/migrations/014_create_user_entitlements.php';
 ($m14['down'])($pdo);
 $pdo->prepare('DELETE FROM migrations WHERE id = ?')->execute(['014_create_user_entitlements']);

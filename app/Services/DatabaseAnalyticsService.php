@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use Closure;
 use PDO;
 use Throwable;
 
@@ -13,7 +14,7 @@ use Throwable;
  */
 final class DatabaseAnalyticsService
 {
-    public function __construct(private readonly PDO $pdo, private readonly string $appKey)
+    public function __construct(private readonly PDO $pdo, private readonly string $appKey, private readonly ?Closure $clock = null)
     {
     }
 
@@ -49,8 +50,10 @@ final class DatabaseAnalyticsService
 
     public function summary(int $liveWindowSeconds = 300): array
     {
-        $todayStart = gmdate('Y-m-d 00:00:00');
-        $liveSince = gmdate('Y-m-d H:i:s', time() - max(60, min(900, $liveWindowSeconds)));
+        $liveWindowSeconds = max(60, min(900, $liveWindowSeconds));
+        $now = $this->now();
+        $todayStart = gmdate('Y-m-d 00:00:00', $now);
+        $liveSince = gmdate('Y-m-d H:i:s', $now - $liveWindowSeconds);
         $views = $this->scalar('SELECT COUNT(*) FROM analytics_events WHERE created_at >= ?', [$todayStart]);
         $visitors = $this->scalar('SELECT COUNT(DISTINCT visitor_hash) FROM analytics_events WHERE created_at >= ?', [$todayStart]);
         $online = $this->scalar('SELECT COUNT(DISTINCT visitor_hash) FROM analytics_events WHERE created_at >= ?', [$liveSince]);
@@ -94,9 +97,14 @@ final class DatabaseAnalyticsService
      *
      * @return array<int,array{date:string,pageviews:int,unique_visitors:int}>
      */
+    private function now(): int
+    {
+        return $this->clock !== null ? (int) ($this->clock)() : time();
+    }
+
     private function dailyTrend(): array
     {
-        $now = time();
+        $now = $this->now();
         $trend = [];
         for ($offset = 6; $offset >= 0; $offset--) {
             $day = gmdate('Y-m-d', $now - ($offset * 86400));

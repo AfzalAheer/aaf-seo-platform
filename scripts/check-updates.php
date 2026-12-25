@@ -15,12 +15,14 @@ if (!is_string($manifestUrl) || $manifestUrl === (string) ($license['verificatio
 }
 $client = new App\Services\SignedUpdateClient($manifestUrl, (string) ($license['public_key'] ?? ''), $root . '/storage/updates');
 $result = $client->check((string) ($app['version'] ?? '0.0.0'), 'stable');
+$hasSignedManifest = isset($result['manifest'], $result['signature']);
+$noRelease = !$hasSignedManifest && ($result['available'] ?? true) === false;
 $payload = [
     'checked_at' => gmdate(DATE_ATOM),
-    'available' => (bool) ($result['available'] ?? false),
-    'version' => (string) ($result['manifest']['version'] ?? ''),
-    'notes' => (string) ($result['manifest']['notes'] ?? ''),
-    'published_at' => (string) ($result['manifest']['published_at'] ?? ''),
+    'status' => $noRelease ? 'no_release' : 'manifest',
+    'verified' => $hasSignedManifest,
+    'manifest' => $result['manifest'] ?? null,
+    'signature' => $result['signature'] ?? null,
 ];
 $directory = $root . '/storage';
 if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) throw new RuntimeException('Cannot prepare storage.');
@@ -29,4 +31,10 @@ $temp = $path . '.tmp-' . bin2hex(random_bytes(5));
 if (file_put_contents($temp, json_encode($payload, JSON_THROW_ON_ERROR), LOCK_EX) === false) throw new RuntimeException('Cannot save update status.');
 chmod($temp, 0600);
 if (!rename($temp, $path)) { @unlink($temp); throw new RuntimeException('Cannot atomically save update status.'); }
-echo $payload['available'] ? 'Update ' . $payload['version'] . ' available.' . PHP_EOL : 'No update available.' . PHP_EOL;
+if ($noRelease) {
+    echo 'The update service reports no published release.' . PHP_EOL;
+} elseif (!empty($result['available'])) {
+    echo 'Update ' . (string) ($result['manifest']['version'] ?? 'unknown') . ' available.' . PHP_EOL;
+} else {
+    echo 'No update available. The latest signed manifest was verified.' . PHP_EOL;
+}

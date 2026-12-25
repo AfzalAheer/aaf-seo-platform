@@ -429,6 +429,7 @@ $check(
         && AAF\Security\AdminPermissionMap::resolve('DELETE', '/admin/users') === null
         && AAF\Security\AdminPermissionMap::resolve('GET', '/analytics/export.json') === 'analytics.view'
         && AAF\Security\AdminPermissionMap::resolve('GET', '/analytics/export.csv') === 'analytics.view'
+        && AAF\Security\AdminPermissionMap::resolve('GET', '/admin/analytics/live') === 'analytics.view'
 );
 
 $adminRoutesSource = (string) file_get_contents($root . '/routes/admin.php');
@@ -1255,14 +1256,79 @@ $check('Database analytics stores referrer host without query strings', ($stored
 $dbAnalytics->record('/admin/settings', ['method'=>'GET','session_id'=>'test-session','app_key'=>'test-app-key']);
 $dbAnalytics->record('/tools/keyword-density', ['method'=>'POST','session_id'=>'test-session','app_key'=>'test-app-key']);
 $check('Database analytics excludes admin and non-GET events', $dbAnalytics->summary()['pageviews_today'] === 1);
+$boundaryNow = strtotime('2026-12-25 12:00:00 UTC');
+$boundaryPdo = new PDO('sqlite::memory:');
+$boundaryPdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$boundaryPdo->exec('CREATE TABLE analytics_events (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, path TEXT NOT NULL, tool_slug TEXT NULL, country_code TEXT NULL, device_type TEXT NOT NULL, visitor_hash TEXT NOT NULL, referrer_host TEXT NULL)');
+$boundaryInsert = $boundaryPdo->prepare('INSERT INTO analytics_events (created_at,path,tool_slug,country_code,device_type,visitor_hash,referrer_host) VALUES (?,?,?,?,?,?,?)');
+$boundaryRows = [
+    [$boundaryNow - 300, 'exact-boundary'],
+    [$boundaryNow - 301, 'outside-window'],
+    [$boundaryNow - 20, 'same-live-visitor'],
+    [$boundaryNow - 10, 'same-live-visitor'],
+];
+foreach ($boundaryRows as [$timestamp, $visitor]) {
+    $boundaryInsert->execute([gmdate('Y-m-d H:i:s', $timestamp), '/boundary-test', null, null, 'desktop', $visitor, null]);
+}
+$boundaryAnalytics = new App\Services\DatabaseAnalyticsService($boundaryPdo, 'test-app-key', static fn (): int => $boundaryNow);
+$boundarySummary = $boundaryAnalytics->summary(300);
+$shortWindowSummary = $boundaryAnalytics->summary(1);
+$longWindowSummary = $boundaryAnalytics->summary(9999);
+$check(
+    'Database analytics includes the exact five-minute boundary and counts distinct visitors',
+    ($boundarySummary['online'] ?? -1) === 2 && ($boundarySummary['live_window_seconds'] ?? 0) === 300
+);
+$check(
+    'Database analytics clamps the live window to 60–900 seconds',
+    ($shortWindowSummary['online'] ?? -1) === 1
+        && ($shortWindowSummary['live_window_seconds'] ?? 0) === 60
+        && ($longWindowSummary['online'] ?? -1) === 3
+        && ($longWindowSummary['live_window_seconds'] ?? 0) === 900
+);
+
+$boundaryFile = sys_get_temp_dir() . '/aaf-analytics-boundary-' . bin2hex(random_bytes(5)) . '.json';
+$boundaryFileRows = [];
+foreach ($boundaryRows as [$timestamp, $visitor]) {
+    $boundaryFileRows[] = ['created_at' => gmdate('Y-m-d H:i:s', $timestamp), 'path' => '/boundary-test', 'visitor_hash' => $visitor, 'country_code' => '', 'device_type' => 'desktop', 'tool_slug' => ''];
+}
+file_put_contents($boundaryFile, json_encode($boundaryFileRows, JSON_THROW_ON_ERROR));
+$fileBoundaryAnalytics = new App\Services\AnalyticsService($boundaryFile, static fn (): int => $boundaryNow);
+$fileBoundarySummary = $fileBoundaryAnalytics->summary(300);
+$check(
+    'File analytics uses the same inclusive five-minute distinct-visitor window',
+    ($fileBoundarySummary['online'] ?? -1) === 2 && ($fileBoundarySummary['live_window_seconds'] ?? 0) === 300
+);
+@unlink($boundaryFile);
+
 $check('Signed update verifier and vendor service are present', class_exists(App\Services\SignedUpdateClient::class) && is_file($root . '/vendor-service/public/index.php') && is_file($root . '/vendor-service/public/admin.php'));
+$updateClientSource = (string) file_get_contents($root . '/app/Services/SignedUpdateClient.php');
+$check(
+    'Signed update manifest responses are bounded before JSON decoding',
+    str_contains($updateClientSource, '0, 49153')
+        && str_contains($updateClientSource, 'strlen($body) > 49152')
+);
+$updateManifestFixture = ['product_id' => 'aaf-seo-platform', 'version' => '1.3.0', 'sha256' => str_repeat('a', 64)];
+$updateManifestCanonical = json_encode($updateManifestFixture, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+$updateManifestSignature = base64_encode(sodium_crypto_sign_detached($updateManifestCanonical, $secretKey));
+$check(
+    'Signed update verifier accepts a valid detached Ed25519 manifest signature',
+    App\Services\SignedUpdateClient::verifyManifestSignature($updateManifestFixture, $updateManifestSignature, $publicKeyEncoded)
+);
+$tamperedUpdateManifest = $updateManifestFixture;
+$tamperedUpdateManifest['version'] = '9.9.9';
+$check(
+    'Signed update verifier rejects a modified manifest and malformed signature',
+    !App\Services\SignedUpdateClient::verifyManifestSignature($tamperedUpdateManifest, $updateManifestSignature, $publicKeyEncoded)
+        && !App\Services\SignedUpdateClient::verifyManifestSignature($updateManifestFixture, 'not-a-signature', $publicKeyEncoded)
+);
+
 
 $analyticsFile = sys_get_temp_dir() . '/aaf-analytics-' . bin2hex(random_bytes(5)) . '.json';
 $analyticsService = new App\Services\AnalyticsService($analyticsFile);
-$analyticsService->record('/tools/word-counter', [
+$analyticsService->record('/tools/word-counter?private=must-not-persist', [
     'method' => 'GET', 'session_id' => 'session-one', 'app_key' => 'test-app-key',
     'user_agent' => 'Mozilla/5.0 (Android Mobile)', 'trusted_cloudflare_country' => true,
-    'country_code' => 'PK',
+    'country_code' => 'PK', 'referrer' => 'https://search.example/results?q=private',
 ]);
 $analyticsService->record('/admin', [
     'method' => 'GET', 'session_id' => 'admin-session', 'app_key' => 'test-app-key',
@@ -1273,10 +1339,420 @@ $analyticsService->record('/tools/slug-generator', [
 $analyticsSummary = $analyticsService->summary();
 $analyticsRows = $analyticsService->rows();
 $check('Analytics records public GET pageviews only', count($analyticsRows) === 1 && ($analyticsRows[0]['tool_slug'] ?? '') === 'word-counter');
-$check('Analytics provides live, daily, country and device aggregates', ($analyticsSummary['online'] ?? 0) === 1 && ($analyticsSummary['pageviews_today'] ?? 0) === 1 && ($analyticsSummary['countries']['PK'] ?? 0) === 1 && ($analyticsSummary['devices']['mobile'] ?? 0) === 1);
+$check(
+    'File analytics provides live, daily, country, device, tool and referrer aggregates',
+    ($analyticsSummary['online'] ?? 0) === 1
+        && ($analyticsSummary['pageviews_today'] ?? 0) === 1
+        && ($analyticsSummary['countries']['PK'] ?? 0) === 1
+        && ($analyticsSummary['devices']['mobile'] ?? 0) === 1
+        && ($analyticsSummary['top_tools']['word-counter'] ?? 0) === 1
+        && ($analyticsSummary['referrers']['search.example'] ?? 0) === 1
+        && ($analyticsSummary['recent'][0]['referrer_host'] ?? '') === 'search.example'
+);
 $check('File analytics returns seven daily trend buckets including zero-traffic days', count($analyticsSummary['daily_trend'] ?? []) === 7 && ($analyticsSummary['daily_trend'][6]['pageviews'] ?? 0) === 1 && ($analyticsSummary['daily_trend'][6]['date'] ?? '') === gmdate('Y-m-d'));
-$check('Analytics avoids raw IP and user-agent storage', !array_key_exists('ip_address', $analyticsRows[0]) && !array_key_exists('user_agent', $analyticsRows[0]) && isset($analyticsRows[0]['visitor_hash']));
+$check(
+    'File analytics strips query strings and never stores raw IP or user-agent values',
+    ($analyticsRows[0]['path'] ?? '') === '/tools/word-counter'
+        && !array_key_exists('ip_address', $analyticsRows[0])
+        && !array_key_exists('user_agent', $analyticsRows[0])
+        && !str_contains(json_encode($analyticsRows, JSON_THROW_ON_ERROR), 'private=must-not-persist')
+        && !str_contains(json_encode($analyticsRows, JSON_THROW_ON_ERROR), 'q=private')
+        && isset($analyticsRows[0]['visitor_hash'])
+);
 @unlink($analyticsFile);
+
+$retentionNow = strtotime('2026-12-25 12:00:00 UTC');
+$retentionFile = sys_get_temp_dir() . '/aaf-analytics-retention-' . bin2hex(random_bytes(5)) . '.json';
+file_put_contents($retentionFile, json_encode([
+    ['created_at' => gmdate(DATE_ATOM, $retentionNow - (31 * 86400)), 'path' => '/expired-event'],
+    ['created_at' => gmdate(DATE_ATOM, $retentionNow - 86400), 'path' => '/retained-event'],
+], JSON_THROW_ON_ERROR));
+$retentionAnalytics = new App\Services\AnalyticsService($retentionFile, static fn (): int => $retentionNow);
+$retainedEvents = $retentionAnalytics->rows();
+$retentionFileContents = (string) file_get_contents($retentionFile);
+$check(
+    'File analytics prunes expired events from disk during locked reads',
+    count($retainedEvents) === 1
+        && ($retainedEvents[0]['path'] ?? '') === '/retained-event'
+        && !str_contains($retentionFileContents, '/expired-event')
+);
+@unlink($retentionFile);
+
+$frontControllerSource = (string) file_get_contents($root . '/public/index.php');
+$check(
+    'File analytics fallback receives the same trusted country and referrer context as database analytics',
+    substr_count($frontControllerSource, "'trusted_cloudflare_country'") >= 2
+        && substr_count($frontControllerSource, "'country_code'") >= 2
+        && substr_count($frontControllerSource, "'referrer'") >= 2
+);
+
+$adminDashboardControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AdminController.php');
+$check(
+    'Dashboard controller loads analytics and server diagnostics only after checking their dedicated permissions',
+    str_contains($adminDashboardControllerSource, "$" . "canViewAnalytics = $" . "hasPermission('analytics.view')")
+        && str_contains($adminDashboardControllerSource, 'if ($canViewAnalytics) {')
+        && str_contains($adminDashboardControllerSource, "$" . "canViewDiagnostics = $" . "hasPermission('diagnostics.view')")
+        && str_contains($adminDashboardControllerSource, '$serverSnapshot = $canViewDiagnostics')
+);
+$dashboardViewSource = (string) file_get_contents($root . '/resources/views/admin/dashboard.php');
+$check(
+    'Dashboard view cannot bypass the controller verified release-status service',
+    !str_contains($dashboardViewSource, 'update-status.json')
+        && !str_contains($dashboardViewSource, 'file_get_contents(')
+);
+$dashboardAnalyticsFixture = [
+    'online' => 2,
+    'pageviews_today' => 9,
+    'unique_visitors_today' => 4,
+    'daily_trend' => [
+        ['date' => gmdate('Y-m-d', time() - 86400), 'pageviews' => 6, 'unique_visitors' => 3],
+        ['date' => gmdate('Y-m-d'), 'pageviews' => 9, 'unique_visitors' => 4],
+    ],
+    'top_pages' => [],
+    'top_tools' => [],
+    'countries' => [],
+    'devices' => ['desktop' => 0, 'mobile' => 0, 'tablet' => 0],
+    'referrers' => [],
+    'recent' => [],
+];
+$analytics = $dashboardAnalyticsFixture;
+$recentAudit = [];
+$recentAuditError = false;
+$recentUsers = [];
+$recentUsersError = false;
+$serverSnapshot = ['php_version' => PHP_VERSION, 'database_driver' => 'sqlite', 'database_version' => 'test', 'extensions' => []];
+$kpis = [];
+$canViewAnalytics = true;
+$canViewUsers = true;
+$canViewAudit = true;
+$canViewBackups = true;
+$canViewTools = true;
+$canViewThemes = true;
+$canViewAddons = true;
+$canViewSeo = true;
+$canViewDiagnostics = true;
+$canViewAds = true;
+$canViewBlog = true;
+$canViewLicense = true;
+$canViewAuthHistory = true;
+$updateNotice = null;
+$releaseAnnouncement = ['version' => '1.2.3', 'published_at' => '2026-12-25', 'notes' => '<script>Verified release notes fixture.</script>', 'checked_at' => '2026-12-25 10:00:00'];
+$releaseAnnouncementState = 'fresh';
+$adminLoginHistory = [['name' => 'Admin Example', 'event' => 'Successful sign-in', 'browser' => 'Edge', 'created_at' => '2026-12-25 10:00:00']];
+$adminLoginHistoryError = false;
+ob_start();
+include $root . '/resources/views/admin/dashboard.php';
+$dashboardHtml = (string) ob_get_clean();
+$check(
+    'Admin dashboard renders pageviews and unique visitors as separate trend series with an accessible data table',
+    str_contains($dashboardHtml, 'Unique visitors</span>')
+        && str_contains($dashboardHtml, 'Pageviews</th>')
+        && str_contains($dashboardHtml, 'Unique visitors</th>')
+        && str_contains($dashboardHtml, 'Seven-day comparison of daily public pageviews and unique visitors')
+        && str_contains($dashboardHtml, '9</td>')
+        && str_contains($dashboardHtml, '4</td>')
+        && str_contains($dashboardHtml, 'Administrator login history')
+        && str_contains($dashboardHtml, 'Admin Example')
+        && str_contains($dashboardHtml, 'Successful sign-in')
+        && str_contains($dashboardHtml, 'Latest release announcements')
+        && str_contains($dashboardHtml, 'Verified release notes fixture.')
+        && str_contains($dashboardHtml, '&lt;script&gt;Verified release notes fixture.&lt;/script&gt;')
+);
+
+$recentUsers = [];
+$recentUsersError = true;
+$recentAudit = [];
+$recentAuditError = true;
+ob_start();
+include $root . '/resources/views/admin/dashboard.php';
+$unavailablePanelsHtml = (string) ob_get_clean();
+$check(
+    'Dashboard distinguishes unavailable user and audit data from genuinely empty lists',
+    str_contains($unavailablePanelsHtml, 'Latest user records are temporarily unavailable')
+        && str_contains($unavailablePanelsHtml, 'Recent administrative activity is temporarily unavailable')
+);
+unset($unavailablePanelsHtml);
+$recentUsersError = false;
+$recentAuditError = false;
+
+$canViewAnalytics = false;
+$canViewAuthHistory = false;
+$canViewLicense = false;
+$canViewUsers = false;
+$canViewAudit = false;
+$canViewBackups = false;
+$canViewTools = false;
+$canViewThemes = false;
+$canViewAddons = false;
+$canViewSeo = false;
+$canViewDiagnostics = false;
+$canViewAds = false;
+$canViewBlog = false;
+ob_start();
+include $root . '/resources/views/admin/dashboard.php';
+$restrictedDashboardHtml = (string) ob_get_clean();
+$check(
+    'Dashboard hides user, audit, backup, tools and diagnostics links without their permissions',
+    !str_contains($restrictedDashboardHtml, 'href="/admin/users"')
+        && !str_contains($restrictedDashboardHtml, 'Latest registered users')
+        && !str_contains($restrictedDashboardHtml, 'href="/admin/audit"')
+        && !str_contains($restrictedDashboardHtml, 'href="/admin/backups"')
+        && !str_contains($restrictedDashboardHtml, 'href="/admin/tools"')
+        && !str_contains($restrictedDashboardHtml, 'href="/admin/diagnostics"')
+        && !str_contains($restrictedDashboardHtml, 'Traffic overview')
+        && !str_contains($restrictedDashboardHtml, 'Recent visitor activity')
+        && !str_contains($restrictedDashboardHtml, 'Runtime environment')
+        && !str_contains($restrictedDashboardHtml, 'Registered users')
+        && !str_contains($restrictedDashboardHtml, 'New users today')
+        && !str_contains($restrictedDashboardHtml, '/admin/analytics/live')
+);
+unset($restrictedDashboardHtml);
+
+$canViewUsers = true;
+$recentUsers = [['name' => 'Visible User Fixture', 'status' => 'active', 'created_at' => '2026-12-25 09:00:00']];
+$kpis = ['users' => 42, 'active_users' => 39, 'new_users_today' => 2];
+ob_start();
+include $root . '/resources/views/admin/dashboard.php';
+$userOnlyDashboardHtml = (string) ob_get_clean();
+$check(
+    'A users-only dashboard role sees user metrics without gaining analytics or runtime details',
+    str_contains($userOnlyDashboardHtml, 'New users today')
+        && str_contains($userOnlyDashboardHtml, 'Visible User Fixture')
+        && !str_contains($userOnlyDashboardHtml, 'Traffic overview')
+        && !str_contains($userOnlyDashboardHtml, 'Runtime environment')
+        && !str_contains($userOnlyDashboardHtml, '/admin/analytics/live')
+);
+unset($userOnlyDashboardHtml);
+
+$releaseAnnouncement = null;
+$releaseAnnouncementState = 'no_release';
+ob_start();
+include $root . '/resources/views/admin/dashboard.php';
+$noReleaseDashboardHtml = (string) ob_get_clean();
+$check(
+    'Dashboard renders a clear no-release result instead of reporting an unverified update',
+    str_contains($noReleaseDashboardHtml, 'update service reported no published release')
+);
+unset($noReleaseDashboardHtml);
+
+unset($analytics, $recentAudit, $recentUsers, $serverSnapshot, $kpis, $dashboardAnalyticsFixture, $dashboardHtml);
+
+$releaseNow = strtotime('2026-12-25 12:00:00 UTC');
+$releaseStatusFile = tempnam(sys_get_temp_dir(), 'aaf-release-status-');
+$releaseManifestFixture = [
+    'product_id' => 'aaf-seo-platform',
+    'version' => '1.3.0',
+    'sha256' => str_repeat('b', 64),
+    'package_url' => 'https://updates.example.test/aaf-1.3.0.zip',
+    'min_php' => '8.2',
+    'notes' => '<script>signed release notes</script>',
+    'published_at' => '2026-12-24',
+];
+$releaseSignature = base64_encode(sodium_crypto_sign_detached(
+    json_encode($releaseManifestFixture, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+    $secretKey
+));
+$releaseStatusPayload = [
+    'checked_at' => gmdate(DATE_ATOM, $releaseNow),
+    'verified' => true,
+    'manifest' => $releaseManifestFixture,
+    'signature' => $releaseSignature,
+];
+file_put_contents($releaseStatusFile, json_encode($releaseStatusPayload, JSON_THROW_ON_ERROR));
+$releaseStatusReader = new App\Services\VerifiedReleaseStatusService(
+    $releaseStatusFile,
+    '1.2.0',
+    $publicKeyEncoded,
+    static fn (): int => $releaseNow
+);
+$verifiedRelease = $releaseStatusReader->read();
+$check(
+    'Dashboard independently verifies a fresh signed release manifest before showing announcements',
+    ($verifiedRelease['state'] ?? '') === 'fresh'
+        && ($verifiedRelease['announcement']['version'] ?? '') === '1.3.0'
+        && ($verifiedRelease['update_notice']['available'] ?? false) === true
+);
+$releaseStatusPayload['manifest']['notes'] = 'tampered announcement';
+file_put_contents($releaseStatusFile, json_encode($releaseStatusPayload, JSON_THROW_ON_ERROR));
+$tamperedRelease = $releaseStatusReader->read();
+$check(
+    'Dashboard rejects cached release metadata whose manifest signature no longer matches',
+    ($tamperedRelease['state'] ?? '') === 'unverified'
+        && ($tamperedRelease['announcement'] ?? null) === null
+);
+$releaseStatusPayload['manifest'] = $releaseManifestFixture;
+$releaseStatusPayload['verified'] = false;
+file_put_contents($releaseStatusFile, json_encode($releaseStatusPayload, JSON_THROW_ON_ERROR));
+$unverifiedRelease = $releaseStatusReader->read();
+$check(
+    'Dashboard never exposes update availability from an unverified cached status',
+    ($unverifiedRelease['state'] ?? '') === 'unverified'
+        && ($unverifiedRelease['update_notice'] ?? null) === null
+);
+$releaseStatusPayload['verified'] = true;
+$releaseStatusPayload['checked_at'] = gmdate(DATE_ATOM, $releaseNow - (8 * 86400));
+file_put_contents($releaseStatusFile, json_encode($releaseStatusPayload, JSON_THROW_ON_ERROR));
+$staleRelease = $releaseStatusReader->read();
+$check('Dashboard hides release metadata older than seven days', ($staleRelease['state'] ?? '') === 'stale');
+file_put_contents($releaseStatusFile, '{invalid');
+$invalidRelease = $releaseStatusReader->read();
+$check('Dashboard treats malformed cached release metadata as unavailable', ($invalidRelease['state'] ?? '') === 'unavailable');
+@unlink($releaseStatusFile);
+$check(
+    'Signed update checker writes verified provenance only when a signed manifest and signature are both present',
+    str_contains((string) file_get_contents($root . '/scripts/check-updates.php'), "'verified' => $" . "hasSignedManifest")
+        && str_contains((string) file_get_contents($root . '/scripts/check-updates.php'), "$" . "hasSignedManifest = isset($" . "result['manifest'], $" . "result['signature'])")
+);
+
+$updateCheckerSource = (string) file_get_contents($root . '/scripts/check-updates.php');
+$check(
+    'Signed update checker reports outcomes from the actual client result without undefined payload fields',
+    str_contains($updateCheckerSource, "$" . "result['available']")
+        && str_contains($updateCheckerSource, "$" . "result['manifest']['version']")
+        && !str_contains($updateCheckerSource, "$" . "payload['available']")
+        && !str_contains($updateCheckerSource, "$" . "payload['version']")
+);
+$check(
+    'Signed update checker persists an explicit no-release state when the vendor reports no published release',
+    str_contains($updateCheckerSource, "'status' => $" . "noRelease ? 'no_release' : 'manifest'")
+        && str_contains($updateCheckerSource, "'no_release'")
+);
+
+$noReleaseStatusFile = tempnam(sys_get_temp_dir(), 'aaf-no-release-');
+file_put_contents($noReleaseStatusFile, json_encode([
+    'checked_at' => gmdate(DATE_ATOM, $releaseNow),
+    'status' => 'no_release',
+    'verified' => false,
+    'manifest' => null,
+    'signature' => null,
+], JSON_THROW_ON_ERROR));
+$noReleaseStatus = (new App\Services\VerifiedReleaseStatusService(
+    $noReleaseStatusFile,
+    '1.2.0',
+    $publicKeyEncoded,
+    static fn (): int => $releaseNow
+))->read();
+$check(
+    'Dashboard distinguishes a fresh no-release response from a malformed or unverified manifest',
+    ($noReleaseStatus['state'] ?? '') === 'no_release'
+        && ($noReleaseStatus['announcement'] ?? null) === null
+        && ($noReleaseStatus['update_notice'] ?? null) === null
+);
+@unlink($noReleaseStatusFile);
+
+$healthStorage = sys_get_temp_dir() . '/aaf-dashboard-health-' . bin2hex(random_bytes(5));
+mkdir($healthStorage, 0700, true);
+file_put_contents($healthStorage . '/health-fixture.txt', 'abc');
+$serverHealth = (new App\Services\AdminServerHealthService())->snapshot(new PDO('sqlite::memory:'), $healthStorage);
+$check(
+    'Admin server health snapshot measures bounded storage without exposing host paths',
+    ($serverHealth['storage_status'] ?? '') === 'available'
+        && ($serverHealth['storage_bytes'] ?? null) === 3
+        && is_bool($serverHealth['storage_writable'] ?? null)
+        && in_array(($serverHealth['database_status'] ?? ''), ['available', 'unavailable'], true)
+        && in_array(($serverHealth['disk_status'] ?? ''), ['available', 'unavailable'], true)
+        && !array_key_exists('server_ip', $serverHealth)
+        && !array_key_exists('filesystem_path', $serverHealth)
+);
+file_put_contents($healthStorage . '/health-fixture.txt', 'changed-size');
+$cachedServerHealth = (new App\Services\AdminServerHealthService())->snapshot(new PDO('sqlite::memory:'), $healthStorage);
+$check(
+    'Admin server health reuses its five-minute cache instead of rescanning storage on every request',
+    ($cachedServerHealth['storage_bytes'] ?? null) === 3
+);
+
+$healthLink = $healthStorage . '-link';
+if (@symlink($healthStorage, $healthLink)) {
+    $symlinkHealth = (new App\Services\AdminServerHealthService())->snapshot(new PDO('sqlite::memory:'), $healthLink);
+    $check(
+        'Admin server health refuses a symlinked storage root',
+        ($symlinkHealth['storage_status'] ?? '') === 'unavailable'
+            && ($symlinkHealth['storage_bytes'] ?? null) === null
+    );
+    unlink($healthLink);
+} else {
+    $skipped[] = 'Admin server health symlink-root rejection (symlink creation unavailable)';
+}
+unlink($healthStorage . '/health-fixture.txt');
+if (is_file($healthStorage . '/.aaf-dashboard-health-cache.json')) unlink($healthStorage . '/.aaf-dashboard-health-cache.json');
+rmdir($healthStorage);
+
+$authHistoryDb = new PDO('sqlite::memory:');
+$authHistoryDb->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$authHistoryDb->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, role_id INTEGER, name TEXT, email TEXT)');
+$authHistoryDb->exec('CREATE TABLE permissions (id INTEGER PRIMARY KEY, slug TEXT)');
+$authHistoryDb->exec('CREATE TABLE role_permissions (role_id INTEGER, permission_id INTEGER)');
+$authHistoryDb->exec('CREATE TABLE admin_auth_events (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NULL, identifier_fingerprint TEXT NULL, event_type TEXT NOT NULL, auth_method TEXT NOT NULL, source_fingerprint TEXT NULL, browser_family TEXT NULL, occurred_at TEXT NOT NULL)');
+$authHistoryDb->exec("INSERT INTO users (id, role_id, name, email) VALUES (1, 10, 'Admin Example', 'admin@example.test'), (2, 20, 'Regular User', 'user@example.test')");
+$authHistoryDb->exec("INSERT INTO permissions (id, slug) VALUES (1, 'dashboard.view')");
+$authHistoryDb->exec('INSERT INTO role_permissions (role_id, permission_id) VALUES (10, 1)');
+$authHistoryService = new App\Services\AdminLoginHistoryService($authHistoryDb, 'test-app-key');
+$authHistoryService->recordLogin(null, 'admin@example.test', '203.0.113.44', 'Mozilla/5.0 Firefox/121.0', false);
+$authHistoryService->recordLogin(1, 'admin@example.test', '203.0.113.44', 'Mozilla/5.0 Edg/120.0', true, '', 'password+totp');
+$authHistoryService->recordLogin(2, 'user@example.test', '198.51.100.20', 'Mozilla/5.0 Chrome/120.0', true);
+$authHistoryService->recordLogout(1, '203.0.113.44', 'Mozilla/5.0 Edg/120.0');
+$loginHistory = $authHistoryService->latest(9);
+$historyEvents = array_column($loginHistory, 'event');
+$successfulHistory = array_values(array_filter($loginHistory, static fn(array $row): bool => $row['event'] === 'Successful sign-in'));
+$failedHistory = array_values(array_filter($loginHistory, static fn(array $row): bool => $row['event'] === 'Failed sign-in'));
+$check(
+    'Admin auth history records login success, failure and logout only for permitted administrator accounts',
+    count($loginHistory) === 3
+        && in_array('Signed out', $historyEvents, true)
+        && count($successfulHistory) === 1
+        && ($successfulHistory[0]['method'] ?? '') === 'password+totp'
+        && ($successfulHistory[0]['browser'] ?? '') === 'Edge'
+        && count($failedHistory) === 1
+        && ($failedHistory[0]['browser'] ?? '') === 'Firefox'
+);
+$historyJson = json_encode($loginHistory, JSON_THROW_ON_ERROR);
+$storedAuthEvent = $authHistoryDb->query('SELECT * FROM admin_auth_events ORDER BY id ASC LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+$check(
+    'Admin auth event storage uses keyed fingerprints and never persists raw network or browser identifiers',
+    is_string($storedAuthEvent['source_fingerprint'] ?? null)
+        && strlen((string) $storedAuthEvent['source_fingerprint']) === 64
+        && is_string($storedAuthEvent['identifier_fingerprint'] ?? null)
+        && strlen((string) $storedAuthEvent['identifier_fingerprint']) === 64
+        && !array_key_exists('ip_address', $storedAuthEvent)
+        && !array_key_exists('user_agent', $storedAuthEvent)
+        && !str_contains($historyJson, '203.0.113.44')
+        && !str_contains($historyJson, 'admin@example.test')
+        && !str_contains($historyJson, 'Mozilla')
+);
+$authHistoryDb->exec("INSERT INTO admin_auth_events (user_id, event_type, auth_method, occurred_at) VALUES (1, 'login_failure', 'password', '2020-01-01 00:00:00')");
+$check('Admin auth history exposes a bounded retention-pruning operation', $authHistoryService->pruneOlderThan(90) === 1);
+
+$adminLayoutSource = (string) file_get_contents($root . '/resources/views/admin/layout.php');
+$loginPanelIsOutsideTwoColumnGrid = str_contains(
+    $dashboardViewSource,
+    "<?php endif; ?>\n</section>\n<?php if (!empty(\$canViewAuthHistory)): ?>\n<section class=\"panel dashboard-recent\""
+);
+$check(
+    'Administrator login history is rendered as a separate full-width panel, outside the users/audit two-column grid',
+    $loginPanelIsOutsideTwoColumnGrid
+);
+$check(
+    'Admin desktop sidebar collapse resizes the app grid instead of allowing content to sit beneath the fixed sidebar',
+    str_contains($adminLayoutSource, '.app-shell.sidebar-collapsed { grid-template-columns: 76px minmax(0,1fr); }')
+        && str_contains($adminLayoutSource, "appShell.classList.toggle('sidebar-collapsed')")
+        && !str_contains($adminLayoutSource, "main-region').style.gridColumn")
+);
+$check(
+    'Admin mobile navigation exposes expanded state and supports Escape to close',
+    str_contains($adminLayoutSource, "setAttribute('aria-expanded'")
+        && str_contains($adminLayoutSource, "event.key === 'Escape'")
+        && str_contains($adminLayoutSource, "setMobileNavigation(false)")
+);
+
+$check(
+    'Admin sidebar and topbar navigation links are hidden without their route permissions',
+    str_contains($adminLayoutSource, 'layoutHasPermission($navPermissions')
+        && str_contains($adminLayoutSource, "layoutHasPermission('diagnostics.view')")
+        && str_contains($adminLayoutSource, "layoutHasPermission('backups.view')")
+        && str_contains($adminLayoutSource, "'href' => '/admin#analytics'")
+        && !str_contains($adminLayoutSource, "'href' => '/admin/analytics/live'")
+        && str_contains($dashboardViewSource, 'id="analytics"')
+);
 
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {

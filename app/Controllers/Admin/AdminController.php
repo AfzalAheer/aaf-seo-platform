@@ -8,6 +8,9 @@ use AAF\Http\Request;
 use AAF\Http\Response;
 use App\Services\AnalyticsService;
 use App\Services\DatabaseAnalyticsService;
+use App\Services\AdminLoginHistoryService;
+use App\Services\AdminServerHealthService;
+use App\Services\VerifiedReleaseStatusService;
 
 final class AdminController extends AdminControllerBase
 {
@@ -25,71 +28,158 @@ final class AdminController extends AdminControllerBase
         $count = static function (\PDO $pdo, string $table): int {
             try { return (int) $pdo->query("SELECT COUNT(*) FROM {$table}")->fetchColumn(); } catch (\Throwable) { return 0; }
         };
+        $viewerPermissions = [];
+        try {
+            $permissionQuery = $this->pdo->prepare(
+                'SELECT p.slug FROM users u
+                 INNER JOIN role_permissions rp ON rp.role_id = u.role_id
+                 INNER JOIN permissions p ON p.id = rp.permission_id
+                 WHERE u.id = ?'
+            );
+            $permissionQuery->execute([(int) ($_SESSION['aaf_user_id'] ?? 0)]);
+            $viewerPermissions = array_fill_keys(
+                array_map('strval', $permissionQuery->fetchAll(\PDO::FETCH_COLUMN)),
+                true
+            );
+        } catch (\Throwable $exception) {
+            error_log('[AAF dashboard] Viewer permissions unavailable: ' . $exception->getMessage());
+        }
+        $hasPermission = static function (string $permission) use ($viewerPermissions): bool {
+            return isset($viewerPermissions[$permission]) || isset($viewerPermissions['admin.*']);
+        };
+        $canViewLicense = $hasPermission('license.view');
+        $canViewAnalytics = $hasPermission('analytics.view');
+        $canViewUsers = $hasPermission('users.view');
+        $canViewAudit = $hasPermission('audit.view');
+        $canViewBackups = $hasPermission('backups.view');
+        $canViewTools = $hasPermission('tools.view');
+        $canViewThemes = $hasPermission('themes.view');
+        $canViewAddons = $hasPermission('addons.view');
+        $canViewSeo = $hasPermission('seo.view');
+        $canViewDiagnostics = $hasPermission('diagnostics.view');
+        $canViewAds = $hasPermission('ads.view');
+        $canViewBlog = $hasPermission('blog.view');
+        $canViewAuthHistory = $hasPermission('auth.audit.view');
+
         $todayStart = gmdate('Y-m-d 00:00:00');
         $newUsersToday = 0;
-        try {
-            $todayUsers = $this->pdo->prepare('SELECT COUNT(*) FROM users WHERE created_at >= ?');
-            $todayUsers->execute([$todayStart]);
-            $newUsersToday = (int) $todayUsers->fetchColumn();
-        } catch (\Throwable) {
+        if ($canViewUsers) {
+            try {
+                $todayUsers = $this->pdo->prepare('SELECT COUNT(*) FROM users WHERE created_at >= ?');
+                $todayUsers->execute([$todayStart]);
+                $newUsersToday = (int) $todayUsers->fetchColumn();
+            } catch (\Throwable) {
+            }
         }
 
         $activeUsers = 0;
-        try {
-            $activeUsers = (int) $this->pdo->query("SELECT COUNT(*) FROM users WHERE status = 'active'")->fetchColumn();
-        } catch (\Throwable) {
-            $activeUsers = $count($this->pdo, 'users');
+        if ($canViewUsers) {
+            try {
+                $activeUsers = (int) $this->pdo->query("SELECT COUNT(*) FROM users WHERE status = 'active'")->fetchColumn();
+            } catch (\Throwable) {
+                $activeUsers = $count($this->pdo, 'users');
+            }
         }
 
         $activeTools = 0;
-        try {
-            $activeTools = (int) $this->pdo->query('SELECT COUNT(*) FROM tools WHERE is_active = 1 AND maintenance_mode = 0')->fetchColumn();
-        } catch (\Throwable) {
-            $activeTools = $count($this->pdo, 'tools');
+        if ($canViewTools) {
+            try {
+                $activeTools = (int) $this->pdo->query('SELECT COUNT(*) FROM tools WHERE is_active = 1 AND maintenance_mode = 0')->fetchColumn();
+            } catch (\Throwable) {
+                $activeTools = $count($this->pdo, 'tools');
+            }
         }
 
         $kpis = [
-            'users' => $count($this->pdo, 'users'),
+            'users' => $canViewUsers ? $count($this->pdo, 'users') : 0,
             'active_users' => $activeUsers,
             'new_users_today' => $newUsersToday,
-            'tools' => $count($this->pdo, 'tools'),
+            'tools' => $canViewTools ? $count($this->pdo, 'tools') : 0,
             'active_tools' => $activeTools,
-            'categories' => $count($this->pdo, 'tool_categories'),
-            'posts' => $count($this->pdo, 'posts'),
-            'audit' => $count($this->pdo, 'admin_audit_logs'),
+            'categories' => $canViewTools ? $count($this->pdo, 'tool_categories') : 0,
+            'posts' => $canViewBlog ? $count($this->pdo, 'posts') : 0,
+            'audit' => $canViewAudit ? $count($this->pdo, 'admin_audit_logs') : 0,
         ];
         $recentUsers = [];
-        try {
-            $recentUsers = $this->pdo->query(
-                'SELECT id, name, status, created_at FROM users ORDER BY created_at DESC, id DESC LIMIT 7'
-            )->fetchAll(\PDO::FETCH_ASSOC);
-        } catch (\Throwable) {
+        $recentUsersError = false;
+        if ($canViewUsers) {
+            try {
+                $recentUsers = $this->pdo->query(
+                    'SELECT id, name, status, created_at FROM users ORDER BY created_at DESC, id DESC LIMIT 7'
+                )->fetchAll(\PDO::FETCH_ASSOC);
+            } catch (\Throwable $exception) {
+                $recentUsersError = true;
+                error_log('[AAF dashboard] Latest users unavailable: ' . $exception->getMessage());
+            }
         }
-        $serverSnapshot = [
-            'php_version' => PHP_VERSION,
-            'database_driver' => (string) $this->pdo->getAttribute(\PDO::ATTR_DRIVER_NAME),
-            'database_version' => '',
-            'extensions' => [
-                'PDO MySQL' => extension_loaded('pdo_mysql'),
-                'cURL' => extension_loaded('curl'),
-                'GD' => extension_loaded('gd'),
-                'mbstring' => extension_loaded('mbstring'),
-                'Sodium' => extension_loaded('sodium'),
-            ],
-        ];
-        try {
-            $serverSnapshot['database_version'] = (string) $this->pdo->getAttribute(\PDO::ATTR_SERVER_VERSION);
-        } catch (\Throwable) {
-            $serverSnapshot['database_version'] = 'Not reported by driver';
-        }
+        $basePath = dirname(__DIR__, 3);
+        $serverSnapshot = $canViewDiagnostics
+            ? (new AdminServerHealthService())->snapshot($this->pdo, $basePath . '/storage')
+            : [];
+
+        $appConfig = require $basePath . '/config/app.php';
+        $installedVersion = (string) ($appConfig['version'] ?? 'Unknown');
+        $updateNotice = null;
+        $releaseAnnouncement = null;
+        $releaseAnnouncementState = 'not_checked';
+        $updateStatusPath = $basePath . '/storage/update-status.json';
+        $licenseConfig = require $basePath . '/config/license.php';
+        $releaseStatus = (new VerifiedReleaseStatusService(
+            $updateStatusPath,
+            $installedVersion,
+            (string) ($licenseConfig['public_key'] ?? '')
+        ))->read();
+        $releaseAnnouncement = $releaseStatus['announcement'];
+        $updateNotice = $releaseStatus['update_notice'];
+        $releaseAnnouncementState = $releaseStatus['state'];
+
+
+
         $recentAudit = [];
-        try {
-            $recentAudit = $this->pdo->query('SELECT action, entity_type, created_at FROM admin_audit_logs ORDER BY created_at DESC LIMIT 8')->fetchAll();
-        } catch (\Throwable) {}
-        try {
-            $analytics = (new DatabaseAnalyticsService($this->pdo, (string) (getenv('APP_KEY') ?: '')))->summary();
-        } catch (\Throwable) {
-            $analytics = (new AnalyticsService(dirname(__DIR__, 3) . '/storage/analytics/events.json'))->summary();
+        $recentAuditError = false;
+        if ($canViewAudit) {
+            try {
+                $recentAudit = $this->pdo->query(
+                    'SELECT action, entity_type, created_at FROM admin_audit_logs ORDER BY created_at DESC LIMIT 8'
+                )->fetchAll();
+            } catch (\Throwable $exception) {
+                $recentAuditError = true;
+                error_log('[AAF dashboard] Recent admin activity unavailable: ' . $exception->getMessage());
+            }
+        }
+
+        $adminLoginHistory = [];
+        $adminLoginHistoryError = false;
+        if ($canViewAuthHistory) {
+            try {
+                $adminLoginHistory = (new AdminLoginHistoryService(
+                    $this->pdo,
+                    (string) (getenv('APP_KEY') ?: '')
+                ))->latest(9);
+            } catch (\Throwable $exception) {
+                $adminLoginHistoryError = true;
+                error_log('[AAF dashboard] Authentication history unavailable: ' . $exception->getMessage());
+            }
+        }
+        if ($canViewAnalytics) {
+            try {
+                $analytics = (new DatabaseAnalyticsService($this->pdo, (string) (getenv('APP_KEY') ?: '')))->summary();
+            } catch (\Throwable) {
+                $analytics = (new AnalyticsService(dirname(__DIR__, 3) . '/storage/analytics/events.json'))->summary();
+            }
+        } else {
+            $analytics = [
+                'online' => 0,
+                'pageviews_today' => 0,
+                'unique_visitors_today' => 0,
+                'daily_trend' => [],
+                'top_pages' => [],
+                'top_tools' => [],
+                'countries' => [],
+                'devices' => ['desktop' => 0, 'mobile' => 0, 'tablet' => 0],
+                'referrers' => [],
+                'recent' => [],
+            ];
         }
         ob_start();
         include dirname(__DIR__, 3) . '/resources/views/admin/dashboard.php';

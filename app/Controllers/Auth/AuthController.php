@@ -12,6 +12,7 @@ use AAF\Security\IpGuard;
 use AAF\Security\RateLimiter;
 use AAF\Security\SessionManager;
 use AAF\Security\TwoFactorManager;
+use App\Services\AdminLoginHistoryService;
 use PDO;
 use Throwable;
 
@@ -43,9 +44,10 @@ final class AuthController
             return $this->loginError('Email or password is incorrect.');
         }
 
+        $authMethod = 'password';
         if ((int) ($user['two_factor_enabled'] ?? 0) === 1) {
             if (!$this->rateLimiter->allow('login-2fa:' . (int) $user['id'] . ':' . $ip, 5, 900)) {
-                $this->logLogin((int) $user['id'], $email, $ip, false);
+                $this->logLogin((int) $user['id'], $email, $ip, false, 'mfa_failure');
                 return $this->loginError('Too many verification attempts. Try again later.');
             }
             $secret = $this->twoFactor->decryptSecret(
@@ -54,10 +56,12 @@ final class AuthController
             );
             $code = strtoupper(trim((string) $request->input('code', '')));
             $validCode = $secret !== null && $this->twoFactor->verify($secret, $code);
-            if (!$validCode && !$this->consumeRecoveryCode((int) $user['id'], $code)) {
-                $this->logLogin((int) $user['id'], $email, $ip, false);
+            $validRecoveryCode = !$validCode && $this->consumeRecoveryCode((int) $user['id'], $code);
+            if (!$validCode && !$validRecoveryCode) {
+                $this->logLogin((int) $user['id'], $email, $ip, false, 'mfa_failure');
                 return $this->loginError('Email, password, or verification code is incorrect.');
             }
+            $authMethod = $validCode ? 'password+totp' : 'password+recovery';
         }
 
         if (!session_regenerate_id(true)) {
@@ -80,7 +84,7 @@ final class AuthController
             return (new Response())->status(503)->body('Session service is unavailable. Please sign in again.');
         }
 
-        $this->logLogin((int) $user['id'], $email, $ip, true);
+        $this->logLogin((int) $user['id'], $email, $ip, true, '', $authMethod);
         unset($_SESSION['_flash_error']);
         return $this->redirect('/dashboard');
     }
@@ -245,6 +249,20 @@ final class AuthController
                 error_log('[AAF auth] Current session revocation failed: ' . $exception->getMessage());
             }
         }
+        if ($userId > 0) {
+            try {
+                (new AdminLoginHistoryService(
+                    $this->connection->getPdo(),
+                    (string) (getenv('APP_KEY') ?: '')
+                ))->recordLogout(
+                    $userId,
+                    $this->clientIp(),
+                    (string) ($_SERVER['HTTP_USER_AGENT'] ?? '')
+                );
+            } catch (Throwable $exception) {
+                error_log('[AAF auth] Admin sign-out event write failed: ' . $exception->getMessage());
+            }
+        }
 
         $_SESSION = [];
         if (ini_get('session.use_cookies')) {
@@ -310,8 +328,14 @@ final class AuthController
         }
     }
 
-    private function logLogin(?int $userId, string $email, string $ip, bool $successful): void
-    {
+    private function logLogin(
+        ?int $userId,
+        string $email,
+        string $ip,
+        bool $successful,
+        string $eventType = '',
+        string $authMethod = 'password'
+    ): void {
         try {
             $statement = $this->connection->getPdo()->prepare(
                 'INSERT INTO user_login_logs (user_id, email, ip_address, successful, user_agent) VALUES (?, ?, ?, ?, ?)'
@@ -325,6 +349,23 @@ final class AuthController
             ]);
         } catch (Throwable $exception) {
             error_log('[AAF auth] Login audit write failed: ' . $exception->getMessage());
+        }
+
+        try {
+            (new AdminLoginHistoryService(
+                $this->connection->getPdo(),
+                (string) (getenv('APP_KEY') ?: '')
+            ))->recordLogin(
+                $userId,
+                $email,
+                $ip,
+                (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''),
+                $successful,
+                $eventType,
+                $authMethod
+            );
+        } catch (Throwable $exception) {
+            error_log('[AAF auth] Administrator authentication event write failed: ' . $exception->getMessage());
         }
     }
 

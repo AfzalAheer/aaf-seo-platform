@@ -21,6 +21,21 @@ final class SignedUpdateClient
     ) {
     }
 
+    public static function verifyManifestSignature(
+        array $manifest,
+        string $signatureBase64,
+        string $publicKeyBase64
+    ): bool {
+        $signature = base64_decode($signatureBase64, true);
+        $publicKey = base64_decode($publicKeyBase64, true);
+        if ($signature === false || strlen($signature) !== SODIUM_CRYPTO_SIGN_BYTES
+            || $publicKey === false || strlen($publicKey) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES) {
+            return false;
+        }
+        $canonical = json_encode($manifest, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        return sodium_crypto_sign_verify_detached($signature, $canonical, $publicKey);
+    }
+
     /** @return array{available:bool,manifest?:array<string,mixed>,signature?:string} */
     public function check(string $currentVersion, string $channel = 'stable'): array
     {
@@ -39,8 +54,11 @@ final class SignedUpdateClient
             || $publicKey === false || strlen($publicKey) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES) {
             throw new RuntimeException('Update manifest or signing key is malformed.');
         }
-        $canonical = json_encode($manifest, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-        if (!sodium_crypto_sign_verify_detached($signature, $canonical, $publicKey)) {
+        if (!self::verifyManifestSignature(
+            $manifest,
+            (string) ($response['signature'] ?? ''),
+            $this->publicKeyBase64
+        )) {
             throw new RuntimeException('Update manifest signature verification failed.');
         }
         if (($manifest['product_id'] ?? '') !== 'aaf-seo-platform'
@@ -175,8 +193,9 @@ final class SignedUpdateClient
             ],
             'ssl' => ['verify_peer' => true, 'verify_peer_name' => true, 'allow_self_signed' => false],
         ]);
-        $body = @file_get_contents($url, false, $context);
+        $body = @file_get_contents($url, false, $context, 0, 49153);
         if (!is_string($body)) throw new RuntimeException('Update service is temporarily unavailable.');
+        if (strlen($body) > 49152) throw new RuntimeException('Update service response exceeds the 48 KB safety limit.');
         $status = 0;
         foreach (($http_response_header ?? []) as $header) {
             if (preg_match('/^HTTP\/\S+\s+(\d{3})/', $header, $m)) $status = (int) $m[1];

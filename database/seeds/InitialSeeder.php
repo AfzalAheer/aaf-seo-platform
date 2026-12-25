@@ -35,6 +35,7 @@ final class InitialSeeder
                 'Manage cache' => 'cache.manage',
                 'View logs' => 'logs.view',
                 'View audit trail' => 'audit.view',
+                'View administrator sign-in history' => 'auth.audit.view',
                 'View backups' => 'backups.view',
                 'Create backups' => 'backups.create',
                 'Restore backups' => 'backups.restore',

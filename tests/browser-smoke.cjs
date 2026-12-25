@@ -95,6 +95,52 @@ const { chromium } = require('playwright');
       await page.getByRole('button', { name: 'Sign in' }).first().click();
       await page.waitForURL('**/dashboard', { timeout: 15000 });
 
+      // The dashboard must show the real sign-in event written by AuthController.
+      const dashboardResponse = await page.goto(baseURL + '/admin', { waitUntil: 'networkidle' });
+      record(!!dashboardResponse && dashboardResponse.status() === 200, 'Super Admin could not open the Admin Dashboard.');
+      record(await page.getByRole('heading', { name: 'Administrator login history' }).isVisible(), 'Permission-gated administrator login history panel is missing.');
+      record((await page.locator('body').innerText()).includes('Successful sign-in'), 'Successful admin login was not recorded in the dashboard auth event stream.');
+      const analyticsNav = page.locator('.sidebar a[href="/admin#analytics"]');
+      record(await analyticsNav.isVisible(), 'Analytics sidebar link is missing for the Super Admin.');
+      await analyticsNav.click();
+      record(new URL(page.url()).hash === '#analytics', 'Analytics sidebar link did not navigate to the dashboard analytics section.');
+      record(await page.locator('#analytics').isVisible(), 'Dashboard analytics anchor is not visible.');
+      record(await page.getByRole('heading', { name: 'Runtime environment' }).isVisible(), 'Server health panel is missing.');
+      record(await page.getByRole('heading', { name: 'Latest release announcements' }).isVisible(), 'Signed release announcement panel is missing.');
+      record(await page.locator('.admin-footer').innerText().then(text => text.includes('Version')), 'Admin layout version footer is missing.');
+
+      const adminSidebarToggle = page.locator('#sidebarToggle');
+      record(await adminSidebarToggle.getAttribute('aria-expanded') === 'true', 'Desktop admin sidebar does not report its initially expanded state.');
+      await adminSidebarToggle.click();
+      const collapsedGrid = await page.locator('.app-shell').evaluate(el => getComputedStyle(el).gridTemplateColumns);
+      record(
+        await adminSidebarToggle.getAttribute('aria-expanded') === 'false'
+          && await page.locator('.app-shell').evaluate(el => el.classList.contains('sidebar-collapsed'))
+          && collapsedGrid.startsWith('76px'),
+        'Desktop admin sidebar collapse did not resize the content grid or update its expanded state.'
+      );
+      await adminSidebarToggle.click();
+      record(await adminSidebarToggle.getAttribute('aria-expanded') === 'true', 'Desktop admin sidebar did not restore its expanded state.');
+
+      await page.setViewportSize({ width: 360, height: 820 });
+      await page.goto(baseURL + '/admin', { waitUntil: 'networkidle' });
+      record(await adminSidebarToggle.getAttribute('aria-expanded') === 'false', 'Mobile admin sidebar should start closed.');
+      await adminSidebarToggle.click();
+      record(
+        await adminSidebarToggle.getAttribute('aria-expanded') === 'true'
+          && await page.locator('#sidebar').evaluate(el => el.classList.contains('mobile-open')),
+        'Mobile admin sidebar drawer did not open or expose its expanded state.'
+      );
+      await page.keyboard.press('Escape');
+      record(
+        await adminSidebarToggle.getAttribute('aria-expanded') === 'false'
+          && !(await page.locator('#sidebar').evaluate(el => el.classList.contains('mobile-open'))),
+        'Escape did not close the mobile admin sidebar drawer.'
+      );
+      const dashboardOverflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+      record(!dashboardOverflow, 'Admin Dashboard has horizontal viewport overflow at 360px.');
+      await page.setViewportSize({ width: 1280, height: 900 });
+
       const unauthenticatedContext = await browser.newContext();
       const unauthenticated = await unauthenticatedContext.request.get(baseURL + '/admin/tools');
       record(unauthenticated.status() === 401, 'Unauthenticated request to Admin Tools did not return 401.');
@@ -210,5 +256,5 @@ const { chromium } = require('playwright');
     process.exit(1);
   }
 
-  console.log('Playwright passed: public responsive pages, navigation/accessibility, Cloudflare widget token, Super Admin login, Admin Tools filters/edit/slug-301/bulk actions, mobile layout, anonymous 401, standard-user RBAC 403.');
+  console.log('Playwright passed: public responsive pages, navigation/accessibility, Cloudflare widget token, Super Admin login and dashboard auth/server/release panels, Admin Tools filters/edit/slug-301/bulk actions, mobile layout, anonymous 401, standard-user RBAC 403.');
 })();

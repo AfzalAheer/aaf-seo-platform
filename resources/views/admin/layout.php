@@ -5,10 +5,54 @@ $active = $active ?? 'dashboard';
 $title = $title ?? 'Administration';
 $flash = $_SESSION['_flash'] ?? null;
 unset($_SESSION['_flash']);
+$appVersionConfig = require dirname(__DIR__, 3) . '/config/app.php';
+$appVersion = (string) ($appVersionConfig['version'] ?? 'Unknown');
+$layoutPermissions = [];
+try {
+    $layoutPermissionQuery = $this->pdo->prepare(
+        'SELECT p.slug FROM users u
+         INNER JOIN role_permissions rp ON rp.role_id = u.role_id
+         INNER JOIN permissions p ON p.id = rp.permission_id
+         WHERE u.id = ?'
+    );
+    $layoutPermissionQuery->execute([(int) ($_SESSION['aaf_user_id'] ?? 0)]);
+    $layoutPermissions = array_fill_keys(
+        array_map('strval', $layoutPermissionQuery->fetchAll(\PDO::FETCH_COLUMN)),
+        true
+    );
+} catch (\Throwable $exception) {
+    error_log('[AAF admin layout] Navigation permissions unavailable: ' . $exception->getMessage());
+}
+$layoutHasPermission = static function (string $permission) use ($layoutPermissions): bool {
+    return isset($layoutPermissions[$permission]) || isset($layoutPermissions['admin.*']);
+};
+$navPermissions = [
+    'dashboard' => 'dashboard.view',
+    'analytics' => 'analytics.view',
+    'users' => 'users.view',
+    'roles' => 'roles.view',
+    'tools' => 'tools.view',
+    'categories' => 'categories.view',
+    'themes' => 'themes.view',
+    'addons' => 'addons.view',
+    'seo' => 'seo.view',
+    'ads' => 'ads.view',
+    'blog' => 'blog.view',
+    'settings' => 'settings.view',
+    'smtp' => 'smtp.view',
+    'cache' => 'cache.view',
+    'backup' => 'backups.view',
+    'logs' => 'logs.view',
+    'audit' => 'audit.view',
+    'diagnostics' => 'diagnostics.view',
+    'license' => 'license.view',
+    'integrity' => 'system.integrity.view',
+    'updates' => 'system.updates.view',
+];
 $nav = [
     'Overview' => [
         'dashboard' => ['label' => 'Dashboard', 'href' => '/admin', 'icon' => 'grid'],
-        'analytics' => ['label' => 'Analytics', 'href' => '/admin/analytics/live', 'icon' => 'chart'],
+        'analytics' => ['label' => 'Analytics', 'href' => '/admin#analytics', 'icon' => 'chart'],
     ],
     'Platform Management' => [
         'users' => ['label' => 'Users', 'href' => '/admin/users', 'icon' => 'users'],
@@ -83,6 +127,7 @@ $nav = [
         .button.danger, button.danger { background: #fee2e2; color: #991b1b; }
         :focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
         .app-shell { min-height: 100vh; display: grid; grid-template-columns: 264px minmax(0,1fr); }
+        .app-shell.sidebar-collapsed { grid-template-columns: 76px minmax(0,1fr); }
         .sidebar { position: fixed; inset: 0 auto 0 0; width: 264px; background: var(--sidebar); color: var(--sidebar-text); z-index: 40; overflow-y: auto; transition: width .2s, transform .2s; }
         .sidebar.collapsed { width: 76px; }
         .brand-row { height: 64px; display: flex; align-items: center; gap: 10px; padding: 0 18px; border-bottom: 1px solid #273244; }
@@ -200,10 +245,12 @@ $nav = [
                 <section class="nav-section">
                     <div class="nav-section-name"><?= htmlspecialchars($sectionName, ENT_QUOTES, 'UTF-8') ?></div>
                     <?php foreach ($items as $key => $item): ?>
+                        <?php if ($layoutHasPermission($navPermissions[$key] ?? '')): ?>
                         <a class="nav-link <?= $active === $key ? 'active' : '' ?>" href="<?= $item['href'] ?>" title="<?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?>">
                             <span class="nav-icon" aria-hidden="true">•</span>
                             <span class="nav-label"><?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?></span>
                         </a>
+                        <?php endif; ?>
                     <?php endforeach; ?>
                 </section>
             <?php endforeach; ?>
@@ -211,12 +258,12 @@ $nav = [
     </aside>
     <div class="main-region">
         <header class="topbar">
-            <button class="icon-button" id="sidebarToggle" type="button" aria-label="Toggle navigation">☰</button>
+            <button class="icon-button" id="sidebarToggle" type="button" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
             <div class="topbar-search"><input id="adminSearch" type="search" placeholder="Search administration…" aria-label="Search administration"></div>
             <div class="topbar-actions">
                 <button class="button secondary" id="themeToggle" type="button" aria-label="Toggle dark mode">◐ <span class="quick-label">Theme</span></button>
-                <a class="button secondary" href="/admin/diagnostics"><span class="quick-label">System status</span></a>
-                <a class="button" href="/admin/backups"><span class="quick-label">Create backup</span></a>
+                <?php if ($layoutHasPermission('diagnostics.view')): ?><a class="button secondary" href="/admin/diagnostics"><span class="quick-label">System status</span></a><?php endif; ?>
+                <?php if ($layoutHasPermission('backups.view')): ?><a class="button" href="/admin/backups"><span class="quick-label">Create backup</span></a><?php endif; ?>
                 <div class="avatar" title="Administrator">SA</div>
             </div>
         </header>
@@ -226,6 +273,9 @@ $nav = [
             <?php endif; ?>
             <?= $content ?? '' ?>
         </main>
+        <footer class="admin-footer" style="padding:16px 24px;color:var(--muted);font-size:12px;border-top:1px solid var(--border)">
+            AAF SEO Platform · Version <?= htmlspecialchars($appVersion, ENT_QUOTES, 'UTF-8') ?>
+        </footer>
     </div>
 </div>
 <div class="toast-stack" id="toastStack" aria-live="polite"></div>
@@ -239,18 +289,40 @@ document.getElementById('themeToggle').addEventListener('click', () => {
 });
 const sidebar = document.getElementById('sidebar');
 const overlay = document.getElementById('mobileOverlay');
-document.getElementById('sidebarToggle').addEventListener('click', () => {
-    if (window.matchMedia('(max-width: 800px)').matches) {
-        sidebar.classList.toggle('mobile-open');
-        overlay.classList.toggle('open', sidebar.classList.contains('mobile-open'));
+const sidebarToggle = document.getElementById('sidebarToggle');
+const appShell = document.querySelector('.app-shell');
+const setMobileNavigation = open => {
+    sidebar.classList.toggle('mobile-open', open);
+    overlay.classList.toggle('open', open);
+    sidebarToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+};
+const mobileNavigationQuery = window.matchMedia('(max-width: 800px)');
+sidebarToggle.setAttribute('aria-expanded', mobileNavigationQuery.matches ? 'false' : 'true');
+sidebarToggle.addEventListener('click', () => {
+    if (mobileNavigationQuery.matches) {
+        setMobileNavigation(!sidebar.classList.contains('mobile-open'));
     } else {
-        sidebar.classList.toggle('collapsed');
-        document.querySelector('.main-region').style.gridColumn = sidebar.classList.contains('collapsed') ? '1 / -1' : '2';
+        const collapsed = appShell.classList.toggle('sidebar-collapsed');
+        sidebar.classList.toggle('collapsed', collapsed);
+        sidebarToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     }
 });
-overlay.addEventListener('click', () => {
-    sidebar.classList.remove('mobile-open');
-    overlay.classList.remove('open');
+overlay.addEventListener('click', () => setMobileNavigation(false));
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && sidebar.classList.contains('mobile-open')) {
+        setMobileNavigation(false);
+        sidebarToggle.focus();
+    }
+});
+window.addEventListener('resize', () => {
+    setMobileNavigation(false);
+    if (mobileNavigationQuery.matches) {
+        appShell.classList.remove('sidebar-collapsed');
+        sidebar.classList.remove('collapsed');
+        sidebarToggle.setAttribute('aria-expanded', 'false');
+    } else {
+        sidebarToggle.setAttribute('aria-expanded', sidebar.classList.contains('collapsed') ? 'false' : 'true');
+    }
 });
 document.querySelectorAll('[data-modal-open]').forEach(button => button.addEventListener('click', () => {
     const modal = document.querySelector(button.dataset.modalOpen);
