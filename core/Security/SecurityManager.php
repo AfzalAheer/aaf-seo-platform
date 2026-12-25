@@ -58,7 +58,12 @@ final class SecurityManager
         if (session_status() === PHP_SESSION_ACTIVE) {
             return;
         }
-        $savePath = dirname(__DIR__, 2) . '/' . (getenv('SESSION_SAVE_PATH') ?: 'storage/sessions');
+        $configuredSavePath = (string) (getenv('SESSION_SAVE_PATH') ?: 'storage/sessions');
+        $isAbsoluteSavePath = str_starts_with($configuredSavePath, DIRECTORY_SEPARATOR)
+            || preg_match('/^[A-Za-z]:[\\\\\/]/', $configuredSavePath) === 1;
+        $savePath = $isAbsoluteSavePath
+            ? $configuredSavePath
+            : dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . $configuredSavePath;
         if (is_link($savePath)) {
             throw new \RuntimeException('Session storage must not be a symbolic link.');
         }
