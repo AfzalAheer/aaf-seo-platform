@@ -55,6 +55,19 @@ $nestedRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'GET', 'REQUEST_URI' 
 $check('Parameterized routes resolve editable slug paths', $routerFixture->dispatch($dynamicRequest)->statusCode() === 201);
 $check('Exact routes take precedence over parameterized routes', $routerFixture->dispatch($exactRequest)->statusCode() === 202);
 $check('Parameterized routes do not match multiple path segments', $routerFixture->dispatch($nestedRequest)->statusCode() === 404);
+$routerScriptRequest = new AAF\\Http\\Request([
+    'REQUEST_METHOD' => 'GET',
+    'REQUEST_URI' => '/analytics/export.json',
+    'SCRIPT_NAME' => '/tests/php-server-router.php',
+], [], [], [], []);
+$subdirectoryFrontControllerRequest = new AAF\\Http\\Request([
+    'REQUEST_METHOD' => 'GET',
+    'REQUEST_URI' => '/subdir/analytics/export.json',
+    'SCRIPT_NAME' => '/subdir/index.php',
+], [], [], [], []);
+$check('Request paths remain intact behind a PHP built-in-server router', $routerScriptRequest->path() === '/analytics/export.json');
+$check('Request paths strip only a real front-controller subdirectory', $subdirectoryFrontControllerRequest->path() === '/analytics/export.json');
+
 
 $turnstileValid = new App\Services\TurnstileVerifier(
     'test-secret',
