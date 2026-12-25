@@ -190,6 +190,7 @@ $formatDashboardBytes = static function (mixed $bytes): string {
 </section>
 
 <section class="grid-2 dashboard-panels">
+    <?php if (!empty($canViewUsers)): ?>
     <article class="panel">
         <header class="panel-header"><div><h2>Latest registered users</h2><p class="panel-subtitle">Most recent account registrations</p></div><?php if (!empty($canViewUsers)): ?><a class="button secondary" href="/admin/users">Manage users</a><?php endif; ?></header>
         <div class="table-wrap"><table><thead><tr><th>Name</th><th>Status</th><th>Registered (UTC)</th></tr></thead><tbody>
@@ -199,6 +200,7 @@ $formatDashboardBytes = static function (mixed $bytes): string {
         <?php if (empty($recentUsers)): ?><tr><td colspan="3" class="empty-state">No user accounts have been registered yet.</td></tr><?php endif; ?>
         </tbody></table></div>
     </article>
+    <?php endif; ?>
     <?php if (!empty($canViewAudit)): ?>
 <article class="panel">
         <header class="panel-header"><div><h2>Recent admin activity</h2><p class="panel-subtitle">Latest recorded control-panel actions</p></div><a class="button secondary" href="/admin/audit">View all</a></header>
