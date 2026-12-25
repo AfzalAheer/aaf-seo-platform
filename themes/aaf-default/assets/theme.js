@@ -89,6 +89,7 @@
     }
     if (menuToggle) {
       menuToggle.setAttribute("aria-expanded", "false");
+      menuToggle.setAttribute("aria-label", "Open navigation");
     }
     document.body.classList.remove("drawer-open");
   }
@@ -102,6 +103,7 @@
     }
     if (menuToggle) {
       menuToggle.setAttribute("aria-expanded", "true");
+      menuToggle.setAttribute("aria-label", "Close navigation");
     }
     document.body.classList.add("drawer-open");
   }
@@ -118,6 +120,12 @@
 
   if (drawerOverlay) {
     drawerOverlay.addEventListener("click", closeDrawer);
+  }
+
+  if (primaryNav) {
+    primaryNav.querySelectorAll("a").forEach(function (link) {
+      link.addEventListener("click", closeDrawer);
+    });
   }
 
   document.addEventListener("keydown", function (event) {
