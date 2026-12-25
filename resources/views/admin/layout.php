@@ -8,29 +8,34 @@ unset($_SESSION['_flash']);
 $nav = [
     'Overview' => [
         'dashboard' => ['label' => 'Dashboard', 'href' => '/admin', 'icon' => 'grid'],
-        'license' => ['label' => 'License & Updates', 'href' => '/admin/license', 'icon' => 'key'],
-        'diagnostics' => ['label' => 'Diagnostics', 'href' => '/admin/diagnostics', 'icon' => 'activity'],
-        'logs' => ['label' => 'Logs', 'href' => '/admin/logs', 'icon' => 'file'],
-        'audit' => ['label' => 'Audit trail', 'href' => '/admin/audit', 'icon' => 'shield'],
+        'analytics' => ['label' => 'Analytics', 'href' => '/admin/analytics/live', 'icon' => 'chart'],
     ],
-    'Platform' => [
+    'Platform Management' => [
         'users' => ['label' => 'Users', 'href' => '/admin/users', 'icon' => 'users'],
-        'roles' => ['label' => 'Roles', 'href' => '/admin/roles', 'icon' => 'key'],
-        'tools' => ['label' => 'Tools', 'href' => '/admin/tools', 'icon' => 'box'],
-        'categories' => ['label' => 'Categories', 'href' => '/admin/categories', 'icon' => 'folder'],
-        'themes' => ['label' => 'Themes', 'href' => '/admin/themes', 'icon' => 'palette'],
-        'addons' => ['label' => 'AddonsAF', 'href' => '/admin/addons', 'icon' => 'puzzle'],
+        'roles' => ['label' => 'Roles & Permissions', 'href' => '/admin/roles', 'icon' => 'key'],
+        'tools' => ['label' => 'Tools Management', 'href' => '/admin/tools', 'icon' => 'box'],
+        'categories' => ['label' => 'Tool Categories', 'href' => '/admin/categories', 'icon' => 'folder'],
+        'themes' => ['label' => 'Interface & Themes', 'href' => '/admin/themes', 'icon' => 'palette'],
+        'addons' => ['label' => 'Addons', 'href' => '/admin/addons', 'icon' => 'puzzle'],
     ],
-    'Growth' => [
-        'ads' => ['label' => 'Ads & AdSense', 'href' => '/admin/ads', 'icon' => 'megaphone'],
+    'Growth & Content' => [
         'seo' => ['label' => 'SEO & Redirects', 'href' => '/admin/seo', 'icon' => 'search'],
-        'blog' => ['label' => 'Blog CMS', 'href' => '/admin/blog', 'icon' => 'edit'],
+        'ads' => ['label' => 'Advertisements', 'href' => '/admin/ads', 'icon' => 'megaphone'],
+        'blog' => ['label' => 'Pages & Blog CMS', 'href' => '/admin/blog', 'icon' => 'edit'],
     ],
-    'System' => [
-        'settings' => ['label' => 'Settings', 'href' => '/admin/settings', 'icon' => 'settings'],
-        'smtp' => ['label' => 'SMTP', 'href' => '/admin/smtp', 'icon' => 'mail'],
-        'cache' => ['label' => 'Cache', 'href' => '/admin/cache', 'icon' => 'database'],
-        'backup' => ['label' => 'Backups', 'href' => '/admin/backups', 'icon' => 'archive'],
+    'System & Operations' => [
+        'settings' => ['label' => 'General Settings', 'href' => '/admin/settings', 'icon' => 'settings'],
+        'smtp' => ['label' => 'Email / SMTP Setup', 'href' => '/admin/smtp', 'icon' => 'mail'],
+        'cache' => ['label' => 'Cache Management', 'href' => '/admin/cache', 'icon' => 'database'],
+        'backup' => ['label' => 'Database Backups', 'href' => '/admin/backups', 'icon' => 'archive'],
+        'logs' => ['label' => 'Error & System Logs', 'href' => '/admin/logs', 'icon' => 'file'],
+        'audit' => ['label' => 'Admin Activity Audit', 'href' => '/admin/audit', 'icon' => 'shield'],
+        'diagnostics' => ['label' => 'System Health', 'href' => '/admin/diagnostics', 'icon' => 'activity'],
+        'license' => ['label' => 'License & Updates', 'href' => '/admin/license', 'icon' => 'key'],
+    ],
+    'Advanced & Security' => [
+        'integrity' => ['label' => 'File Integrity', 'href' => '/admin/integrity/build', 'icon' => 'shield-check'],
+        'updates' => ['label' => 'Update Center', 'href' => '/admin/updates', 'icon' => 'refresh'],
     ],
 ];
 ?>
