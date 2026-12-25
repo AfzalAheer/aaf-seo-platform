@@ -22,7 +22,7 @@ $maxTrend = max(1, ...array_map(static fn (array $day): int => max((int) ($day['
     .dashboard-trend-data { width:100%; border-collapse:collapse; margin-top:12px; font-size:12px; }
     .dashboard-trend-data th,.dashboard-trend-data td { padding:7px 9px; text-align:right; border-bottom:1px solid var(--border); }
     .dashboard-trend-data th:first-child,.dashboard-trend-data td:first-child { text-align:left; }
-    .dashboard-trend-value { font-size:11px; color:var(--muted); font-weight:700; }
+    .dashboard-trend-value { font-size:11px; color:var(--muted); font-weight:700; text-align:center; overflow-wrap:anywhere; }
     .dashboard-trend-label { font-size:11px; color:var(--muted); }
     .dashboard-stat-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
     .dashboard-stat { border:1px solid var(--border); background:var(--surface-2); border-radius:10px; padding:13px; min-width:0; }
