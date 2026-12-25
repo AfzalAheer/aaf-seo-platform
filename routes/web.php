@@ -174,6 +174,45 @@ foreach ([
         return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
     });
 }
+$router->get('/tools/{slug}', static function (Request $request) use ($basePath, $container): Response {
+    $slug = trim((string) basename($request->path()));
+    if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) {
+        return (new Response())->status(404)->header('Content-Type', 'text/html; charset=utf-8')->body('Tool not found');
+    }
+    try {
+        $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+        $statement = $pdo->prepare(
+            'SELECT t.*, c.name AS category_name
+             FROM tools t INNER JOIN tool_categories c ON c.id = t.category_id
+             WHERE t.slug = ? AND t.is_active = 1 AND t.maintenance_mode = 0 AND c.is_active = 1
+             LIMIT 1'
+        );
+        $statement->execute([$slug]);
+        $toolRecord = $statement->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($toolRecord)) {
+            return (new Response())->status(404)->header('Content-Type', 'text/html; charset=utf-8')->body('Tool not found');
+        }
+        $registered = null;
+        foreach (\App\Tools\ToolRegistry::all() as $candidate) {
+            if ($candidate->slug() === $slug) {
+                $registered = $candidate;
+                break;
+            }
+        }
+        if (!$registered || get_class($registered) !== (string) $toolRecord['class_name']) {
+            return (new Response())->status(503)->header('Content-Type', 'text/html; charset=utf-8')->body('This tool is not available in the current release.');
+        }
+        $toolSlug = $slug;
+        $title = trim((string) ($toolRecord['meta_title'] ?: $toolRecord['name']));
+        ob_start();
+        include $basePath . '/themes/aaf-default/templates/tool.php';
+        return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
+    } catch (\Throwable $exception) {
+        error_log('[AAF public tool route] ' . $exception->getMessage());
+        return (new Response())->status(503)->header('Content-Type', 'text/html; charset=utf-8')->body('Tool pages are temporarily unavailable.');
+    }
+});
+
 foreach (['privacy', 'terms', 'contact'] as $page) {
     $router->get('/' . $page, static function () use ($page): Response {
         return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . ucfirst($page) . '</title><main><h1>' . ucfirst($page) . '</h1><p>This page is maintained by the site operator.</p><p><a href="/">Home</a></p></main></html>');
