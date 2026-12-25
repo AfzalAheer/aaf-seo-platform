@@ -21,7 +21,13 @@ final class AnalyticsService
 
     public function record(string $path, array $context = []): void
     {
-        if (($context['method'] ?? 'GET') !== 'GET' || $this->isExcludedPath($path)) {
+        if (($context['method'] ?? 'GET') !== 'GET') {
+            return;
+        }
+
+        $path = (string) (parse_url($path, PHP_URL_PATH) ?: '/');
+        $path = '/' . ltrim(substr($path, 0, 300), '/');
+        if ($this->isExcludedPath($path)) {
             return;
         }
 
@@ -50,6 +56,14 @@ final class AnalyticsService
         $tool = null;
         if (preg_match('~^/tools/([a-z0-9-]+)$~', $path, $matches) === 1 && $matches[1] !== '') {
             $tool = $matches[1];
+        }
+        $referrerHost = null;
+        $referrer = trim((string) ($context['referrer'] ?? ''));
+        if ($referrer !== '') {
+            $host = parse_url($referrer, PHP_URL_HOST);
+            if (is_string($host) && preg_match('/^[a-z0-9.-]{1,253}$/i', $host) === 1) {
+                $referrerHost = strtolower($host);
+            }
         }
 
         $directory = dirname($this->file);
@@ -83,6 +97,7 @@ final class AnalyticsService
                 'country_code' => $country,
                 'device_type' => $device,
                 'visitor_hash' => $visitorHash,
+                'referrer_host' => $referrerHost,
             ];
             if (count($rows) > 100000) {
                 $rows = array_slice($rows, -100000);
@@ -124,6 +139,8 @@ final class AnalyticsService
         $liveVisitors = [];
         $topPages = [];
         $countries = [];
+        $topTools = [];
+        $referrers = [];
         $devices = ['desktop' => 0, 'mobile' => 0, 'tablet' => 0];
         $recent = [];
         $trend = [];
@@ -162,6 +179,14 @@ final class AnalyticsService
                 $visitorsToday[$hash] = true;
             }
             $topPages[$path] = ($topPages[$path] ?? 0) + 1;
+            $tool = (string) ($row['tool_slug'] ?? '');
+            if ($tool !== '') {
+                $topTools[$tool] = ($topTools[$tool] ?? 0) + 1;
+            }
+            $referrerHost = (string) ($row['referrer_host'] ?? '');
+            if ($referrerHost !== '') {
+                $referrers[$referrerHost] = ($referrers[$referrerHost] ?? 0) + 1;
+            }
             $country = (string) ($row['country_code'] ?? '');
             if ($country !== '') {
                 $countries[$country] = ($countries[$country] ?? 0) + 1;
@@ -176,11 +201,14 @@ final class AnalyticsService
                 'country_code' => $country !== '' ? $country : '—',
                 'device_type' => $device !== '' ? $device : 'unknown',
                 'tool_slug' => (string) ($row['tool_slug'] ?? ''),
+                'referrer_host' => $referrerHost !== '' ? $referrerHost : 'Direct / unknown',
             ];
         }
 
         arsort($topPages);
         arsort($countries);
+        arsort($topTools);
+        arsort($referrers);
         return [
             'online' => count($liveVisitors),
             'pageviews_today' => $viewsToday,
@@ -195,8 +223,10 @@ final class AnalyticsService
                 array_values($trend)
             ),
             'top_pages' => array_slice($topPages, 0, 8, true),
+            'top_tools' => array_slice($topTools, 0, 8, true),
             'countries' => array_slice($countries, 0, 8, true),
             'devices' => $devices,
+            'referrers' => array_slice($referrers, 0, 8, true),
             'recent' => array_slice(array_reverse($recent), 0, 12),
             'retention_days' => 30,
             'live_window_seconds' => $liveWindowSeconds,
