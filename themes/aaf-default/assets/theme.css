@@ -992,7 +992,9 @@ html[dir="rtl"] .header-actions {
   }
 
   html[dir="rtl"] .primary-nav {
-    inset-inline: auto 0;
+    inset-inline: 0 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     transform: translateX(105%);
   }
 
