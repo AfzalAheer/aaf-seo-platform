@@ -5,6 +5,7 @@
  */
 declare(strict_types=1);
 require_once __DIR__.'/layout.php';
+$csrf = htmlspecialchars((string) ($_SESSION['_aaf_csrf'] ?? ''), ENT_QUOTES, 'UTF-8');
 $content=<<<'HTML'
 <nav class="breadcrumb container" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><span aria-current="page">Dashboard</span></nav>
 <header class="page-heading container"><p class="eyebrow">Your account</p><h1>Workspace dashboard</h1><p>Manage favorites, tool history, two-factor security, and active sessions.</p></header>
@@ -28,15 +29,31 @@ $content=<<<'HTML'
   <aside class="dashboard-side">
     <article class="dashboard-panel">
       <h2>Two-factor authentication</h2>
-      <p>Add an authenticator app to protect account sign-in.</p>
-      <form action="/account/2fa/setup" method="get"><button class="button" type="submit">Set up 2FA</button></form>
+      <p>Confirm your current password before generating an authenticator secret. The secret is encrypted before it is stored.</p>
+      <form action="/account/2fa/begin" method="post">
+        <input type="hidden" name="_csrf" value="<?= $csrf ?>">
+        <label for="two-factor-password">Current password</label>
+        <input id="two-factor-password" type="password" name="password" autocomplete="current-password" required>
+        <button class="button" type="submit">Begin 2FA setup</button>
+      </form>
+      <p>After adding the returned secret to your authenticator app, confirm it here:</p>
+      <form action="/account/2fa/confirm" method="post">
+        <input type="hidden" name="_csrf" value="<?= $csrf ?>">
+        <label for="two-factor-confirm-code">Authenticator code</label>
+        <input id="two-factor-confirm-code" name="code" inputmode="numeric" autocomplete="one-time-code" required>
+        <button class="button" type="submit">Confirm 2FA</button>
+      </form>
     </article>
     <article class="dashboard-panel">
       <h2>Active sessions</h2>
-      <ul class="account-list">
-        <li><span>Current browser</span><strong>Active</strong></li>
-        <li><span>Mobile session</span><button class="link-button" type="button">Revoke</button></li>
-      </ul>
+      <p>Review and revoke sessions from your account security endpoint.</p>
+      <a href="/account/sessions">Manage active sessions</a>
+    </article>
+    <article class="dashboard-panel">
+      <form action="/auth/logout" method="post">
+        <input type="hidden" name="_csrf" value="<?= $csrf ?>">
+        <button type="submit">Sign out</button>
+      </form>
     </article>
   </aside>
 </div>
