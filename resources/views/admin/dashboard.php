@@ -312,6 +312,8 @@ $formatDashboardBytes = static function (mixed $bytes): string {
             <?php endif; ?>
         <?php elseif (($releaseAnnouncementState ?? '') === 'stale'): ?>
             <p class="empty-state">The cached signed release check is older than seven days. Refresh it with the scheduled update-check task.</p>
+        <?php elseif (($releaseAnnouncementState ?? '') === 'no_release'): ?>
+            <p class="empty-state">The latest update check completed successfully; the update service reported no published release.</p>
         <?php elseif (($releaseAnnouncementState ?? '') === 'unverified'): ?>
             <p class="empty-state">The cached update status has no verified signed manifest. Update availability is not being shown.</p>
         <?php elseif (($releaseAnnouncementState ?? '') === 'unavailable'): ?>
