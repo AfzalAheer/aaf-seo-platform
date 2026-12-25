@@ -32,7 +32,7 @@ const { chromium } = require('playwright');
         if (response.url().includes('/themes/aaf-default/assets/theme.js')) assetStatuses.push(response.status());
       });
 
-      for (const route of ['/tools', '/category/seo', '/login', '/register']) {
+      for (const route of ['/tools', '/category/seo', '/login', '/register', '/password/reset', '/email/verify?token=' + 'a'.repeat(64)]) {
         const response = await page.goto(baseURL + route, { waitUntil: 'networkidle' });
         record(!!response && response.status() === 200, route + ' did not return HTTP 200 at ' + width + 'px.');
         const heading = await page.locator('main h1').first().textContent().catch(() => '');
