@@ -94,7 +94,7 @@ $router->get('/password/reset', static function (Request $request) use ($securit
         ->header('Cache-Control', 'no-store, max-age=0')
         ->body(aaf_default_layout('Password recovery', $content, 'Securely reset your AAF Platform account password.'));
 });
-$router->post('/password/reset', static function (Request $request) use ($security, $container): Response {
+$router->post('/password/reset', static function (Request $request) use ($security, $container, $basePath): Response {
     require_once $basePath . '/themes/aaf-default/templates/layout.php';
     $genericContent = '<section class="auth-shell auth-shell-single"><div class="auth-card auth-card-primary">'
         . '<p class="eyebrow">Account recovery</p><h1>Request processed</h1>'
