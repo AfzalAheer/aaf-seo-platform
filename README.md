@@ -102,6 +102,8 @@ php tests/phase2.php
 
 Run the full test suite and live database/browser checks before deployment. Automated syntax/regression tests do not replace a shared-hosting compatibility test, subdirectory routing test, or Lighthouse/WCAG audit.
 
+The migration runner records SHA-256 checksums, serializes migration execution, and rejects edited applied migrations. Existing migration rows without checksums are baselined on first run; that baseline cannot prove historical source contents. If a MySQL migration fails, inspect `migration_failures`, repair any partially applied DDL, and clear the failure record only after manual verification. MySQL DDL is not universally transactional.
+
 ## Release status
 
-The buyer dashboard, database analytics, installer purchase gate, signed entitlement client, vendor service foundation, signed release verification/staging, provider lifecycle, event dispatcher, and AddonsAF provider discovery are in active development on a feature branch. This repository alone does not deploy the vendor service or provide the actual Envato credentials/item ID.
+The buyer dashboard, database analytics, installer purchase gate, signed entitlement client, vendor service foundation, signed release verification/staging, provider lifecycle, event dispatcher, AddonsAF provider discovery, granular admin RBAC, and staged update rollback are implemented on main and remain under active development. This is not yet a production-ready release: live shared-hosting deployment, vendor service configuration, migration recovery drills, and full update-package deployment tests remain outstanding. This repository alone does not provide the actual Envato credentials or item ID.
