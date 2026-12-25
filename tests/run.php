@@ -560,7 +560,9 @@ if ($addonCapabilities) {
     ], JSON_THROW_ON_ERROR));
     $publisherZip = $verificationRoot . '/publisher-fixture.zip';
     $previousSigningSecret = getenv('AAF_ADDON_SIGNING_SECRET');
+    $previousSigningKeyId = getenv('AAF_ADDON_KEY_ID');
     putenv('AAF_ADDON_SIGNING_SECRET=' . base64_encode($addonSecretKey));
+    putenv('AAF_ADDON_KEY_ID=publisher-fixture-2026');
     $publisherOutput = [];
     exec(
         escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/vendor-service/bin/sign-addon.php')
@@ -573,11 +575,28 @@ if ($addonCapabilities) {
     } else {
         putenv('AAF_ADDON_SIGNING_SECRET=' . $previousSigningSecret);
     }
+    if ($previousSigningKeyId === false) {
+        putenv('AAF_ADDON_KEY_ID');
+    } else {
+        putenv('AAF_ADDON_KEY_ID=' . $previousSigningKeyId);
+    }
     $publisherPackageValid = false;
     if ($publisherStatus === 0) {
         try {
-            $publisherManifest = $manager->inspectZip($publisherZip);
-            $publisherPackageValid = ($publisherManifest['slug'] ?? '') === 'publisher-fixture';
+            $publisherKeyringManager = new AAF\\Addons\\AddonManager(
+                $addonsDirectory,
+                new AAF\\Addons\\ManifestValidator(),
+                new AAF\\Addons\\SnapshotRollback($snapshotDirectory),
+                new AAF\\Addons\\SignatureVerifier(),
+                new AAF\\Addons\\TrustedKeyring(['publisher-fixture-2026' => base64_encode($addonPublicKey)])
+            );
+            $publisherManifest = $publisherKeyringManager->inspectZip($publisherZip);
+            $publisherZipReader = new ZipArchive();
+            $publisherZipReader->open($publisherZip);
+            $publisherSignedManifest = json_decode((string) $publisherZipReader->getFromName('addon.json'), true);
+            $publisherZipReader->close();
+            $publisherPackageValid = ($publisherManifest['slug'] ?? '') === 'publisher-fixture'
+                && ($publisherSignedManifest['signature_key_id'] ?? '') === 'publisher-fixture-2026';
         } catch (Throwable) {
             $publisherPackageValid = false;
         }
