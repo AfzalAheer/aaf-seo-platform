@@ -176,10 +176,73 @@ final class ToolsController extends AdminControllerBase
 
     private function sanitizeAbout(string $html): string
     {
-        $allowed = '<p><br><strong><b><em><i><ul><ol><li><h2><h3><h4><a><code><pre><blockquote>';
-        $html = strip_tags($html, $allowed);
-        $html = preg_replace('/\s+on[a-z]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html) ?? '';
-        $html = preg_replace('/(href\s*=\s*["\']?)\s*(javascript|data):/i', '$1#', $html) ?? '';
-        return $html;
+        $allowedTags = ['p', 'br', 'strong', 'b', 'em', 'i', 'ul', 'ol', 'li', 'h2', 'h3', 'h4', 'a', 'code', 'pre', 'blockquote'];
+        if (!class_exists(\\DOMDocument::class)) {
+            return htmlspecialchars(strip_tags($html), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        }
+
+        $document = new \\DOMDocument('1.0', 'UTF-8');
+        $previousErrorMode = libxml_use_internal_errors(true);
+        try {
+            $loaded = $document->loadHTML(
+                '<?xml encoding="UTF-8"><div id="aaf-about-root">' . $html . '</div>',
+                LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_NONET
+            );
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previousErrorMode);
+        }
+        if (!$loaded) {
+            return htmlspecialchars(strip_tags($html), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        }
+
+        $root = $document->getElementsByTagName('div')->item(0);
+        if (!$root instanceof \\DOMElement) {
+            return htmlspecialchars(strip_tags($html), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        }
+
+        $sanitizeChildren = function (\\DOMNode $parent) use (&$sanitizeChildren, $allowedTags): void {
+            for ($child = $parent->firstChild; $child !== null;) {
+                $next = $child->nextSibling;
+                if ($child instanceof \\DOMElement) {
+                    $tag = strtolower($child->tagName);
+                    if (!in_array($tag, $allowedTags, true)) {
+                        $parent->removeChild($child);
+                        $child = $next;
+                        continue;
+                    }
+
+                    $href = $tag === 'a' && $child->hasAttribute('href')
+                        ? trim($child->getAttribute('href'))
+                        : null;
+                    while ($child->attributes->length > 0) {
+                        $child->removeAttributeNode($child->attributes->item(0));
+                    }
+
+                    if ($href !== null && $href !== ''
+                        && !preg_match('/[\\x00-\\x20\\x7f\\\\]/', $href)
+                        && !str_starts_with($href, '//')) {
+                        $scheme = parse_url($href, PHP_URL_SCHEME);
+                        $safeScheme = $scheme === null
+                            || in_array(strtolower((string) $scheme), ['http', 'https', 'mailto'], true);
+                        $safeRelative = $scheme !== null
+                            || str_starts_with($href, '/')
+                            || str_starts_with($href, '#');
+                        if ($safeScheme && $safeRelative) {
+                            $child->setAttribute('href', $href);
+                        }
+                    }
+                    $sanitizeChildren($child);
+                }
+                $child = $next;
+            }
+        };
+        $sanitizeChildren($root);
+
+        $safeHtml = '';
+        foreach ($root->childNodes as $child) {
+            $safeHtml .= $document->saveHTML($child);
+        }
+        return $safeHtml;
     }
-}
+}}
