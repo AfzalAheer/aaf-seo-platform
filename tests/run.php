@@ -1569,6 +1569,28 @@ $check(
 $authHistoryDb->exec("INSERT INTO admin_auth_events (user_id, event_type, auth_method, occurred_at) VALUES (1, 'login_failure', 'password', '2020-01-01 00:00:00')");
 $check('Admin auth history exposes a bounded retention-pruning operation', $authHistoryService->pruneOlderThan(90) === 1);
 
+$adminLayoutSource = (string) file_get_contents($root . '/resources/views/admin/layout.php');
+$loginPanelIsOutsideTwoColumnGrid = str_contains(
+    $dashboardViewSource,
+    "<?php endif; ?>\n</section>\n<?php if (!empty(\$canViewAuthHistory)): ?>\n<section class=\"panel dashboard-recent\""
+);
+$check(
+    'Administrator login history is rendered as a separate full-width panel, outside the users/audit two-column grid',
+    $loginPanelIsOutsideTwoColumnGrid
+);
+$check(
+    'Admin desktop sidebar collapse resizes the app grid instead of allowing content to sit beneath the fixed sidebar',
+    str_contains($adminLayoutSource, '.app-shell.sidebar-collapsed { grid-template-columns: 76px minmax(0,1fr); }')
+        && str_contains($adminLayoutSource, "appShell.classList.toggle('sidebar-collapsed')")
+        && !str_contains($adminLayoutSource, "main-region').style.gridColumn")
+);
+$check(
+    'Admin mobile navigation exposes expanded state and supports Escape to close',
+    str_contains($adminLayoutSource, "setAttribute('aria-expanded'")
+        && str_contains($adminLayoutSource, "event.key === 'Escape'")
+        && str_contains($adminLayoutSource, "setMobileNavigation(false)")
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
