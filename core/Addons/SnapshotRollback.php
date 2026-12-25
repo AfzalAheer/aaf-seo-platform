@@ -10,7 +10,7 @@
 
 declare(strict_types=1);
 
-namespace AAF\\Addons;
+namespace AAF\Addons;
 
 use RuntimeException;
 
@@ -29,17 +29,17 @@ final class SnapshotRollback
 
     public function snapshot(string $slug, string $addonDirectory): string
     {
-        $target = rtrim($this->snapshotDirectory, '/\\\\') . DIRECTORY_SEPARATOR
+        $target = rtrim($this->snapshotDirectory, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR
             . preg_replace('/[^a-z0-9-]/', '-', $slug) . '-' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(4));
         if (is_link($addonDirectory) || !is_dir($addonDirectory) || !mkdir($target, 0700, true)) {
             throw new RuntimeException('Unable to create addon snapshot from a regular directory.');
         }
         try {
             $this->copyDirectory($addonDirectory, $target);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             try {
                 $this->removeDirectory($target);
-            } catch (\\Throwable) {
+            } catch (\Throwable) {
                 error_log('[AAF addon snapshot] Failed to clean incomplete snapshot: ' . $target);
             }
             throw new RuntimeException('Unable to create a complete add-on snapshot.', 0, $exception);
@@ -62,7 +62,7 @@ final class SnapshotRollback
         }
 
         $parent = realpath(dirname($addonDirectory));
-        $name = basename(rtrim($addonDirectory, '/\\\\'));
+        $name = basename(rtrim($addonDirectory, DIRECTORY_SEPARATOR));
         if ($parent === false || !is_dir($parent) || $name === '' || $name === '.' || $name === '..'
             || is_link($addonDirectory)) {
             throw new RuntimeException('Add-on rollback target has an unsafe parent or path.');
@@ -105,13 +105,13 @@ final class SnapshotRollback
             if ($backup !== null && is_dir($backup)) {
                 try {
                     $this->removeDirectory($backup);
-                } catch (\\Throwable $cleanupException) {
+                } catch (\Throwable $cleanupException) {
                     // The restored tree is live. Keep the hidden backup for
                     // manual recovery rather than report a false rollback failure.
                     error_log('[AAF addon rollback] Previous tree cleanup failed: ' . $cleanupException->getMessage());
                 }
             }
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             if ($backup !== null && is_dir($backup) && !file_exists($target)) {
                 if (!rename($backup, $target)) {
                     throw new RuntimeException(
@@ -126,7 +126,7 @@ final class SnapshotRollback
             if (is_dir($staging)) {
                 try {
                     $this->removeDirectory($staging);
-                } catch (\\Throwable $cleanupException) {
+                } catch (\Throwable $cleanupException) {
                     error_log('[AAF addon rollback] Staging cleanup failed: ' . $cleanupException->getMessage());
                 }
             }
@@ -138,16 +138,16 @@ final class SnapshotRollback
         if (is_link($source) || !is_dir($source)) {
             throw new RuntimeException('Add-on snapshot source must be a regular directory.');
         }
-        $iterator = new \\RecursiveIteratorIterator(
-            new \\RecursiveDirectoryIterator($source, \\FilesystemIterator::SKIP_DOTS),
-            \\RecursiveIteratorIterator::SELF_FIRST
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($source, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::SELF_FIRST
         );
         foreach ($iterator as $item) {
             if ($item->isLink()) {
                 throw new RuntimeException('Add-on snapshots cannot contain symbolic links.');
             }
-            $relative = substr((string) $item->getPathname(), strlen(rtrim($source, '/\\\\') . DIRECTORY_SEPARATOR));
-            $destination = rtrim($target, '/\\\\') . DIRECTORY_SEPARATOR . $relative;
+            $relative = substr((string) $item->getPathname(), strlen(rtrim($source, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR));
+            $destination = rtrim($target, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $relative;
             if ($item->isDir()) {
                 if (!is_dir($destination) && !mkdir($destination, 0700, true) && !is_dir($destination)) {
                     throw new RuntimeException('Unable to create add-on snapshot directory.');
@@ -177,9 +177,9 @@ final class SnapshotRollback
         if (!is_dir($directory)) {
             return;
         }
-        $iterator = new \\RecursiveIteratorIterator(
-            new \\RecursiveDirectoryIterator($directory, \\FilesystemIterator::SKIP_DOTS),
-            \\RecursiveIteratorIterator::CHILD_FIRST
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST
         );
         foreach ($iterator as $item) {
             $path = (string) $item->getPathname();
