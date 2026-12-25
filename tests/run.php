@@ -190,6 +190,26 @@ $check(
     $fixtureVerifier->verifyManifest($fixtureManifest, ['Provider.php' => hash('sha256', $providerSource)], $legacyKeyring)
 );
 
+$previousTrustedKeys = getenv('AAF_ADDON_TRUSTED_KEYS');
+$previousLegacyPublicKey = getenv('AAF_ADDON_PUBLIC_KEY');
+$previousRevokedKeyIds = getenv('AAF_ADDON_REVOKED_KEY_IDS');
+putenv('AAF_ADDON_TRUSTED_KEYS=' . json_encode([
+    'publisher-old' => base64_encode(sodium_crypto_sign_publickey($rotationOldPair)),
+    'publisher-new' => base64_encode(sodium_crypto_sign_publickey($rotationNewPair)),
+], JSON_THROW_ON_ERROR));
+putenv('AAF_ADDON_PUBLIC_KEY');
+putenv('AAF_ADDON_REVOKED_KEY_IDS=publisher-old');
+$environmentKeyring = AAF\Addons\TrustedKeyring::fromEnvironment();
+$check(
+    'AddonsAF runtime keyring loads trusted keys and revocation IDs from environment',
+    $environmentKeyring->resolve('publisher-new') === base64_encode(sodium_crypto_sign_publickey($rotationNewPair))
+        && $environmentKeyring->isRevoked('publisher-old')
+);
+if ($previousTrustedKeys === false) putenv('AAF_ADDON_TRUSTED_KEYS'); else putenv('AAF_ADDON_TRUSTED_KEYS=' . $previousTrustedKeys);
+if ($previousLegacyPublicKey === false) putenv('AAF_ADDON_PUBLIC_KEY'); else putenv('AAF_ADDON_PUBLIC_KEY=' . $previousLegacyPublicKey);
+if ($previousRevokedKeyIds === false) putenv('AAF_ADDON_REVOKED_KEY_IDS'); else putenv('AAF_ADDON_REVOKED_KEY_IDS=' . $previousRevokedKeyIds);
+
+
 file_put_contents($addonFixture . '/unexpected.txt', 'unlisted file');
 $check(
     'Unlisted installed add-on files are rejected',
