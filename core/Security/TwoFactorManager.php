@@ -75,6 +75,41 @@ final class TwoFactorManager
     }
 
     /**
+     * Encrypt a TOTP secret before persisting it in the users table.
+     */
+    public function encryptSecret(string $secret, string $encryptionKey): string
+    {
+        if (!function_exists('sodium_crypto_secretbox') || strlen($encryptionKey) < 32) {
+            throw new \RuntimeException('A 32-character AAF_2FA_ENCRYPTION_KEY and sodium are required to enable 2FA.');
+        }
+        $key = hash('sha256', $encryptionKey, true);
+        $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+        $ciphertext = sodium_crypto_secretbox($secret, $nonce, $key);
+        return 'enc:v1:' . base64_encode($nonce . $ciphertext);
+    }
+
+    /**
+     * Decrypt a stored TOTP secret. Unprefixed values are legacy plaintext.
+     */
+    public function decryptSecret(string $storedSecret, string $encryptionKey): ?string
+    {
+        if (!str_starts_with($storedSecret, 'enc:v1:')) {
+            return $storedSecret !== '' ? $storedSecret : null;
+        }
+        if (!function_exists('sodium_crypto_secretbox_open') || strlen($encryptionKey) < 32) {
+            return null;
+        }
+        $payload = base64_decode(substr($storedSecret, 7), true);
+        if ($payload === false || strlen($payload) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) {
+            return null;
+        }
+        $nonce = substr($payload, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+        $ciphertext = substr($payload, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+        $plain = sodium_crypto_secretbox_open($ciphertext, $nonce, hash('sha256', $encryptionKey, true));
+        return is_string($plain) ? $plain : null;
+    }
+
+    /**
      * Execute the base32Encode operation.
      *
      * @return mixed

@@ -7,6 +7,8 @@ use AAF\Http\Response;
 use AAF\Theme\AccessibilityManager;
 use AAF\Theme\ThemeManager;
 use App\Controllers\Blog\BlogController;
+use App\Controllers\Auth\AuthController;
+use App\Controllers\Auth\UserAccountController;
 use App\Services\AdManagerService;
 use App\Services\SitemapGenerator;
 
@@ -32,6 +34,11 @@ $router->get('/register', static function () use ($basePath, $security): Respons
     include $basePath . '/themes/aaf-default/templates/register.php';
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
+
+$router->get('/email/verify', static fn(Request $request): Response => $container->get(AuthController::class)->verifyEmail($request));
+$router->post('/auth/login', static fn(Request $request): Response => $container->get(AuthController::class)->login($request));
+$router->post('/auth/register', static fn(Request $request): Response => $container->get(AuthController::class)->register($request));
+$router->post('/auth/logout', static fn(Request $request): Response => $container->get(AuthController::class)->logout($request));
 $router->get('/password/reset', static function (Request $request) use ($security): Response {
     $csrf = htmlspecialchars($security->csrfToken(), ENT_QUOTES, 'UTF-8');
     $token = htmlspecialchars((string) $request->query('token', ''), ENT_QUOTES, 'UTF-8');
@@ -62,6 +69,7 @@ $router->post('/password/reset', static function (Request $request) use ($securi
                     $consume->execute([hash('sha256', $token)]);
                     if ($consume->rowCount() !== 1) throw new RuntimeException('Password reset token was already consumed');
                     $pdo->prepare('UPDATE user_sessions SET revoked_at = UTC_TIMESTAMP() WHERE user_id = ? AND revoked_at IS NULL')->execute([$userId]);
+                    $pdo->prepare('UPDATE api_tokens SET revoked_at = UTC_TIMESTAMP() WHERE user_id = ? AND revoked_at IS NULL')->execute([$userId]);
                 }
                 $pdo->commit();
             } catch (\Throwable $e) {
@@ -71,6 +79,10 @@ $router->post('/password/reset', static function (Request $request) use ($securi
             return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body($generic);
         }
         $email = strtolower(trim((string) $request->input('email', '')));
+        $clientIp = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+        if (!$container->get(\AAF\Security\RateLimiter::class)->allow('password-reset-request:' . $clientIp, 5, 3600)) {
+            return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body($generic);
+        }
         if (filter_var($email, FILTER_VALIDATE_EMAIL) !== false) {
             $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ? AND status = 'active' LIMIT 1");
             $stmt->execute([$email]);
@@ -79,10 +91,13 @@ $router->post('/password/reset', static function (Request $request) use ($securi
                 $recent = $pdo->prepare('SELECT 1 FROM password_reset_tokens WHERE user_id = ? AND created_at > DATE_SUB(UTC_TIMESTAMP(), INTERVAL 5 MINUTE) LIMIT 1');
                 $recent->execute([$userId]);
                 if (!$recent->fetchColumn()) {
+                    $baseUrl = rtrim((string) (getenv('APP_URL') ?: 'http://localhost'), '/');
+                    if (strtolower((string) (getenv('APP_ENV') ?: '')) === 'production' && !str_starts_with(strtolower($baseUrl), 'https://')) {
+                        throw new RuntimeException('APP_URL must use HTTPS in production.');
+                    }
                     $rawToken = bin2hex(random_bytes(32));
                     $pdo->prepare('DELETE FROM password_reset_tokens WHERE user_id = ?')->execute([$userId]);
                     $pdo->prepare('INSERT INTO password_reset_tokens (user_id,token_hash,expires_at) VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 60 MINUTE))')->execute([$userId, hash('sha256', $rawToken)]);
-                    $baseUrl = rtrim((string) (getenv('APP_URL') ?: 'http://localhost'), '/');
                     $url = $baseUrl.'/password/reset?token='.rawurlencode($rawToken);
                     if (!(new \AAF\Support\SmtpMailer())->sendPasswordReset($pdo, $email, $url)) {
                         $pdo->prepare('DELETE FROM password_reset_tokens WHERE user_id = ?')->execute([$userId]);
@@ -95,14 +110,22 @@ $router->post('/password/reset', static function (Request $request) use ($securi
         return (new Response())->status(503)->header('Content-Type', 'text/html; charset=utf-8')->body('Password reset is temporarily unavailable.');
     }
 });
-$router->get('/dashboard', static function () use ($basePath): Response {
+$router->get('/dashboard', static function () use ($basePath, $security): Response {
     if ((int) ($_SESSION['aaf_user_id'] ?? 0) < 1) {
         return (new Response())->status(401)->header('Location', '/login')->body('Authentication required');
     }
+    $security->csrfToken();
     ob_start();
     include $basePath . '/themes/aaf-default/templates/user-dashboard.php';
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
+
+$router->get('/account/profile', static fn(Request $request): Response => $container->get(UserAccountController::class)->profile($request));
+$router->post('/account/profile', static fn(Request $request): Response => $container->get(UserAccountController::class)->updateProfile($request));
+$router->get('/account/sessions', static fn(Request $request): Response => $container->get(UserAccountController::class)->sessions($request));
+$router->post('/account/sessions/revoke', static fn(Request $request): Response => $container->get(UserAccountController::class)->revokeSession($request));
+$router->post('/account/2fa/begin', static fn(Request $request): Response => $container->get(UserAccountController::class)->beginTwoFactor($request));
+$router->post('/account/2fa/confirm', static fn(Request $request): Response => $container->get(UserAccountController::class)->confirmTwoFactor($request));
 foreach (['seo', 'text', 'image', 'developer', 'calculator', 'marketing'] as $categorySlug) {
     $router->get('/category/' . $categorySlug, static function () use ($basePath, $categorySlug): Response {
         ob_start();

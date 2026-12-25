@@ -38,7 +38,8 @@ final class AuthManager
         if (!$this->ipGuard->allowed($ip)) {
             return null;
         }
-        if (!$this->rateLimiter->allow('login:' . strtolower($email) . ':' . $ip, 5, 900)) {
+        if (!$this->rateLimiter->allow('login-ip:' . $ip, 20, 900)
+            || !$this->rateLimiter->allow('login:' . strtolower($email) . ':' . $ip, 5, 900)) {
             return null;
         }
         $statement = $this->connection->getPdo()->prepare('SELECT * FROM users WHERE email = ? LIMIT 1');
@@ -50,6 +51,19 @@ final class AuthManager
         if ((string) $user['status'] !== 'active') {
             return null;
         }
+
+        $algorithm = defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_BCRYPT;
+        $options = defined('PASSWORD_ARGON2ID')
+            ? ['memory_cost' => 65536, 'time_cost' => 4, 'threads' => 1]
+            : ['cost' => 12];
+        if (password_needs_rehash((string) $user['password_hash'], $algorithm, $options)) {
+            $updatedHash = password_hash($password, $algorithm, $options);
+            if (is_string($updatedHash)) {
+                $update = $this->connection->getPdo()->prepare('UPDATE users SET password_hash = ? WHERE id = ?');
+                $update->execute([$updatedHash, (int) $user['id']]);
+                $user['password_hash'] = $updatedHash;
+            }
+        }
         return $user;
     }
 
@@ -60,7 +74,11 @@ final class AuthManager
      */
     public function hashPassword(string $password): string
     {
-        $hash = password_hash($password, PASSWORD_ARGON2ID);
+        $algorithm = defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_BCRYPT;
+        $options = defined('PASSWORD_ARGON2ID')
+            ? ['memory_cost' => 65536, 'time_cost' => 4, 'threads' => 1]
+            : ['cost' => 12];
+        $hash = password_hash($password, $algorithm, $options);
         if (!is_string($hash)) {
             throw new \RuntimeException('Password hashing failed');
         }

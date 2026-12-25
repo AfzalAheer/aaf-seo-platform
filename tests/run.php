@@ -3,6 +3,7 @@
 
 declare(strict_types=1);
 
+ob_start();
 $root = dirname(__DIR__);
 require $root . '/vendor/autoload.php';
 if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -527,6 +528,166 @@ if (@symlink($validMigrationPath, $symlinkMigration)) {
 }
 $removeUpdateTree($migrationTestRoot);
 
+$authTestRoot = sys_get_temp_dir() . '/aaf-auth-tests-' . bin2hex(random_bytes(4));
+$authRateLimiter = new AAF\Security\RateLimiter($authTestRoot . '/rate-limits');
+$check(
+    'Rate limiter enforces limits atomically per key',
+    $authRateLimiter->allow('rate-test', 2, 3600)
+        && $authRateLimiter->allow('rate-test', 2, 3600)
+        && !$authRateLimiter->allow('rate-test', 2, 3600)
+        && $authRateLimiter->allow('other-rate-test', 1, 3600)
+);
+
+$twoFactorManager = new AAF\Security\TwoFactorManager();
+$twoFactorSecret = $twoFactorManager->generateSecret();
+$twoFactorEncryptionKey = bin2hex(random_bytes(32));
+$encryptedTwoFactorSecret = $twoFactorManager->encryptSecret($twoFactorSecret, $twoFactorEncryptionKey);
+$check(
+    'Two-factor secrets encrypt and decrypt with an application key',
+    str_starts_with($encryptedTwoFactorSecret, 'enc:v1:')
+        && $twoFactorManager->decryptSecret($encryptedTwoFactorSecret, $twoFactorEncryptionKey) === $twoFactorSecret
+        && $twoFactorManager->decryptSecret($encryptedTwoFactorSecret, bin2hex(random_bytes(32))) === null
+        && $twoFactorManager->decryptSecret($twoFactorSecret, '') === $twoFactorSecret
+);
+
+$authPdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$authPdo->exec("CREATE TABLE users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    role_id INTEGER NULL,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    two_factor_secret TEXT NULL,
+    two_factor_enabled INTEGER NOT NULL DEFAULT 0,
+    two_factor_recovery_codes TEXT NULL,
+    status TEXT NOT NULL DEFAULT 'active'
+)");
+$authPdo->exec("CREATE TABLE user_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    session_id_hash CHAR(64) NOT NULL UNIQUE,
+    ip_address VARCHAR(45) NOT NULL,
+    device_label VARCHAR(255) NULL,
+    last_active_at DATETIME NOT NULL,
+    revoked_at DATETIME NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+)");
+$authPdo->exec("CREATE TABLE user_login_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NULL,
+    email VARCHAR(190) NOT NULL,
+    ip_address VARCHAR(45) NOT NULL,
+    successful INTEGER NOT NULL,
+    user_agent VARCHAR(255) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+)");
+$legacyPasswordHash = password_hash('correct horse battery staple', PASSWORD_BCRYPT, ['cost' => 4]);
+$authPdo->prepare("INSERT INTO users (name,email,password_hash,status) VALUES (?,?,?,'active')")
+    ->execute(['Test User', 'auth-test@example.invalid', $legacyPasswordHash]);
+$authConnection = new AAF\Database\Connection([]);
+$authPdoProperty = new ReflectionProperty(AAF\Database\Connection::class, 'pdo');
+$authPdoProperty->setValue($authConnection, $authPdo);
+$authManager = new AAF\Security\AuthManager($authConnection, $authRateLimiter, new AAF\Security\IpGuard());
+$authenticatedUser = $authManager->attempt('AUTH-TEST@example.invalid', 'correct horse battery staple', '127.0.0.1');
+$rehash = (string) $authPdo->query("SELECT password_hash FROM users WHERE email='auth-test@example.invalid'")->fetchColumn();
+$targetAlgorithm = defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_BCRYPT;
+$targetOptions = defined('PASSWORD_ARGON2ID')
+    ? ['memory_cost' => 65536, 'time_cost' => 4, 'threads' => 1]
+    : ['cost' => 12];
+$check(
+    'Successful login upgrades legacy password hashes',
+    is_array($authenticatedUser)
+        && password_verify('correct horse battery staple', $rehash)
+        && !password_needs_rehash($rehash, $targetAlgorithm, $targetOptions)
+);
+
+$sessionManager = new AAF\Security\SessionManager($authConnection);
+$sessionManager->track(55, 'revocation-test-session', '127.0.0.1', 'test');
+$sessionManager->revokeCurrent(55, 'revocation-test-session');
+$revokedSessionReactivationBlocked = false;
+try {
+    $sessionManager->track(55, 'revocation-test-session', '127.0.0.1', 'test');
+} catch (PDOException) {
+    $revokedSessionReactivationBlocked = true;
+}
+$check(
+    'Revoked PHP session identifiers cannot be reactivated',
+    !$sessionManager->isActive(55, 'revocation-test-session') && $revokedSessionReactivationBlocked
+);
+
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
+$_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+$_SERVER['HTTP_USER_AGENT'] = 'AAF auth integration test';
+$authController = new App\Controllers\Auth\AuthController(
+    $authConnection,
+    $authManager,
+    $sessionManager,
+    $twoFactorManager,
+    $authRateLimiter,
+    new AAF\Security\IpGuard()
+);
+$loginRequest = new AAF\Http\Request(
+    ['REQUEST_METHOD' => 'POST', 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_USER_AGENT' => 'AAF auth integration test'],
+    [],
+    ['email' => 'auth-test@example.invalid', 'password' => 'correct horse battery staple', 'code' => ''],
+    [],
+    []
+);
+$authController->login($loginRequest);
+$loggedInSessionId = session_id();
+$loginCreatedTrackedSession = (int) ($_SESSION['aaf_user_id'] ?? 0) === 1
+    && $sessionManager->isActive(1, $loggedInSessionId);
+$authPdo->exec('ALTER TABLE users ADD COLUMN email_verified_at DATETIME NULL');
+$authPdo->exec('CREATE TABLE email_verification_tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    token_hash CHAR(64) NOT NULL,
+    expires_at DATETIME NOT NULL,
+    used_at DATETIME NULL
+)');
+$authPdo->prepare("INSERT INTO users (name,email,password_hash,status) VALUES (?,?,?,'pending')")
+    ->execute(['Pending User', 'pending-auth-test@example.invalid', password_hash('another correct password', PASSWORD_BCRYPT)]);
+$pendingUserId = (int) $authPdo->lastInsertId();
+$verificationToken = bin2hex(random_bytes(32));
+$authPdo->prepare('INSERT INTO email_verification_tokens (user_id,token_hash,expires_at) VALUES (?,?,?)')
+    ->execute([$pendingUserId, hash('sha256', $verificationToken), gmdate('Y-m-d H:i:s', time() + 3600)]);
+$verificationRequest = new AAF\Http\Request(
+    ['REQUEST_METHOD' => 'GET'],
+    ['token' => $verificationToken],
+    [],
+    [],
+    []
+);
+$authController->verifyEmail($verificationRequest);
+$verifiedStatus = (string) $authPdo->query("SELECT status FROM users WHERE id = " . $pendingUserId)->fetchColumn();
+$verifiedAt = $authPdo->query("SELECT email_verified_at FROM users WHERE id = " . $pendingUserId)->fetchColumn();
+$usedAt = $authPdo->query('SELECT used_at FROM email_verification_tokens WHERE user_id = ' . $pendingUserId)->fetchColumn();
+$authController->verifyEmail($verificationRequest);
+$check(
+    'Email verification activates pending accounts and consumes tokens once',
+    $verifiedStatus === 'active' && is_string($verifiedAt) && $verifiedAt !== '' && is_string($usedAt) && $usedAt !== ''
+);
+$logoutRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'POST'], [], [], [], []);
+$authController->logout($logoutRequest);
+$check(
+    'Login rotates and tracks the PHP session; logout revokes it',
+    $loginCreatedTrackedSession && !$sessionManager->isActive(1, $loggedInSessionId)
+);
+if (session_status() === PHP_SESSION_ACTIVE) {
+    session_destroy();
+}
+$webRoutesForAuth = (string) file_get_contents($root . '/routes/web.php');
+$check(
+    'Login and registration forms have server-side POST routes',
+    str_contains($webRoutesForAuth, "post('/auth/login'")
+        && str_contains($webRoutesForAuth, "post('/auth/register'")
+        && str_contains($webRoutesForAuth, "post('/auth/logout'")
+        && str_contains($webRoutesForAuth, "get('/email/verify'")
+);
+$removeUpdateTree($authTestRoot);
+
 $addonCapabilities = class_exists(ZipArchive::class);
 if ($addonCapabilities) {
     $verificationRoot = sys_get_temp_dir() . '/aaf-addon-install-' . bin2hex(random_bytes(4));
@@ -917,4 +1078,7 @@ if ($skipped !== []) {
 if ($failed !== []) {
     fwrite(STDERR, 'Failed: ' . implode(', ', $failed) . "\n");
     exit(1);
+}
+if (ob_get_level() > 0) {
+    ob_end_flush();
 }

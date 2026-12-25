@@ -16,6 +16,9 @@ use AAF\Database\Connection;
 use AAF\Database\SlowQueryMonitor;
 use AAF\Security\OAuthManager;
 use AAF\Security\SessionManager;
+use AAF\Security\AuthManager;
+use AAF\Security\IpGuard;
+use AAF\Security\RateLimiter;
 use AAF\Security\TwoFactorManager;
 
 function bootAAF(string $basePath): array
@@ -39,6 +42,16 @@ function bootAAF(string $basePath): array
         (float) $c->get(ConfigManager::class)->get('database.slow_query_threshold_ms', 100)
     ));
     $container->singleton(SessionManager::class, static fn(Container $c): SessionManager => new SessionManager($c->get(Connection::class)));
+    $container->singleton(RateLimiter::class, static fn(): RateLimiter => new RateLimiter($basePath . '/storage/rate-limits'));
+    $container->singleton(IpGuard::class, static fn(Container $c): IpGuard => new IpGuard(
+        (array) $c->get(ConfigManager::class)->get('security.ip_allowlist', []),
+        (array) $c->get(ConfigManager::class)->get('security.ip_denylist', [])
+    ));
+    $container->singleton(AuthManager::class, static fn(Container $c): AuthManager => new AuthManager(
+        $c->get(Connection::class),
+        $c->get(RateLimiter::class),
+        $c->get(IpGuard::class)
+    ));
     $container->singleton(TwoFactorManager::class, static fn(): TwoFactorManager => new TwoFactorManager());
     $container->singleton(OAuthManager::class, static fn(Container $c): OAuthManager => new OAuthManager((array) $c->get(ConfigManager::class)->get('oauth', [])));
     $container->singleton(Router::class, static fn(): Router => new Router());

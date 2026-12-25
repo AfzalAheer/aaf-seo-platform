@@ -375,3 +375,38 @@ Security interpretation: this legacy design is highly privileged executable exte
 - PR #8 staged UpdateManager rollback merged: `9f36e638ddcd36376ec45f685995a645d2818956`.
 - PR #9 migration checksums/locking/failure records merged: `cdd60dacedce4343cc0001be484e2f585a7245cb`.
 - Latest evidence for PR #9: 65 PHP regression checks and phase-two security checks passed on push run `51738056880`, PR run `51738065440`, and post-merge run `51738166048`.
+
+
+## AtoZ authentication/session study → AAF auth lifecycle hardening — 2026-12-25
+
+### AtoZ reference observations
+- The original AtoZ audit identified legacy password hashing, a Remember Me cookie containing the raw password, password-reset delivery of plaintext passwords, and inspected login paths without session-ID regeneration.
+- AtoZ's buyer login/admin/user/session workflows were studied as behavioral references. AAF's authentication, tokens, session records, and account lifecycle remain independently implemented.
+
+### Existing AAF code review
+- Inspected `core/Security/AuthManager.php`, `SessionManager.php`, `RateLimiter.php`, `SecurityManager.php`, `TwoFactorManager.php`, `app/Controllers/Auth/UserAccountController.php`, `routes/web.php`, and the login/register/dashboard templates.
+- Found the login/register forms posted to `/auth/login` and `/auth/register`, but the POST routes and controller handlers were absent. The account controller existed but its routes were not wired.
+- `SessionManager::track()` used an upsert that set `revoked_at = NULL`, allowing a previously revoked session hash to be reactivated if reused.
+- Rate-limit files used an unlocked read/modify/write cycle, so concurrent requests could overwrite counters.
+- TOTP secrets were stored as plaintext. Two-factor setup did not require current-password reauthentication.
+- Successful login did not upgrade legacy password hashes. Password reset revoked browser sessions but did not revoke API tokens.
+
+### AAF implementation
+- Added `AuthController` and POST routes for login, registration, and logout; wired account profile, session, and 2FA endpoints.
+- Login now applies per-IP and per-account rate limits, checks account status, supports TOTP and one-time recovery codes, rotates the PHP session ID, tracks the new session hash, and writes login audit records.
+- Registration creates pending accounts and sends a one-use, hashed, 24-hour email verification token. `GET /email/verify` activates the account and consumes the token.
+- Successful password authentication upgrades old hashes to the current Argon2id policy (bcrypt fallback where Argon2id is unavailable).
+- Logout revokes the current session. Session tracking now uses an insert-only record and never clears an existing revocation marker.
+- `RateLimiter` uses file locks for atomic counter updates and fails closed on corrupt records. Login, registration, password-reset requests, and 2FA attempts have rate limits.
+- TOTP secrets are encrypted with libsodium secretbox using `AAF_2FA_ENCRYPTION_KEY`; legacy plaintext secrets remain readable for migration compatibility. 2FA setup requires current-password reauthentication and has a short-lived pending setup state.
+- Password reset now revokes API tokens as well as browser sessions and requires an HTTPS `APP_URL` when `APP_ENV=production`.
+- Session cookies enforce strict mode, cookie-only transport, HttpOnly, SameSite=Lax, HTTPS Secure when applicable, and a private session storage directory.
+- `tests/run.php` adds coverage for rate limiting, TOTP encryption/decryption, password-hash upgrades, session revocation non-reactivation, login/logout session lifecycle, email verification token consumption, and route wiring.
+
+### Evidence status and remaining risks
+- Implementation committed to the auth/session feature branch; current-head GitHub Actions validation is pending.
+- SMTP settings must be configured for registration. New accounts remain pending until email verification succeeds.
+- There is no email-verification resend UI yet; add that before production rollout.
+- TOTP secrets created before this change remain plaintext until users re-enroll; the login path supports them for compatibility.
+- 2FA disable/recovery-code regeneration UX, login anomaly notifications, and an external durable rate-limit store for multi-node deployments remain follow-up work.
+- File locks coordinate processes on one host; multi-node deployments should use a shared atomic rate-limit backend.
