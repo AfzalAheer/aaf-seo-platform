@@ -114,11 +114,10 @@ final class DatabaseAnalyticsService
         );
         $statement->execute([$start . ' 00:00:00']);
         foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $row) {
-            $created = strtotime((string) ($row['created_at'] ?? ''));
-            if ($created === false) {
+            $day = substr((string) ($row['created_at'] ?? ''), 0, 10);
+            if (preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $day) !== 1) {
                 continue;
             }
-            $day = gmdate('Y-m-d', $created);
             if (!array_key_exists($day, $trend)) {
                 continue;
             }
