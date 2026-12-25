@@ -46,6 +46,17 @@ $container = new AAF\Container\Container();
 $container->instance('test.value', 42);
 $check('DI container resolution', $container->get('test.value') === 42);
 
+$routerFixture = new AAF\Http\Router();
+$routerFixture->get('/tools/{slug}', static fn(): AAF\Http\Response => (new AAF\Http\Response())->status(201)->body('dynamic'));
+$routerFixture->get('/tools/fixed', static fn(): AAF\Http\Response => (new AAF\Http\Response())->status(202)->body('exact'));
+$dynamicRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/tools/new-editable-slug'], [], [], [], []);
+$exactRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/tools/fixed'], [], [], [], []);
+$nestedRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/tools/one/two'], [], [], [], []);
+$check('Parameterized routes resolve editable slug paths', $routerFixture->dispatch($dynamicRequest)->statusCode() === 201);
+$check('Exact routes take precedence over parameterized routes', $routerFixture->dispatch($exactRequest)->statusCode() === 202);
+$check('Parameterized routes do not match multiple path segments', $routerFixture->dispatch($nestedRequest)->statusCode() === 404);
+
+
 $config = new AAF\Support\ConfigManager();
 $config->loadDirectory($root . '/config');
 $providerContainer = new AAF\Container\Container();
