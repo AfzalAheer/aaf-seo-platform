@@ -15,6 +15,13 @@ const { chromium } = require('playwright');
   const record = (condition, message) => { if (!condition) failures.push(message); };
 
   try {
+    const anonymousContext = await browser.newContext();
+    for (const exportPath of ['/analytics/export.json', '/analytics/export.csv']) {
+      const exportResponse = await anonymousContext.request.get(baseURL + exportPath);
+      record(exportResponse.status() === 401, 'Anonymous access to ' + exportPath + ' was not rejected.');
+    }
+    await anonymousContext.close();
+
     // Existing public responsive smoke coverage.
     for (const width of [360, 390, 768, 1280]) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
