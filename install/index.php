@@ -177,6 +177,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// Once installation has completed successfully, send the operator directly to sign-in.
+if (in_array('Installation completed.', $success, true)) {
+    header('Location: /login?installed=1', true, 303);
+    exit;
+}
+
 $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 ?>
 <!doctype html>
