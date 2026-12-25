@@ -32,7 +32,11 @@ $security = $container->get(SecurityManager::class);
 $router = $container->get(Router::class);
 /** @var MiddlewarePipeline $pipeline */
 $pipeline = $container->get(MiddlewarePipeline::class);
-$addonLoadReport = (new AddonProviderLoader($basePath . '/addons', $container))->loadActive();
+$addonLoadReport = (new AddonProviderLoader(
+    $basePath . '/addons',
+    $container,
+    getenv('AAF_ADDON_PUBLIC_KEY') ?: null
+))->loadActive();
 $container->get(HookManager::class)->doAction('aaf.booted', $container);
 
 $security->configureSecureSession($request);
