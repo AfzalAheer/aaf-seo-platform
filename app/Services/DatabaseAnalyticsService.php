@@ -98,11 +98,9 @@ final class DatabaseAnalyticsService
     {
         $now = time();
         $trend = [];
-        $visitors = [];
         for ($offset = 6; $offset >= 0; $offset--) {
             $day = gmdate('Y-m-d', $now - ($offset * 86400));
-            $trend[$day] = 0;
-            $visitors[$day] = [];
+            $trend[$day] = ['pageviews' => 0, 'unique_visitors' => 0];
         }
 
         $start = array_key_first($trend);
@@ -110,31 +108,26 @@ final class DatabaseAnalyticsService
             return [];
         }
         $statement = $this->pdo->prepare(
-            'SELECT created_at, visitor_hash FROM analytics_events WHERE created_at >= ? ORDER BY created_at ASC'
+            'SELECT DATE(created_at) AS day, COUNT(*) AS pageviews, COUNT(DISTINCT visitor_hash) AS unique_visitors
+             FROM analytics_events
+             WHERE created_at >= ?
+             GROUP BY DATE(created_at)'
         );
         $statement->execute([$start . ' 00:00:00']);
         foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $row) {
-            $day = substr((string) ($row['created_at'] ?? ''), 0, 10);
-            if (preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $day) !== 1) {
-                continue;
-            }
+            $day = (string) ($row['day'] ?? '');
             if (!array_key_exists($day, $trend)) {
                 continue;
             }
-            $trend[$day]++;
-            $hash = (string) ($row['visitor_hash'] ?? '');
-            if ($hash !== '') {
-                $visitors[$day][$hash] = true;
-            }
+            $trend[$day] = [
+                'pageviews' => (int) ($row['pageviews'] ?? 0),
+                'unique_visitors' => (int) ($row['unique_visitors'] ?? 0),
+            ];
         }
 
         $result = [];
-        foreach ($trend as $day => $views) {
-            $result[] = [
-                'date' => $day,
-                'pageviews' => $views,
-                'unique_visitors' => count($visitors[$day]),
-            ];
+        foreach ($trend as $day => $counts) {
+            $result[] = ['date' => $day] + $counts;
         }
         return $result;
     }
