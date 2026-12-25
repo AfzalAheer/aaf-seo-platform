@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace AAF\Addons;
 
-use RuntimeException;
-
 /**
  * Verifies signed AddonsAF manifests and every file listed by the publisher.
  *
- * The public key is base64-encoded Ed25519 material. Private signing keys must
- * remain on the vendor/publisher side and must never ship with buyer installs.
+ * Trusted key IDs resolve to base64-encoded Ed25519 public keys. Private
+ * signing keys remain on the vendor/publisher side and never ship to buyers.
  */
 final class SignatureVerifier
 {
