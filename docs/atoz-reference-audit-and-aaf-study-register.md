@@ -488,3 +488,36 @@ Security interpretation: this legacy design is highly privileged executable exte
 - Exact-head PR validation and post-merge GitHub Actions run `51746965678` passed; the regression suite reported 84 passing checks and phase-two security checks passed.
 - Remaining production QA: exercise the admin route with a migrated live MySQL database; verify empty/large datasets; check date-boundary behavior under non-UTC PHP timezone; verify responsive layout and chart labels in mobile browsers; and test least-privilege dashboard-only accounts. CI is not a substitute for these live checks.
 - No AtoZ source code or database schema has been copied. AtoZ SEO Tools v4 remains the named behavioral reference; AAF's implementation and analytics schema are independently written.
+
+
+## AtoZ user, tool, theme, analytics, and backup modules — next source-led study (2026-12-25)
+
+### AtoZ source observations
+
+- `Upload/admin/controllers/manage-users.php`: user administration supports delete, ban/unban, CSV email export, and a profile view. Status values observed are pending/unverified (0), active (1), and banned (2). Profile view reads account fields and performs GeoIP lookup using the stored IP.
+- `Upload/admin/controllers/add-user.php`: admin-created users are immediately marked verified/active, assigned a direct-registration platform marker, and stored with a generated password hash. The inspected controller checks email and username collisions before insert.
+- `Upload/admin/controllers/user-settings.php`: registration enablement, OAuth enablement, quick-login, visitor limit, and OAuth credentials are stored in the single `user_settings` row. OAuth redirect URLs are assembled from the site base URL.
+- `Upload/admin/controllers/manage-tools.php`: tool visibility is toggled by GET parameters (`enable`/`disable`) and an ID; the controller reads the entire `seo_tools` table. This legacy state-changing GET pattern is not suitable for AAF.
+- The previously inspected `edit-tools.php` exposes tool name, URL, order, visibility, login-required, meta title/description/tags, CAPTCHA, and About content.
+- `Upload/admin/controllers/analytics-overview.php`: daily analytics aggregates country, browser, platform, referrer, and page-view counts by walking tracking records, resolving IPs through GeoIP databases, parsing user agents, and generating HTML tables. This is a legacy report, not a privacy-preserving analytics architecture.
+- `Upload/admin/controllers/database-backup.php`: supports backup settings, immediate backup, download, and cron options. The inspected controller constructs file paths from route arguments and reads backup files directly; backup path confinement and authorization must be checked across the complete request lifecycle before any safe-equivalence claim.
+- `Upload/admin/controllers/manage-themes.php`: theme cloning recursively copies files, rewrites theme metadata, and adds a per-theme BLOB column to `themes_data`. The helper recursively copies filesystem entries; cloning is not shown as an atomic staged operation.
+
+### AAF corresponding implementation inspected
+
+- `app/Controllers/Admin/UsersController.php`: lists users with roles, offers create/update/status actions, uses prepared statements, Argon2id password hashing, CSRF checks, audit events, and role-assignment checks. User status is represented as active/suspended rather than AtoZ's numeric verification states. The current index loads all users before rendering; query, role, status, and page values are read, but this controller's query does not yet apply filtering/pagination. The create handler also contains a duplicate role-permission check. These are code-review findings requiring correction, not test-confirmed vulnerabilities.
+- `core/Security/AdminPermissionMap.php` and `routes/admin.php`: users, tools, roles, themes, and backups have explicit route-to-permission mappings and dedicated handlers. The permission map is an independent AAF control model; verify the middleware enforcement path and every state-changing route in the next authorization review.
+- `app/Controllers/Admin/ToolsController.php`: currently lists tools and supports enable/disable, maintenance mode, and metadata fields (title, description, canonical URL). AtoZ's order, login-required, CAPTCHA, and About-content controls are not all represented in this controller yet.
+- `app/Controllers/Admin/ThemeController.php`: supports theme listing, activation, sanitized customization settings, and ZIP upload through `ThemeManager`. Theme upload/activation and ZIP extraction need full safety/atomicity review before production sign-off; do not equate this with AtoZ's recursive theme cloning.
+- `app/Controllers/Admin/BackupController.php`: supports SQL backup creation, listing, download, and restore with a 20 MiB upload ceiling. Restore wraps execution in a PDO transaction, but MySQL DDL may auto-commit, so that transaction is not a guaranteed whole-database rollback. Backup download route authorization, SQL dump completeness, large-database behavior, and restore interruption recovery need dedicated tests.
+
+### Findings and next gates
+
+1. AAF already has more explicit administrative separation than the inspected AtoZ flows, but code-level controls must be verified at the router/middleware boundary, not inferred from controller methods or the permission map alone.
+2. User listing needs server-side pagination and functional search/role/status filters; add-user and edit flows need uniqueness and self/last-super-admin protection review. Audit all transitions, especially suspension and role changes.
+3. Tool administration needs a deliberate feature-gap decision for ordering, login-required, CAPTCHA, and About content; add controls only with explicit validation and permission checks.
+4. Theme ZIP validation/extraction should be reviewed for traversal, symlink entries, duplicate normalized paths, archive limits, partial extraction, and rollback.
+5. Backup/restore needs database-engine-aware semantics, strict backup-file ownership/path confinement, bounded streaming, integrity checks, and documented recovery behavior.
+6. Analytics reports should preserve AAF's minimization policy: no raw IP/browser exposure, and no untrusted remote values or URLs inserted into HTML.
+
+Evidence is static source inspection only at this stage. No live MySQL restore, browser test, or dedicated adversarial test has been performed for these modules. No AtoZ source code or schema has been copied.
