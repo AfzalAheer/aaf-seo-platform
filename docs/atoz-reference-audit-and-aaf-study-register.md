@@ -410,3 +410,21 @@ Security interpretation: this legacy design is highly privileged executable exte
 - TOTP secrets created before this change remain plaintext until users re-enroll; the login path supports them for compatibility.
 - 2FA disable/recovery-code regeneration UX, login anomaly notifications, and an external durable rate-limit store for multi-node deployments remain follow-up work.
 - File locks coordinate processes on one host; multi-node deployments should use a shared atomic rate-limit backend.
+
+
+## Authentication CSRF follow-up and verification resend — 2026-12-25
+
+### Review finding
+- AAF already applied global `CsrfMiddleware` in `public/index.php` before router dispatch, checking `X-CSRF-Token` or form `_csrf` on POST/PUT/PATCH/DELETE requests.
+- Login, registration, and verification-resend forms render the session token. Logout is also covered by the global middleware.
+- Defence-in-depth gap: calling `AuthController` actions directly (or reusing them outside the current HTTP pipeline) bypasses middleware. Controller methods did not independently validate the token.
+
+### Implementation
+- Added a controller-level CSRF guard to login, registration, verification resend, and logout. It accepts the header or form token only when it matches the active session token using `hash_equals`.
+- Retained the global middleware as the first request-level enforcement layer; controller validation is an additional boundary, not a replacement.
+- Added regression checks for valid, missing, and forged tokens, and updated login/logout integration requests to carry the session token.
+- Added rate-limited verification resend with generic response text to reduce account enumeration; the resend route and login-page form are wired.
+
+### Validation
+- New branch: `feature/auth-recovery-and-2fa-management`; current-head CI must pass before merge.
+- No AtoZ source code is copied. AtoZ SEO Tools v4 remains the named behavioral reference for authentication and account lifecycle study.

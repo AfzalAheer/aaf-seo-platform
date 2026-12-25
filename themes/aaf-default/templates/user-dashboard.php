@@ -43,6 +43,28 @@ $content=<<<'HTML'
         <input id="two-factor-confirm-code" name="code" inputmode="numeric" autocomplete="one-time-code" required>
         <button class="button" type="submit">Confirm 2FA</button>
       </form>
+      <hr>
+      <h3>Regenerate recovery codes</h3>
+      <p>Requires your current password and authenticator code. New codes are shown once and replace all previous recovery codes.</p>
+      <form action="/account/2fa/recovery-codes/regenerate" method="post">
+        <input type="hidden" name="_csrf" value="__CSRF__">
+        <label for="recovery-password">Current password</label>
+        <input id="recovery-password" type="password" name="password" autocomplete="current-password" required>
+        <label for="recovery-totp">Authenticator code</label>
+        <input id="recovery-totp" name="code" inputmode="numeric" autocomplete="one-time-code" required>
+        <button class="button" type="submit">Regenerate recovery codes</button>
+      </form>
+      <hr>
+      <h3>Disable two-factor authentication</h3>
+      <p>Requires your current password and an authenticator or unused recovery code. This signs out other sessions.</p>
+      <form action="/account/2fa/disable" method="post">
+        <input type="hidden" name="_csrf" value="__CSRF__">
+        <label for="disable-2fa-password">Current password</label>
+        <input id="disable-2fa-password" type="password" name="password" autocomplete="current-password" required>
+        <label for="disable-2fa-code">Authenticator or recovery code</label>
+        <input id="disable-2fa-code" name="code" inputmode="text" autocomplete="one-time-code" required>
+        <button class="button" type="submit">Disable 2FA</button>
+      </form>
     </article>
     <article class="dashboard-panel">
       <h2>Active sessions</h2>

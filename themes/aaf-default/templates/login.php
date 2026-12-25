@@ -22,5 +22,10 @@ $content='
   <label for="code">Authenticator or recovery code (if enabled)</label><input id="code" name="code" inputmode="text" autocomplete="one-time-code">
   <div><button type="submit">Sign in</button> <a href="/password/reset">Forgot password?</a></div>
   <p>New to AAF Platform? <a href="/register">Create an account</a></p>
+</form><form class="auth-card" action="/auth/verification/resend" method="post">
+  <input type="hidden" name="_csrf" value="'.$csrf.'">
+  <h2>Did not receive your verification email?</h2>
+  <label for="resend-email">Email address</label><input id="resend-email" name="email" type="email" autocomplete="email" maxlength="190" required>
+  <button type="submit">Resend verification link</button>
 </form></section>';
 echo aaf_default_layout($title??'Sign in',$content,'Sign in to your AAF Platform account.');

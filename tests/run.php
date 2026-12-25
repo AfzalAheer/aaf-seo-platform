@@ -628,10 +628,22 @@ $authController = new App\Controllers\Auth\AuthController(
     $authRateLimiter,
     new AAF\Security\IpGuard()
 );
+$_SESSION['_aaf_csrf'] = bin2hex(random_bytes(32));
+$loginCsrfToken = $_SESSION['_aaf_csrf'];
+$csrfGuard = new ReflectionMethod(App\Controllers\Auth\AuthController::class, 'hasValidCsrfToken');
+$validCsrfRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'POST'], [], ['_csrf' => $loginCsrfToken], [], []);
+$missingCsrfRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'POST'], [], [], [], []);
+$invalidCsrfRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'POST'], [], ['_csrf' => 'invalid-token'], [], []);
+$check(
+    'Auth controller CSRF guard accepts only the active session token',
+    $csrfGuard->invoke($authController, $validCsrfRequest)
+        && !$csrfGuard->invoke($authController, $missingCsrfRequest)
+        && !$csrfGuard->invoke($authController, $invalidCsrfRequest)
+);
 $loginRequest = new AAF\Http\Request(
     ['REQUEST_METHOD' => 'POST', 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_USER_AGENT' => 'AAF auth integration test'],
     [],
-    ['email' => 'auth-test@example.invalid', 'password' => 'correct horse battery staple', 'code' => ''],
+    ['email' => 'auth-test@example.invalid', 'password' => 'correct horse battery staple', 'code' => '', '_csrf' => $loginCsrfToken],
     [],
     []
 );
@@ -669,7 +681,45 @@ $check(
     'Email verification activates pending accounts and consumes tokens once',
     $verifiedStatus === 'active' && is_string($verifiedAt) && $verifiedAt !== '' && is_string($usedAt) && $usedAt !== ''
 );
-$logoutRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'POST'], [], [], [], []);
+
+$previousTwoFactorKey = getenv('AAF_2FA_ENCRYPTION_KEY');
+$testTwoFactorKey = bin2hex(random_bytes(32));
+putenv('AAF_2FA_ENCRYPTION_KEY=' . $testTwoFactorKey);
+$storedTwoFactorSecret = $twoFactorManager->encryptSecret($twoFactorManager->generateSecret(), $testTwoFactorKey);
+$recoveryHash = password_hash('RECOVERY-ABCDE', PASSWORD_BCRYPT, ['cost' => 4]);
+$authPdo->prepare('UPDATE users SET two_factor_enabled = 1, two_factor_secret = ?, two_factor_recovery_codes = ? WHERE id = 1')
+    ->execute([$storedTwoFactorSecret, json_encode([$recoveryHash], JSON_THROW_ON_ERROR)]);
+$accountController = new App\Controllers\Auth\UserAccountController(
+    $authConnection,
+    $sessionManager,
+    $twoFactorManager,
+    $authRateLimiter
+);
+$disableRequest = new AAF\Http\Request(
+    ['REQUEST_METHOD' => 'POST'],
+    [],
+    ['password' => 'correct horse battery staple', 'code' => 'RECOVERY-ABCDE'],
+    [],
+    []
+);
+$accountController->disableTwoFactor($disableRequest);
+$newTwoFactorSessionId = session_id();
+$twoFactorDisabled = (int) $authPdo->query('SELECT two_factor_enabled FROM users WHERE id = 1')->fetchColumn() === 0;
+$check(
+    'Disabling 2FA consumes a recovery code and rotates all user sessions',
+    $twoFactorDisabled
+        && !$sessionManager->isActive(1, $loggedInSessionId)
+        && $sessionManager->isActive(1, $newTwoFactorSessionId)
+);
+if ($previousTwoFactorKey === false) putenv('AAF_2FA_ENCRYPTION_KEY'); else putenv('AAF_2FA_ENCRYPTION_KEY=' . $previousTwoFactorKey);
+
+$logoutRequest = new AAF\Http\Request(
+    ['REQUEST_METHOD' => 'POST'],
+    [],
+    ['_csrf' => (string) ($_SESSION['_aaf_csrf'] ?? '')],
+    [],
+    []
+);
 $authController->logout($logoutRequest);
 $check(
     'Login rotates and tracks the PHP session; logout revokes it',
@@ -679,12 +729,23 @@ if (session_status() === PHP_SESSION_ACTIVE) {
     session_destroy();
 }
 $webRoutesForAuth = (string) file_get_contents($root . '/routes/web.php');
+$authControllerSource = (string) file_get_contents($root . '/app/Controllers/Auth/AuthController.php');
+$csrfMiddlewareSource = (string) file_get_contents($root . '/core/Security/CsrfMiddleware.php');
+$check(
+    'Authentication controller independently rejects missing or invalid CSRF tokens',
+    str_contains($authControllerSource, 'private function hasValidCsrfToken')
+        && substr_count($authControllerSource, 'if (!$this->hasValidCsrfToken($request))') === 4
+        && str_contains($csrfMiddlewareSource, 'validateCsrf($token)')
+);
 $check(
     'Login and registration forms have server-side POST routes',
     str_contains($webRoutesForAuth, "post('/auth/login'")
         && str_contains($webRoutesForAuth, "post('/auth/register'")
         && str_contains($webRoutesForAuth, "post('/auth/logout'")
+        && str_contains($webRoutesForAuth, "post('/auth/verification/resend'")
         && str_contains($webRoutesForAuth, "get('/email/verify'")
+        && str_contains($webRoutesForAuth, "post('/account/2fa/disable'")
+        && str_contains($webRoutesForAuth, "post('/account/2fa/recovery-codes/regenerate'")
 );
 $removeUpdateTree($authTestRoot);
 

@@ -38,6 +38,7 @@ $router->get('/register', static function () use ($basePath, $security): Respons
 $router->get('/email/verify', static fn(Request $request): Response => $container->get(AuthController::class)->verifyEmail($request));
 $router->post('/auth/login', static fn(Request $request): Response => $container->get(AuthController::class)->login($request));
 $router->post('/auth/register', static fn(Request $request): Response => $container->get(AuthController::class)->register($request));
+$router->post('/auth/verification/resend', static fn(Request $request): Response => $container->get(AuthController::class)->resendVerification($request));
 $router->post('/auth/logout', static fn(Request $request): Response => $container->get(AuthController::class)->logout($request));
 $router->get('/password/reset', static function (Request $request) use ($security): Response {
     $csrf = htmlspecialchars($security->csrfToken(), ENT_QUOTES, 'UTF-8');
@@ -126,6 +127,8 @@ $router->get('/account/sessions', static fn(Request $request): Response => $cont
 $router->post('/account/sessions/revoke', static fn(Request $request): Response => $container->get(UserAccountController::class)->revokeSession($request));
 $router->post('/account/2fa/begin', static fn(Request $request): Response => $container->get(UserAccountController::class)->beginTwoFactor($request));
 $router->post('/account/2fa/confirm', static fn(Request $request): Response => $container->get(UserAccountController::class)->confirmTwoFactor($request));
+$router->post('/account/2fa/disable', static fn(Request $request): Response => $container->get(UserAccountController::class)->disableTwoFactor($request));
+$router->post('/account/2fa/recovery-codes/regenerate', static fn(Request $request): Response => $container->get(UserAccountController::class)->regenerateRecoveryCodes($request));
 foreach (['seo', 'text', 'image', 'developer', 'calculator', 'marketing'] as $categorySlug) {
     $router->get('/category/' . $categorySlug, static function () use ($basePath, $categorySlug): Response {
         ob_start();
