@@ -106,7 +106,16 @@ const { chromium } = require('playwright');
       await page.getByRole('button', { name: 'Filter' }).click();
       await page.waitForLoadState('networkidle');
       let row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter' }).first();
-      record(await row.count() === 1, 'Search/status/category filters did not find Word Counter.');
+      const initialRowCount = await page.locator('.tools-table tbody tr').count();
+      const filteredText = await page.locator('.tools-table').innerText().catch(() => '(table unavailable)');
+      const rowHasEdit = await row.locator('[data-modal-open]').count();
+      if (rowHasEdit !== 1) {
+        throw new Error('Admin Tools filter diagnostic: URL=' + page.url()
+          + '; HTTP=' + (response ? response.status() : 'none')
+          + '; tableRows=' + initialRowCount
+          + '; matchingEditButtons=' + rowHasEdit
+          + '; table=' + filteredText.slice(0, 2500));
+      }
 
       // Open and save the real edit modal, changing a slug and SEO fields.
       const modalSelector = await row.locator('[data-modal-open]').getAttribute('data-modal-open');
@@ -122,8 +131,8 @@ const { chromium } = require('playwright');
       await page.waitForURL('**/admin/tools', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
-      record(await row.count() === 1, 'Tool edit/save did not persist updated name and slug.');
-      record((await row.textContent() || '').includes('/tools/word-counter-ci-check'), 'Updated public slug is not shown.');
+      record(await row.locator('[data-modal-open]').count() === 1, 'Tool edit/save did not persist updated name and slug.');
+      record((await row.textContent().catch(() => '')).includes('/tools/word-counter-ci-check'), 'Updated public slug is not shown.');
 
       const oldSlug = await page.request.get(baseURL + '/tools/word-counter', { maxRedirects: 0 });
       record(oldSlug.status() === 301, 'Old public slug did not return a 301 redirect; status=' + oldSlug.status());
