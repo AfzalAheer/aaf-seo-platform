@@ -36,7 +36,7 @@ final class ToolController
     public function directory(Request $request): Response
     {
         $stmt = $this->pdo->query(
-            'SELECT slug, name, class_name FROM tools WHERE is_active = 1 AND maintenance_mode = 0 ORDER BY sort_order ASC, name ASC'
+            'SELECT t.slug, t.name, t.class_name FROM tools t INNER JOIN tool_categories c ON c.id = t.category_id WHERE t.is_active = 1 AND t.maintenance_mode = 0 AND c.is_active = 1 ORDER BY t.sort_order ASC, t.name ASC'
         );
         $tools = [];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
@@ -62,7 +62,7 @@ final class ToolController
 
         $stmt = $this->pdo->prepare(
             'SELECT id, slug, name, class_name, is_active, maintenance_mode, access_level, captcha_enabled
-             FROM tools WHERE slug = ? LIMIT 1'
+             FROM tools t INNER JOIN tool_categories c ON c.id = t.category_id WHERE t.slug = ? AND c.is_active = 1 LIMIT 1'
         );
         $stmt->execute([$slug]);
         $record = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -92,7 +92,7 @@ final class ToolController
             $appHost = (string) (parse_url((string) (getenv('APP_URL') ?: ''), PHP_URL_HOST) ?: '');
             $siteKey = trim((string) (getenv('TURNSTILE_SITE_KEY') ?: ''));
             $verifier = new TurnstileVerifier((string) (getenv('TURNSTILE_SECRET_KEY') ?: ''), $appHost !== '' ? $appHost : null);
-            if ($siteKey === '' || !$verifier->isConfigured()) {
+            if ($siteKey === '' || $appHost === '' || !$verifier->isConfigured()) {
                 return (new Response())->json(['error' => 'CAPTCHA verification is not configured'], 503);
             }
             $captchaToken = (string) $request->input('cf-turnstile-response', $request->input('captcha_token', ''));
