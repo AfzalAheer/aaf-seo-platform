@@ -180,12 +180,12 @@ $router->get('/tools/{slug}', static function (Request $request) use ($basePath,
         }
         $registered = null;
         foreach (\App\Tools\ToolRegistry::all() as $candidate) {
-            if ($candidate->slug() === $slug) {
+            if (get_class($candidate) === (string) $toolRecord['class_name']) {
                 $registered = $candidate;
                 break;
             }
         }
-        if (!$registered || get_class($registered) !== (string) $toolRecord['class_name']) {
+        if (!$registered) {
             return (new Response())->status(503)->header('Content-Type', 'text/html; charset=utf-8')->body('This tool is not available in the current release.');
         }
         $toolSlug = $slug;
