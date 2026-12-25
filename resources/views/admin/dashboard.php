@@ -207,7 +207,11 @@ $formatDashboardBytes = static function (mixed $bytes): string {
         <?php foreach ($recentUsers as $user): ?>
             <tr><td><strong><?= htmlspecialchars((string) ($user['name'] ?? ''), ENT_QUOTES, 'UTF-8') ?></strong></td><td><?= htmlspecialchars(ucfirst((string) ($user['status'] ?? 'unknown')), ENT_QUOTES, 'UTF-8') ?></td><td><?= htmlspecialchars((string) ($user['created_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td></tr>
         <?php endforeach; ?>
-        <?php if (empty($recentUsers)): ?><tr><td colspan="3" class="empty-state">No user accounts have been registered yet.</td></tr><?php endif; ?>
+        <?php if (!empty($recentUsersError)): ?>
+            <tr><td colspan="3" class="empty-state">Latest user records are temporarily unavailable.</td></tr>
+        <?php elseif (empty($recentUsers)): ?>
+            <tr><td colspan="3" class="empty-state">No user accounts have been registered yet.</td></tr>
+        <?php endif; ?>
         </tbody></table></div>
     </article>
     <?php endif; ?>
@@ -216,7 +220,11 @@ $formatDashboardBytes = static function (mixed $bytes): string {
         <header class="panel-header"><div><h2>Recent admin activity</h2><p class="panel-subtitle">Latest recorded control-panel actions</p></div><a class="button secondary" href="/admin/audit">View all</a></header>
         <div class="table-wrap"><table><thead><tr><th>Action</th><th>Area</th><th>Time (UTC)</th></tr></thead><tbody>
         <?php foreach ($recentAudit as $event): ?><tr><td><?= htmlspecialchars((string) ($event['action'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td><td><?= htmlspecialchars((string) ($event['entity_type'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td><td><?= htmlspecialchars((string) ($event['created_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td></tr><?php endforeach; ?>
-        <?php if (empty($recentAudit)): ?><tr><td colspan="3" class="empty-state">No administrative events recorded.</td></tr><?php endif; ?>
+        <?php if (!empty($recentAuditError)): ?>
+            <tr><td colspan="3" class="empty-state">Recent administrative activity is temporarily unavailable.</td></tr>
+        <?php elseif (empty($recentAudit)): ?>
+            <tr><td colspan="3" class="empty-state">No administrative events recorded.</td></tr>
+        <?php endif; ?>
         </tbody></table></div>
     </article>
 <?php endif; ?>
