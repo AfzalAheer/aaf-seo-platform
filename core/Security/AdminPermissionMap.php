@@ -21,6 +21,7 @@ final class AdminPermissionMap
         'POST /admin/license/stage' => 'license.manage',
         'GET /admin/tools' => 'tools.view',
         'POST /admin/tools/update' => 'tools.manage',
+        'POST /admin/tools/bulk' => 'tools.manage',
         'GET /admin/users' => 'users.view',
         'POST /admin/users/create' => 'users.manage',
         'POST /admin/users/update' => 'users.manage',
