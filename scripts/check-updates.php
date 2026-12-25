@@ -17,10 +17,9 @@ $client = new App\Services\SignedUpdateClient($manifestUrl, (string) ($license['
 $result = $client->check((string) ($app['version'] ?? '0.0.0'), 'stable');
 $payload = [
     'checked_at' => gmdate(DATE_ATOM),
-    'available' => (bool) ($result['available'] ?? false),
-    'version' => (string) ($result['manifest']['version'] ?? ''),
-    'notes' => (string) ($result['manifest']['notes'] ?? ''),
-    'published_at' => (string) ($result['manifest']['published_at'] ?? ''),
+    'verified' => isset($result['manifest'], $result['signature']),
+    'manifest' => $result['manifest'] ?? null,
+    'signature' => $result['signature'] ?? null,
 ];
 $directory = $root . '/storage';
 if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) throw new RuntimeException('Cannot prepare storage.');

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use Closure;
+
 /**
  * Privacy-conscious first-party analytics.
  *
@@ -13,7 +15,7 @@ namespace App\Services;
  */
 final class AnalyticsService
 {
-    public function __construct(private readonly string $file)
+    public function __construct(private readonly string $file, private readonly ?Closure $clock = null)
     {
     }
 
@@ -106,11 +108,17 @@ final class AnalyticsService
         return is_array($rows) ? $rows : [];
     }
 
+    private function now(): int
+    {
+        return $this->clock !== null ? (int) ($this->clock)() : time();
+    }
+
     public function summary(int $liveWindowSeconds = 300): array
     {
+        $liveWindowSeconds = max(60, min(900, $liveWindowSeconds));
         $rows = $this->rows();
-        $today = gmdate('Y-m-d');
-        $now = time();
+        $now = $this->now();
+        $today = gmdate('Y-m-d', $now);
         $viewsToday = 0;
         $visitorsToday = [];
         $liveVisitors = [];

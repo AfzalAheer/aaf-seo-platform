@@ -8,6 +8,9 @@ use AAF\Http\Request;
 use AAF\Http\Response;
 use App\Services\AnalyticsService;
 use App\Services\DatabaseAnalyticsService;
+use App\Services\AdminLoginHistoryService;
+use App\Services\AdminServerHealthService;
+use App\Services\VerifiedReleaseStatusService;
 
 final class AdminController extends AdminControllerBase
 {
@@ -65,27 +68,83 @@ final class AdminController extends AdminControllerBase
             )->fetchAll(\PDO::FETCH_ASSOC);
         } catch (\Throwable) {
         }
-        $serverSnapshot = [
-            'php_version' => PHP_VERSION,
-            'database_driver' => (string) $this->pdo->getAttribute(\PDO::ATTR_DRIVER_NAME),
-            'database_version' => '',
-            'extensions' => [
-                'PDO MySQL' => extension_loaded('pdo_mysql'),
-                'cURL' => extension_loaded('curl'),
-                'GD' => extension_loaded('gd'),
-                'mbstring' => extension_loaded('mbstring'),
-                'Sodium' => extension_loaded('sodium'),
-            ],
-        ];
+        $basePath = dirname(__DIR__, 3);
+        $serverSnapshot = (new AdminServerHealthService())->snapshot(
+            $this->pdo,
+            $basePath . '/storage'
+        );
+
+        $appConfig = require $basePath . '/config/app.php';
+        $installedVersion = (string) ($appConfig['version'] ?? 'Unknown');
+        $updateNotice = null;
+        $releaseAnnouncement = null;
+        $releaseAnnouncementState = 'not_checked';
+        $updateStatusPath = $basePath . '/storage/update-status.json';
+        $licenseConfig = require $basePath . '/config/license.php';
+        $releaseStatus = (new VerifiedReleaseStatusService(
+            $updateStatusPath,
+            $installedVersion,
+            (string) ($licenseConfig['public_key'] ?? '')
+        ))->read();
+        $releaseAnnouncement = $releaseStatus['announcement'];
+        $updateNotice = $releaseStatus['update_notice'];
+        $releaseAnnouncementState = $releaseStatus['state'];
+
+        $viewerPermissions = [];
         try {
-            $serverSnapshot['database_version'] = (string) $this->pdo->getAttribute(\PDO::ATTR_SERVER_VERSION);
-        } catch (\Throwable) {
-            $serverSnapshot['database_version'] = 'Not reported by driver';
+            $permissionQuery = $this->pdo->prepare(
+                'SELECT p.slug FROM users u
+                 INNER JOIN role_permissions rp ON rp.role_id = u.role_id
+                 INNER JOIN permissions p ON p.id = rp.permission_id
+                 WHERE u.id = ?'
+            );
+            $permissionQuery->execute([(int) ($_SESSION['aaf_user_id'] ?? 0)]);
+            $viewerPermissions = array_fill_keys(
+                array_map('strval', $permissionQuery->fetchAll(\PDO::FETCH_COLUMN)),
+                true
+            );
+        } catch (\Throwable $exception) {
+            error_log('[AAF dashboard] Viewer permissions unavailable: ' . $exception->getMessage());
         }
+        $hasPermission = static function (string $permission) use ($viewerPermissions): bool {
+            return isset($viewerPermissions[$permission]) || isset($viewerPermissions['admin.*']);
+        };
+        $canViewLicense = $hasPermission('license.view');
+        $canViewUsers = $hasPermission('users.view');
+        $canViewAudit = $hasPermission('audit.view');
+        $canViewBackups = $hasPermission('backups.view');
+        $canViewTools = $hasPermission('tools.view');
+        $canViewThemes = $hasPermission('themes.view');
+        $canViewAddons = $hasPermission('addons.view');
+        $canViewSeo = $hasPermission('seo.view');
+        $canViewDiagnostics = $hasPermission('diagnostics.view');
+        $canViewAds = $hasPermission('ads.view');
+        $canViewBlog = $hasPermission('blog.view');
+        $canViewAuthHistory = $hasPermission('auth.audit.view');
+
         $recentAudit = [];
-        try {
-            $recentAudit = $this->pdo->query('SELECT action, entity_type, created_at FROM admin_audit_logs ORDER BY created_at DESC LIMIT 8')->fetchAll();
-        } catch (\Throwable) {}
+        if ($canViewAudit) {
+            try {
+                $recentAudit = $this->pdo->query(
+                    'SELECT action, entity_type, created_at FROM admin_audit_logs ORDER BY created_at DESC LIMIT 8'
+                )->fetchAll();
+            } catch (\Throwable) {
+            }
+        }
+
+        $adminLoginHistory = [];
+        $adminLoginHistoryError = false;
+        if ($canViewAuthHistory) {
+            try {
+                $adminLoginHistory = (new AdminLoginHistoryService(
+                    $this->pdo,
+                    (string) (getenv('APP_KEY') ?: '')
+                ))->latest(9);
+            } catch (\Throwable $exception) {
+                $adminLoginHistoryError = true;
+                error_log('[AAF dashboard] Authentication history unavailable: ' . $exception->getMessage());
+            }
+        }
         try {
             $analytics = (new DatabaseAnalyticsService($this->pdo, (string) (getenv('APP_KEY') ?: '')))->summary();
         } catch (\Throwable) {

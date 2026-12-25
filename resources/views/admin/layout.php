@@ -5,6 +5,8 @@ $active = $active ?? 'dashboard';
 $title = $title ?? 'Administration';
 $flash = $_SESSION['_flash'] ?? null;
 unset($_SESSION['_flash']);
+$appVersionConfig = require dirname(__DIR__, 3) . '/config/app.php';
+$appVersion = (string) ($appVersionConfig['version'] ?? 'Unknown');
 $nav = [
     'Overview' => [
         'dashboard' => ['label' => 'Dashboard', 'href' => '/admin', 'icon' => 'grid'],
@@ -226,6 +228,9 @@ $nav = [
             <?php endif; ?>
             <?= $content ?? '' ?>
         </main>
+        <footer class="admin-footer" style="padding:16px 24px;color:var(--muted);font-size:12px;border-top:1px solid var(--border)">
+            AAF SEO Platform · Version <?= htmlspecialchars($appVersion, ENT_QUOTES, 'UTF-8') ?>
+        </footer>
     </div>
 </div>
 <div class="toast-stack" id="toastStack" aria-live="polite"></div>
