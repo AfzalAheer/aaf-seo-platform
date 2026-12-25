@@ -50,6 +50,12 @@ final class ToolsController extends AdminControllerBase
         $tools = $stmt->fetchAll();
         $categories = $this->pdo->query('SELECT id,name FROM tool_categories ORDER BY sort_order,name')->fetchAll();
         $csrf = htmlspecialchars($this->security?->csrfToken() ?? '', ENT_QUOTES, 'UTF-8');
+        $returnFilters = [];
+        if ($query !== '') $returnFilters['q'] = $query;
+        if ($status === 'active' || $status === 'inactive') $returnFilters['status'] = $status;
+        if ($category > 0) $returnFilters['category'] = $category;
+        if ($page > 1) $returnFilters['page'] = $page;
+        $returnTo = '/admin/tools' . ($returnFilters ? '?' . http_build_query($returnFilters) : '');
         ob_start();
         include dirname(__DIR__, 3) . '/resources/views/admin/tools.php';
         return $this->html('Tools Management', 'tools', (string) ob_get_clean());
@@ -128,7 +134,7 @@ final class ToolsController extends AdminControllerBase
             }
             throw $exception;
         }
-        return (new Response())->header('Location', '/admin/tools')->status(303)->body('');
+        return $this->toolsRedirect($request);
     }
 
     public function bulk(Request $request): Response
@@ -149,7 +155,18 @@ final class ToolsController extends AdminControllerBase
         $stmt = $this->pdo->prepare('UPDATE tools SET is_active=? WHERE id IN (' . $placeholders . ')');
         $stmt->execute(array_merge([$action === 'enable' ? 1 : 0], $ids));
         $this->audit('bulk_' . $action, 'tool', null);
-        return (new Response())->header('Location', '/admin/tools')->status(303)->body('');
+        return $this->toolsRedirect($request);
+    }
+
+    private function toolsRedirect(Request $request): Response
+    {
+        $target = (string) $request->input('return_to', '/admin/tools');
+        $path = parse_url($target, PHP_URL_PATH);
+        if (!is_string($path) || $path !== '/admin/tools' || str_starts_with($target, '//')
+            || str_contains($target, '\\') || preg_match('/[\r\n]/', $target)) {
+            $target = '/admin/tools';
+        }
+        return (new Response())->header('Location', $target)->status(303)->body('');
     }
 
     private function checked(mixed $value): int
