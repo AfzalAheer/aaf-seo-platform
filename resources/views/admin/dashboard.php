@@ -348,6 +348,7 @@ $formatDashboardBytes = static function (mixed $bytes): string {
     </div>
 </section>
 
+<?php if (!empty($canViewAnalytics)): ?>
 <script nonce="<?= htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
 (() => {
   const number = value => new Intl.NumberFormat().format(Number(value || 0));
@@ -367,3 +368,4 @@ $formatDashboardBytes = static function (mixed $bytes): string {
   window.setInterval(refresh, 30000);
 })();
 </script>
+<?php endif; ?>
