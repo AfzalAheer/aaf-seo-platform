@@ -182,3 +182,11 @@ Never record a planned task as completed. Never store credentials, private keys,
 - Commits: documentation correction `e13f5e2408a14566601ac7fc39ac18841870df9a`; CI workflow `3228b84ab220ed832ae48740d54cf06deb72b7dd`.
 - The first standalone workflow attempt was invalid at the run level (failed before creating a job) and was removed. The existing PHP security/regression workflow was broadened on `main` to include all pull requests and feature-branch pushes; the PR branch uses the same trigger policy. This produced GitHub Actions run [51733596958](https://github.com/AfzalAheer/aaf-seo-platform/actions/runs/51733596958), which completed successfully on PR #5 head `9ba617a2b1d25adaf4605ea11982f1f28371a59d`: checkout, PHP 8.3 setup, Composer install, `php tests/run.php`, and `php tests/phase2.php` all passed. Any later commit changes the head and requires its own CI run.
 - Next gate: obtain a real run for the current PR head and resolve any failures before considering merge.
+
+
+### Final current-head CI confirmation
+
+- GitHub Actions run [51733668864](https://github.com/AfzalAheer/aaf-seo-platform/actions/runs/51733668864) completed **successfully** on PR #5 head `ec2c5918a80c47ccc522eb443cf2527180c99546`.
+- Both `php tests/run.php` and `php tests/phase2.php` passed; PHP setup and Composer installation also passed.
+- This is the first successful full security/regression run on the updated PR head after the workflow trigger correction.
+- No PR merge was performed. PR #5 remains a draft and depends on PR #4 / PR #3.
