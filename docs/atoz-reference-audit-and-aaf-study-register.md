@@ -118,11 +118,11 @@ Inspected archive facts:
 - Remaining release gates at that point: publisher signing toolchain, key rotation/revocation, and production public-key provisioning.
 
 ### Current publisher signing work
-- A separate publisher-only CLI signer is being added under `vendor-service/bin/sign-addon.php`.
+- A separate publisher-only CLI signer is implemented at `vendor-service/bin/sign-addon.php`.
 - It uses the same Ed25519 canonical JSON rules as the buyer verifier, hashes every package file, rejects symlinks/unsafe paths, signs the manifest, self-checks the signature, and writes a ZIP atomically.
 - It reads the private signing key only from `AAF_ADDON_SIGNING_SECRET`; never commit a real key or ship it in buyer packages.
-- Automated test integration and end-to-end validation are pending until the current branch CI completes.
-- Key rotation/revocation and multi-key keyring support are still separate work; do not represent the single-key configuration as rotation-ready.
+- End-to-end test invokes the CLI and verifies its generated ZIP using the buyer-side verifier. GitHub Actions run 51731940340 passed 37 regression checks, including this publisher-to-buyer verification, and phase-two security checks.
+- PR #5: https://github.com/AfzalAheer/aaf-seo-platform/pull/5 (draft follow-up based on PR #4); tested head SHA `27e97ecd20f6a9b8612da4e66e3ffa6567514503`. Key rotation/revocation and multi-key keyring support are still separate work; do not represent the single-key configuration as rotation-ready.
 
 ## Outstanding AtoZ study queue
 
