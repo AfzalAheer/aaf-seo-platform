@@ -27,7 +27,8 @@ final class UserAccountController
     public function __construct(
         private readonly Connection $connection,
         private readonly SessionManager $sessions,
-        private readonly TwoFactorManager $twoFactor
+        private readonly TwoFactorManager $twoFactor,
+        private readonly RateLimiter $rateLimiter
     ) {
     }
 
@@ -112,9 +113,25 @@ final class UserAccountController
         if ($userId < 1) {
             return (new Response())->json(['error' => 'Unauthenticated'], 401);
         }
+        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+        if (!$this->rateLimiter->allow('2fa-setup:' . $userId . ':' . $ip, 3, 900)) {
+            return (new Response())->json(['error' => 'Too many setup attempts'], 429);
+        }
+        $statement = $this->connection->getPdo()->prepare('SELECT email, password_hash, two_factor_enabled FROM users WHERE id = ? LIMIT 1');
+        $statement->execute([$userId]);
+        $user = $statement->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($user) || (int) $user['two_factor_enabled'] === 1) {
+            return (new Response())->json(['error' => 'Two-factor authentication is already enabled or account is unavailable'], 409);
+        }
+        if (!password_verify((string) $request->input('password', ''), (string) $user['password_hash'])) {
+            return (new Response())->json(['error' => 'Current password is incorrect'], 403);
+        }
         $secret = $this->twoFactor->generateSecret();
         $_SESSION['aaf_pending_2fa_secret'] = $secret;
-        return (new Response())->json(['secret' => $secret]);
+        $_SESSION['aaf_pending_2fa_started_at'] = time();
+        $label = rawurlencode('AAF:' . (string) $user['email']);
+        $uri = 'otpauth://totp/' . $label . '?secret=' . rawurlencode($secret) . '&issuer=AAF&algorithm=SHA1&digits=6&period=30';
+        return (new Response())->json(['secret' => $secret, 'otpauth_uri' => $uri]);
     }
 
     /**
@@ -126,17 +143,39 @@ final class UserAccountController
     {
         $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
         $secret = (string) ($_SESSION['aaf_pending_2fa_secret'] ?? '');
-        if ($userId < 1 || $secret === '') {
-            return (new Response())->json(['error' => 'Unauthenticated or setup not started'], 401);
+        $startedAt = (int) ($_SESSION['aaf_pending_2fa_started_at'] ?? 0);
+        if ($userId < 1 || $secret === '' || $startedAt < 1 || time() - $startedAt > 600) {
+            unset($_SESSION['aaf_pending_2fa_secret'], $_SESSION['aaf_pending_2fa_started_at']);
+            return (new Response())->json(['error' => 'Unauthenticated or setup expired; start again'], 401);
         }
         if (!$this->twoFactor->verify($secret, (string) $request->input('code', ''))) {
             return (new Response())->json(['error' => 'Invalid verification code'], 422);
         }
+        $encryptionKey = (string) (getenv('AAF_2FA_ENCRYPTION_KEY') ?: '');
+        try {
+            $encryptedSecret = $this->twoFactor->encryptSecret($secret, $encryptionKey);
+        } catch (\Throwable) {
+            return (new Response())->json(['error' => 'Two-factor encryption is not configured securely'], 503);
+        }
         $codes = $this->twoFactor->generateRecoveryCodes();
-        $hashes = array_map(static fn(string $code): string => password_hash($code, PASSWORD_ARGON2ID), $codes);
+        $hashes = array_map(
+            static fn(string $code): string => password_hash($code, defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_BCRYPT),
+            $codes
+        );
         $statement = $this->connection->getPdo()->prepare('UPDATE users SET two_factor_secret = ?, two_factor_enabled = 1, two_factor_recovery_codes = ? WHERE id = ?');
-        $statement->execute([$secret, json_encode($hashes, JSON_THROW_ON_ERROR), $userId]);
-        unset($_SESSION['aaf_pending_2fa_secret']);
+        $statement->execute([$encryptedSecret, json_encode($hashes, JSON_THROW_ON_ERROR), $userId]);
+
+        $oldSessionId = session_id();
+        $this->sessions->revokeCurrent($userId, $oldSessionId);
+        session_regenerate_id(true);
+        $this->sessions->track(
+            $userId,
+            session_id(),
+            (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown'),
+            substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? 'Unknown device'), 0, 255)
+        );
+        $_SESSION['_aaf_csrf'] = bin2hex(random_bytes(32));
+        unset($_SESSION['aaf_pending_2fa_secret'], $_SESSION['aaf_pending_2fa_started_at']);
         return (new Response())->json(['status' => 'enabled', 'recovery_codes' => $codes]);
     }
 }
