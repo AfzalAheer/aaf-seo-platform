@@ -20,15 +20,23 @@ final class SignatureVerifier
      * @param array<string,mixed> $manifest
      * @param array<string,string> $actualFileHashes
      */
-    public function verifyManifest(array $manifest, array $actualFileHashes, ?string $publicKeyBase64): bool
+    public function verifyManifest(array $manifest, array $actualFileHashes, TrustedKeyring|array|string|null $trustedKeys, array $revokedKeyIds = []): bool
     {
         if (!function_exists('sodium_crypto_sign_verify_detached')
-            || $publicKeyBase64 === null
-            || $publicKeyBase64 === ''
             || !isset($manifest['signature'], $manifest['files'])
             || !is_string($manifest['signature'])
             || !is_array($manifest['files'])
         ) {
+            return false;
+        }
+
+        $keyId = $manifest['signature_key_id'] ?? 'legacy';
+        if (!is_string($keyId) || preg_match('/^[a-z0-9][a-z0-9._-]{0,63}$/', $keyId) !== 1
+            || in_array($keyId, $revokedKeyIds, true)) {
+            return false;
+        }
+        $publicKeyBase64 = $this->resolvePublicKey($trustedKeys, $keyId);
+        if ($publicKeyBase64 === null || $publicKeyBase64 === '') {
             return false;
         }
 
@@ -65,9 +73,9 @@ final class SignatureVerifier
      * Runtime marker files and the manifest are excluded from the signed file
      * set. Every other regular file must match the signed map exactly.
      */
-    public function verifyInstalledDirectory(string $directory, ?string $publicKeyBase64): bool
+    public function verifyInstalledDirectory(string $directory, TrustedKeyring|array|string|null $trustedKeys, array $revokedKeyIds = []): bool
     {
-        if ($publicKeyBase64 === null || $publicKeyBase64 === '' || !is_dir($directory) || is_link($directory)) {
+        if (!is_dir($directory) || is_link($directory)) {
             return false;
         }
 
@@ -159,7 +167,23 @@ final class SignatureVerifier
         ksort($expectedInstalled, SORT_STRING);
         ksort($actualInstalled, SORT_STRING);
         return $expectedInstalled === $actualInstalled
-            && $this->verifyManifest($manifest, $actualHashes, $publicKeyBase64);
+            && $this->verifyManifest($manifest, $actualHashes, $trustedKeys, $revokedKeyIds);
+    }
+
+    /** Resolve a key ID while preserving legacy single-key installations. */
+    private function resolvePublicKey(TrustedKeyring|array|string|null $trustedKeys, string $keyId): ?string
+    {
+        if ($trustedKeys instanceof TrustedKeyring) {
+            return $trustedKeys->resolve($keyId);
+        }
+        if (is_string($trustedKeys)) {
+            return $keyId === 'legacy' ? $trustedKeys : null;
+        }
+        if (is_array($trustedKeys)) {
+            $key = $trustedKeys[$keyId] ?? null;
+            return is_string($key) ? $key : null;
+        }
+        return null;
     }
 
     /** Produce deterministic JSON for publishers and verification tests. */
