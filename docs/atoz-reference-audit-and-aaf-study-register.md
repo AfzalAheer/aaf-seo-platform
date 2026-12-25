@@ -293,3 +293,28 @@ Security interpretation: this legacy design is highly privileged executable exte
 - `RolesController::save()` now limits delegated role managers to granting permissions already held by their own active role. Only a Super Admin with `admin.*` can grant broader non-global permissions; the global wildcard itself remains reserved to the built-in Super Admin role.
 - `UsersController` now blocks non-Super Admins from assigning the Super Admin role and blocks an administrator from changing their own role through user management.
 - Route-map regression coverage now checks every route declaration in `routes/admin.php` against `AdminPermissionMap`; adding an unmapped route causes the suite to fail.
+
+
+## AtoZ upgrade workflow study → AAF UpdateManager rollback hardening — 2026-12-25
+
+### AtoZ reference observations
+- Existing AtoZ source audit records the upgrade path as manual file overwrite plus SQL upgrade steps; no complete one-click updater with verified automatic rollback was confirmed in the inspected package.
+- AtoZ's installer/upgrade process is retained as a workflow reference only. AAF's update packaging, verification, snapshot, and rollback code is independently implemented.
+
+### Existing AAF code review
+- Inspected `app/Services/UpdateManager.php`, `routes/admin.php`, and `core/Database/Migrator.php`.
+- Static finding: the previous `UpdateManager::rollback()` deleted current `.env`, `addons`, `themes`, and `storage` directories before copying snapshot contents. Copy failures could leave the installation incomplete.
+- Static finding: snapshot copy did not consistently reject symlinks or check copy/mkdir failures.
+- Structural issue: update snapshots are stored under `storage/updates/snapshots`, while `storage` itself is part of the rollback set. Snapshot history therefore needs to be excluded from the snapshot's storage copy and explicitly preserved during restoration.
+
+### AAF implementation
+- `app/Services/UpdateManager.php`: snapshots are built in a private staging directory and atomically published only after every preserved entry and the manifest are complete.
+- Snapshot copying now rejects symlinks/special files, checks filesystem operations, records entry types, and excludes the nested snapshot-history directory from the captured `storage` tree.
+- Rollback stages every preserved entry before touching live paths, overlays the current snapshot history into staged storage, moves existing live entries into a hidden backup, then publishes staged entries. Failed publication attempts to restore the prior tree; if restoration/cleanup fails, the hidden recovery copy is retained and logged.
+- `tests/run.php`: covers restoration of `.env`, add-ons, themes and storage; preservation of snapshot history; rejection of a symlink-containing snapshot without changing live data; and cleanup of empty staging/backup directories.
+
+### Evidence status and remaining risks
+- Source and implementation review: static.
+- GitHub Actions validation for this feature branch is pending at the time of this register update.
+- Directory renames are atomic individually on the same filesystem, but the four preserved entries are not a single filesystem transaction. A power failure or privileged concurrent writer can still interrupt the multi-entry swap.
+- `core/Database/Migrator.php` still lacks migration checksums/provenance and concurrency locking. Database DDL transaction guarantees vary by engine; a future migration-hardening task must not claim universal DDL rollback.
