@@ -136,6 +136,52 @@ final class AuthController
         return $this->redirect('/login');
     }
 
+    public function resendVerification(Request $request): Response
+    {
+        $email = strtolower(trim((string) $request->input('email', '')));
+        $ip = $this->clientIp();
+        $generic = 'If a pending account matches that email, a new verification link has been sent.';
+        if (!$this->rateLimiter->allow('verification-resend-ip:' . $ip, 3, 3600)
+            || !$this->rateLimiter->allow('verification-resend-email:' . $email, 3, 3600)) {
+            $_SESSION['_flash_success'] = $generic;
+            return $this->redirect('/login');
+        }
+
+        $baseUrl = rtrim((string) (getenv('APP_URL') ?: 'http://localhost'), '/');
+        if (strtolower((string) (getenv('APP_ENV') ?: '')) === 'production' && !str_starts_with(strtolower($baseUrl), 'https://')) {
+            $_SESSION['_flash_success'] = $generic;
+            return $this->redirect('/login');
+        }
+
+        try {
+            $pdo = $this->connection->getPdo();
+            $statement = $pdo->prepare("SELECT id FROM users WHERE email = ? AND status = 'pending' AND email_verified_at IS NULL LIMIT 1");
+            $statement->execute([$email]);
+            $userId = (int) $statement->fetchColumn();
+            if ($userId > 0) {
+                $rawToken = bin2hex(random_bytes(32));
+                $pdo->beginTransaction();
+                $pdo->prepare('DELETE FROM email_verification_tokens WHERE user_id = ?')->execute([$userId]);
+                $pdo->prepare('INSERT INTO email_verification_tokens (user_id, token_hash, expires_at) VALUES (?, ?, ?)')
+                    ->execute([$userId, hash('sha256', $rawToken), gmdate('Y-m-d H:i:s', time() + 86400)]);
+                $pdo->commit();
+
+                $url = $baseUrl . '/email/verify?token=' . rawurlencode($rawToken);
+                if (!(new \AAF\Support\SmtpMailer())->sendEmailVerification($pdo, $email, $url)) {
+                    $pdo->prepare('DELETE FROM email_verification_tokens WHERE user_id = ?')->execute([$userId]);
+                }
+            }
+        } catch (Throwable $exception) {
+            if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            error_log('[AAF auth] Verification resend failed: ' . $exception->getMessage());
+        }
+
+        $_SESSION['_flash_success'] = $generic;
+        return $this->redirect('/login');
+    }
+
     public function verifyEmail(Request $request): Response
     {
         $rawToken = trim((string) $request->query('token', ''));
