@@ -234,3 +234,27 @@ Security interpretation: this legacy design is highly privileged executable exte
 - Latest PR #5 head validation: run `51735014708`, 48 regression checks plus phase-two security checks passed.
 - Post-merge `main` validation: run `51735278186`, PHP regression suite and phase-two security checks passed.
 - Branch-protection configuration was not changed by this work. GitHub rulesets listing returned no rulesets; classic branch-protection read was denied to the connected integration. Do not claim `main` is protected until an administrator verifies/configures it in repository settings.
+
+
+## AAF atomic snapshot rollback hardening — 2026-12-25
+
+### Reference-study basis
+- AtoZ source paths already inspected for legacy add-on install/cleanup behavior: `Upload/admin/controllers/manage-addons.php`, `Upload/admin/controllers/process-addon.php`, and `Upload/admin/controllers/shop-addons.php`.
+- The legacy workflow extracts add-on archives and may execute package `install.php` with application privileges. Its marker-file check is not cryptographic trust. AAF must not reproduce that execution model.
+- AtoZ SEO Tools v4 is explicitly named in AAF source comments (`core/Addons/AddonManager.php`, `core/Addons/SnapshotRollback.php`) and README reference section. This is reference attribution only; AAF source and schema remain independently implemented.
+
+### Existing AAF code review
+- Inspected `core/Addons/SnapshotRollback.php`, `core/Addons/AddonManager.php`, `app/Controllers/Admin/AddonsController.php`, and the AddonsAF regression fixture in `tests/run.php`.
+- Static finding: prior rollback deleted the current add-on directory before copying snapshot contents into place. A copy failure could leave the live installation missing or partially restored.
+- Existing AddonsAF installation already stages verified package contents and uses same-filesystem rename publication; rollback did not follow the same safety pattern.
+
+### AAF implementation
+- `core/Addons/SnapshotRollback.php`: restore now copies the snapshot into a private sibling staging directory first; only after a complete copy does it rename the current installation to a hidden backup and atomically rename the staged tree into place. If publication fails, it attempts to restore the previous tree. Failed cleanup leaves a hidden recovery copy and logs the condition instead of deleting the only recoverable data.
+- `tests/run.php`: added a regression case with a symlink-containing invalid snapshot. It asserts that rollback rejects the snapshot while preserving the currently installed add-on, and that the failed operation cleans its temporary staging directory.
+- Commit(s): atomic rollback implementation and regression test are recorded in the associated feature branch / PR.
+
+### Evidence status and remaining risks
+- Source review: static.
+- Regression coverage: added; GitHub Actions result for this feature branch is pending at the time of this register update.
+- Same-filesystem directory renames provide atomic publication of the directory entry, not a transaction across filesystem and database state. Power loss, filesystem errors, and a privileged concurrent writer still require operational recovery procedures.
+- Next review: make migration execution transactional where the database supports it, add migration provenance, and review key rotation/revocation. Do not mark these as completed until implemented and tested.
