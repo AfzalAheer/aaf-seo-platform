@@ -72,6 +72,12 @@ final class UsersController extends AdminControllerBase
             if ($roleSlug === 'super-admin' && !$this->actorIsSuperAdmin()) {
                 return (new Response())->status(403)->json(['error' => 'Only a Super Admin may assign the Super Admin role']);
             }
+            if (!$this->actorCanAssignRole($roleId)) {
+                return (new Response())->status(403)->json(['error' => 'You cannot assign a role containing permissions you do not hold']);
+            }
+            if (!$this->actorCanAssignRole($roleId)) {
+                return (new Response())->status(403)->json(['error' => 'You cannot assign a role containing permissions you do not hold']);
+            }
         }
         $hash = password_hash($password,PASSWORD_ARGON2ID);
         $statement = $this->pdo->prepare('INSERT INTO users (role_id,name,email,password_hash,status,email_verified_at) VALUES (?, ?, ?, ?, "active", ?)');
@@ -115,6 +121,34 @@ final class UsersController extends AdminControllerBase
         $params=[$name,$email,$roleId]; if($password!== '')$params[]=password_hash($password,PASSWORD_ARGON2ID,['memory_cost'=>65536,'time_cost'=>4,'threads'=>1]); $params[]=$id;
         $this->pdo->prepare($sql)->execute($params); $this->audit('update','user',$id);
         return (new Response())->header('Location','/admin/users')->status(302)->body('');
+    }
+
+    private function actorCanAssignRole(int $roleId): bool
+    {
+        if ($this->actorIsSuperAdmin()) {
+            return true;
+        }
+        $actorId = (int) ($_SESSION['aaf_user_id'] ?? 0);
+        $actorStatement = $this->pdo->prepare("SELECT role_id FROM users WHERE id = ? AND status = 'active' LIMIT 1");
+        $actorStatement->execute([$actorId]);
+        $actorRoleId = (int) $actorStatement->fetchColumn();
+        if ($actorRoleId < 1) {
+            return false;
+        }
+
+        $statement = $this->pdo->prepare(
+            'SELECT p.slug FROM role_permissions rp
+             JOIN permissions p ON p.id = rp.permission_id
+             WHERE rp.role_id = ?'
+        );
+        $statement->execute([$roleId]);
+        $rbac = new \\AAF\\Security\\RbacManager($this->pdo);
+        foreach ($statement->fetchAll(\\PDO::FETCH_COLUMN) as $permissionSlug) {
+            if (!$rbac->hasPermission($actorRoleId, (string) $permissionSlug)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private function actorIsSuperAdmin(): bool
