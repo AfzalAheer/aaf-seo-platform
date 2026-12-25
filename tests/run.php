@@ -357,6 +357,36 @@ $check('Every declared admin route has an explicit permission mapping', $allAdmi
 $adminBootstrapSource = (string) file_get_contents($root . '/public/index.php');
 $check('Admin middleware fails closed for unmapped routes', str_contains($adminBootstrapSource, 'Administrative permission is not configured'));
 
+$usersControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/UsersController.php');
+$usersViewSource = (string) file_get_contents($root . '/resources/views/admin/users.php');
+$check(
+    'User directory applies database-side search, role/status filters, and bounded pagination',
+    str_contains($usersControllerSource, 'COUNT(*) FROM users u')
+        && str_contains($usersControllerSource, 'LIMIT ')
+        && str_contains($usersControllerSource, 'u.name LIKE ? OR u.email LIKE ?')
+        && str_contains($usersControllerSource, "u.role_id = ?")
+        && str_contains($usersControllerSource, "u.status = ?")
+);
+$check(
+    'User management blocks self-suspension and last active Super Admin lockout',
+    str_contains($usersControllerSource, 'You cannot suspend your own account')
+        && str_contains($usersControllerSource, 'The last active Super Admin cannot be suspended')
+        && str_contains($usersControllerSource, 'The last active Super Admin cannot be demoted')
+);
+$check(
+    'User create/update reject duplicate email addresses and validate role assignment',
+    str_contains($usersControllerSource, 'emailInUse(')
+        && str_contains($usersControllerSource, 'canAssignRole(')
+        && str_contains($usersControllerSource, 'That email address is already in use')
+);
+$check(
+    'User management view uses separate valid forms and preserves filters in pagination',
+    substr_count($usersViewSource, '<form') === substr_count($usersViewSource, '</form>')
+        && str_contains($usersViewSource, 'http_build_query')
+        && !str_contains($usersViewSource, '<form method="post" action="/admin/users/status" style="margin-right:auto">')
+);
+
+
 
 $updateRoot = sys_get_temp_dir() . '/aaf-update-rollback-' . bin2hex(random_bytes(4));
 $updateBackupDirectory = $updateRoot . '/storage/updates/snapshots';
