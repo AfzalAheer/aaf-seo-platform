@@ -20,8 +20,13 @@ final class ToolsController extends AdminControllerBase
         $where = [];
         $params = [];
         if ($query !== '') {
-            $where[] = '(t.name LIKE :q OR t.slug LIKE :q OR t.class_name LIKE :q)';
-            $params['q'] = '%' . $query . '%';
+            // PDO MySQL native prepares do not permit reusing one named
+            // placeholder multiple times in the same statement.
+            $where[] = '(t.name LIKE :q_name OR t.slug LIKE :q_slug OR t.class_name LIKE :q_class)';
+            $searchTerm = '%' . $query . '%';
+            $params['q_name'] = $searchTerm;
+            $params['q_slug'] = $searchTerm;
+            $params['q_class'] = $searchTerm;
         }
         if ($status === 'active' || $status === 'inactive') {
             $where[] = 't.is_active = :active';
