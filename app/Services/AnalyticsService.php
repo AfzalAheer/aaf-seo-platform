@@ -118,6 +118,13 @@ final class AnalyticsService
         $countries = [];
         $devices = ['desktop' => 0, 'mobile' => 0, 'tablet' => 0];
         $recent = [];
+        $trend = [];
+        $trendVisitors = [];
+        for ($offset = 6; $offset >= 0; $offset--) {
+            $day = gmdate('Y-m-d', $now - ($offset * 86400));
+            $trend[$day] = 0;
+            $trendVisitors[$day] = [];
+        }
 
         foreach ($rows as $row) {
             if (!is_array($row)) {
@@ -129,6 +136,13 @@ final class AnalyticsService
             }
             $path = (string) ($row['path'] ?? '/');
             $hash = (string) ($row['visitor_hash'] ?? '');
+            $day = gmdate('Y-m-d', $created);
+            if (array_key_exists($day, $trend)) {
+                $trend[$day]++;
+                if ($hash !== '') {
+                    $trendVisitors[$day][$hash] = true;
+                }
+            }
             if ($created >= $now - $liveWindowSeconds && $hash !== '') {
                 $liveVisitors[$hash] = true;
             }
@@ -163,6 +177,15 @@ final class AnalyticsService
             'online' => count($liveVisitors),
             'pageviews_today' => $viewsToday,
             'unique_visitors_today' => count($visitorsToday),
+            'daily_trend' => array_map(
+                static fn (string $day, int $views): array => [
+                    'date' => $day,
+                    'pageviews' => $views,
+                    'unique_visitors' => count($trendVisitors[$day] ?? []),
+                ],
+                array_keys($trend),
+                array_values($trend)
+            ),
             'top_pages' => array_slice($topPages, 0, 8, true),
             'countries' => array_slice($countries, 0, 8, true),
             'devices' => $devices,
