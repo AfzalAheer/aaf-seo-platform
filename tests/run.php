@@ -64,6 +64,11 @@ $eventDispatcher->listen('test.event', static function ($value) use (&$eventOrde
 $eventResult = $eventDispatcher->dispatch('test.event', 'start');
 $check('Event dispatcher respects listener priority', $eventOrder === ['early','late'] && $eventResult === 'start-early-late');
 
+$eventDispatcher->listen('test.clear', static fn($value) => $value);
+$eventDispatcher->clear('test.clear');
+$check('Event dispatcher clears listeners', $eventDispatcher->listenerCount('test.clear') === 0 && $eventDispatcher->dispatch('test.clear', 'unchanged') === 'unchanged');
+
+
 $addonFixtureRoot = sys_get_temp_dir() . '/aaf-addon-provider-' . bin2hex(random_bytes(4));
 $addonFixture = $addonFixtureRoot . '/fixture-addon';
 mkdir($addonFixture, 0700, true);
