@@ -61,15 +61,25 @@ final class UpdateManager
                 if (is_link($source)) {
                     throw new RuntimeException('Update snapshots cannot include symbolic links: ' . $preserved);
                 }
-                if (is_dir($source)) {
-                    $excluded = $preserved === 'storage' ? [$backupRoot] : [];
-                    $this->copyDirectory($source, $destination, $excluded);
-                    $entries[$preserved] = 'directory';
-                } elseif (is_file($source)) {
-                    $this->copyFile($source, $destination);
-                    $entries[$preserved] = 'file';
+                if ($preserved === '.env') {
+                    if (is_file($source)) {
+                        $this->copyFile($source, $destination);
+                        $entries[$preserved] = 'file';
+                    } elseif (file_exists($source)) {
+                        throw new RuntimeException('.env must be a regular file.');
+                    } else {
+                        $entries[$preserved] = 'missing';
+                    }
                 } else {
-                    $entries[$preserved] = 'missing';
+                    if (is_dir($source)) {
+                        $excluded = $preserved === 'storage' ? [$backupRoot] : [];
+                        $this->copyDirectory($source, $destination, $excluded);
+                        $entries[$preserved] = 'directory';
+                    } elseif (file_exists($source)) {
+                        throw new RuntimeException('Expected an update directory but found another file type: ' . $preserved);
+                    } else {
+                        $entries[$preserved] = 'missing';
+                    }
                 }
             }
 
@@ -137,7 +147,8 @@ final class UpdateManager
                 $source = $resolved . DIRECTORY_SEPARATOR . $preserved;
                 $destination = $stage . DIRECTORY_SEPARATOR . $preserved;
                 $type = $entries[$preserved] ?? (is_dir($source) ? 'directory' : (is_file($source) ? 'file' : 'missing'));
-                if (!in_array($type, ['directory', 'file', 'missing'], true)) {
+                $allowedTypes = $preserved === '.env' ? ['file', 'missing'] : ['directory', 'missing'];
+                if (!in_array($type, $allowedTypes, true)) {
                     throw new RuntimeException('Update snapshot contains an invalid entry type: ' . $preserved);
                 }
                 if ($type === 'missing') {
@@ -170,6 +181,9 @@ final class UpdateManager
                 $current = $root . DIRECTORY_SEPARATOR . $preserved;
                 if (is_link($current)) {
                     throw new RuntimeException('Current update target is a symbolic link: ' . $preserved);
+                }
+                if ($preserved === '.env' ? is_dir($current) : (file_exists($current) && !is_dir($current))) {
+                    throw new RuntimeException('Current update target has an unexpected file type: ' . $preserved);
                 }
                 if (file_exists($current)) {
                     $backupTarget = $backup . DIRECTORY_SEPARATOR . $preserved;
