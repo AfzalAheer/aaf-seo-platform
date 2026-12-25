@@ -179,11 +179,11 @@ final class ToolsController extends AdminControllerBase
     private function sanitizeAbout(string $html): string
     {
         $allowedTags = ['p', 'br', 'strong', 'b', 'em', 'i', 'ul', 'ol', 'li', 'h2', 'h3', 'h4', 'a', 'code', 'pre', 'blockquote'];
-        if (!class_exists(\\DOMDocument::class)) {
+        if (!class_exists(\DOMDocument::class)) {
             return htmlspecialchars(strip_tags($html), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         }
 
-        $document = new \\DOMDocument('1.0', 'UTF-8');
+        $document = new \DOMDocument('1.0', 'UTF-8');
         $previousErrorMode = libxml_use_internal_errors(true);
         try {
             $loaded = $document->loadHTML(
@@ -199,14 +199,14 @@ final class ToolsController extends AdminControllerBase
         }
 
         $root = $document->getElementsByTagName('div')->item(0);
-        if (!$root instanceof \\DOMElement) {
+        if (!$root instanceof \DOMElement) {
             return htmlspecialchars(strip_tags($html), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         }
 
-        $sanitizeChildren = function (\\DOMNode $parent) use (&$sanitizeChildren, $allowedTags): void {
+        $sanitizeChildren = function (\DOMNode $parent) use (&$sanitizeChildren, $allowedTags): void {
             for ($child = $parent->firstChild; $child !== null;) {
                 $next = $child->nextSibling;
-                if ($child instanceof \\DOMElement) {
+                if ($child instanceof \DOMElement) {
                     $tag = strtolower($child->tagName);
                     if (!in_array($tag, $allowedTags, true)) {
                         $parent->removeChild($child);
