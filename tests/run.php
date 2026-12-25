@@ -3,6 +3,7 @@
 
 declare(strict_types=1);
 
+ob_start();
 $root = dirname(__DIR__);
 require $root . '/vendor/autoload.php';
 if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -614,12 +615,6 @@ $check(
     !$sessionManager->isActive(55, 'revocation-test-session') && $revokedSessionReactivationBlocked
 );
 
-$sessionDirectory = $authTestRoot . '/sessions';
-mkdir($sessionDirectory, 0700, true);
-$previousSessionName = session_name();
-$previousSessionSavePath = session_save_path();
-session_save_path($sessionDirectory);
-session_name('AAF_AUTH_TEST');
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
@@ -683,8 +678,9 @@ $check(
 if (session_status() === PHP_SESSION_ACTIVE) {
     session_destroy();
 }
-session_name($previousSessionName);
-session_save_path($previousSessionSavePath);
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
 $webRoutesForAuth = (string) file_get_contents($root . '/routes/web.php');
 $check(
     'Login and registration forms have server-side POST routes',
@@ -1085,4 +1081,7 @@ if ($skipped !== []) {
 if ($failed !== []) {
     fwrite(STDERR, 'Failed: ' . implode(', ', $failed) . "\n");
     exit(1);
+}
+if (ob_get_level() > 0) {
+    ob_end_flush();
 }
