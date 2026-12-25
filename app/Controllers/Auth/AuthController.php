@@ -257,7 +257,8 @@ final class AuthController
         $pdo = $this->connection->getPdo();
         $pdo->beginTransaction();
         try {
-            $statement = $pdo->prepare('SELECT two_factor_recovery_codes FROM users WHERE id = ? LIMIT 1 FOR UPDATE');
+            $forUpdate = $pdo->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+            $statement = $pdo->prepare('SELECT two_factor_recovery_codes FROM users WHERE id = ? LIMIT 1' . $forUpdate);
             $statement->execute([$userId]);
             $hashes = json_decode((string) $statement->fetchColumn(), true);
             if (!is_array($hashes)) {
