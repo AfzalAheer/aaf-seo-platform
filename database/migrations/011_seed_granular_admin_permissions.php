@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use PDO;
 
 /**
  * Add the fine-grained permission catalogue used by AAF AdminPermissionMap.
