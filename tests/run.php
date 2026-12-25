@@ -1417,7 +1417,9 @@ $dashboardAnalyticsFixture = [
 ];
 $analytics = $dashboardAnalyticsFixture;
 $recentAudit = [];
+$recentAuditError = false;
 $recentUsers = [];
+$recentUsersError = false;
 $serverSnapshot = ['php_version' => PHP_VERSION, 'database_driver' => 'sqlite', 'database_version' => 'test', 'extensions' => []];
 $kpis = [];
 $canViewAnalytics = true;
@@ -1456,6 +1458,23 @@ $check(
         && str_contains($dashboardHtml, 'Verified release notes fixture.')
         && str_contains($dashboardHtml, '&lt;script&gt;Verified release notes fixture.&lt;/script&gt;')
 );
+
+$recentUsers = [];
+$recentUsersError = true;
+$recentAudit = [];
+$recentAuditError = true;
+ob_start();
+include $root . '/resources/views/admin/dashboard.php';
+$unavailablePanelsHtml = (string) ob_get_clean();
+$check(
+    'Dashboard distinguishes unavailable user and audit data from genuinely empty lists',
+    str_contains($unavailablePanelsHtml, 'Latest user records are temporarily unavailable')
+        && str_contains($unavailablePanelsHtml, 'Recent administrative activity is temporarily unavailable')
+);
+unset($unavailablePanelsHtml);
+$recentUsersError = false;
+$recentAuditError = false;
+
 $canViewAnalytics = false;
 $canViewAuthHistory = false;
 $canViewLicense = false;
