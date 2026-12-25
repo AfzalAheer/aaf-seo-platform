@@ -30,7 +30,7 @@ if (!function_exists('aaf_base_url')) {
  *
  * @return string
  */
-function aaf_default_layout(string $title, string $content, string $description = '', array $schema = []): string
+function aaf_default_layout(string $title, string $content, string $description = '', array $schema = [], array $meta = []): string
 {
     $titleText = htmlspecialchars($title, ENT_QUOTES, 'UTF-8');
     $descriptionText = htmlspecialchars($description, ENT_QUOTES, 'UTF-8');
@@ -44,7 +44,19 @@ function aaf_default_layout(string $title, string $content, string $description 
     if ($basePath !== '' && $basePath !== '/' && str_starts_with($reqPath, $basePath)) {
         $reqPath = substr($reqPath, strlen($basePath));
     }
-    $canonicalUrl = htmlspecialchars($baseUrl . '/' . ltrim($reqPath, '/'), ENT_QUOTES, 'UTF-8');
+    $canonicalPath = trim((string) ($meta['canonical_url'] ?? ''));
+    if ($canonicalPath !== '' && str_starts_with($canonicalPath, '/') && !str_starts_with($canonicalPath, '//')) {
+        $canonicalRaw = $baseUrl . $canonicalPath;
+    } else {
+        $canonicalRaw = $baseUrl . '/' . ltrim($reqPath, '/');
+    }
+    $canonicalUrl = htmlspecialchars($canonicalRaw, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $keywords = trim((string) ($meta['keywords'] ?? ''));
+    $keywordsTag = $keywords !== ''
+        ? '<meta name="keywords" content="' . htmlspecialchars($keywords, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">'
+        : '';
+    $ogTitle = htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $ogDescription = $descriptionText;
 
     $schemaJson = $schema === [] ? '' : '<script type="application/ld+json">' . json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';
     $orgSchema = json_encode([
@@ -69,7 +81,7 @@ function aaf_default_layout(string $title, string $content, string $description 
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="$csrfToken">
-  <meta name="description" content="$descriptionText">
+  <meta name="description" content="$descriptionText">\n  $keywordsTag\n  <meta property="og:title" content="$ogTitle">\n  <meta property="og:description" content="$ogDescription">\n  <meta property="og:url" content="$canonicalUrl">
   <meta name="theme-color" content="#3157d5">
   <title>$titleText · AAF Platform</title>
   <link rel="canonical" href="$canonicalUrl">
