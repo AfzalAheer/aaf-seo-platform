@@ -114,6 +114,7 @@ const { chromium } = require('playwright');
           + '; HTTP=' + (response ? response.status() : 'none')
           + '; tableRows=' + initialRowCount
           + '; matchingEditButtons=' + rowHasEdit
+          + '; body=' + (await page.locator('body').innerText().catch(() => '(body unavailable)')).slice(0, 3500)
           + '; table=' + filteredText.slice(0, 2500));
       }
 
