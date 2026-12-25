@@ -1344,6 +1344,12 @@ $check('Analytics avoids raw IP and user-agent storage', !array_key_exists('ip_a
 @unlink($analyticsFile);
 
 
+$dashboardViewSource = (string) file_get_contents($root . '/resources/views/admin/dashboard.php');
+$check(
+    'Dashboard view cannot bypass the controller verified release-status service',
+    !str_contains($dashboardViewSource, 'update-status.json')
+        && !str_contains($dashboardViewSource, 'file_get_contents(')
+);
 $dashboardAnalyticsFixture = [
     'online' => 2,
     'pageviews_today' => 9,
