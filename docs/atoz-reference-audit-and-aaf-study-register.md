@@ -121,8 +121,21 @@ Inspected archive facts:
 - A separate publisher-only CLI signer is implemented at `vendor-service/bin/sign-addon.php`.
 - It uses the same Ed25519 canonical JSON rules as the buyer verifier, hashes every package file, rejects symlinks/unsafe paths, signs the manifest, self-checks the signature, and writes a ZIP atomically.
 - It reads the private signing key only from `AAF_ADDON_SIGNING_SECRET`; never commit a real key or ship it in buyer packages.
-- End-to-end test invokes the CLI and verifies its generated ZIP using the buyer-side verifier. GitHub Actions run 51731940340 passed 37 regression checks, including this publisher-to-buyer verification, and phase-two security checks.
-- PR #5: https://github.com/AfzalAheer/aaf-seo-platform/pull/5 (draft follow-up based on PR #4); tested head SHA `27e97ecd20f6a9b8612da4e66e3ffa6567514503`. Key rotation/revocation and multi-key keyring support are still separate work; do not represent the single-key configuration as rotation-ready.
+- End-to-end test invokes the CLI and verifies its generated ZIP using the buyer-side verifier. The PR #5 validation record identifies GitHub Actions run `51732033481`, which passed 37 PHP regression checks and phase-two security checks on head `98540df1eee0e494559e399cdc2e0f917825d726`.
+- PR #5: https://github.com/AfzalAheer/aaf-seo-platform/pull/5 (draft follow-up based on PR #4). The single-key configuration is not rotation-ready; key IDs, multiple trusted keys, rotation, revocation, and compromise recovery remain separate work.
+
+
+## AddonsAF installed-file integrity enforcement — PR #5 follow-up
+
+- Date: 2026-12-25.
+- AAF source inspected: `core/Addons/AddonManager.php`, `core/Addons/SignatureVerifier.php`, `core/Addons/AddonProviderLoader.php`, `app/Controllers/Admin/AddonsController.php`, `public/index.php`, and `tests/run.php`.
+- Static finding: upload-time signature verification was present, but the active provider loader did not re-check installed files before executing provider PHP. This left a post-install modification gap.
+- Implementation: `SignatureVerifier::verifyInstalledDirectory()` validates the installed manifest signature, hashes every expected file, rejects symlinks and unsafe paths, and rejects extra/missing files (excluding the root manifest and runtime activation markers).
+- Integration: `AddonProviderLoader` now requires this integrity check before including any active provider. `public/index.php` supplies the buyer-side `AAF_ADDON_PUBLIC_KEY`; if it is absent, active add-ons fail closed and are not loaded.
+- Regression coverage: the active provider fixture is now signed with an ephemeral test key; tests assert valid installed content loads and modified installed content is blocked before provider inclusion.
+- Commits on PR #5 branch: `5436339c51ffe46b7a2823d24f20127ba6d2daba` (initial verifier), `dcd096b2285f3297507f107de83760c502f4bc2c` (loader enforcement), `a029b4df1d24a4b8e76b37ba39260cbcf55fd8a5` (runtime key wiring), `b2babdea412829926f75c9f19e870f7f7def6491` (regression coverage), and `2f0e26668706d2db7826f31bcb0b4959635684fa` (path-handling correction).
+- Evidence status: source edits committed; GitHub Actions status for the latest commit was queried but no run/status was returned at the time of this entry. Do not call this change tested until CI passes.
+- Remaining risks: a local filesystem writer may race the integrity check and provider include (TOCTOU); this is not an OS sandbox. Archive installation still needs staged/atomic extraction and robust rollback-failure handling. Migration transactionality, keyring/rotation/revocation, and capability enforcement remain open.
 
 ## Outstanding AtoZ study queue
 
