@@ -7,6 +7,48 @@ $flash = $_SESSION['_flash'] ?? null;
 unset($_SESSION['_flash']);
 $appVersionConfig = require dirname(__DIR__, 3) . '/config/app.php';
 $appVersion = (string) ($appVersionConfig['version'] ?? 'Unknown');
+$layoutPermissions = [];
+try {
+    $layoutPermissionQuery = $this->pdo->prepare(
+        'SELECT p.slug FROM users u
+         INNER JOIN role_permissions rp ON rp.role_id = u.role_id
+         INNER JOIN permissions p ON p.id = rp.permission_id
+         WHERE u.id = ?'
+    );
+    $layoutPermissionQuery->execute([(int) ($_SESSION['aaf_user_id'] ?? 0)]);
+    $layoutPermissions = array_fill_keys(
+        array_map('strval', $layoutPermissionQuery->fetchAll(\\PDO::FETCH_COLUMN)),
+        true
+    );
+} catch (\\Throwable $exception) {
+    error_log('[AAF admin layout] Navigation permissions unavailable: ' . $exception->getMessage());
+}
+$layoutHasPermission = static function (string $permission) use ($layoutPermissions): bool {
+    return isset($layoutPermissions[$permission]) || isset($layoutPermissions['admin.*']);
+};
+$navPermissions = [
+    'dashboard' => 'dashboard.view',
+    'analytics' => 'analytics.view',
+    'users' => 'users.view',
+    'roles' => 'roles.view',
+    'tools' => 'tools.view',
+    'categories' => 'categories.view',
+    'themes' => 'themes.view',
+    'addons' => 'addons.view',
+    'seo' => 'seo.view',
+    'ads' => 'ads.view',
+    'blog' => 'blog.view',
+    'settings' => 'settings.view',
+    'smtp' => 'smtp.view',
+    'cache' => 'cache.view',
+    'backup' => 'backups.view',
+    'logs' => 'logs.view',
+    'audit' => 'audit.view',
+    'diagnostics' => 'diagnostics.view',
+    'license' => 'license.view',
+    'integrity' => 'system.integrity.view',
+    'updates' => 'system.updates.view',
+];
 $nav = [
     'Overview' => [
         'dashboard' => ['label' => 'Dashboard', 'href' => '/admin', 'icon' => 'grid'],
@@ -203,10 +245,12 @@ $nav = [
                 <section class="nav-section">
                     <div class="nav-section-name"><?= htmlspecialchars($sectionName, ENT_QUOTES, 'UTF-8') ?></div>
                     <?php foreach ($items as $key => $item): ?>
+                        <?php if ($layoutHasPermission($navPermissions[$key] ?? '')): ?>
                         <a class="nav-link <?= $active === $key ? 'active' : '' ?>" href="<?= $item['href'] ?>" title="<?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?>">
                             <span class="nav-icon" aria-hidden="true">•</span>
                             <span class="nav-label"><?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?></span>
                         </a>
+                        <?php endif; ?>
                     <?php endforeach; ?>
                 </section>
             <?php endforeach; ?>
@@ -218,8 +262,8 @@ $nav = [
             <div class="topbar-search"><input id="adminSearch" type="search" placeholder="Search administration…" aria-label="Search administration"></div>
             <div class="topbar-actions">
                 <button class="button secondary" id="themeToggle" type="button" aria-label="Toggle dark mode">◐ <span class="quick-label">Theme</span></button>
-                <a class="button secondary" href="/admin/diagnostics"><span class="quick-label">System status</span></a>
-                <a class="button" href="/admin/backups"><span class="quick-label">Create backup</span></a>
+                <?php if ($layoutHasPermission('diagnostics.view')): ?><a class="button secondary" href="/admin/diagnostics"><span class="quick-label">System status</span></a><?php endif; ?>
+                <?php if ($layoutHasPermission('backups.view')): ?><a class="button" href="/admin/backups"><span class="quick-label">Create backup</span></a><?php endif; ?>
                 <div class="avatar" title="Administrator">SA</div>
             </div>
         </header>
