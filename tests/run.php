@@ -56,6 +56,45 @@ $check('Parameterized routes resolve editable slug paths', $routerFixture->dispa
 $check('Exact routes take precedence over parameterized routes', $routerFixture->dispatch($exactRequest)->statusCode() === 202);
 $check('Parameterized routes do not match multiple path segments', $routerFixture->dispatch($nestedRequest)->statusCode() === 404);
 
+$turnstileValid = new App\Services\TurnstileVerifier(
+    'test-secret',
+    'example.com',
+    static fn(string $url, array $payload): array => ['success' => true, 'hostname' => 'example.com']
+);
+$turnstileWrongHost = new App\Services\TurnstileVerifier(
+    'test-secret',
+    'example.com',
+    static fn(string $url, array $payload): array => ['success' => true, 'hostname' => 'attacker.example']
+);
+$check('Turnstile accepts a valid server-verified token and hostname', $turnstileValid->verify('valid-test-token', '127.0.0.1'));
+$check('Turnstile rejects a token verified for another hostname', !$turnstileWrongHost->verify('valid-test-token', '127.0.0.1'));
+$check('Turnstile fails closed for empty tokens', !$turnstileValid->verify(''));
+
+if (in_array('sqlite', PDO::getAvailableDrivers(), true)) {
+    $entitlementPdo = new PDO('sqlite::memory:');
+    $entitlementPdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $entitlementPdo->sqliteCreateFunction('UTC_TIMESTAMP', static fn(): string => gmdate('Y-m-d H:i:s'));
+    $entitlementPdo->exec("CREATE TABLE user_entitlements (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        entitlement_key TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'active',
+        source TEXT NOT NULL DEFAULT 'manual',
+        external_reference TEXT NULL,
+        starts_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        expires_at TEXT NULL,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )");
+    $entitlements = new App\Services\EntitlementService($entitlementPdo);
+    $entitlements->grant(7, 'tools.premium', 'test-suite');
+    $check('Premium entitlement becomes active after a trusted grant', $entitlements->hasActive(7, 'tools.premium'));
+    $check('Premium entitlement revocation removes access', $entitlements->revoke(7, 'tools.premium', 'test-suite') === 1 && !$entitlements->hasActive(7, 'tools.premium'));
+    $entitlements->grant(7, 'tools.premium', 'test-suite', null, '2000-01-01 00:00:00');
+    $check('Expired premium entitlement does not grant access', !$entitlements->hasActive(7, 'tools.premium'));
+}
+
+
 
 $config = new AAF\Support\ConfigManager();
 $config->loadDirectory($root . '/config');
