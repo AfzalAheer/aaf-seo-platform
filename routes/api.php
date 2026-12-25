@@ -162,12 +162,12 @@ $router->post('/account/2fa/confirm', static function (Request $request) use ($c
     $controller = new UserAccountController($container->get(\AAF\Database\Connection::class), $container->get(\AAF\Security\SessionManager::class), $container->get(\AAF\Security\TwoFactorManager::class));
     return $controller->confirmTwoFactor($request);
 });
-$router->get('/tools', static fn(): Response => (new ToolController($container->get(\\AAF\\Database\\Connection::class)->getPdo()))->directory(Request::fromGlobals()));
-$router->post('/tools/execute', static fn(): Response => (new ToolController($container->get(\\AAF\\Database\\Connection::class)->getPdo()))->execute(Request::fromGlobals()));
-$router->post('/tools/favorite', static fn(): Response => (new ToolController($container->get(\\AAF\\Database\\Connection::class)->getPdo()))->favorite(Request::fromGlobals()));
-$router->get('/tools/stats', static fn(): Response => (new ToolController($container->get(\\AAF\\Database\\Connection::class)->getPdo()))->stats(Request::fromGlobals()));
-$router->get('/api/tools', static fn(): Response => (new ToolController($container->get(\\AAF\\Database\\Connection::class)->getPdo()))->directory(Request::fromGlobals()));
-$router->post('/api/tools/execute', static fn(): Response => (new ToolController($container->get(\\AAF\\Database\\Connection::class)->getPdo()))->execute(Request::fromGlobals()));
+$router->get('/tools', static fn(): Response => (new ToolController($container->get(\AAF\\Database\\Connection::class)->getPdo()))->directory(Request::fromGlobals()));
+$router->post('/tools/execute', static fn(): Response => (new ToolController($container->get(\AAF\\Database\\Connection::class)->getPdo()))->execute(Request::fromGlobals()));
+$router->post('/tools/favorite', static fn(): Response => (new ToolController($container->get(\AAF\\Database\\Connection::class)->getPdo()))->favorite(Request::fromGlobals()));
+$router->get('/tools/stats', static fn(): Response => (new ToolController($container->get(\AAF\\Database\\Connection::class)->getPdo()))->stats(Request::fromGlobals()));
+$router->get('/api/tools', static fn(): Response => (new ToolController($container->get(\AAF\\Database\\Connection::class)->getPdo()))->directory(Request::fromGlobals()));
+$router->post('/api/tools/execute', static fn(): Response => (new ToolController($container->get(\AAF\\Database\\Connection::class)->getPdo()))->execute(Request::fromGlobals()));
 $router->get('/analytics/export.json', static function () use ($basePath): Response {
     return (new Response())->header('Content-Type', 'application/json')->body((new AnalyticsService($basePath . '/storage/analytics/events.json'))->exportJson());
 });
