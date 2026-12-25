@@ -129,11 +129,9 @@ const { chromium } = require('playwright');
       await modal.locator('input[name="meta_keywords"]').fill('word counter, CI test');
       await modal.locator('textarea[name="long_article_html"]').fill('<p>CI browser QA content.</p>');
       await modal.getByRole('button', { name: 'Save tool settings' }).click();
-      await page.waitForURL('**/admin/tools', { timeout: 15000 });
+      await page.waitForURL('**/admin/tools**', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
-      // The edit POST redirects to the unfiltered first page; reapply search
-      // before asserting and exercising the edited row.
-      await page.goto(baseURL + '/admin/tools?q=Word%20Counter%20CI%20QA', { waitUntil: 'networkidle' });
+      record(page.url().includes('q=Word%20Counter%20CI%20QA'), 'Editing a tool did not preserve Admin Tools filters.');
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
       record(await row.locator('[data-modal-open]').count() === 1, 'Tool edit/save did not persist updated name and slug.');
       record((await row.textContent().catch(() => '')).includes('/tools/word-counter-ci-check'), 'Updated public slug is not shown.');
@@ -146,9 +144,9 @@ const { chromium } = require('playwright');
       await row.locator('[data-tool-select]').check();
       await page.locator('#bulkAction').selectOption('disable');
       await page.locator('button[form="bulkTools"]').click();
-      await page.waitForURL('**/admin/tools', { timeout: 15000 });
+      await page.waitForURL('**/admin/tools**', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
-      await page.goto(baseURL + '/admin/tools?q=Word%20Counter%20CI%20QA', { waitUntil: 'networkidle' });
+      record(page.url().includes('q=Word%20Counter%20CI%20QA'), 'Bulk action did not preserve Admin Tools filters.');
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
       record((await row.locator('.status').textContent().catch(() => '')).trim() === 'Disabled', 'Bulk disable did not update tool status.');
 
