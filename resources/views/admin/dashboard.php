@@ -6,8 +6,6 @@ $serverSnapshot = $serverSnapshot ?? [];
 $kpis = $kpis ?? [];
 $dailyTrend = $analytics['daily_trend'] ?? [];
 $maxTrend = max(1, ...array_map(static fn (array $day): int => max((int) ($day['pageviews'] ?? 0), (int) ($day['unique_visitors'] ?? 0)), $dailyTrend));
-$updateNoticePath = dirname(__DIR__, 3) . '/storage/update-status.json';
-$updateNotice = is_file($updateNoticePath) ? json_decode((string) @file_get_contents($updateNoticePath), true) : null;
 ?>
 <style nonce="<?= htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
     .dashboard-trend { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:12px; align-items:end; min-height:190px; }
