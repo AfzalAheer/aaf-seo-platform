@@ -7,8 +7,6 @@ use AAF\Container\ProviderManager;
 use AAF\Events\EventDispatcher;
 use AAF\Events\HookManager;
 use AAF\Http\MiddlewarePipeline;
-use AAF\Http\Request;
-use AAF\Http\Response;
 use AAF\Http\Router;
 use AAF\Security\SecurityManager;
 use AAF\Support\ConfigManager;
@@ -26,17 +24,12 @@ function bootAAF(string $basePath): array
     $env->load($basePath . '/.env');
 
     $container = new Container();
-    $container->singleton(EventDispatcher::class, static fn(): EventDispatcher => new EventDispatcher());
-    $providerManager = new ProviderManager($container);
-    $providerClasses = require $basePath . '/bootstrap/providers.php';
-    $providerManager->register(is_array($providerClasses) ? $providerClasses : []);
-    $providerManager->boot();
-    $container->instance(ProviderManager::class, $providerManager);
     $config = new ConfigManager();
     $config->loadDirectory($basePath . '/config');
 
     $container->instance(ConfigManager::class, $config);
     $container->instance('config', $config);
+    $container->singleton(EventDispatcher::class, static fn(): EventDispatcher => new EventDispatcher());
     $container->singleton(Logger::class, static fn(): Logger => new Logger($basePath . '/storage/logs'));
     $container->singleton(HookManager::class, static fn(): HookManager => new HookManager());
     $container->singleton(SecurityManager::class, static fn(Container $c): SecurityManager => new SecurityManager($c->get(ConfigManager::class)));
@@ -50,6 +43,14 @@ function bootAAF(string $basePath): array
     $container->singleton(OAuthManager::class, static fn(Container $c): OAuthManager => new OAuthManager((array) $c->get(ConfigManager::class)->get('oauth', [])));
     $container->singleton(Router::class, static fn(): Router => new Router());
     $container->singleton(MiddlewarePipeline::class, static fn(): MiddlewarePipeline => new MiddlewarePipeline());
+
+    // Providers can now resolve the framework's core services during boot().
+    // ProviderManager still guarantees every register() runs before any boot().
+    $providerManager = new ProviderManager($container);
+    $container->instance(ProviderManager::class, $providerManager);
+    $providerClasses = require $basePath . '/bootstrap/providers.php';
+    $providerManager->register(is_array($providerClasses) ? $providerClasses : []);
+    $providerManager->boot();
 
     $logger = $container->get(Logger::class);
     $handler = new ExceptionHandler($logger, (bool) $config->get('app.debug', false));

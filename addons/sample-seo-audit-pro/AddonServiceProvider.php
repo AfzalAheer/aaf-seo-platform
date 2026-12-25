@@ -1,41 +1,34 @@
 <?php
 
-/**
- * addons/sample-seo-audit-pro/AddonServiceProvider.php component for the AAF platform.
- */
-
 declare(strict_types=1);
 
 namespace Addons\SampleSeoAuditPro;
 
+use AAF\Container\Container;
+use AAF\Container\ServiceProvider;
 use AAF\Events\HookManager;
 
 /**
- * AddonServiceProvider class implementation.
+ * Demonstration AddonsAF provider using the framework service-provider contract.
  */
-final class AddonServiceProvider
+final class AddonServiceProvider extends ServiceProvider
 {
-    /**
-     * Execute the register operation.
-     *
-     * @return mixed
-     */
-    public function register(HookManager $hooks): void
+    public function register(Container $container): void
     {
+        $hooks = $container->get(HookManager::class);
         $hooks->addFilter('aaf.seo.meta', static function (array $meta): array {
             $meta['sample_seo_audit'] = 'enabled';
             return $meta;
         });
-        $hooks->addAction('aaf.booted', static function (): void {
+    }
+
+    public function boot(Container $container): void
+    {
+        $container->get(HookManager::class)->addAction('aaf.booted', static function (): void {
             // Add-on boot hook: no core or application files are modified.
         });
     }
 
-    /**
-     * Execute the settings operation.
-     *
-     * @return mixed
-     */
     public function settings(): array
     {
         return [
