@@ -38,7 +38,8 @@ final class AuthManager
         if (!$this->ipGuard->allowed($ip)) {
             return null;
         }
-        if (!$this->rateLimiter->allow('login:' . strtolower($email) . ':' . $ip, 5, 900)) {
+        if (!$this->rateLimiter->allow('login-ip:' . $ip, 20, 900)
+            || !$this->rateLimiter->allow('login:' . strtolower($email) . ':' . $ip, 5, 900)) {
             return null;
         }
         $statement = $this->connection->getPdo()->prepare('SELECT * FROM users WHERE email = ? LIMIT 1');
