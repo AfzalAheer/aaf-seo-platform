@@ -76,6 +76,23 @@ const { chromium } = require('playwright');
           const persisted = await page.locator('html').getAttribute('data-theme');
           if (persisted !== 'dark') failures.push('Dark-mode preference did not persist after reload.');
         }
+
+        const accessibilityChecks = [
+          ['contrast', 'data-contrast'],
+          ['font', 'data-large-text'],
+          ['motion', 'data-reduced-motion'],
+          ['rtl', 'data-rtl']
+        ];
+        for (const check of accessibilityChecks) {
+          await page.locator('[data-theme-action="' + check[0] + '"]').click();
+          const enabled = await page.locator('html').getAttribute(check[1]);
+          if (enabled !== 'true') {
+            failures.push('Accessibility setting ' + check[0] + ' did not activate at desktop width.');
+          }
+        }
+        if (await page.locator('html').evaluate(element => element.dir) !== 'rtl') {
+          failures.push('RTL setting did not update document direction.');
+        }
       }
 
       await page.close();
