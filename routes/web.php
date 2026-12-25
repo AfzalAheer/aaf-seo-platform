@@ -90,13 +90,13 @@ $router->post('/password/reset', static function (Request $request) use ($securi
                 $recent = $pdo->prepare('SELECT 1 FROM password_reset_tokens WHERE user_id = ? AND created_at > DATE_SUB(UTC_TIMESTAMP(), INTERVAL 5 MINUTE) LIMIT 1');
                 $recent->execute([$userId]);
                 if (!$recent->fetchColumn()) {
-                    $rawToken = bin2hex(random_bytes(32));
-                    $pdo->prepare('DELETE FROM password_reset_tokens WHERE user_id = ?')->execute([$userId]);
-                    $pdo->prepare('INSERT INTO password_reset_tokens (user_id,token_hash,expires_at) VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 60 MINUTE))')->execute([$userId, hash('sha256', $rawToken)]);
                     $baseUrl = rtrim((string) (getenv('APP_URL') ?: 'http://localhost'), '/');
                     if (strtolower((string) (getenv('APP_ENV') ?: '')) === 'production' && !str_starts_with(strtolower($baseUrl), 'https://')) {
                         throw new RuntimeException('APP_URL must use HTTPS in production.');
                     }
+                    $rawToken = bin2hex(random_bytes(32));
+                    $pdo->prepare('DELETE FROM password_reset_tokens WHERE user_id = ?')->execute([$userId]);
+                    $pdo->prepare('INSERT INTO password_reset_tokens (user_id,token_hash,expires_at) VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 60 MINUTE))')->execute([$userId, hash('sha256', $rawToken)]);
                     $url = $baseUrl.'/password/reset?token='.rawurlencode($rawToken);
                     if (!(new \AAF\Support\SmtpMailer())->sendPasswordReset($pdo, $email, $url)) {
                         $pdo->prepare('DELETE FROM password_reset_tokens WHERE user_id = ?')->execute([$userId]);
