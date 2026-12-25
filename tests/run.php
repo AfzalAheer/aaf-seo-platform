@@ -666,9 +666,9 @@ $verificationToken = bin2hex(random_bytes(32));
 $authPdo->prepare('INSERT INTO email_verification_tokens (user_id,token_hash,expires_at) VALUES (?,?,?)')
     ->execute([$pendingUserId, hash('sha256', $verificationToken), gmdate('Y-m-d H:i:s', time() + 3600)]);
 $verificationRequest = new AAF\Http\Request(
-    ['REQUEST_METHOD' => 'GET'],
-    ['token' => $verificationToken],
+    ['REQUEST_METHOD' => 'POST'],
     [],
+    ['token' => $verificationToken, '_csrf' => (string) ($_SESSION['_aaf_csrf'] ?? '')],
     [],
     []
 );
@@ -734,7 +734,7 @@ $csrfMiddlewareSource = (string) file_get_contents($root . '/core/Security/CsrfM
 $check(
     'Authentication controller independently rejects missing or invalid CSRF tokens',
     str_contains($authControllerSource, 'private function hasValidCsrfToken')
-        && substr_count($authControllerSource, 'if (!$this->hasValidCsrfToken($request))') === 4
+        && substr_count($authControllerSource, 'if (!$this->hasValidCsrfToken($request))') === 5
         && str_contains($csrfMiddlewareSource, 'validateCsrf($token)')
 );
 $check(
@@ -744,6 +744,8 @@ $check(
         && str_contains($webRoutesForAuth, "post('/auth/logout'")
         && str_contains($webRoutesForAuth, "post('/auth/verification/resend'")
         && str_contains($webRoutesForAuth, "get('/email/verify'")
+        && str_contains($webRoutesForAuth, "post('/email/verify'")
+        && str_contains($webRoutesForAuth, '<form method="post" action="/email/verify">')
         && str_contains($webRoutesForAuth, "post('/account/2fa/disable'")
         && str_contains($webRoutesForAuth, "post('/account/2fa/recovery-codes/regenerate'")
 );
