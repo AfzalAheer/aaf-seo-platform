@@ -46,16 +46,25 @@ jobs:
       DB_PASSWORD: aaf_ci_root_password
       APP_URL: http://127.0.0.1:8080
       APP_KEY: aaf-ci-test-key-not-for-production
+      AAF_CI_ADMIN_EMAIL: ci-admin@aaf.invalid
+      AAF_CI_ADMIN_PASSWORD: AAF-CI-Admin-Password-2026
+      AAF_CI_USER_EMAIL: ci-user@aaf.invalid
+      AAF_CI_USER_PASSWORD: AAF-CI-User-Password-2026
+      AAF_CI_TURNSTILE: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: pdo_mysql
+          extensions: pdo_mysql, curl
           coverage: none
       - run: composer install --no-interaction --prefer-dist
       - name: Run fresh-install, idempotency, rollback and re-apply tests
         run: php tests/mysql-migrations.php
+      - name: Verify Cloudflare Turnstile against official test Siteverify keys
+        run: php tests/turnstile-siteverify.php
+      - name: Seed isolated CI administrator and standard user
+        run: php tests/seed-browser-admin.php
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
