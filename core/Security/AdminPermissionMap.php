@@ -16,6 +16,8 @@ final class AdminPermissionMap
     private const ROUTES = [
         'GET /admin' => 'dashboard.view',
         'GET /admin/analytics/live' => 'analytics.view',
+        'GET /analytics/export.json' => 'analytics.view',
+        'GET /analytics/export.csv' => 'analytics.view',
         'GET /admin/license' => 'license.view',
         'POST /admin/license/refresh' => 'license.manage',
         'POST /admin/license/stage' => 'license.manage',
