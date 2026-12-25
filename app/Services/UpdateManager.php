@@ -191,8 +191,16 @@ final class UpdateManager
                 }
             }
         } catch (\Throwable $exception) {
-            foreach (array_reverse($published) as $preserved) {
-                $this->removePath($root . DIRECTORY_SEPARATOR . $preserved);
+            try {
+                foreach (array_reverse($published) as $preserved) {
+                    $this->removePath($root . DIRECTORY_SEPARATOR . $preserved);
+                }
+            } catch (\Throwable $cleanupException) {
+                throw new RuntimeException(
+                    'Update rollback failed; the previous files remain recoverable at: ' . $backup,
+                    0,
+                    $cleanupException
+                );
             }
             foreach (array_reverse($moved) as $preserved) {
                 $backupSource = $backup . DIRECTORY_SEPARATOR . $preserved;
@@ -212,6 +220,16 @@ final class UpdateManager
                     $this->removePath($stage);
                 } catch (\Throwable $cleanupException) {
                     error_log('[AAF update rollback] Staging cleanup failed: ' . $cleanupException->getMessage());
+                }
+            }
+            if (is_dir($backup)) {
+                $remaining = scandir($backup);
+                if (is_array($remaining) && array_diff($remaining, ['.', '..']) === []) {
+                    try {
+                        $this->removePath($backup);
+                    } catch (\Throwable $cleanupException) {
+                        error_log('[AAF update rollback] Empty backup cleanup failed: ' . $cleanupException->getMessage());
+                    }
                 }
             }
         }
