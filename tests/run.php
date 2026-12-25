@@ -257,6 +257,94 @@ $adminBootstrapSource = (string) file_get_contents($root . '/public/index.php');
 $check('Admin middleware fails closed for unmapped routes', str_contains($adminBootstrapSource, 'Administrative permission is not configured'));
 
 
+$updateRoot = sys_get_temp_dir() . '/aaf-update-rollback-' . bin2hex(random_bytes(4));
+$updateBackupDirectory = $updateRoot . '/storage/updates/snapshots';
+mkdir($updateRoot . '/addons', 0700, true);
+mkdir($updateRoot . '/themes', 0700, true);
+mkdir($updateBackupDirectory, 0700, true);
+file_put_contents($updateRoot . '/.env', 'APP_KEY=before');
+file_put_contents($updateRoot . '/addons/installed.txt', 'before-addon');
+file_put_contents($updateRoot . '/themes/theme.txt', 'before-theme');
+file_put_contents($updateRoot . '/storage/settings.txt', 'before-storage');
+$updateManager = new App\Services\UpdateManager($updateRoot, $updateBackupDirectory);
+$updateSnapshot = $updateManager->snapshot('1.0.0');
+file_put_contents($updateRoot . '/.env', 'APP_KEY=after');
+file_put_contents($updateRoot . '/addons/installed.txt', 'after-addon');
+file_put_contents($updateRoot . '/themes/theme.txt', 'after-theme');
+file_put_contents($updateRoot . '/storage/settings.txt', 'after-storage');
+$updateManager->rollback($updateSnapshot);
+$check(
+    'Update rollback restores preserved files and directories',
+    file_get_contents($updateRoot . '/.env') === 'APP_KEY=before'
+        && file_get_contents($updateRoot . '/addons/installed.txt') === 'before-addon'
+        && file_get_contents($updateRoot . '/themes/theme.txt') === 'before-theme'
+        && file_get_contents($updateRoot . '/storage/settings.txt') === 'before-storage'
+);
+$check(
+    'Update rollback preserves its snapshot history inside storage',
+    is_file($updateSnapshot . '/manifest.json')
+        && is_dir($updateBackupDirectory)
+        && is_file($updateBackupDirectory . '/' . basename($updateSnapshot) . '/manifest.json')
+);
+
+$invalidUpdateSnapshot = $updateBackupDirectory . '/invalid-snapshot';
+$invalidUpdateOutside = $updateRoot . '/outside';
+mkdir($invalidUpdateSnapshot . '/addons', 0700, true);
+mkdir($invalidUpdateOutside, 0700, true);
+file_put_contents($invalidUpdateOutside . '/outside.txt', 'outside');
+file_put_contents($invalidUpdateSnapshot . '/.env', 'APP_KEY=malicious');
+file_put_contents(
+    $invalidUpdateSnapshot . '/manifest.json',
+    json_encode([
+        'version' => 'invalid',
+        'entries' => ['.env' => 'file', 'addons' => 'directory', 'themes' => 'missing', 'storage' => 'missing'],
+    ], JSON_THROW_ON_ERROR)
+);
+$invalidUpdateLink = $invalidUpdateSnapshot . '/addons/linked-directory';
+if (@symlink($invalidUpdateOutside, $invalidUpdateLink)) {
+    $updateRollbackRejected = false;
+    try {
+        $updateManager->rollback($invalidUpdateSnapshot);
+    } catch (RuntimeException) {
+        $updateRollbackRejected = true;
+    }
+    $check(
+        'Update rollback rejects symlink snapshots without changing live data',
+        $updateRollbackRejected
+            && file_get_contents($updateRoot . '/.env') === 'APP_KEY=before'
+            && file_get_contents($updateRoot . '/addons/installed.txt') === 'before-addon'
+    );
+    unlink($invalidUpdateLink);
+} else {
+    $skipped[] = 'Update rollback symlink-snapshot check (symlink creation unavailable)';
+}
+$updateStageLeftovers = glob($updateRoot . '/.update-rollback-stage-*') ?: [];
+$check('Failed update rollback cleans staging directories', $updateStageLeftovers === []);
+
+$removeUpdateTree = static function (string $path) use (&$removeUpdateTree): void {
+    if (is_link($path) || is_file($path)) {
+        unlink($path);
+        return;
+    }
+    if (!is_dir($path)) {
+        return;
+    }
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST
+    );
+    foreach ($iterator as $item) {
+        $itemPath = (string) $item->getPathname();
+        if ($item->isLink() || !$item->isDir()) {
+            unlink($itemPath);
+        } else {
+            rmdir($itemPath);
+        }
+    }
+    rmdir($path);
+};
+$removeUpdateTree($updateRoot);
+
 $addonCapabilities = class_exists(ZipArchive::class);
 if ($addonCapabilities) {
     $verificationRoot = sys_get_temp_dir() . '/aaf-addon-install-' . bin2hex(random_bytes(4));
