@@ -86,6 +86,9 @@ jobs:
           exit 1
       - name: Test responsive public pages and navigation
         run: node tests/browser-smoke.cjs
+      - name: Print PHP server diagnostics on failure
+        if: failure()
+        run: cat /tmp/aaf-php-server.log
 
   mariadb-migrations:
     name: MariaDB 10.11 migration integration
