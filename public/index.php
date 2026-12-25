@@ -105,7 +105,8 @@ $pipeline->use(static function (Request $request, callable $next) use ($containe
     $path = $request->path();
     $adminOnlyWrite = $request->method() === 'POST'
         && in_array($path, ['/blog/save', '/robots.txt', '/ads.txt'], true);
-    $requiresAdmin = str_starts_with($path, '/admin') || $adminOnlyWrite;
+    $adminOnlyRead = in_array($path, ['/analytics/export.json', '/analytics/export.csv'], true);
+    $requiresAdmin = str_starts_with($path, '/admin') || $adminOnlyWrite || $adminOnlyRead;
     if (!$requiresAdmin) {
         return $next($request);
     }
