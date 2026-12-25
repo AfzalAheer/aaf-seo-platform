@@ -19,7 +19,9 @@ final class RbacManager
 
     public function hasPermission(int $roleId, string $permission): bool
     {
-        if ($roleId < 1 || !preg_match('/^[a-z0-9_-]+(?:\.[a-z0-9_-]+)*$/', $permission)) {
+        $validExact = preg_match('/^[a-z0-9_-]+(?:\.[a-z0-9_-]+)*$/', $permission) === 1;
+        $validWildcard = preg_match('/^[a-z0-9_-]+\.\*$/', $permission) === 1;
+        if ($roleId < 1 || (!$validExact && !$validWildcard)) {
             return false;
         }
 
