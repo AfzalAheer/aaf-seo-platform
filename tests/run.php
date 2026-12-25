@@ -734,7 +734,7 @@ $csrfMiddlewareSource = (string) file_get_contents($root . '/core/Security/CsrfM
 $check(
     'Authentication controller independently rejects missing or invalid CSRF tokens',
     str_contains($authControllerSource, 'private function hasValidCsrfToken')
-        && substr_count($authControllerSource, 'if (!$this->hasValidCsrfToken($request))') === 4
+        && substr_count($authControllerSource, 'if (!$this->hasValidCsrfToken($request))') === 5
         && str_contains($csrfMiddlewareSource, 'validateCsrf($token)')
 );
 $check(
