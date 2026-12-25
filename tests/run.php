@@ -130,6 +130,16 @@ $check(
     'Installed add-on integrity is verified before provider execution',
     $fixtureVerifier->verifyInstalledDirectory($addonFixture, base64_encode($fixturePublicKey))
 );
+$check(
+    'Installed add-on integrity fails closed without a trusted key',
+    !$fixtureVerifier->verifyInstalledDirectory($addonFixture, null)
+);
+file_put_contents($addonFixture . '/unexpected.txt', 'unlisted file');
+$check(
+    'Unlisted installed add-on files are rejected',
+    !$fixtureVerifier->verifyInstalledDirectory($addonFixture, base64_encode($fixturePublicKey))
+);
+unlink($addonFixture . '/unexpected.txt');
 file_put_contents($addonFixture . '/Provider.php', $providerSource . "\n// tampered after installation");
 $tamperedContainer = new AAF\Container\Container();
 $tamperedLoad = (new AAF\Addons\AddonProviderLoader(
