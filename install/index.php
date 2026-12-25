@@ -223,33 +223,35 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 <?php foreach ($success as $message): ?><p class="ok"><?= $escape($message) ?></p><?php endforeach; ?>
 <?php if ($step === 1): ?>
 <form method="post"><input type="hidden" name="_csrf" value="<?= $csrfToken ?>"><input type="hidden" name="step" value="1">
-<fieldset><legend>Server requirements</legend>
-<p>PHP <?= PHP_VERSION ?> <?= version_compare(PHP_VERSION, '8.2.0', '>=') ? '<span class="ok">supported</span>' : '<span class="error">unsupported</span>' ?></p>
-<p>PDO MySQL: <?= $pdoMysql ? '<span class="ok">available</span>' : '<span class="error">missing</span>' ?></p>
-<p>Missing extensions: <?= $missingExtensions === [] ? '<span class="ok">none</span>' : $escape(implode(', ', $missingExtensions)) ?></p>
-<p>Writable directories: <?= count($writableDirectories) ?>/5</p>
-</fieldset>
-<?php if ($localDevelopmentMode): ?>
-<fieldset><legend>Local development setup</legend>
-<p class="ok">Loopback-only development mode is active. This creates a local installation without a signed production entitlement. It is not a license and must never be used on a public or production server.</p>
-</fieldset>
-<button <?= version_compare(PHP_VERSION, '8.2.0', '<') || $pdoMysql === false || $missingExtensions !== [] ? 'disabled' : '' ?>>Continue with local setup</button>
-<?php else: ?>
-<fieldset><legend>CodeCanyon purchase verification</legend>
-<p>Enter the original purchase code from your CodeCanyon account. Verification is performed securely by the vendor server before installation continues.</p>
-<label>Purchase Code <input name="purchase_code" type="password" autocomplete="off" minlength="20" maxlength="100" required></label>
-<p>Your purchase code is not saved in the installation configuration.</p>
-</fieldset>
-<button <?= version_compare(PHP_VERSION, '8.2.0', '<') || $pdoMysql === false || $missingExtensions !== [] ? 'disabled' : '' ?>>Verify purchase and continue</button>
-<?php endif; ?></form>
+<fieldset><legend>PHP Requirements</legend>
+<table class="status-table"><thead><tr><th>#</th><th>Requirement</th><th>Status</th></tr></thead><tbody>
+<tr><td>1</td><td>PHP 8.2 or newer</td><td><?= version_compare(PHP_VERSION, '8.2.0', '>=') ? '<span class="status-ok">Available</span>' : '<span class="status-bad">Missing / Unsupported</span>' ?></td></tr>
+<?php $checks = ['PDO' => extension_loaded('pdo'), 'PDO MySQL' => $pdoMysql, 'MBstring' => extension_loaded('mbstring'), 'OpenSSL' => extension_loaded('openssl'), 'JSON' => extension_loaded('json'), 'Sodium' => extension_loaded('sodium'), 'cURL' => extension_loaded('curl'), 'Fileinfo' => extension_loaded('fileinfo')]; $n = 2; foreach ($checks as $label => $available): ?>
+<tr><td><?= $n++ ?></td><td><?= $escape($label) ?> Extension</td><td><?= $available ? '<span class="status-ok">Available</span>' : '<span class="status-bad">Missing</span>' ?></td></tr>
+<?php endforeach; ?></tbody></table></fieldset>
+<fieldset><legend>Directory &amp; Permissions</legend>
+<table class="status-table"><thead><tr><th>#</th><th>File / Folder Name</th><th>Status</th></tr></thead><tbody>
+<?php $paths = ['Application configuration (.env)' => $basePath, 'Storage directory (/storage/)' => $basePath.'/storage', 'Cache directory (/storage/cache/)' => $basePath.'/storage/cache', 'Logs directory (/storage/logs/)' => $basePath.'/storage/logs', 'Sessions directory (/storage/sessions/)' => $basePath.'/storage/sessions', 'Add-ons directory (/addons/)' => $basePath.'/addons', 'Themes directory (/themes/)' => $basePath.'/themes']; $n = 1; $permissionOk = true; foreach ($paths as $label => $path): $writable = is_dir($path) && is_writable($path); if ($label === 'Application configuration (.env)') { $writable = is_dir($path) && is_writable($path); } if (!$writable) $permissionOk = false; ?>
+<tr><td><?= $n++ ?></td><td><?= $escape($label) ?></td><td><?= $writable ? '<span class="status-ok">Writeable</span>' : '<span class="status-bad">Not writeable / Missing</span>' ?></td></tr>
+<?php endforeach; ?></tbody></table></fieldset>
+<?php $requirementsPass = version_compare(PHP_VERSION, '8.2.0', '>=') && $pdoMysql && $missingExtensions === [] && $permissionOk; ?>
+<?php if ($localDevelopmentMode): ?><p class="ok">Local development mode is active (loopback only). Public installations still require production license verification.</p><?php endif; ?>
+<button <?= $requirementsPass ? '' : 'disabled' ?>>Continue</button></form>
 <?php elseif ($step === 2): ?>
-<form method="post"><input type="hidden" name="_csrf" value="<?= $csrfToken ?>"><input type="hidden" name="step" value="2"><fieldset><legend>Database</legend>
-<label>Host <input name="db_host" value="127.0.0.1" required></label>
-<label>Port <input name="db_port" type="number" value="3306" required></label>
-<label>Database <input name="db_database" required></label>
-<label>Username <input name="db_username" required></label>
-<label>Password <input name="db_password" type="password"></label>
-</fieldset><button>Test connection</button></form>
+<form method="post"><input type="hidden" name="_csrf" value="<?= $csrfToken ?>"><input type="hidden" name="step" value="2">
+<fieldset><legend>Database Connection</legend>
+<label>Database Host <input name="db_host" value="127.0.0.1" required></label>
+<label>Database Port <input name="db_port" type="number" value="3306" required></label>
+<label>Database Name <input name="db_database" required></label>
+<label>Database Username <input name="db_username" required></label>
+<label>Database Password <input name="db_password" type="password"></label>
+<label>Website URL <input name="app_url" type="url" value="<?= $escape('http://' . ($hostHeader ?: 'localhost')) ?>" required></label>
+</fieldset>
+<fieldset><legend>License Verification</legend>
+<label>Item Purchase Code <input name="purchase_code" type="password" autocomplete="off" maxlength="100" <?= $localDevelopmentMode ? '' : 'required' ?>></label>
+<p><a href="https://help.market.envato.com/hc/en-us/articles/202822600-Where-Is-My-Purchase-Code" target="_blank" rel="noopener noreferrer">Where can I find my purchase code?</a> &nbsp;|&nbsp; <a href="https://seoxtools.com" target="_blank" rel="noopener noreferrer">Reset domain name</a></p>
+<p>The purchase code is verified by the licensing service and is not saved in the application configuration.</p>
+</fieldset><button>Verify &amp; test database connection</button></form>
 <?php elseif ($step === 3): ?>
 <form method="post"><input type="hidden" name="_csrf" value="<?= $csrfToken ?>"><input type="hidden" name="step" value="3"><fieldset><legend>Super Admin</legend>
 <label>Name <input name="admin_name" required></label>
