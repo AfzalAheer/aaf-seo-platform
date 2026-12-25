@@ -212,6 +212,46 @@ if ($addonCapabilities) {
         new AAF\Addons\SignatureVerifier(),
         base64_encode($addonPublicKey)
     );
+    $publisherSource = $verificationRoot . '/publisher-source';
+    mkdir($publisherSource, 0700, true);
+    file_put_contents($publisherSource . '/Addon.php', "<?php // publisher package fixture\\n");
+    file_put_contents($publisherSource . '/addon.json', json_encode([
+        'slug' => 'publisher-fixture',
+        'name' => 'Publisher Fixture',
+        'version' => '1.0.0',
+        'entry' => 'Addon.php',
+        'permissions' => [],
+    ], JSON_THROW_ON_ERROR));
+    $publisherZip = $verificationRoot . '/publisher-fixture.zip';
+    $previousSigningSecret = getenv('AAF_ADDON_SIGNING_SECRET');
+    putenv('AAF_ADDON_SIGNING_SECRET=' . base64_encode($addonSecretKey));
+    $publisherOutput = [];
+    exec(
+        escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/vendor-service/bin/sign-addon.php')
+            . ' ' . escapeshellarg($publisherSource) . ' ' . escapeshellarg($publisherZip) . ' 2>&1',
+        $publisherOutput,
+        $publisherStatus
+    );
+    if ($previousSigningSecret === false) {
+        putenv('AAF_ADDON_SIGNING_SECRET');
+    } else {
+        putenv('AAF_ADDON_SIGNING_SECRET=' . $previousSigningSecret);
+    }
+    $publisherPackageValid = false;
+    if ($publisherStatus === 0) {
+        try {
+            $publisherManifest = $manager->inspectZip($publisherZip);
+            $publisherPackageValid = ($publisherManifest['slug'] ?? '') === 'publisher-fixture';
+        } catch (Throwable) {
+            $publisherPackageValid = false;
+        }
+    }
+    $check(
+        'Publisher CLI creates packages accepted by the buyer verifier',
+        $publisherPackageValid,
+        implode(' ', $publisherOutput)
+    );
+
     $tamperedZip = $verificationRoot . '/tampered-addon.zip';
     $tamperedArchive = new ZipArchive();
     $tamperedArchive->open($tamperedZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
