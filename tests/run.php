@@ -70,6 +70,28 @@ $check('Turnstile accepts a valid server-verified token and hostname', $turnstil
 $check('Turnstile rejects a token verified for another hostname', !$turnstileWrongHost->verify('valid-test-token', '127.0.0.1'));
 $check('Turnstile fails closed for empty tokens', !$turnstileValid->verify(''));
 
+$toolsControllerReflection = new ReflectionClass(App\\Controllers\\Admin\\ToolsController::class);
+$toolsControllerFixture = $toolsControllerReflection->newInstanceWithoutConstructor();
+$sanitizeAbout = $toolsControllerReflection->getMethod('sanitizeAbout');
+$sanitizedAbout = (string) $sanitizeAbout->invoke(
+    $toolsControllerFixture,
+    '<p style="position:fixed" onclick="alert(1)">Safe text</p>'
+        . '<a href="jav&#x61;script:alert(1)" onclick="alert(2)">Unsafe link</a>'
+        . '<a href="/docs" target="_blank" rel="opener">Safe link</a>'
+        . '<script>alert(3)</script><img src=x onerror=alert(4)>'
+);
+$check(
+    'Tool About sanitizer strips scriptable tags, encoded javascript URLs and unapproved attributes',
+    !str_contains(strtolower($sanitizedAbout), '<script')
+        && !str_contains(strtolower($sanitizedAbout), '<img')
+        && !str_contains(strtolower($sanitizedAbout), 'javascript:')
+        && !str_contains(strtolower($sanitizedAbout), 'onclick')
+        && !str_contains(strtolower($sanitizedAbout), 'onerror')
+        && !str_contains(strtolower($sanitizedAbout), 'style=')
+        && !str_contains(strtolower($sanitizedAbout), 'target=')
+        && str_contains($sanitizedAbout, 'href="/docs"')
+);
+
 if (in_array('sqlite', PDO::getAvailableDrivers(), true)) {
     $entitlementPdo = new PDO('sqlite::memory:');
     $entitlementPdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
