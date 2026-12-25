@@ -1,0 +1,98 @@
+<?php
+
+declare(strict_types=1);
+
+namespace AAF\Security;
+
+/**
+ * Maps each administrative route to its least-privilege permission.
+ *
+ * AtoZ SEO Tools v4's admin area was session-gated in the inspected source;
+ * AAF keeps its own explicit permission model rather than copying that flow.
+ */
+final class AdminPermissionMap
+{
+    /** @var array<string,string> */
+    private const ROUTES = [
+        'GET /admin' => 'dashboard.view',
+        'GET /admin/analytics/live' => 'analytics.view',
+        'GET /admin/license' => 'license.view',
+        'POST /admin/license/refresh' => 'license.manage',
+        'POST /admin/license/stage' => 'license.manage',
+        'GET /admin/tools' => 'tools.view',
+        'POST /admin/tools/update' => 'tools.manage',
+        'GET /admin/users' => 'users.view',
+        'POST /admin/users/create' => 'users.manage',
+        'POST /admin/users/update' => 'users.manage',
+        'POST /admin/users/status' => 'users.manage',
+        'GET /admin/roles' => 'roles.view',
+        'POST /admin/roles/save' => 'roles.manage',
+        'POST /admin/roles/delete' => 'roles.manage',
+        'GET /admin/categories' => 'categories.view',
+        'POST /admin/categories/save' => 'categories.manage',
+        'POST /admin/categories/delete' => 'categories.manage',
+        'GET /admin/settings' => 'settings.view',
+        'POST /admin/settings/save' => 'settings.manage',
+        'GET /admin/smtp' => 'smtp.view',
+        'POST /admin/smtp/save' => 'smtp.manage',
+        'POST /admin/smtp/test' => 'smtp.manage',
+        'GET /admin/cache' => 'cache.view',
+        'POST /admin/cache/clear' => 'cache.manage',
+        'GET /admin/logs' => 'logs.view',
+        'GET /admin/audit' => 'audit.view',
+        'GET /admin/backup' => 'backups.view',
+        'GET /admin/backups' => 'backups.view',
+        'POST /admin/backup/create' => 'backups.create',
+        'POST /admin/backup/restore' => 'backups.restore',
+        'GET /admin/backup/download' => 'backups.download',
+        'GET /admin/themes' => 'themes.view',
+        'POST /admin/themes/activate' => 'themes.manage',
+        'POST /admin/themes/customize' => 'themes.manage',
+        'POST /admin/themes/upload' => 'themes.manage',
+        'GET /admin/addons' => 'addons.view',
+        'POST /admin/addons/upload' => 'addons.install',
+        'POST /admin/addons/inspect' => 'addons.install',
+        'POST /admin/addons/install' => 'addons.install',
+        'POST /admin/addons/rollback' => 'addons.rollback',
+        'POST /admin/addons/activate' => 'addons.manage',
+        'POST /admin/addons/license' => 'addons.license',
+        'GET /admin/ads' => 'ads.view',
+        'POST /admin/ads/placement' => 'ads.manage',
+        'POST /admin/ads/ads-txt' => 'ads.txt.manage',
+        'POST /admin/ads/gdpr' => 'ads.gdpr.manage',
+        'GET /admin/seo' => 'seo.view',
+        'POST /admin/seo/robots' => 'seo.robots.manage',
+        'POST /admin/seo/sitemap' => 'seo.sitemap.manage',
+        'POST /admin/seo/redirect/save' => 'seo.redirects.manage',
+        'POST /admin/seo/redirect/delete' => 'seo.redirects.manage',
+        'GET /admin/blog' => 'blog.view',
+        'POST /admin/blog/post/save' => 'blog.manage',
+        'POST /admin/blog/post/delete' => 'blog.manage',
+        'POST /admin/blog/category/save' => 'blog.manage',
+        'POST /admin/blog/category/delete' => 'blog.manage',
+        'POST /admin/blog/tag/save' => 'blog.manage',
+        'POST /admin/blog/tag/delete' => 'blog.manage',
+        'GET /admin/diagnostics' => 'diagnostics.view',
+        'POST /admin/maintenance' => 'system.maintenance.manage',
+        'POST /admin/recovery' => 'system.recovery.manage',
+        'GET /admin/integrity/build' => 'system.integrity.view',
+        'POST /admin/integrity/build' => 'system.integrity.manage',
+        'GET /admin/updates' => 'system.updates.view',
+        'POST /admin/updates/run' => 'system.updates.manage',
+        'POST /admin/updates/rollback' => 'system.updates.rollback',
+        'POST /blog/save' => 'blog.manage',
+        'POST /robots.txt' => 'seo.robots.manage',
+        'POST /ads.txt' => 'ads.txt.manage',
+    ];
+
+    public static function resolve(string $method, string $path): ?string
+    {
+        return self::ROUTES[strtoupper($method) . ' ' . $path] ?? null;
+    }
+
+    /** @return array<string,string> */
+    public static function all(): array
+    {
+        return self::ROUTES;
+    }
+}
