@@ -82,5 +82,5 @@ Before an active provider is included, `AddonProviderLoader` verifies the instal
 1. The signer is a CLI utility, not yet a controlled build pipeline with approval/signing attestations or a transparency log.
 2. Revocation is configuration-driven; buyer deployments must receive updated environment configuration to enforce a revocation.
 3. Legacy manifests without `signature_key_id` are treated as signed by the `legacy` key. Remove the legacy key only after all required legacy packages have been replaced.
-4. Buyer-side provider-load integrity revalidation is implemented in `AddonProviderLoader` through `SignatureVerifier::verifyInstalledDirectory()`. It checks the installed manifest signature, hashes, exact regular-file set, and rejects symlinks before provider PHP is included. Filesystem TOCTOU and code sandboxing remain separate concerns.
+4. Buyer-side activation and provider-load integrity revalidation are implemented in `AddonManager::activate()` and `AddonProviderLoader` through `SignatureVerifier::verifyInstalledDirectory()`. They check the installed manifest signature, hashes, exact regular-file set, and reject symlinks before activation or provider PHP inclusion. Filesystem TOCTOU and code sandboxing remain separate concerns.
 5. A signature does not make third-party PHP safe. Review source and permissions before signing.
