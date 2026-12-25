@@ -47,7 +47,7 @@ foreach (['slug', 'name', 'version', 'entry'] as $field) {
 if (!preg_match('/^[a-z0-9-]+$/', $manifest['slug'])) {
     throw new RuntimeException('Manifest slug must contain lowercase letters, digits, and hyphens only.');
 }
-$entry = str_replace('\\\\', '/', $manifest['entry']);
+$entry = str_replace(chr(92), '/', $manifest['entry']);
 if (str_starts_with($entry, '/') || preg_match('/^[A-Za-z]:/', $entry)
     || str_contains($entry, "\0") || preg_match('~(^|/)\\.\\.(/|$)~', $entry)
     || in_array('.', explode('/', $entry), true) || str_ends_with($entry, '/')) {
@@ -77,7 +77,7 @@ foreach ($iterator as $item) {
         continue;
     }
     $absolute = $item->getPathname();
-    $relative = str_replace('\\\\', '/', substr($absolute, strlen($sourcePrefix)));
+    $relative = str_replace(chr(92), '/', substr($absolute, strlen($sourcePrefix)));
     if ($relative === 'addon.json' || in_array($relative, ['.active', '.disabled'], true)) {
         continue;
     }
