@@ -211,6 +211,31 @@ if ($addonCapabilities) {
         new AAF\Addons\SignatureVerifier(),
         base64_encode($addonPublicKey)
     );
+    $tamperedZip = $verificationRoot . '/tampered-addon.zip';
+    $tamperedArchive = new ZipArchive();
+    $tamperedArchive->open($tamperedZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $tamperedArchive->addFile($packageDirectory . '/addon.json', 'verify-addon/addon.json');
+    $tamperedArchive->addFromString('verify-addon/Addon.php', "<?php // modified after signing\n");
+    $tamperedArchive->close();
+    $tamperRejected = false;
+    try {
+        $manager->inspectZip($tamperedZip);
+    } catch (Throwable) {
+        $tamperRejected = true;
+    }
+    $check('AddonsAF rejects tampered package contents before extraction', $tamperRejected);
+
+    $unsignedManifest = $addonManifest;
+    unset($unsignedManifest['signature']);
+    $check(
+        'AddonsAF rejects unsigned packages',
+        !$managerSignatureVerifier = (new AAF\\Addons\\SignatureVerifier())->verifyManifest(
+            $unsignedManifest,
+            ['verify-addon/Addon.php' => hash_file('sha256', $packageDirectory . '/Addon.php')],
+            base64_encode($addonPublicKey)
+        )
+    );
+
     try {
         $installed = $manager->install($addonZip);
         $target = $addonsDirectory . '/verify-addon';
