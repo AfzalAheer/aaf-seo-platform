@@ -43,7 +43,7 @@ final class ToolsController extends AdminControllerBase
         $pages = max(1, (int) ceil($total / self::PAGE_SIZE));
         $page = min($page, $pages);
         $offset = ($page - 1) * self::PAGE_SIZE;
-        $sql = 'SELECT t.id,t.category_id,t.slug,t.name,t.sort_order,t.icon,t.is_featured,t.is_active,t.maintenance_mode,t.captcha_enabled,t.access_level,t.meta_title,t.meta_description,t.meta_keywords,t.canonical_url,t.long_article_html,c.name AS category_name FROM tools t INNER JOIN tool_categories c ON c.id=t.category_id'
+        $sql = 'SELECT t.id,t.category_id,t.slug,t.name,t.class_name,t.sort_order,t.icon,t.is_featured,t.is_active,t.maintenance_mode,t.captcha_enabled,t.access_level,t.meta_title,t.meta_description,t.meta_keywords,t.canonical_url,t.long_article_html,c.name AS category_name FROM tools t INNER JOIN tool_categories c ON c.id=t.category_id'
             . $clause . ' ORDER BY t.sort_order ASC,t.name ASC LIMIT ' . self::PAGE_SIZE . ' OFFSET ' . $offset;
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
