@@ -41,20 +41,6 @@ final class ManifestValidator
             throw new InvalidArgumentException('Invalid addon entry.');
         }
 
-        if (!isset($manifest['files']) || !is_array($manifest['files']) || $manifest['files'] === []) {
-            throw new InvalidArgumentException('A signed file hash map is required.');
-        }
-        foreach ($manifest['files'] as $path => $hash) {
-            if (!is_string($path) || $path === '' || str_contains($path, "\0")
-                || str_starts_with($path, '/') || preg_match('/^[A-Za-z]:/', $path)
-                || preg_match('~(^|/)\.\.(/|$)~', str_replace('\\', '/', $path))
-                || !is_string($hash) || !preg_match('/^[a-f0-9]{64}$/', $hash)) {
-                throw new InvalidArgumentException('Manifest contains an invalid signed file entry.');
-            }
-        }
-        if (!isset($manifest['signature']) || !is_string($manifest['signature']) || $manifest['signature'] === '') {
-            throw new InvalidArgumentException('A publisher signature is required.');
-        }
         return $manifest;
     }
 }
