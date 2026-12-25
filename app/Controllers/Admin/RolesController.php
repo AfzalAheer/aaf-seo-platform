@@ -95,13 +95,13 @@ final class RolesController extends AdminControllerBase
         $actorStatement = $this->pdo->prepare("SELECT role_id FROM users WHERE id = ? AND status = 'active' LIMIT 1");
         $actorStatement->execute([$actorId]);
         $actorRoleId = (int) $actorStatement->fetchColumn();
-        $rbac = new \\AAF\\Security\\RbacManager($this->pdo);
+        $rbac = new \AAF\Security\RbacManager($this->pdo);
         if ($actorRoleId < 1 || !$rbac->hasPermission($actorRoleId, 'admin.*')) {
             if ($permissionIds !== []) {
                 $placeholders = implode(',', array_fill(0, count($permissionIds), '?'));
                 $statement = $this->pdo->prepare("SELECT slug FROM permissions WHERE id IN ({$placeholders})");
                 $statement->execute($permissionIds);
-                foreach ($statement->fetchAll(\\PDO::FETCH_COLUMN) as $permissionSlug) {
+                foreach ($statement->fetchAll(\PDO::FETCH_COLUMN) as $permissionSlug) {
                     if (!$rbac->hasPermission($actorRoleId, (string) $permissionSlug)) {
                         return (new Response())->status(403)->json(['error' => 'You cannot grant permissions you do not hold']);
                     }
