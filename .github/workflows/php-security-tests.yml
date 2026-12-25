@@ -21,6 +21,8 @@ jobs:
       - run: composer install --no-interaction --prefer-dist
       - run: php tests/run.php
       - run: php tests/phase2.php
+      - name: Verify absolute, relative and symlink session storage paths
+        run: php tests/session-save-path.php
 
   mysql-migrations:
     name: MySQL 8.0 migration and browser integration
