@@ -1368,6 +1368,14 @@ $check(
         && substr_count($frontControllerSource, "'referrer'") >= 2
 );
 
+$adminDashboardControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AdminController.php');
+$check(
+    'Dashboard controller loads analytics and server diagnostics only after checking their dedicated permissions',
+    str_contains($adminDashboardControllerSource, "$" . "canViewAnalytics = $" . "hasPermission('analytics.view')")
+        && str_contains($adminDashboardControllerSource, 'if ($canViewAnalytics) {')
+        && str_contains($adminDashboardControllerSource, "$" . "canViewDiagnostics = $" . "hasPermission('diagnostics.view')")
+        && str_contains($adminDashboardControllerSource, 'if ($canViewDiagnostics)')
+);
 $dashboardViewSource = (string) file_get_contents($root . '/resources/views/admin/dashboard.php');
 $check(
     'Dashboard view cannot bypass the controller verified release-status service',
@@ -1462,6 +1470,22 @@ $check(
         && !str_contains($restrictedDashboardHtml, '/admin/analytics/live')
 );
 unset($restrictedDashboardHtml);
+
+$canViewUsers = true;
+$recentUsers = [['name' => 'Visible User Fixture', 'status' => 'active', 'created_at' => '2026-12-25 09:00:00']];
+$kpis = ['users' => 42, 'active_users' => 39, 'new_users_today' => 2];
+ob_start();
+include $root . '/resources/views/admin/dashboard.php';
+$userOnlyDashboardHtml = (string) ob_get_clean();
+$check(
+    'A users-only dashboard role sees user metrics without gaining analytics or runtime details',
+    str_contains($userOnlyDashboardHtml, 'New users today')
+        && str_contains($userOnlyDashboardHtml, 'Visible User Fixture')
+        && !str_contains($userOnlyDashboardHtml, 'Traffic overview')
+        && !str_contains($userOnlyDashboardHtml, 'Runtime environment')
+        && !str_contains($userOnlyDashboardHtml, '/admin/analytics/live')
+);
+unset($userOnlyDashboardHtml);
 
 $releaseAnnouncement = null;
 $releaseAnnouncementState = 'no_release';
