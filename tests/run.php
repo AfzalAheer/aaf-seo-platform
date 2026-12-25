@@ -55,12 +55,12 @@ $nestedRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'GET', 'REQUEST_URI' 
 $check('Parameterized routes resolve editable slug paths', $routerFixture->dispatch($dynamicRequest)->statusCode() === 201);
 $check('Exact routes take precedence over parameterized routes', $routerFixture->dispatch($exactRequest)->statusCode() === 202);
 $check('Parameterized routes do not match multiple path segments', $routerFixture->dispatch($nestedRequest)->statusCode() === 404);
-$routerScriptRequest = new AAF\Http\\Request([
+$routerScriptRequest = new AAF\Http\Request([
     'REQUEST_METHOD' => 'GET',
     'REQUEST_URI' => '/analytics/export.json',
     'SCRIPT_NAME' => '/tests/php-server-router.php',
 ], [], [], [], []);
-$subdirectoryFrontControllerRequest = new AAF\Http\\Request([
+$subdirectoryFrontControllerRequest = new AAF\Http\Request([
     'REQUEST_METHOD' => 'GET',
     'REQUEST_URI' => '/subdir/analytics/export.json',
     'SCRIPT_NAME' => '/subdir/index.php',
