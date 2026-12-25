@@ -109,7 +109,7 @@ final class AddonsController extends AdminControllerBase
         if(!preg_match('/^[a-z0-9-]+$/',$slug))return (new Response())->status(422)->json(['error'=>'Addon not found']);
         try {
             $this->manager()->activate($slug, $active === 1);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             return (new Response())->status(422)->json(['error'=>$exception->getMessage()]);
         }
         $this->audit($active?'activate':'deactivate','addon');return (new Response())->header('Location','/admin/addons')->status(302)->body('');
