@@ -48,6 +48,7 @@ Run from the repository root on the publisher host. The output directory must al
 
 ```sh
 AAF_ADDON_SIGNING_SECRET="$AAF_ADDON_SIGNING_SECRET" \
+AAF_ADDON_KEY_ID="publisher-2026-q4" \
   php vendor-service/bin/sign-addon.php \
   /path/to/addon-source \
   /secure/output/example-addon-1.0.0.zip
