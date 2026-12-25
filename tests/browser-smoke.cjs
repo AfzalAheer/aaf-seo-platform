@@ -41,19 +41,20 @@ const { chromium } = require('playwright');
         record(!overflow, route + ' has horizontal page overflow at ' + width + 'px.');
         if (route === '/login' || route === '/register' || route === '/password/reset' || route.startsWith('/email/verify')) {
           const card = page.locator('.auth-card').first();
-          record(await card.isVisible(), route + ' has no visible authentication card at ' + width + 'px.');
           const cardCount = await card.count();
           if (cardCount === 0) {
             const diagnostic = (await page.locator('body').innerText().catch(() => '(body unavailable)')).slice(0, 700);
             record(false, route + ' returned without .auth-card at ' + width + 'px; HTTP='
               + (response ? response.status() : 'none') + '; heading=' + heading + '; body=' + diagnostic);
           } else {
+            record(await card.isVisible(), route + ' has no visible authentication card at ' + width + 'px.');
             const fits = await card.evaluate((el, viewportWidth) => {
               const rect = el.getBoundingClientRect();
               return rect.left >= -1 && rect.right <= viewportWidth + 1;
             }, width);
             record(fits, route + ' authentication card does not fit the viewport at ' + width + 'px.');
-            record(await page.locator('.auth-form button').first().isVisible(), route + ' primary action is not visible at ' + width + 'px.');
+            const primaryAction = page.locator('.auth-form button').first();
+            record(await primaryAction.count() > 0 && await primaryAction.isVisible(), route + ' primary action is not visible at ' + width + 'px.');
           }
         }
       }
@@ -101,9 +102,17 @@ const { chromium } = require('playwright');
         record(await page.locator('.utility-bar').isVisible(), 'Public tools homepage is missing the accessibility toolbar.');
         for (const [action, attribute] of [['contrast','data-contrast'],['font','data-large-text'],['motion','data-reduced-motion'],['rtl','data-rtl']]) {
           const control = page.locator('.utility-bar [data-theme-action="' + action + '"]');
-          await control.waitFor({ state: 'visible', timeout: 10000 });
-          await control.click();
-          record(await page.locator('html').getAttribute(attribute) === 'true', 'Accessibility control ' + action + ' did not activate.');
+          const controlCount = await control.count();
+          if (controlCount === 0) {
+            const diagnostic = (await page.locator('body').innerText().catch(() => '(body unavailable)')).slice(0, 700);
+            record(false, 'Accessibility control ' + action + ' is missing from /tools; body=' + diagnostic);
+          } else {
+            record(await control.isVisible(), 'Accessibility control ' + action + ' is hidden on /tools.');
+            if (await control.isVisible()) {
+              await control.click();
+              record(await page.locator('html').getAttribute(attribute) === 'true', 'Accessibility control ' + action + ' did not activate.');
+            }
+          }
         }
         record(await page.locator('html').evaluate(el => el.dir) === 'rtl', 'RTL setting did not update document direction.');
         const homepageDarkToggle = page.locator('[data-theme-action="dark"]');
