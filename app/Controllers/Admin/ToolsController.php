@@ -38,7 +38,7 @@ final class ToolsController extends AdminControllerBase
         $pages = max(1, (int) ceil($total / self::PAGE_SIZE));
         $page = min($page, $pages);
         $offset = ($page - 1) * self::PAGE_SIZE;
-        $sql = 'SELECT t.id,t.category_id,t.slug,t.name,t.sort_order,t.icon,t.is_featured,t.is_active,t.maintenance_mode,t.access_level,t.meta_title,t.meta_description,t.meta_keywords,t.canonical_url,t.long_article_html,c.name AS category_name FROM tools t INNER JOIN tool_categories c ON c.id=t.category_id'
+        $sql = 'SELECT t.id,t.category_id,t.slug,t.name,t.sort_order,t.icon,t.is_featured,t.is_active,t.maintenance_mode,t.captcha_enabled,t.access_level,t.meta_title,t.meta_description,t.meta_keywords,t.canonical_url,t.long_article_html,c.name AS category_name FROM tools t INNER JOIN tool_categories c ON c.id=t.category_id'
             . $clause . ' ORDER BY t.sort_order ASC,t.name ASC LIMIT ' . self::PAGE_SIZE . ' OFFSET ' . $offset;
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
@@ -66,6 +66,13 @@ final class ToolsController extends AdminControllerBase
         $metaKeywords = trim((string) $request->input('meta_keywords', ''));
         $canonical = trim((string) $request->input('canonical_url', ''));
         $about = $this->sanitizeAbout((string) $request->input('long_article_html', ''));
+        $captchaEnabled = $this->checked($request->input('captcha_enabled', false));
+        $isFeatured = $this->checked($request->input('is_featured', false));
+        $isActive = $this->checked($request->input('is_active', false));
+        $maintenanceMode = $this->checked($request->input('maintenance_mode', false));
+        if ($captchaEnabled === 1 && (trim((string) getenv('TURNSTILE_SITE_KEY')) === '' || trim((string) getenv('TURNSTILE_SECRET_KEY')) === '')) {
+            return (new Response())->status(422)->json(['error' => 'Configure TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY before enabling CAPTCHA.']);
+        }
 
         if (!$id || $name === '' || mb_strlen($name) > 150 || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) || strlen($slug) > 150
             || $sortOrder === false || $sortOrder < 0 || $sortOrder > 1000000
@@ -98,12 +105,10 @@ final class ToolsController extends AdminControllerBase
                 $redirect = $this->pdo->prepare('INSERT INTO redirects (source_path,target_url,status_code,is_active) VALUES (?,?,301,1) ON DUPLICATE KEY UPDATE target_url=VALUES(target_url),status_code=301,is_active=1');
                 $redirect->execute(['/tools/' . $current['slug'], '/tools/' . $slug]);
             }
-            $save = $this->pdo->prepare('UPDATE tools SET name=?,slug=?,icon=?,sort_order=?,is_featured=?,is_active=?,maintenance_mode=?,access_level=?,meta_title=?,meta_description=?,meta_keywords=?,canonical_url=?,long_article_html=? WHERE id=?');
+            $save = $this->pdo->prepare('UPDATE tools SET name=?,slug=?,icon=?,sort_order=?,is_featured=?,is_active=?,maintenance_mode=?,captcha_enabled=?,access_level=?,meta_title=?,meta_description=?,meta_keywords=?,canonical_url=?,long_article_html=? WHERE id=?');
             $save->execute([
                 $name, $slug, $icon !== '' ? $icon : null, $sortOrder,
-                (int) (bool) $request->input('is_featured', false),
-                (int) (bool) $request->input('is_active', false),
-                (int) (bool) $request->input('maintenance_mode', false),
+                $isFeatured, $isActive, $maintenanceMode, $captchaEnabled,
                 $access, $metaTitle, $metaDescription, $metaKeywords,
                 $canonical !== '' ? $canonical : null, $about, $id,
             ]);
@@ -140,6 +145,11 @@ final class ToolsController extends AdminControllerBase
         $stmt->execute(array_merge([$action === 'enable' ? 1 : 0], $ids));
         $this->audit('bulk_' . $action, 'tool', null);
         return (new Response())->header('Location', '/admin/tools')->status(303)->body('');
+    }
+
+    private function checked(mixed $value): int
+    {
+        return in_array($value, [1, '1', true, 'on'], true) ? 1 : 0;
     }
 
     private function sanitizeAbout(string $html): string
