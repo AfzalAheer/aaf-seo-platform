@@ -150,7 +150,7 @@ final class AnalyticsService
             }
             flock($handle, LOCK_UN);
             return $retained;
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             return [];
         } finally {
             fclose($handle);
