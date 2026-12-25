@@ -178,18 +178,18 @@ $authorizeAnalyticsExport = static function () use ($container): ?Response {
     }
 
     try {
-        $pdo = $container->get(\\AAF\\Database\\Connection::class)->getPdo();
+        $pdo = $container->get(\AAF\\Database\\Connection::class)->getPdo();
         $statement = $pdo->prepare('SELECT role_id, status FROM users WHERE id = ? LIMIT 1');
         $statement->execute([$userId]);
-        $user = $statement->fetch(\\PDO::FETCH_ASSOC);
+        $user = $statement->fetch(\PDO::FETCH_ASSOC);
         if (!is_array($user) || ($user['status'] ?? '') !== 'active' || (int) ($user['role_id'] ?? 0) < 1) {
             return (new Response())->json(['error' => 'Forbidden'], 403);
         }
-        $rbac = new \\AAF\\Security\\RbacManager($pdo);
+        $rbac = new \AAF\\Security\\RbacManager($pdo);
         if (!$rbac->hasPermission((int) $user['role_id'], 'analytics.view')) {
             return (new Response())->json(['error' => 'Forbidden'], 403);
         }
-    } catch (\\Throwable) {
+    } catch (\Throwable) {
         return (new Response())->json(['error' => 'Authorization service unavailable'], 503);
     }
 
