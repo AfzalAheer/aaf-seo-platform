@@ -17,6 +17,8 @@ $csrfToken = htmlspecialchars($_SESSION['_aaf_csrf'], ENT_QUOTES, 'UTF-8');
 require $basePath . '/vendor/autoload.php';
 
 $step = max(1, min(4, (int) ($_POST['step'] ?? $_GET['step'] ?? 1)));
+$installationLogs = $_SESSION['aaf_install_logs'] ?? [];
+$installationComplete = false;
 $errors = [];
 $success = [];
 if (empty($_SESSION['aaf_installation_id'])) {
@@ -144,7 +146,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false]
                 );
                 $migrator = new AAF\Database\Migrator($pdo, $basePath . '/database/migrations');
-                $migrator->migrate();
+                $ranMigrations = $migrator->migrate();
+                $installationLogs = ['Database connection verified.', 'Migration tracking tables ready.'];
+                foreach ($ranMigrations as $migrationId) { $installationLogs[] = 'Migration applied: ' . $migrationId; }
+                if ($ranMigrations === []) { $installationLogs[] = 'Database schema already up to date.'; }
 
                 // Safe fallback from Argon2id to Bcrypt (PASSWORD_DEFAULT) if Argon2id is unsupported
                 $hashAlgo = defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_DEFAULT;
@@ -159,7 +164,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'APP_ENV=' . ($localInstall ? 'local' : 'production'),
                     'APP_DEBUG=' . ($localInstall ? 'true' : 'false'),
                     'AAF_LOCAL_INSTALL_MODE=' . ($localInstall ? 'true' : 'false'),
-                    'APP_URL=' . rtrim((string) ($_POST['app_url'] ?? 'http://localhost'), '/'),
+                    'APP_URL=' . (string) ($_SESSION['aaf_install_app_url'] ?? 'http://localhost'),
                     'DB_HOST=' . $db['host'],
                     'DB_PORT=' . $db['port'],
                     'DB_DATABASE=' . $db['database'],
@@ -174,7 +179,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'AAF_LICENSE_API_URL=' . $licenseApiUrl,
                     'AAF_LICENSE_ENFORCEMENT=' . ($localInstall ? 'false' : 'true'),
                 ];
-                file_put_contents($basePath . '/.env', implode(PHP_EOL, $env) . PHP_EOL, LOCK_EX);
+                if (file_put_contents($basePath . '/.env', implode(PHP_EOL, $env) . PHP_EOL, LOCK_EX) === false) {
+                    throw new RuntimeException('Unable to write the application environment file.');
+                }
+                $installationLogs[] = 'Administrator account initialized.';
+                $installationLogs[] = 'Application environment configuration saved.';
+                $installationLogs[] = 'Installation completed successfully.';
+                $_SESSION['aaf_install_logs'] = $installationLogs;
                 $success[] = 'Installation completed.';
             } catch (Throwable $exception) {
                 $errors[] = 'Installation failed: ' . $exception->getMessage();
@@ -183,11 +194,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Once installation has completed successfully, send the operator directly to sign-in.
-if (in_array('Installation completed.', $success, true)) {
-    header('Location: /login?installed=1', true, 303);
-    exit;
-}
+// Keep the operator on the completion screen with explicit next steps.
+$installationComplete = in_array('Installation completed.', $success, true);
 
 $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 ?>
@@ -221,7 +229,11 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 <div class="steps"><strong>Step <?= $step ?> of 4</strong></div>
 <?php foreach ($errors as $error): ?><p class="error"><?= $escape($error) ?></p><?php endforeach; ?>
 <?php foreach ($success as $message): ?><p class="ok"><?= $escape($message) ?></p><?php endforeach; ?>
-<?php if ($step === 1): ?>
+<?php if ($installationComplete): ?>
+<fieldset><legend>Database Table Creation Log</legend><div style="max-height:300px;overflow:auto;background:#f3f6f4;border:1px solid var(--line);border-radius:10px;padding:14px;font:13px/1.8 ui-monospace,monospace"><?php foreach ($installationLogs as $line): ?><?= $escape($line) ?><br><?php endforeach; ?></div></fieldset>
+<p class="ok">Your AAF SEO Platform installation is complete.</p>
+<div class="actions"><a href="/admin/login">Admin Panel</a><a class="secondary" href="/">Visit Website</a></div>
+<?php elseif ($step === 1): ?>
 <form method="post"><input type="hidden" name="_csrf" value="<?= $csrfToken ?>"><input type="hidden" name="step" value="1">
 <fieldset><legend>PHP Requirements</legend>
 <table class="status-table"><thead><tr><th>#</th><th>Requirement</th><th>Status</th></tr></thead><tbody>
@@ -259,7 +271,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 <label>Password <input name="admin_password" type="password" minlength="12" required></label>
 </fieldset><button>Continue</button></form>
 <?php else: ?>
-<form method="post"><input type="hidden" name="_csrf" value="<?= $csrfToken ?>"><input type="hidden" name="step" value="4"><fieldset><legend>Finalize</legend><label>Application URL <input name="app_url" type="url" value="http://localhost:8000/MYOWNSCRIPT" required></label><p>Review the database and administrator settings, then finalize.</p></fieldset><button <?= $pdoMysql ? '' : 'disabled' ?>>Finalize installation</button></form>
+<form method="post"><input type="hidden" name="_csrf" value="<?= $csrfToken ?>"><input type="hidden" name="step" value="4"><fieldset><legend>Finalize Installation</legend><p>Database connection and administrator details are ready. Continue to create the database schema and initialize your platform.</p><p>Website: <strong><?= $escape($_SESSION['aaf_install_app_url'] ?? '') ?></strong></p></fieldset><button <?= $pdoMysql ? '' : 'disabled' ?>>Install Now</button></form>
 <?php endif; ?>
 </main>
 </body></html>
