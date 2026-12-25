@@ -628,10 +628,12 @@ $authController = new App\Controllers\Auth\AuthController(
     $authRateLimiter,
     new AAF\Security\IpGuard()
 );
+$_SESSION['_aaf_csrf'] = bin2hex(random_bytes(32));
+$loginCsrfToken = $_SESSION['_aaf_csrf'];
 $loginRequest = new AAF\Http\Request(
     ['REQUEST_METHOD' => 'POST', 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_USER_AGENT' => 'AAF auth integration test'],
     [],
-    ['email' => 'auth-test@example.invalid', 'password' => 'correct horse battery staple', 'code' => ''],
+    ['email' => 'auth-test@example.invalid', 'password' => 'correct horse battery staple', 'code' => '', '_csrf' => $loginCsrfToken],
     [],
     []
 );
@@ -701,7 +703,13 @@ $check(
 );
 if ($previousTwoFactorKey === false) putenv('AAF_2FA_ENCRYPTION_KEY'); else putenv('AAF_2FA_ENCRYPTION_KEY=' . $previousTwoFactorKey);
 
-$logoutRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'POST'], [], [], [], []);
+$logoutRequest = new AAF\Http\Request(
+    ['REQUEST_METHOD' => 'POST'],
+    [],
+    ['_csrf' => (string) ($_SESSION['_aaf_csrf'] ?? '')],
+    [],
+    []
+);
 $authController->logout($logoutRequest);
 $check(
     'Login rotates and tracks the PHP session; logout revokes it',
@@ -711,6 +719,14 @@ if (session_status() === PHP_SESSION_ACTIVE) {
     session_destroy();
 }
 $webRoutesForAuth = (string) file_get_contents($root . '/routes/web.php');
+$authControllerSource = (string) file_get_contents($root . '/app/Controllers/Auth/AuthController.php');
+$csrfMiddlewareSource = (string) file_get_contents($root . '/core/Security/CsrfMiddleware.php');
+$check(
+    'Authentication controller independently rejects missing or invalid CSRF tokens',
+    str_contains($authControllerSource, 'private function hasValidCsrfToken')
+        && substr_count($authControllerSource, 'if (!$this->hasValidCsrfToken($request))') === 4
+        && str_contains($csrfMiddlewareSource, 'validateCsrf($token)')
+);
 $check(
     'Login and registration forms have server-side POST routes',
     str_contains($webRoutesForAuth, "post('/auth/login'")
