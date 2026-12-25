@@ -176,13 +176,20 @@ final class UserAccountController
 
         $oldSessionId = session_id();
         $this->sessions->revokeCurrent($userId, $oldSessionId);
-        session_regenerate_id(true);
-        $this->sessions->track(
-            $userId,
-            session_id(),
-            (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown'),
-            substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? 'Unknown device'), 0, 255)
-        );
+        if (!session_regenerate_id(true)) {
+            return (new Response())->json(['error' => 'Session rotation failed. Sign in again.'], 503);
+        }
+        try {
+            $this->sessions->track(
+                $userId,
+                session_id(),
+                (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown'),
+                substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? 'Unknown device'), 0, 255)
+            );
+        } catch (\Throwable $exception) {
+            error_log('[AAF 2FA] Session tracking failed after setup: ' . $exception->getMessage());
+            return (new Response())->json(['error' => 'Two-factor authentication is enabled. Please sign in again.'], 503);
+        }
         $_SESSION['_aaf_csrf'] = bin2hex(random_bytes(32));
         unset($_SESSION['aaf_pending_2fa_secret'], $_SESSION['aaf_pending_2fa_started_at']);
         return (new Response())->json(['status' => 'enabled', 'recovery_codes' => $codes]);
