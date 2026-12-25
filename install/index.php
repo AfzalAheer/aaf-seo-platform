@@ -205,8 +205,19 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
 <style>body{font-family:system-ui;max-width:48rem;margin:2rem auto;padding:1rem}fieldset{margin:1rem 0}label{display:block;margin:.5rem 0}.ok{color:#166534}.error{color:#991b1b}.steps{display:flex;gap:.5rem}
 :root{color-scheme:light;--green:#059669;--green-dark:#047857;--ink:#12251f;--muted:#64756e;--line:#dce9e3;--surface:#fff}
 *{box-sizing:border-box}
-body{max-width:none;min-height:100vh;margin:0;padding:36px 18px;display:grid;place-items:center;background:radial-gradient(circle at 10% 5%,#d1fae5 0,transparent 34%),radial-gradient(circle at 90% 95%,#ccfbf1 0,transparent 30%),#f3f8f5;color:var(--ink);font:15px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-.installer-shell{width:min(760px,100%);padding:clamp(22px,5vw,44px);background:rgba(255,255,255,.96);border:1px solid #dce9e3;border-radius:24px;box-shadow:0 24px 70px #123c2b18}
+body{max-width:none;min-height:100vh;margin:0;padding:0;display:block;background:radial-gradient(circle at 10% 5%,#d1fae5 0,transparent 34%),radial-gradient(circle at 90% 95%,#ccfbf1 0,transparent 30%),#f3f8f5;color:var(--ink);font:15px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.installer-shell{width:min(1180px,calc(100% - 36px));margin:28px auto 18px;padding:clamp(20px,3vw,36px);background:rgba(255,255,255,.97);border:1px solid #dce9e3;border-radius:18px;box-shadow:0 24px 70px #123c2b18}
+.installer-top{background:#10251d;color:#fff;padding:16px max(18px,calc((100% - 1180px)/2));display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.installer-top small{color:#a7f3d0;font-weight:600;margin-left:8px}
+.installer-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:22px}
+.installer-side{background:#142a22;color:#e7f5ed;border-radius:13px;padding:20px;min-height:300px}
+.installer-side strong{display:block;font-size:18px;margin-bottom:5px}.installer-side small{color:#a9c7b7}
+.installer-side nav{margin-top:26px;padding:12px;border-left:3px solid #34d399;background:#1c3a2d;border-radius:7px;font-weight:700}
+.installer-main{min-width:0}.installer-footer{text-align:center;color:#718078;font-size:12px;padding:18px}.installer-footer a{color:#047857;font-weight:700}
+.status-table{width:100%;border-collapse:collapse;margin:12px 0 20px}.status-table td,.status-table th{padding:10px;border-bottom:1px solid var(--line);text-align:left}
+.status-ok,.status-bad{display:inline-block;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:800}.status-ok{color:#166534;background:#dcfce7}.status-bad{color:#991b1b;background:#fee2e2}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}.actions a{display:inline-block;padding:12px 18px;border-radius:9px;background:#059669;color:white;text-decoration:none;font-weight:800}.actions a.secondary{background:#1d789c}
+@media(max-width:720px){.installer-layout{grid-template-columns:1fr}.installer-side{min-height:0}.installer-side nav{margin-top:12px}.installer-shell{width:calc(100% - 20px);margin:10px auto;padding:16px}.installer-top{padding:14px 12px}.status-table td,.status-table th{padding:8px 5px;font-size:12px}}
 .installer-brand{display:flex;align-items:center;gap:13px;padding-bottom:22px;border-bottom:1px solid var(--line);margin-bottom:26px}
 .installer-mark{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(135deg,#34d399,#047857);color:white;font-size:19px;font-weight:900;box-shadow:0 8px 20px #05966935}
 .installer-brand strong{display:block;font-size:16px;letter-spacing:.02em}.installer-brand small{display:block;color:var(--muted);font-size:12px}
@@ -223,10 +234,12 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 @media(max-width:560px){body{padding:14px 10px}.installer-shell{padding:22px 16px;border-radius:18px}fieldset{padding:15px}}
 </style></head>
 <body>
+<div class="installer-top"><span>AAF SEO Platform <small>v1.0.0</small></span><span>Installation Wizard</span></div>
 <main class="installer-shell">
-<header class="installer-brand"><span class="installer-mark">AAF</span><div><strong>AAF Installation Wizard</strong><small>Secure setup · Afzal Aheer Framework</small></div></header>
+<header class="installer-brand"><span class="installer-mark">AAF</span><div><strong>Afzal Aheer Framework</strong><small>Secure setup · SeoXTools.com</small></div></header>
+<div class="installer-layout"><aside class="installer-side"><strong>Welcome</strong><small>Administrator</small><nav>⚙ &nbsp;Installer</nav></aside><section class="installer-main">
 <h1>Let's set up your platform</h1>
-<div class="steps"><strong>Step <?= $step ?> of 4</strong></div>
+<div class="steps"><strong>Step <?= $installationComplete ? 4 : $step ?> of 4</strong></div>
 <?php foreach ($errors as $error): ?><p class="error"><?= $escape($error) ?></p><?php endforeach; ?>
 <?php foreach ($success as $message): ?><p class="ok"><?= $escape($message) ?></p><?php endforeach; ?>
 <?php if ($installationComplete): ?>
@@ -243,10 +256,10 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 <?php endforeach; ?></tbody></table></fieldset>
 <fieldset><legend>Directory &amp; Permissions</legend>
 <table class="status-table"><thead><tr><th>#</th><th>File / Folder Name</th><th>Status</th></tr></thead><tbody>
-<?php $paths = ['Application configuration (.env)' => $basePath, 'Storage directory (/storage/)' => $basePath.'/storage', 'Cache directory (/storage/cache/)' => $basePath.'/storage/cache', 'Logs directory (/storage/logs/)' => $basePath.'/storage/logs', 'Sessions directory (/storage/sessions/)' => $basePath.'/storage/sessions', 'Add-ons directory (/addons/)' => $basePath.'/addons', 'Themes directory (/themes/)' => $basePath.'/themes']; $n = 1; $permissionOk = true; foreach ($paths as $label => $path): $writable = is_dir($path) && is_writable($path); if ($label === 'Application configuration (.env)') { $writable = is_dir($path) && is_writable($path); } if (!$writable) $permissionOk = false; ?>
+<?php $paths = ['Application configuration (.env)' => $basePath, 'Storage directory (/storage/)' => $basePath.'/storage', 'Cache directory (/storage/cache/)' => $basePath.'/storage/cache', 'Logs directory (/storage/logs/)' => $basePath.'/storage/logs', 'Sessions directory (/storage/sessions/)' => $basePath.'/storage/sessions', 'Add-ons directory (/addons/)' => $basePath.'/addons', 'Themes directory (/themes/)' => $basePath.'/themes']; $n = 1; $permissionOk = true; foreach ($paths as $label => $path): $writable = is_dir($path) && is_writable($path); if ($label === 'Application configuration (.env)') { $writable = is_file($basePath.'/.env') ? is_writable($basePath.'/.env') : (is_dir($path) && is_writable($path)); } if (!$writable) $permissionOk = false; ?>
 <tr><td><?= $n++ ?></td><td><?= $escape($label) ?></td><td><?= $writable ? '<span class="status-ok">Writeable</span>' : '<span class="status-bad">Not writeable / Missing</span>' ?></td></tr>
 <?php endforeach; ?></tbody></table></fieldset>
-<?php $requirementsPass = version_compare(PHP_VERSION, '8.2.0', '>=') && $pdoMysql && $missingExtensions === [] && $permissionOk; ?>
+<?php $requirementsPass = version_compare(PHP_VERSION, '8.2.0', '>=') && $pdoMysql && $missingExtensions === [] && !in_array(false, $checks, true) && $permissionOk; ?>
 <?php if ($localDevelopmentMode): ?><p class="ok">Local development mode is active (loopback only). Public installations still require production license verification.</p><?php endif; ?>
 <button <?= $requirementsPass ? '' : 'disabled' ?>>Continue</button></form>
 <?php elseif ($step === 2): ?>
@@ -273,5 +286,6 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 <?php else: ?>
 <form method="post"><input type="hidden" name="_csrf" value="<?= $csrfToken ?>"><input type="hidden" name="step" value="4"><fieldset><legend>Finalize Installation</legend><p>Database connection and administrator details are ready. Continue to create the database schema and initialize your platform.</p><p>Website: <strong><?= $escape($_SESSION['aaf_install_app_url'] ?? '') ?></strong></p></fieldset><button <?= $pdoMysql ? '' : 'disabled' ?>>Install Now</button></form>
 <?php endif; ?>
-</main>
+</section></div>
+</main><footer class="installer-footer">Powered by <a href="https://seoxtools.com" target="_blank" rel="noopener noreferrer">SeoXTools.com</a> · Afzal Aheer Framework</footer>
 </body></html>
