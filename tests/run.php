@@ -414,6 +414,8 @@ $check(
     AAF\Security\AdminPermissionMap::resolve('GET', '/admin/users') === 'users.view'
         && AAF\Security\AdminPermissionMap::resolve('POST', '/admin/backup/restore') === 'backups.restore'
         && AAF\Security\AdminPermissionMap::resolve('DELETE', '/admin/users') === null
+        && AAF\Security\AdminPermissionMap::resolve('GET', '/analytics/export.json') === 'analytics.view'
+        && AAF\Security\AdminPermissionMap::resolve('GET', '/analytics/export.csv') === 'analytics.view'
 );
 
 $adminRoutesSource = (string) file_get_contents($root . '/routes/admin.php');
