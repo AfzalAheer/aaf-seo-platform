@@ -52,7 +52,7 @@ final class ToolController
                     $input = $body;
                 }
                 $result = $tool->execute($input);
-                $this->recordUsage($slug);
+                $this->recordUsage($slug);\n                $this->pdo->prepare('UPDATE tools SET uses_count=uses_count+1 WHERE id=?')->execute([(int) $record['id']]);
                 return (new Response())->json($result->toArray(), $result->success ? 200 : 422);
             }
         }
