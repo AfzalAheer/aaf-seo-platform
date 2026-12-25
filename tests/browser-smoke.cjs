@@ -51,9 +51,24 @@ const { chromium } = require('playwright');
         if (await toggle.isVisible()) {
           await toggle.click();
           record(await toggle.getAttribute('aria-expanded') === 'true', 'Mobile navigation did not open at ' + width + 'px.');
+          record(await toggle.getAttribute('aria-label') === 'Close navigation', 'Mobile menu button label did not update when opened.');
           record(await page.locator('#primary-nav a').first().isVisible(), 'Mobile navigation links are not visible at ' + width + 'px.');
           await page.keyboard.press('Escape');
           record(await toggle.getAttribute('aria-expanded') === 'false', 'Escape did not close mobile navigation at ' + width + 'px.');
+          record(await toggle.getAttribute('aria-label') === 'Open navigation', 'Mobile menu button label did not reset when closed.');
+
+          // Verify RTL mode anchors the mobile drawer to the right edge and
+          // selecting a navigation link closes the drawer.
+          await page.goto(baseURL + '/tools', { waitUntil: 'networkidle' });
+          await page.locator('.utility-bar [data-theme-action="rtl"]').click();
+          await toggle.click();
+          const rtlDrawer = await page.locator('#primary-nav').evaluate(el => {
+            const rect = el.getBoundingClientRect();
+            return { left: rect.left, right: rect.right, width: rect.width };
+          });
+          record(rtlDrawer.right <= width + 1 && rtlDrawer.left >= -1, 'RTL mobile navigation drawer is not positioned at the right edge at ' + width + 'px.');
+          await page.locator('#primary-nav a').first().click();
+          record(await toggle.getAttribute('aria-expanded') === 'false', 'Selecting a mobile navigation link did not close the drawer.');
         }
       } else {
         record(await page.locator('#primary-nav').isVisible(), 'Desktop primary navigation is not visible.');
