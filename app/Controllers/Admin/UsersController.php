@@ -62,6 +62,17 @@ final class UsersController extends AdminControllerBase
         if ($name === '' || strlen($name) > 150 || filter_var($email,FILTER_VALIDATE_EMAIL) === false || strlen($password) < 12) {
             return (new Response())->status(422)->json(['error'=>'Valid name, email, and 12-character password are required']);
         }
+        if ($roleId > 0) {
+            $roleCheck = $this->pdo->prepare('SELECT slug FROM roles WHERE id = ? LIMIT 1');
+            $roleCheck->execute([$roleId]);
+            $roleSlug = $roleCheck->fetchColumn();
+            if (!is_string($roleSlug)) {
+                return (new Response())->status(422)->json(['error' => 'Selected role does not exist']);
+            }
+            if ($roleSlug === 'super-admin' && !$this->actorIsSuperAdmin()) {
+                return (new Response())->status(403)->json(['error' => 'Only a Super Admin may assign the Super Admin role']);
+            }
+        }
         $hash = password_hash($password,PASSWORD_ARGON2ID);
         $statement = $this->pdo->prepare('INSERT INTO users (role_id,name,email,password_hash,status,email_verified_at) VALUES (?, ?, ?, ?, "active", ?)');
         $statement->execute([$roleId ?: null,$name,$email,$hash,(int)$request->input('email_verified',0) ? gmdate('Y-m-d H:i:s') : null]);
@@ -81,10 +92,43 @@ final class UsersController extends AdminControllerBase
         $id=(int)$request->input('id',0); $name=trim((string)$request->input('name','')); $email=trim((string)$request->input('email',''));
         if($id<1||$name===''||filter_var($email,FILTER_VALIDATE_EMAIL)===false) return (new Response())->status(422)->json(['error'=>'Valid user id, name and email are required']);
         $role=$request->input('role_id',''); $password=(string)$request->input('password','');
+        $roleId = $role === '' ? null : (int) $role;
+        $actorId = (int) ($_SESSION['aaf_user_id'] ?? 0);
+        $actorRoleStatement = $this->pdo->prepare('SELECT role_id FROM users WHERE id = ? LIMIT 1');
+        $actorRoleStatement->execute([$actorId]);
+        $actorRoleId = (int) $actorRoleStatement->fetchColumn();
+        if ($id === $actorId && $roleId !== $actorRoleId) {
+            return (new Response())->status(403)->json(['error' => 'You cannot change your own administrative role']);
+        }
+        if ($roleId !== null) {
+            $roleCheck = $this->pdo->prepare('SELECT slug FROM roles WHERE id = ? LIMIT 1');
+            $roleCheck->execute([$roleId]);
+            $roleSlug = $roleCheck->fetchColumn();
+            if (!is_string($roleSlug)) {
+                return (new Response())->status(422)->json(['error' => 'Selected role does not exist']);
+            }
+            if ($roleSlug === 'super-admin' && !$this->actorIsSuperAdmin()) {
+                return (new Response())->status(403)->json(['error' => 'Only a Super Admin may assign the Super Admin role']);
+            }
+        }
         $sql='UPDATE users SET name=?, email=?, role_id=?'.($password!==''?', password_hash=?':'').' WHERE id=?';
-        $params=[$name,$email,$role===''?null:(int)$role]; if($password!== '')$params[]=password_hash($password,PASSWORD_ARGON2ID,['memory_cost'=>65536,'time_cost'=>4,'threads'=>1]); $params[]=$id;
+        $params=[$name,$email,$roleId]; if($password!== '')$params[]=password_hash($password,PASSWORD_ARGON2ID,['memory_cost'=>65536,'time_cost'=>4,'threads'=>1]); $params[]=$id;
         $this->pdo->prepare($sql)->execute($params); $this->audit('update','user',$id);
         return (new Response())->header('Location','/admin/users')->status(302)->body('');
+    }
+
+    private function actorIsSuperAdmin(): bool
+    {
+        $actorId = (int) ($_SESSION['aaf_user_id'] ?? 0);
+        if ($actorId < 1) {
+            return false;
+        }
+        $statement = $this->pdo->prepare(
+            "SELECT 1 FROM users u JOIN roles r ON r.id = u.role_id
+             WHERE u.id = ? AND u.status = 'active' AND r.slug = 'super-admin' LIMIT 1"
+        );
+        $statement->execute([$actorId]);
+        return (bool) $statement->fetchColumn();
     }
 
     /**
