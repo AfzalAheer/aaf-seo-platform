@@ -49,7 +49,7 @@ if (!preg_match('/^[a-z0-9-]+$/', $manifest['slug'])) {
 }
 $entry = str_replace(chr(92), '/', $manifest['entry']);
 if (str_starts_with($entry, '/') || preg_match('/^[A-Za-z]:/', $entry)
-    || str_contains($entry, "\0") || preg_match('~(^|/)\\.\\.(/|$)~', $entry)
+    || str_contains($entry, "\0") || preg_match('~(^|/)[.][.](/|$)~', $entry)
     || in_array('.', explode('/', $entry), true) || str_ends_with($entry, '/')) {
     throw new RuntimeException('Manifest entry path is unsafe.');
 }
@@ -81,7 +81,7 @@ foreach ($iterator as $item) {
     if ($relative === 'addon.json' || in_array($relative, ['.active', '.disabled'], true)) {
         continue;
     }
-    if ($relative === '' || str_starts_with($relative, '/') || preg_match('~(^|/)\\.\\.(/|$)~', $relative)
+    if ($relative === '' || str_starts_with($relative, '/') || preg_match('~(^|/)[.][.](/|$)~', $relative)
         || str_contains($relative, "\0")) {
         throw new RuntimeException('Unsafe file path in add-on source.');
     }
