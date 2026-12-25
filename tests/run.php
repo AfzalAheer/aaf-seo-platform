@@ -1420,6 +1420,17 @@ $check(
 );
 unset($restrictedDashboardHtml);
 
+$releaseAnnouncement = null;
+$releaseAnnouncementState = 'no_release';
+ob_start();
+include $root . '/resources/views/admin/dashboard.php';
+$noReleaseDashboardHtml = (string) ob_get_clean();
+$check(
+    'Dashboard renders a clear no-release result instead of reporting an unverified update',
+    str_contains($noReleaseDashboardHtml, 'update service reported no published release')
+);
+unset($noReleaseDashboardHtml);
+
 unset($analytics, $recentAudit, $recentUsers, $serverSnapshot, $kpis, $dashboardAnalyticsFixture, $dashboardHtml);
 
 $releaseNow = strtotime('2026-12-25 12:00:00 UTC');
@@ -1487,6 +1498,42 @@ $check(
     'Signed update checker writes verified provenance only after a verified manifest response',
     str_contains((string) file_get_contents($root . '/scripts/check-updates.php'), "'verified' => isset")
 );
+
+$updateCheckerSource = (string) file_get_contents($root . '/scripts/check-updates.php');
+$check(
+    'Signed update checker reports outcomes from the actual client result without undefined payload fields',
+    str_contains($updateCheckerSource, "$" . "result['available']")
+        && str_contains($updateCheckerSource, "$" . "result['manifest']['version']")
+        && !str_contains($updateCheckerSource, "$" . "payload['available']")
+        && !str_contains($updateCheckerSource, "$" . "payload['version']")
+);
+$check(
+    'Signed update checker persists an explicit no-release state when the vendor reports no published release',
+    str_contains($updateCheckerSource, "'status' => $" . "noRelease ? 'no_release' : 'manifest'")
+        && str_contains($updateCheckerSource, "'no_release'")
+);
+
+$noReleaseStatusFile = tempnam(sys_get_temp_dir(), 'aaf-no-release-');
+file_put_contents($noReleaseStatusFile, json_encode([
+    'checked_at' => gmdate(DATE_ATOM, $releaseNow),
+    'status' => 'no_release',
+    'verified' => false,
+    'manifest' => null,
+    'signature' => null,
+], JSON_THROW_ON_ERROR));
+$noReleaseStatus = (new App\\Services\\VerifiedReleaseStatusService(
+    $noReleaseStatusFile,
+    '1.2.0',
+    $publicKeyEncoded,
+    static fn (): int => $releaseNow
+))->read();
+$check(
+    'Dashboard distinguishes a fresh no-release response from a malformed or unverified manifest',
+    ($noReleaseStatus['state'] ?? '') === 'no_release'
+        && ($noReleaseStatus['announcement'] ?? null) === null
+        && ($noReleaseStatus['update_notice'] ?? null) === null
+);
+@unlink($noReleaseStatusFile);
 
 $healthStorage = sys_get_temp_dir() . '/aaf-dashboard-health-' . bin2hex(random_bytes(5));
 mkdir($healthStorage, 0700, true);
