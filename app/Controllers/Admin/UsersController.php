@@ -142,8 +142,8 @@ final class UsersController extends AdminControllerBase
              WHERE rp.role_id = ?'
         );
         $statement->execute([$roleId]);
-        $rbac = new \\AAF\\Security\\RbacManager($this->pdo);
-        foreach ($statement->fetchAll(\\PDO::FETCH_COLUMN) as $permissionSlug) {
+        $rbac = new \AAF\Security\RbacManager($this->pdo);
+        foreach ($statement->fetchAll(\PDO::FETCH_COLUMN) as $permissionSlug) {
             if (!$rbac->hasPermission($actorRoleId, (string) $permissionSlug)) {
                 return false;
             }
