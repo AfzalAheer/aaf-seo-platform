@@ -30,6 +30,9 @@ final class AuthController
 
     public function login(Request $request): Response
     {
+        if (!$this->hasValidCsrfToken($request)) {
+            return (new Response())->json(['error' => 'CSRF token validation failed'], 419);
+        }
         $email = strtolower(trim((string) $request->input('email', '')));
         $password = (string) $request->input('password', '');
         $ip = $this->clientIp();
@@ -84,6 +87,9 @@ final class AuthController
 
     public function register(Request $request): Response
     {
+        if (!$this->hasValidCsrfToken($request)) {
+            return (new Response())->json(['error' => 'CSRF token validation failed'], 419);
+        }
         $ip = $this->clientIp();
         if (!$this->ipGuard->allowed($ip) || !$this->rateLimiter->allow('register:' . $ip, 5, 3600)) {
             return $this->registerError('Account creation is temporarily unavailable. Try again later.');
@@ -138,6 +144,9 @@ final class AuthController
 
     public function resendVerification(Request $request): Response
     {
+        if (!$this->hasValidCsrfToken($request)) {
+            return (new Response())->json(['error' => 'CSRF token validation failed'], 419);
+        }
         $email = strtolower(trim((string) $request->input('email', '')));
         $ip = $this->clientIp();
         $generic = 'If a pending account matches that email, a new verification link has been sent.';
@@ -222,6 +231,9 @@ final class AuthController
 
     public function logout(Request $request): Response
     {
+        if (!$this->hasValidCsrfToken($request)) {
+            return (new Response())->json(['error' => 'CSRF token validation failed'], 419);
+        }
         $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
         if ($userId > 0 && session_id() !== '') {
             try {
@@ -247,6 +259,16 @@ final class AuthController
             session_destroy();
         }
         return $this->redirect('/login');
+    }
+
+    private function hasValidCsrfToken(Request $request): bool
+    {
+        $token = $request->header('X-CSRF-Token');
+        if (!is_string($token)) {
+            $token = $request->input('_csrf', '');
+        }
+        $stored = is_string($_SESSION['_aaf_csrf'] ?? null) ? $_SESSION['_aaf_csrf'] : '';
+        return is_string($token) && $token !== '' && $stored !== '' && hash_equals($stored, $token);
     }
 
     private function consumeRecoveryCode(int $userId, string $code): bool
