@@ -101,12 +101,15 @@ final class AdminController extends AdminControllerBase
             'audit' => $canViewAudit ? $count($this->pdo, 'admin_audit_logs') : 0,
         ];
         $recentUsers = [];
+        $recentUsersError = false;
         if ($canViewUsers) {
             try {
                 $recentUsers = $this->pdo->query(
                     'SELECT id, name, status, created_at FROM users ORDER BY created_at DESC, id DESC LIMIT 7'
                 )->fetchAll(\PDO::FETCH_ASSOC);
-            } catch (\Throwable) {
+            } catch (\Throwable $exception) {
+                $recentUsersError = true;
+                error_log('[AAF dashboard] Latest users unavailable: ' . $exception->getMessage());
             }
         }
         $basePath = dirname(__DIR__, 3);
@@ -133,12 +136,15 @@ final class AdminController extends AdminControllerBase
 
 
         $recentAudit = [];
+        $recentAuditError = false;
         if ($canViewAudit) {
             try {
                 $recentAudit = $this->pdo->query(
                     'SELECT action, entity_type, created_at FROM admin_audit_logs ORDER BY created_at DESC LIMIT 8'
                 )->fetchAll();
-            } catch (\Throwable) {
+            } catch (\Throwable $exception) {
+                $recentAuditError = true;
+                error_log('[AAF dashboard] Recent admin activity unavailable: ' . $exception->getMessage());
             }
         }
 
