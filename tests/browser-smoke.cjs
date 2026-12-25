@@ -131,6 +131,9 @@ const { chromium } = require('playwright');
       await modal.getByRole('button', { name: 'Save tool settings' }).click();
       await page.waitForURL('**/admin/tools', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
+      // The edit POST redirects to the unfiltered first page; reapply search
+      // before asserting and exercising the edited row.
+      await page.goto(baseURL + '/admin/tools?q=Word%20Counter%20CI%20QA', { waitUntil: 'networkidle' });
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
       record(await row.locator('[data-modal-open]').count() === 1, 'Tool edit/save did not persist updated name and slug.');
       record((await row.textContent().catch(() => '')).includes('/tools/word-counter-ci-check'), 'Updated public slug is not shown.');
@@ -145,6 +148,7 @@ const { chromium } = require('playwright');
       await page.locator('button[form="bulkTools"]').click();
       await page.waitForURL('**/admin/tools', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
+      await page.goto(baseURL + '/admin/tools?q=Word%20Counter%20CI%20QA', { waitUntil: 'networkidle' });
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
       record((await row.locator('.status').textContent().catch(() => '')).trim() === 'Disabled', 'Bulk disable did not update tool status.');
 
