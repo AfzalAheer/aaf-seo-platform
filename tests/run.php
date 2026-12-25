@@ -1412,6 +1412,7 @@ $restrictedDashboardHtml = (string) ob_get_clean();
 $check(
     'Dashboard hides user, audit, backup, tools and diagnostics links without their permissions',
     !str_contains($restrictedDashboardHtml, 'href="/admin/users"')
+        && !str_contains($restrictedDashboardHtml, 'Latest registered users')
         && !str_contains($restrictedDashboardHtml, 'href="/admin/audit"')
         && !str_contains($restrictedDashboardHtml, 'href="/admin/backups"')
         && !str_contains($restrictedDashboardHtml, 'href="/admin/tools"')
