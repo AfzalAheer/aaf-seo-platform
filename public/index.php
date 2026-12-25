@@ -112,7 +112,8 @@ $pipeline->use(static function (Request $request, callable $next) use ($containe
     $adminOnlyWrite = $request->method() === 'POST'
         && in_array($path, ['/blog/save', '/robots.txt', '/ads.txt'], true);
     $adminOnlyRead = in_array($path, ['/analytics/export.json', '/analytics/export.csv'], true);
-    $requiresAdmin = str_starts_with($path, '/admin') || $adminOnlyWrite || $adminOnlyRead;
+    $isAdminLoginPage = $request->method() === 'GET' && $path === '/admin/login';
+    $requiresAdmin = !$isAdminLoginPage && (str_starts_with($path, '/admin') || $adminOnlyWrite || $adminOnlyRead);
     if (!$requiresAdmin) {
         return $next($request);
     }
@@ -126,6 +127,9 @@ $pipeline->use(static function (Request $request, callable $next) use ($containe
 
     $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
     if ($userId < 1) {
+        if ($request->method() === 'GET' && str_starts_with($path, '/admin/')) {
+            return (new Response())->status(302)->header('Location', '/admin/login')->body('');
+        }
         return (new Response())->json(['error' => 'Unauthenticated'], 401);
     }
 
