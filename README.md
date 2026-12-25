@@ -38,6 +38,8 @@ The installer intentionally refuses to continue when production vendor verificat
 
 The buyer admin includes dashboard analytics, users, roles, tools, categories, themes, AddonsAF, ads, SEO/redirects, blog CMS, settings, SMTP, cache, logs, audit trail, backups, diagnostics, and License & Updates.
 
+Administrative routes are protected by an explicit least-privilege permission map. Roles can receive exact permissions or domain-level grants; the global `admin.*` grant is reserved for the built-in Super Admin role. Unmapped administrative routes fail closed.
+
 Analytics stores page paths without query strings, a daily HMAC of the PHP session ID, device category, optional country code from a trusted Cloudflare ingress, and referring hostname only. It does not persist raw IP addresses, complete user-agent strings, or browser fingerprints. Online visitors are estimated from page activity in the preceding five minutes; this is not a socket-level connection count.
 
 For country attribution, set `TRUST_CLOUDFLARE_COUNTRY=true` only if requests cannot bypass Cloudflare and the origin trusts its country header.

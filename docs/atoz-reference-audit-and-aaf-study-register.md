@@ -258,3 +258,38 @@ Security interpretation: this legacy design is highly privileged executable exte
 - Regression coverage: added; GitHub Actions result for this feature branch is pending at the time of this register update.
 - Same-filesystem directory renames provide atomic publication of the directory entry, not a transaction across filesystem and database state. Power loss, filesystem errors, and a privileged concurrent writer still require operational recovery procedures.
 - Next review: make migration execution transactional where the database supports it, add migration provenance, and review key rotation/revocation. Do not mark these as completed until implemented and tested.
+
+
+## AtoZ admin security study → AAF granular RBAC implementation — 2026-12-25
+
+### AtoZ reference observations
+- Revisited the existing source-study findings for AtoZ SEO Tools v4: admin entry points `Upload/admin/index.php` and `Upload/admin/app.php`, login controller `Upload/admin/controllers/login.php`, and controller/view inventory.
+- Observed AtoZ admin access was primarily gated by session keys `AdminToken` and `AdminID`; the inspected paths did not establish a granular role/permission policy. Individual controller actions still require further review.
+- AtoZ's legacy password hashing, Remember Me cookie behavior, session rotation gap, and plaintext password-reset email were previously recorded. These are anti-patterns; AAF must retain modern password hashing, session regeneration, expiring reset tokens, and explicit authorization.
+- AtoZ SEO Tools v4 remains named in AAF reference comments and docs. Its source code/schema are not copied.
+
+### Existing AAF code review
+- Inspected `public/index.php`, `routes/admin.php`, `core/Security/RbacManager.php`, `core/Security/SecurityManager.php`, `core/Security/CsrfMiddleware.php`, `app/Controllers/Admin/RolesController.php`, `resources/views/admin/roles.php`, `database/migrations/001_create_rbac_and_users.php`, and `database/seeds/InitialSeeder.php`.
+- Static gap: the global admin middleware only checked `admin.*`; the role editor displayed permission checkboxes but `RolesController::save()` did not persist them. Role edit did not restore checked permission assignments, and role deletion could remove a role still assigned to users or the Super Admin role.
+- Route inventory: all 66 route declarations in `routes/admin.php` were compared against the new permission map; no route path was missing from the map. The map also covers three admin-only non-`/admin` POST endpoints (`/blog/save`, `/robots.txt`, `/ads.txt`).
+
+### AAF implementation
+- `core/Security/AdminPermissionMap.php`: maps every administrative method/path to an explicit permission; unmapped admin routes fail closed.
+- `core/Security/RbacManager.php`: supports exact permissions, domain wildcards such as `tools.*`, and the global `admin.*` grant.
+- `public/index.php`: checks the mapped permission rather than requiring only `admin.*`; non-admin routes remain outside the admin authorization middleware except the explicitly mapped admin-only POST endpoints.
+- `database/migrations/011_seed_granular_admin_permissions.php` and `database/seeds/InitialSeeder.php`: add the permission catalogue for existing and fresh installations.
+- `app/Controllers/Admin/RolesController.php`: persists permission assignments transactionally, validates permission IDs, reserves `admin.*` for the built-in Super Admin role, preserves that role's wildcard, and blocks deletion of Super Admin or roles still assigned to users.
+- `resources/views/admin/roles.php`: edit forms now show the saved permission selections.
+- `tests/run.php`: covers exact grants, domain wildcard grants, Super Admin wildcard, denied unrelated permissions, and route mapping.
+
+### Evidence status and remaining risks
+- Source review: static; the AtoZ admin controller/action audit is not complete.
+- Implementation committed to the granular RBAC feature branch; GitHub Actions validation is pending until the branch/PR head completes.
+- Next review: inspect each admin controller for direct invocation paths, role assignment self-escalation, break-glass recovery, and safe handling of permission catalogue changes. UI hiding is not authorization; the middleware remains the enforcement boundary.
+
+
+### Additional privilege-escalation review
+- The first implementation pass exposed a second-order risk: a delegated `roles.manage` user could otherwise edit their own role and grant permissions they did not previously hold.
+- `RolesController::save()` now limits delegated role managers to granting permissions already held by their own active role. Only a Super Admin with `admin.*` can grant broader non-global permissions; the global wildcard itself remains reserved to the built-in Super Admin role.
+- `UsersController` now blocks non-Super Admins from assigning the Super Admin role and blocks an administrator from changing their own role through user management.
+- Route-map regression coverage now checks every route declaration in `routes/admin.php` against `AdminPermissionMap`; adding an unmapped route causes the suite to fail.

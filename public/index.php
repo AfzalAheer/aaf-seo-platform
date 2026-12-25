@@ -78,9 +78,18 @@ if ($redirect !== null) {
 $pipeline->use(new \AAF\Security\CsrfMiddleware($security));
 $pipeline->use(static function (Request $request, callable $next) use ($container): Response {
     $path = $request->path();
-    $adminOnlyWrite = $request->method() === 'POST' && in_array($path, ['/blog/save', '/robots.txt', '/ads.txt'], true);
-    if (!str_starts_with($path, '/admin') && !$adminOnlyWrite) {
+    $adminOnlyWrite = $request->method() === 'POST'
+        && in_array($path, ['/blog/save', '/robots.txt', '/ads.txt'], true);
+    $requiresAdmin = str_starts_with($path, '/admin') || $adminOnlyWrite;
+    if (!$requiresAdmin) {
         return $next($request);
+    }
+
+    $permission = \AAF\Security\AdminPermissionMap::resolve($request->method(), $path);
+    if ($permission === null) {
+        // Fail closed when a new administrative route has not been assigned
+        // an explicit permission in AdminPermissionMap.
+        return (new Response())->json(['error' => 'Administrative permission is not configured'], 403);
     }
 
     $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
@@ -98,7 +107,7 @@ $pipeline->use(static function (Request $request, callable $next) use ($containe
         }
 
         $rbac = new \AAF\Security\RbacManager($pdo);
-        if (!$rbac->hasPermission((int) $user['role_id'], 'admin.*')) {
+        if (!$rbac->hasPermission((int) $user['role_id'], $permission)) {
             return (new Response())->json(['error' => 'Forbidden'], 403);
         }
     } catch (\Throwable) {

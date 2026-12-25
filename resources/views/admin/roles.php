@@ -961,6 +961,21 @@ Slug
 
 <input name="slug" value="<?= htmlspecialchars((string)$role['slug'], ENT_QUOTES, 'UTF-8') ?>" required>
 
+<div class="field">
+<label>Description</label>
+<textarea name="description" maxlength="1000"><?= htmlspecialchars((string)($role['description'] ?? ''), ENT_QUOTES, 'UTF-8') ?></textarea>
+</div>
+
+<fieldset>
+<legend>Permissions</legend>
+<?php foreach (($permissions ?? []) as $permission): ?>
+<label>
+<input type="checkbox" name="permissions[]" value="<?= (int)$permission['id'] ?>" <?= in_array((int)$permission['id'], $rolePermissionMap[(int)$role['id']] ?? [], true) ? 'checked' : '' ?>>
+<?= htmlspecialchars((string)$permission['name'], ENT_QUOTES, 'UTF-8') ?> <code><?= htmlspecialchars((string)$permission['slug'], ENT_QUOTES, 'UTF-8') ?></code>
+</label>
+<?php endforeach; ?>
+</fieldset>
+
 
 </div>
 
