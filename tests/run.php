@@ -320,6 +320,8 @@ if (@symlink($invalidUpdateOutside, $invalidUpdateLink)) {
 }
 $updateStageLeftovers = glob($updateRoot . '/.update-rollback-stage-*') ?: [];
 $check('Failed update rollback cleans staging directories', $updateStageLeftovers === []);
+$updateBackupLeftovers = glob($updateRoot . '/.update-rollback-backup-*') ?: [];
+$check('Failed update rollback cleans empty backup directories', $updateBackupLeftovers === []);
 
 $removeUpdateTree = static function (string $path) use (&$removeUpdateTree): void {
     if (is_link($path) || is_file($path)) {
