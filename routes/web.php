@@ -35,7 +35,24 @@ $router->get('/register', static function () use ($basePath, $security): Respons
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
 
-$router->get('/email/verify', static fn(Request $request): Response => $container->get(AuthController::class)->verifyEmail($request));
+$router->get('/email/verify', static function (Request $request) use ($security): Response {
+    $token = (string) $request->query('token', '');
+    if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
+        return (new Response())->status(400)->body('This verification link is invalid or expired.');
+    }
+    $safeToken = htmlspecialchars($token, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $csrf = htmlspecialchars($security->csrfToken(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $html = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+        . '<meta name="referrer" content="no-referrer"><title>Confirm email address</title><body>'
+        . '<main><h1>Confirm your email address</h1><p>Press the button below to complete email verification.</p>'
+        . '<form method="post" action="/email/verify"><input type="hidden" name="_csrf" value="' . $csrf . '">'
+        . '<input type="hidden" name="token" value="' . $safeToken . '"><button type="submit">Verify email</button></form></main></body></html>';
+    return (new Response())->header('Content-Type', 'text/html; charset=utf-8')
+        ->header('Cache-Control', 'no-store, max-age=0')
+        ->header('Referrer-Policy', 'no-referrer')
+        ->body($html);
+});
+$router->post('/email/verify', static fn(Request $request): Response => $container->get(AuthController::class)->verifyEmail($request));
 $router->post('/auth/login', static fn(Request $request): Response => $container->get(AuthController::class)->login($request));
 $router->post('/auth/register', static fn(Request $request): Response => $container->get(AuthController::class)->register($request));
 $router->post('/auth/verification/resend', static fn(Request $request): Response => $container->get(AuthController::class)->resendVerification($request));
