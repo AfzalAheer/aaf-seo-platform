@@ -474,15 +474,17 @@ Security interpretation: this legacy design is highly privileged executable exte
 - Existing analytics store no raw visitor IP, complete user-agent, query string, or browser fingerprint. Country attribution is accepted only from an explicitly trusted Cloudflare ingress header.
 - AAF's dashboard route is protected by `dashboard.view`; detailed modules have their own route permissions. Dashboard additions must not expose account email addresses, raw login IPs, server secrets, or filesystem paths to users who only have dashboard access.
 
-### AAF dashboard expansion in progress
-- `AnalyticsService` and `DatabaseAnalyticsService` now expose seven complete UTC-day buckets with pageview and distinct rotating-HMAC visitor counts, including zero-traffic days.
-- `AdminController` now assembles today's new-user count, active-user count, active-tool count, category/post/audit totals, latest seven account registrations (name/status/date only), and a safe runtime snapshot (PHP version, database driver/version, required extension availability).
-- `resources/views/admin/dashboard.php` now renders the seven-day traffic chart, today's new-user KPI, latest registrations, expanded platform inventory, runtime checks, and shortcuts to core management modules while retaining the existing audience, top-page/tool, referrer, recent-visitor, recent-admin-activity, and signed-update notice sections.
+### AAF Buyer Dashboard — PR #14 (merged)
+- `AnalyticsService` and `DatabaseAnalyticsService` expose seven complete UTC-day buckets with pageview and distinct rotating-HMAC visitor counts, including zero-traffic days.
+- `AdminController` assembles today's new-user count, active-user count, active-tool count, category/post/audit totals, latest seven account registrations (name/status/date only), and a safe runtime snapshot (PHP version, database driver/version, required extension availability).
+- `resources/views/admin/dashboard.php` renders the four KPI cards, seven-day traffic chart, top pages/tools, countries, device categories, referrer hostnames, recent visitor activity, latest registrations, recent admin activity, platform inventory, runtime checks, management shortcuts, and update notice panel. KPI values refresh every 30 seconds.
 - The dashboard deliberately does not reproduce AtoZ's raw IP/browser display, raw server address, CPU/memory probes, or vendor HTTP news feed. Detailed host diagnostics remain behind the dedicated Diagnostics permission/module.
-- `tests/run.php` adds regression checks for seven-day trend completeness, zero-traffic days, UTC date alignment, and unique-visitor aggregation for both database and file analytics backends.
+- Database trend aggregation uses SQL grouping and distinct visitor hashes rather than loading all analytics events into application memory.
+- `tests/run.php` covers seven-day trend completeness, zero-traffic days, UTC date alignment, and unique-visitor aggregation for database and file analytics backends.
 
 ### Evidence and release status
 - AtoZ dashboard source study: direct static inspection completed for the listed dashboard controller, view, navigation, request lifecycle, and tracking helper. This is not a full audit of every analytics report or every admin controller action.
-- AAF dashboard changes are on `feature/complete-admin-dashboard`; they are not merged yet. Treat the feature as pending until exact-head PHP regression and phase-two security CI pass and the pull request is reviewed.
-- Remaining dashboard QA after CI: exercise the admin route with a migrated MySQL database; verify empty/large datasets; check date-boundary behavior under non-UTC PHP timezone; verify responsive layout and chart labels in mobile browsers; and test least-privilege dashboard-only accounts.
+- AAF PR #14, [Build complete AAF buyer dashboard from AtoZ feature study](https://github.com/AfzalAheer/aaf-seo-platform/pull/14), was merged into `main`. Merge commit: `2ee7948afea10ed69656a8f96c3f46ace94a9e6d`.
+- Exact-head PR validation and post-merge GitHub Actions run `51746965678` passed; the regression suite reported 84 passing checks and phase-two security checks passed.
+- Remaining production QA: exercise the admin route with a migrated live MySQL database; verify empty/large datasets; check date-boundary behavior under non-UTC PHP timezone; verify responsive layout and chart labels in mobile browsers; and test least-privilege dashboard-only accounts. CI is not a substitute for these live checks.
 - No AtoZ source code or database schema has been copied. AtoZ SEO Tools v4 remains the named behavioral reference; AAF's implementation and analytics schema are independently written.
