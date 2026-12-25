@@ -245,4 +245,4 @@ final class ToolsController extends AdminControllerBase
         }
         return $safeHtml;
     }
-}}
+}
