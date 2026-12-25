@@ -1,14 +1,14 @@
 :root {
-  --color-primary: #3157d5;
-  --color-primary-hover: #2448bc;
-  --color-primary-soft: #edf2ff;
-  --color-accent: #7957d5;
-  --color-bg: #f5f7fb;
+  --color-primary: #166534;
+  --color-primary-hover: #14532d;
+  --color-primary-soft: #edf7f0;
+  --color-accent: #0f766e;
+  --color-bg: #f7faf8;
   --color-surface: #ffffff;
   --color-surface-raised: #ffffff;
-  --color-text: #182033;
-  --color-muted: #5d6678;
-  --color-border: #dce3ef;
+  --color-text: #17231c;
+  --color-muted: #59685f;
+  --color-border: #dce8df;
   --color-success: #137a4b;
   --color-warning: #9a6700;
   --color-danger: #b42318;
@@ -175,7 +175,7 @@ button,
   place-items: center;
   border-radius: 12px;
   color: #fff;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+  background: linear-gradient(135deg, #166534, #0f766e);
   box-shadow: 0 8px 18px color-mix(in srgb, var(--color-primary) 28%, transparent);
 }
 
