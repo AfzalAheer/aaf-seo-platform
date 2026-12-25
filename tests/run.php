@@ -221,6 +221,14 @@ $check(
     $environmentKeyring->resolve('publisher-new') === base64_encode(sodium_crypto_sign_publickey($rotationNewPair))
         && $environmentKeyring->isRevoked('publisher-old')
 );
+putenv('AAF_ADDON_TRUSTED_KEYS=[]');
+$invalidKeyringRejected = false;
+try {
+    AAF\Addons\TrustedKeyring::fromEnvironment();
+} catch (RuntimeException) {
+    $invalidKeyringRejected = true;
+}
+$check('AddonsAF rejects malformed trusted-keyring configuration', $invalidKeyringRejected);
 if ($previousTrustedKeys === false) putenv('AAF_ADDON_TRUSTED_KEYS'); else putenv('AAF_ADDON_TRUSTED_KEYS=' . $previousTrustedKeys);
 if ($previousLegacyPublicKey === false) putenv('AAF_ADDON_PUBLIC_KEY'); else putenv('AAF_ADDON_PUBLIC_KEY=' . $previousLegacyPublicKey);
 if ($previousRevokedKeyIds === false) putenv('AAF_ADDON_REVOKED_KEY_IDS'); else putenv('AAF_ADDON_REVOKED_KEY_IDS=' . $previousRevokedKeyIds);
