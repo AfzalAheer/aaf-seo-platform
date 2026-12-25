@@ -1,9 +1,5 @@
 <?php
 
-/**
- * core/Security/SessionManager.php component for the AAF platform.
- */
-
 declare(strict_types=1);
 
 namespace AAF\Security;
@@ -11,68 +7,57 @@ namespace AAF\Security;
 use AAF\Database\Connection;
 use PDO;
 
-/**
- * SessionManager class implementation.
- */
+/** Tracks hashed session identifiers and supports per-session revocation. */
 final class SessionManager
 {
-    /**
-     * Execute the __construct operation.
-     *
-     * @return mixed
-     */
     public function __construct(private readonly Connection $connection)
     {
     }
 
-    /**
-     * Execute the track operation.
-     *
-     * @return mixed
-     */
     public function track(int $userId, string $sessionId, string $ipAddress, string $deviceLabel): void
     {
-        $hash = hash('sha256', $sessionId);
+        if ($userId < 1 || $sessionId === '') {
+            throw new \InvalidArgumentException('A user and session identifier are required.');
+        }
         $statement = $this->connection->getPdo()->prepare(
             'INSERT INTO user_sessions (user_id, session_id_hash, ip_address, device_label, last_active_at)
-             VALUES (?, ?, ?, ?, UTC_TIMESTAMP())
-             ON DUPLICATE KEY UPDATE ip_address = VALUES(ip_address), device_label = VALUES(device_label), last_active_at = UTC_TIMESTAMP(), revoked_at = NULL'
+             VALUES (?, ?, ?, ?, ' . $this->utcNowExpression() . ')'
         );
-        $statement->execute([$userId, $hash, $ipAddress, $deviceLabel]);
+        // A revoked session hash is never reactivated. Login must rotate to a
+        // fresh PHP session ID before a new row is inserted.
+        $statement->execute([$userId, hash('sha256', $sessionId), $ipAddress, $deviceLabel]);
     }
 
-    /**
-     * Execute the touch operation.
-     *
-     * @return mixed
-     */
     public function touch(string $sessionId): void
     {
-        $statement = $this->connection->getPdo()->prepare('UPDATE user_sessions SET last_active_at = UTC_TIMESTAMP() WHERE session_id_hash = ? AND revoked_at IS NULL');
+        $statement = $this->connection->getPdo()->prepare(
+            'UPDATE user_sessions SET last_active_at = ' . $this->utcNowExpression()
+            . ' WHERE session_id_hash = ? AND revoked_at IS NULL'
+        );
         $statement->execute([hash('sha256', $sessionId)]);
     }
 
-    /**
-     * Execute the revoke operation.
-     *
-     * @return mixed
-     */
     public function revoke(int $userId, ?int $sessionDatabaseId = null): void
     {
         $pdo = $this->connection->getPdo();
         if ($sessionDatabaseId !== null) {
-            $statement = $pdo->prepare('UPDATE user_sessions SET revoked_at = UTC_TIMESTAMP() WHERE id = ? AND user_id = ?');
+            $statement = $pdo->prepare(
+                'UPDATE user_sessions SET revoked_at = ' . $this->utcNowExpression() . ' WHERE id = ? AND user_id = ?'
+            );
             $statement->execute([$sessionDatabaseId, $userId]);
             return;
         }
-        $statement = $pdo->prepare('UPDATE user_sessions SET revoked_at = UTC_TIMESTAMP() WHERE user_id = ?');
+        $statement = $pdo->prepare(
+            'UPDATE user_sessions SET revoked_at = ' . $this->utcNowExpression() . ' WHERE user_id = ?'
+        );
         $statement->execute([$userId]);
     }
 
     public function revokeCurrent(int $userId, string $sessionId): void
     {
         $statement = $this->connection->getPdo()->prepare(
-            'UPDATE user_sessions SET revoked_at = UTC_TIMESTAMP() WHERE user_id = ? AND session_id_hash = ? AND revoked_at IS NULL'
+            'UPDATE user_sessions SET revoked_at = ' . $this->utcNowExpression()
+            . ' WHERE user_id = ? AND session_id_hash = ? AND revoked_at IS NULL'
         );
         $statement->execute([$userId, hash('sha256', $sessionId)]);
     }
@@ -86,11 +71,7 @@ final class SessionManager
         return (bool) $statement->fetchColumn();
     }
 
-    /**
-     * Execute the activeSessions operation.
-     *
-     * @return mixed
-     */
+    /** @return list<array<string,mixed>> */
     public function activeSessions(int $userId): array
     {
         $statement = $this->connection->getPdo()->prepare(
@@ -99,5 +80,12 @@ final class SessionManager
         );
         $statement->execute([$userId]);
         return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    private function utcNowExpression(): string
+    {
+        return $this->connection->getPdo()->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql'
+            ? 'UTC_TIMESTAMP()'
+            : 'CURRENT_TIMESTAMP';
     }
 }
