@@ -22,6 +22,12 @@ $router->get('/assets/app.js', static function () use ($basePath): Response {
 $router->get('/', static function (Request $request) use ($config, $security): Response {
     return (new Response())->json(['name' => $config->get('app.name'), 'status' => 'ok', 'csrf_token' => $security->csrfToken()]);
 });
+$router->get('/admin/login', static function () use ($basePath, $security): Response {
+    $security->csrfToken();
+    ob_start();
+    include $basePath . '/themes/aaf-default/templates/admin-login.php';
+    return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
+});
 $router->get('/login', static function () use ($basePath, $security): Response {
     $security->csrfToken();
     ob_start();
@@ -54,6 +60,7 @@ $router->get('/email/verify', static function (Request $request) use ($security)
 });
 $router->post('/email/verify', static fn(Request $request): Response => $container->get(AuthController::class)->verifyEmail($request));
 $router->post('/auth/login', static fn(Request $request): Response => $container->get(AuthController::class)->login($request));
+$router->post('/auth/admin-login', static fn(Request $request): Response => $container->get(AuthController::class)->login($request, true));
 $router->post('/auth/register', static fn(Request $request): Response => $container->get(AuthController::class)->register($request));
 $router->post('/auth/verification/resend', static fn(Request $request): Response => $container->get(AuthController::class)->resendVerification($request));
 $router->post('/auth/logout', static fn(Request $request): Response => $container->get(AuthController::class)->logout($request));
