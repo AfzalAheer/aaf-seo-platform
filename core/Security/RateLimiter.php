@@ -17,6 +17,7 @@ final class RateLimiter
         if (!is_dir($storageDirectory) && !mkdir($storageDirectory, 0700, true) && !is_dir($storageDirectory)) {
             throw new RuntimeException('Unable to create rate-limit storage directory.');
         }
+        @chmod($storageDirectory, 0700);
     }
 
     public function allow(string $key, int $limit, int $windowSeconds): bool
@@ -43,7 +44,7 @@ final class RateLimiter
             $raw = stream_get_contents($handle);
             $attempts = is_string($raw) && $raw !== '' ? json_decode($raw, true) : [];
             if (!is_array($attempts)) {
-                $attempts = [];
+                throw new RuntimeException('Rate-limit record is corrupt; refusing to reset the limit.');
             }
             $now = microtime(true);
             $attempts = array_values(array_filter(
@@ -58,7 +59,8 @@ final class RateLimiter
             }
             $encoded = json_encode($attempts, JSON_THROW_ON_ERROR);
             rewind($handle);
-            if (!ftruncate($handle, 0) || fwrite($handle, $encoded) === false || !fflush($handle)) {
+            $written = ftruncate($handle, 0) ? fwrite($handle, $encoded) : false;
+            if ($written !== strlen($encoded) || !fflush($handle)) {
                 throw new RuntimeException('Unable to persist rate-limit record.');
             }
             return $allowed;
