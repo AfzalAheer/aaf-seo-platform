@@ -1361,6 +1361,23 @@ $check(
 );
 @unlink($analyticsFile);
 
+$retentionNow = strtotime('2026-12-25 12:00:00 UTC');
+$retentionFile = sys_get_temp_dir() . '/aaf-analytics-retention-' . bin2hex(random_bytes(5)) . '.json';
+file_put_contents($retentionFile, json_encode([
+    ['created_at' => gmdate(DATE_ATOM, $retentionNow - (31 * 86400)), 'path' => '/expired-event'],
+    ['created_at' => gmdate(DATE_ATOM, $retentionNow - 86400), 'path' => '/retained-event'],
+], JSON_THROW_ON_ERROR));
+$retentionAnalytics = new App\Services\AnalyticsService($retentionFile, static fn (): int => $retentionNow);
+$retainedEvents = $retentionAnalytics->rows();
+$retentionFileContents = (string) file_get_contents($retentionFile);
+$check(
+    'File analytics prunes expired events from disk during locked reads',
+    count($retainedEvents) === 1
+        && ($retainedEvents[0]['path'] ?? '') === '/retained-event'
+        && !str_contains($retentionFileContents, '/expired-event')
+);
+@unlink($retentionFile);
+
 $frontControllerSource = (string) file_get_contents($root . '/public/index.php');
 $check(
     'File analytics fallback receives the same trusted country and referrer context as database analytics',
