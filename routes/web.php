@@ -68,6 +68,7 @@ $router->post('/password/reset', static function (Request $request) use ($securi
                     $consume->execute([hash('sha256', $token)]);
                     if ($consume->rowCount() !== 1) throw new RuntimeException('Password reset token was already consumed');
                     $pdo->prepare('UPDATE user_sessions SET revoked_at = UTC_TIMESTAMP() WHERE user_id = ? AND revoked_at IS NULL')->execute([$userId]);
+                    $pdo->prepare('UPDATE api_tokens SET revoked_at = UTC_TIMESTAMP() WHERE user_id = ? AND revoked_at IS NULL')->execute([$userId]);
                 }
                 $pdo->commit();
             } catch (\Throwable $e) {
@@ -77,6 +78,10 @@ $router->post('/password/reset', static function (Request $request) use ($securi
             return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body($generic);
         }
         $email = strtolower(trim((string) $request->input('email', '')));
+        $clientIp = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+        if (!$container->get(\\AAF\\Security\\RateLimiter::class)->allow('password-reset-request:' . $clientIp, 5, 3600)) {
+            return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body($generic);
+        }
         if (filter_var($email, FILTER_VALIDATE_EMAIL) !== false) {
             $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ? AND status = 'active' LIMIT 1");
             $stmt->execute([$email]);
@@ -89,6 +94,9 @@ $router->post('/password/reset', static function (Request $request) use ($securi
                     $pdo->prepare('DELETE FROM password_reset_tokens WHERE user_id = ?')->execute([$userId]);
                     $pdo->prepare('INSERT INTO password_reset_tokens (user_id,token_hash,expires_at) VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 60 MINUTE))')->execute([$userId, hash('sha256', $rawToken)]);
                     $baseUrl = rtrim((string) (getenv('APP_URL') ?: 'http://localhost'), '/');
+                    if (strtolower((string) (getenv('APP_ENV') ?: '')) === 'production' && !str_starts_with(strtolower($baseUrl), 'https://')) {
+                        throw new RuntimeException('APP_URL must use HTTPS in production.');
+                    }
                     $url = $baseUrl.'/password/reset?token='.rawurlencode($rawToken);
                     if (!(new \AAF\Support\SmtpMailer())->sendPasswordReset($pdo, $email, $url)) {
                         $pdo->prepare('DELETE FROM password_reset_tokens WHERE user_id = ?')->execute([$userId]);
