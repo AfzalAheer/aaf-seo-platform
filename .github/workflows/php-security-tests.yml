@@ -2,9 +2,8 @@ name: PHP security and regression tests
 
 on:
   pull_request:
-    branches: [main]
   push:
-    branches: [main, fix/auth-security-hardening]
+    branches: ['**']
 
 permissions:
   contents: read
