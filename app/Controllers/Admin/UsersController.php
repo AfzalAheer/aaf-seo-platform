@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\\Controllers\\Admin;
+namespace App\Controllers\Admin;
 
-use AAF\\Http\\Request;
-use AAF\\Http\\Response;
-use AAF\\Security\\RbacManager;
+use AAF\Http\Request;
+use AAF\Http\Response;
+use AAF\Security\RbacManager;
 use PDO;
 use Throwable;
 
@@ -93,7 +93,7 @@ final class UsersController extends AdminControllerBase
                 password_hash($password, PASSWORD_ARGON2ID),
                 filter_var($request->input('email_verified', false), FILTER_VALIDATE_BOOLEAN) ? gmdate('Y-m-d H:i:s') : null,
             ]);
-        } catch (\\PDOException $error) {
+        } catch (\PDOException $error) {
             if ($this->isUniqueViolation($error)) return (new Response())->status(409)->json(['error' => 'That email address is already in use']);
             throw $error;
         }
@@ -134,7 +134,7 @@ final class UsersController extends AdminControllerBase
         $params[] = $id;
         try {
             $this->pdo->prepare($sql)->execute($params);
-        } catch (\\PDOException $error) {
+        } catch (\PDOException $error) {
             if ($this->isUniqueViolation($error)) return (new Response())->status(409)->json(['error' => 'That email address is already in use']);
             throw $error;
         }
@@ -237,7 +237,7 @@ final class UsersController extends AdminControllerBase
         )->fetchColumn();
     }
 
-    private function isUniqueViolation(\\PDOException $error): bool
+    private function isUniqueViolation(\PDOException $error): bool
     {
         return (string) $error->getCode() === '23000' || (string) $error->getCode() === '23505';
     }
