@@ -7,6 +7,8 @@ namespace App\Controllers\Tools;
 use AAF\Http\Request;
 use AAF\Http\Response;
 use App\Tools\ToolRegistry;
+use App\Services\EntitlementService;
+use App\Services\TurnstileVerifier;
 use PDO;
 use Throwable;
 
@@ -75,10 +77,27 @@ final class ToolController
             return (new Response())->json(['error' => 'Authentication required'], 401);
         }
         if ($record['access_level'] === 'premium') {
-            return (new Response())->json(['error' => 'Premium access provider is not configured'], 503);
+            if ($userId < 1) {
+                return (new Response())->json(['error' => 'Authentication required for premium tools'], 401);
+            }
+            try {
+                if (!(new EntitlementService($this->pdo))->hasActive($userId, 'tools.premium')) {
+                    return (new Response())->json(['error' => 'An active premium entitlement is required'], 403);
+                }
+            } catch (Throwable) {
+                return (new Response())->json(['error' => 'Premium entitlement service is temporarily unavailable'], 503);
+            }
         }
         if ((int) $record['captcha_enabled'] === 1) {
-            return (new Response())->json(['error' => 'CAPTCHA provider is not configured'], 503);
+            $appHost = (string) (parse_url((string) (getenv('APP_URL') ?: ''), PHP_URL_HOST) ?: '');
+            $verifier = new TurnstileVerifier((string) (getenv('TURNSTILE_SECRET_KEY') ?: ''), $appHost !== '' ? $appHost : null);
+            if (!$verifier->isConfigured()) {
+                return (new Response())->json(['error' => 'CAPTCHA verification is not configured'], 503);
+            }
+            $captchaToken = (string) $request->input('cf-turnstile-response', $request->input('captcha_token', ''));
+            if (!$verifier->verify($captchaToken, (string) ($_SERVER['REMOTE_ADDR'] ?? ''))) {
+                return (new Response())->json(['error' => 'CAPTCHA verification failed; please try again'], 422);
+            }
         }
 
         $tool = $this->registry()[$slug] ?? null;
