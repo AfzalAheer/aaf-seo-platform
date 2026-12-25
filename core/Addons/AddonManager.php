@@ -174,6 +174,9 @@ final class AddonManager
             if (is_link($target)) {
                 throw new RuntimeException('Installed add-on target must not be a symbolic link.');
             }
+            if (file_exists($target) && !is_dir($target)) {
+                throw new RuntimeException('Installed add-on target exists but is not a directory.');
+            }
 
             $payload = $workDirectory . DIRECTORY_SEPARATOR . 'payload';
             if (!mkdir($payload, 0700)) {
@@ -410,8 +413,19 @@ final class AddonManager
      */
     private function moveDirectoryContents(string $source, string $target): void
     {
-        foreach (glob(rtrim($source, '/') . '/*') ?: [] as $item) {
-            rename($item, rtrim($target, '/') . '/' . basename($item));
+        $items = scandir($source);
+        if ($items === false) {
+            throw new RuntimeException('Unable to read nested add-on package directory.');
+        }
+        foreach ($items as $name) {
+            if ($name === '.' || $name === '..') {
+                continue;
+            }
+            $item = rtrim($source, '/') . '/' . $name;
+            $destination = rtrim($target, '/') . '/' . $name;
+            if (!rename($item, $destination)) {
+                throw new RuntimeException('Unable to normalize nested add-on package layout.');
+            }
         }
     }
 
