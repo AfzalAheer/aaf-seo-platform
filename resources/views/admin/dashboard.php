@@ -208,6 +208,7 @@ $formatDashboardBytes = static function (mixed $bytes): string {
         </tbody></table></div>
     </article>
 <?php endif; ?>
+</section>
 <?php if (!empty($canViewAuthHistory)): ?>
 <section class="panel dashboard-recent" style="margin-bottom:16px">
     <header class="panel-header">
@@ -238,8 +239,6 @@ $formatDashboardBytes = static function (mixed $bytes): string {
     <p class="dashboard-table-note">Network addresses, attempted email identifiers and full browser signatures are not displayed.</p>
 </section>
 <?php endif; ?>
-
-</section>
 
 <section class="grid-2 dashboard-panels">
     <article class="panel">
