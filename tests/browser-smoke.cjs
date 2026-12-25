@@ -150,14 +150,27 @@ const { chromium } = require('playwright');
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
       record((await row.locator('.status').textContent().catch(() => '')).trim() === 'Disabled', 'Bulk disable did not update tool status.');
 
+      // The preserved active-only filter correctly hides the row after it is
+      // disabled. Switch the status filter to inactive before re-enabling it.
+      await page.locator('#toolStatus').selectOption('inactive');
+      await page.getByRole('button', { name: 'Filter' }).click();
+      await page.waitForLoadState('networkidle');
+      record(page.url().includes('status=inactive'), 'Inactive status filter was not applied after bulk disable.');
+      row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
+      record(await row.locator('[data-tool-select]').count() === 1, 'Disabled tool is not visible under the inactive filter.');
       await row.locator('[data-tool-select]').check();
       await page.locator('#bulkAction').selectOption('enable');
       await page.locator('button[form="bulkTools"]').click();
-      await page.waitForURL('**/admin/tools', { timeout: 15000 });
+      await page.waitForURL('**/admin/tools**', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
-      // Bulk actions also redirect to the unfiltered listing. Reapply the
-      // search before checking the row, which may not be on the first page.
-      await page.goto(baseURL + '/admin/tools?q=Word%20Counter%20CI%20QA', { waitUntil: 'networkidle' });
+      // The preserved inactive-only filter now correctly hides the re-enabled row.
+      await page.locator('#toolStatus').selectOption('active').catch(async () => {
+        await page.goto(baseURL + '/admin/tools?q=Word%20Counter%20CI%20QA&status=active', { waitUntil: 'networkidle' });
+      });
+      if (page.url().includes('status=inactive')) {
+        await page.getByRole('button', { name: 'Filter' }).click();
+        await page.waitForLoadState('networkidle');
+      }
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
       record((await row.locator('.status').textContent().catch(() => '')).trim() === 'Enabled', 'Bulk enable did not restore tool status.');
 
