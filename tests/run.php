@@ -308,6 +308,26 @@ if ($addonCapabilities) {
         implode(' ', $publisherOutput)
     );
 
+    $publisherLinkDirectory = $publisherSource . '/linked-directory';
+    mkdir($publisherLinkDirectory, 0700, true);
+    file_put_contents($publisherLinkDirectory . '/linked.txt', 'linked');
+    $publisherSymlink = $publisherSource . '/linked-source';
+    if (@symlink($publisherLinkDirectory, $publisherSymlink)) {
+        $linkedOutput = [];
+        exec(
+            escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/vendor-service/bin/sign-addon.php')
+                . ' ' . escapeshellarg($publisherSource) . ' ' . escapeshellarg($verificationRoot . '/linked-source.zip') . ' 2>&1',
+            $linkedOutput,
+            $linkedStatus
+        );
+        $check('Publisher CLI rejects symlinked source directories', $linkedStatus !== 0);
+        unlink($publisherSymlink);
+    } else {
+        $skipped[] = 'AddonsAF publisher symlink-directory check (symlink creation unavailable)';
+    }
+    unlink($publisherLinkDirectory . '/linked.txt');
+    rmdir($publisherLinkDirectory);
+
     $tamperedZip = $verificationRoot . '/tampered-addon.zip';
     $tamperedArchive = new ZipArchive();
     $tamperedArchive->open($tamperedZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
@@ -337,6 +357,20 @@ if ($addonCapabilities) {
         $target = $addonsDirectory . '/verify-addon';
         $snapshot = (string) ($installed['snapshot'] ?? '');
         $check('AddonsAF install uses isolated temporary directories', is_file($target . '/addon.json') && $snapshot !== '');
+        $manager->activate('verify-addon');
+        $activationPassed = is_file($target . '/.active');
+        $manager->activate('verify-addon', false);
+        $check('AddonsAF activation revalidates the installed signature', $activationPassed && !is_file($target . '/.active'));
+
+        $migrationDb = new PDO('sqlite::memory:');
+        $migrationRejected = false;
+        try {
+            $manager->migrate('verify-addon', $migrationDb);
+        } catch (RuntimeException $exception) {
+            $migrationRejected = str_contains($exception->getMessage(), 'migrations capability');
+        }
+        $check('AddonsAF migration execution requires explicit capability', $migrationRejected);
+
         (new AAF\Addons\SnapshotRollback($snapshotDirectory))->rollback($snapshot, $target);
         $check(
             'AddonsAF rollback restores the previous add-on contents',
