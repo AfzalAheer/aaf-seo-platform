@@ -66,7 +66,7 @@ The command prints the slug, number of files, final ZIP SHA-256, and output path
 
 ## Buyer-side runtime verification
 
-Before an active provider is included, `AddonProviderLoader` verifies the installed `addon.json` against `AAF_ADDON_PUBLIC_KEY` and hashes the installed files. The signed file set must match the installed regular-file set exactly; runtime marker files `.active` and `.disabled` and `addon.json` itself are excluded. Missing trust keys, modified/missing/extra files, and symlinks fail closed. This is an integrity gate, not a sandbox, and a filesystem writer with sufficient privileges may still race verification and file inclusion (TOCTOU).
+Before an active provider is included, `AddonProviderLoader` verifies the installed `addon.json` against the key selected by its signed `signature_key_id` in `AAF_ADDON_TRUSTED_KEYS` (or the backward-compatible `legacy` key) and hashes the installed files. The signed file set must match the installed regular-file set exactly; runtime marker files `.active` and `.disabled` and `addon.json` itself are excluded. Missing trust keys, modified/missing/extra files, and symlinks fail closed. This is an integrity gate, not a sandbox, and a filesystem writer with sufficient privileges may still race verification and file inclusion (TOCTOU).
 
 ## Key rotation and revocation
 
