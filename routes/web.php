@@ -160,20 +160,6 @@ $router->get('/tools', static function () use ($basePath): Response {
     include $basePath . '/themes/aaf-default/templates/home.php';
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
-foreach ([
-    'meta-tag-generator','keyword-density','robots-txt-generator','sitemap-builder','slug-generator','serp-preview','redirect-generator','canonical-url-generator',
-    'word-counter','case-converter','lorem-ipsum','text-reverser','remove-duplicates','whitespace-cleaner','markdown-preview',
-    'image-resizer','image-cropper','image-compressor','format-converter','watermark-tool','base64-image',
-    'json-formatter','regex-tester','hash-generator','uuid-generator','timestamp-converter','url-encoder',
-    'percentage-calculator','loan-calculator','bmi-calculator','age-calculator','unit-converter'
-] as $toolSlug) {
-    $router->get('/tools/' . $toolSlug, static function () use ($basePath, $toolSlug): Response {
-        ob_start();
-        $title = ucwords(str_replace('-', ' ', $toolSlug));
-        include $basePath . '/themes/aaf-default/templates/tool.php';
-        return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
-    });
-}
 $router->get('/tools/{slug}', static function (Request $request) use ($basePath, $container): Response {
     $slug = trim((string) basename($request->path()));
     if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) {
