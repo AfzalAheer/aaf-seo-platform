@@ -1708,6 +1708,13 @@ $check(
         && str_contains($adminLayoutSource, "setMobileNavigation(false)")
 );
 
+$check(
+    'Admin sidebar and topbar navigation links are hidden without their route permissions',
+    str_contains($adminLayoutSource, 'layoutHasPermission($navPermissions')
+        && str_contains($adminLayoutSource, "layoutHasPermission('diagnostics.view')")
+        && str_contains($adminLayoutSource, "layoutHasPermission('backups.view')")
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
