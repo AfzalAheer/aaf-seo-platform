@@ -79,7 +79,7 @@ $router->post('/password/reset', static function (Request $request) use ($securi
         }
         $email = strtolower(trim((string) $request->input('email', '')));
         $clientIp = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
-        if (!$container->get(\\AAF\\Security\\RateLimiter::class)->allow('password-reset-request:' . $clientIp, 5, 3600)) {
+        if (!$container->get(\AAF\Security\RateLimiter::class)->allow('password-reset-request:' . $clientIp, 5, 3600)) {
             return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body($generic);
         }
         if (filter_var($email, FILTER_VALIDATE_EMAIL) !== false) {
