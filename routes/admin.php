@@ -34,6 +34,7 @@ $router->get('/admin', static fn(): Response => (new AdminController($connection
 $router->get('/admin/analytics/live', static fn(): Response => (new AdminController($connection))->liveAnalytics(Request::fromGlobals()));
 $router->get('/admin/tools', static fn(): Response => (new ToolsController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/tools/update', static fn(): Response => (new ToolsController($connection, $security))->update(Request::fromGlobals()));
+$router->post('/admin/tools/bulk', static fn(): Response => (new ToolsController($connection, $security))->bulk(Request::fromGlobals()));
 $router->get('/admin/users', static fn(): Response => (new UsersController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/users/create', static fn(): Response => (new UsersController($connection, $security))->create(Request::fromGlobals()));
 $router->post('/admin/users/update', static fn(): Response => (new UsersController($connection, $security))->update(Request::fromGlobals()));
