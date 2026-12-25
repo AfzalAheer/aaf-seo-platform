@@ -214,7 +214,7 @@ $nav = [
     </aside>
     <div class="main-region">
         <header class="topbar">
-            <button class="icon-button" id="sidebarToggle" type="button" aria-label="Toggle navigation">☰</button>
+            <button class="icon-button" id="sidebarToggle" type="button" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
             <div class="topbar-search"><input id="adminSearch" type="search" placeholder="Search administration…" aria-label="Search administration"></div>
             <div class="topbar-actions">
                 <button class="button secondary" id="themeToggle" type="button" aria-label="Toggle dark mode">◐ <span class="quick-label">Theme</span></button>
@@ -269,7 +269,11 @@ document.addEventListener('keydown', event => {
     }
 });
 window.addEventListener('resize', () => {
-    if (!window.matchMedia('(max-width: 800px)').matches) setMobileNavigation(false);
+    setMobileNavigation(false);
+    if (window.matchMedia('(max-width: 800px)').matches) {
+        appShell.classList.remove('sidebar-collapsed');
+        sidebar.classList.remove('collapsed');
+    }
 });
 document.querySelectorAll('[data-modal-open]').forEach(button => button.addEventListener('click', () => {
     const modal = document.querySelector(button.dataset.modalOpen);
