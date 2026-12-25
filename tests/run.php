@@ -238,9 +238,9 @@ $check(
 );
 $check(
     'Admin route permission map assigns least-privilege permissions and fails closed',
-    AAF\\Security\\AdminPermissionMap::resolve('GET', '/admin/users') === 'users.view'
-        && AAF\\Security\\AdminPermissionMap::resolve('POST', '/admin/backup/restore') === 'backups.restore'
-        && AAF\\Security\\AdminPermissionMap::resolve('DELETE', '/admin/users') === null
+    AAF\Security\AdminPermissionMap::resolve('GET', '/admin/users') === 'users.view'
+        && AAF\Security\AdminPermissionMap::resolve('POST', '/admin/backup/restore') === 'backups.restore'
+        && AAF\Security\AdminPermissionMap::resolve('DELETE', '/admin/users') === null
 );
 
 $addonCapabilities = class_exists(ZipArchive::class);
