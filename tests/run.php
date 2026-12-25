@@ -669,6 +669,38 @@ $check(
     'Email verification activates pending accounts and consumes tokens once',
     $verifiedStatus === 'active' && is_string($verifiedAt) && $verifiedAt !== '' && is_string($usedAt) && $usedAt !== ''
 );
+
+$previousTwoFactorKey = getenv('AAF_2FA_ENCRYPTION_KEY');
+$testTwoFactorKey = bin2hex(random_bytes(32));
+putenv('AAF_2FA_ENCRYPTION_KEY=' . $testTwoFactorKey);
+$storedTwoFactorSecret = $twoFactorManager->encryptSecret($twoFactorManager->generateSecret(), $testTwoFactorKey);
+$recoveryHash = password_hash('RECOVERY-ABCDE', PASSWORD_BCRYPT, ['cost' => 4]);
+$authPdo->prepare('UPDATE users SET two_factor_enabled = 1, two_factor_secret = ?, two_factor_recovery_codes = ? WHERE id = 1')
+    ->execute([$storedTwoFactorSecret, json_encode([$recoveryHash], JSON_THROW_ON_ERROR)]);
+$accountController = new App\Controllers\Auth\UserAccountController(
+    $authConnection,
+    $sessionManager,
+    $twoFactorManager,
+    $authRateLimiter
+);
+$disableRequest = new AAF\Http\Request(
+    ['REQUEST_METHOD' => 'POST'],
+    [],
+    ['password' => 'correct horse battery staple', 'code' => 'RECOVERY-ABCDE'],
+    [],
+    []
+);
+$accountController->disableTwoFactor($disableRequest);
+$newTwoFactorSessionId = session_id();
+$twoFactorDisabled = (int) $authPdo->query('SELECT two_factor_enabled FROM users WHERE id = 1')->fetchColumn() === 0;
+$check(
+    'Disabling 2FA consumes a recovery code and rotates all user sessions',
+    $twoFactorDisabled
+        && !$sessionManager->isActive(1, $loggedInSessionId)
+        && $sessionManager->isActive(1, $newTwoFactorSessionId)
+);
+if ($previousTwoFactorKey === false) putenv('AAF_2FA_ENCRYPTION_KEY'); else putenv('AAF_2FA_ENCRYPTION_KEY=' . $previousTwoFactorKey);
+
 $logoutRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'POST'], [], [], [], []);
 $authController->logout($logoutRequest);
 $check(
