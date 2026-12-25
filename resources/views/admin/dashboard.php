@@ -79,13 +79,20 @@ $formatDashboardBytes = static function (mixed $bytes): string {
     </div>
 </div>
 
-<section class="kpi-grid" aria-label="Website analytics">
+<?php if (!empty($canViewAnalytics) || !empty($canViewUsers)): ?>
+<section class="kpi-grid" aria-label="Website and account metrics">
+    <?php if (!empty($canViewAnalytics)): ?>
     <article class="card kpi"><span class="kpi-label">Visitors online</span><strong class="kpi-value" id="liveOnline"><?= number_format((int) ($analytics['online'] ?? 0)) ?></strong><span class="kpi-change"><span class="live-dot"></span> Active in last 5 minutes</span></article>
     <article class="card kpi"><span class="kpi-label">Pageviews today</span><strong class="kpi-value" id="livePageviews"><?= number_format((int) ($analytics['pageviews_today'] ?? 0)) ?></strong><span class="kpi-change">UTC day · public pages</span></article>
     <article class="card kpi"><span class="kpi-label">Unique visitors today</span><strong class="kpi-value" id="liveUnique"><?= number_format((int) ($analytics['unique_visitors_today'] ?? 0)) ?></strong><span class="kpi-change">Privacy-preserving estimate</span></article>
+    <?php endif; ?>
+    <?php if (!empty($canViewUsers)): ?>
     <article class="card kpi"><span class="kpi-label">New users today</span><strong class="kpi-value"><?= number_format((int) ($kpis['new_users_today'] ?? 0)) ?></strong><span class="kpi-change"><?= number_format((int) ($kpis['users'] ?? 0)) ?> total registered accounts</span></article>
+    <?php endif; ?>
 </section>
+<?php endif; ?>
 
+<?php if (!empty($canViewAnalytics)): ?>
 <section class="panel" style="margin-bottom:16px">
     <header class="panel-header"><div><h2>Traffic overview</h2><p class="panel-subtitle">Daily public pageviews and unique visitors · last 7 UTC days</p></div><span class="panel-tag">7 days</span></header>
     <div class="panel-body">
@@ -188,6 +195,9 @@ $formatDashboardBytes = static function (mixed $bytes): string {
     <?php if (empty($analytics['recent'])): ?><tr><td colspan="5" class="empty-state">No visitor activity yet.</td></tr><?php endif; ?>
     </tbody></table></div>
 </section>
+<?php else: ?>
+<section class="panel" style="margin-bottom:16px"><div class="panel-body"><p class="empty-state">Analytics details are not available to your administrator role.</p></div></section>
+<?php endif; ?>
 
 <section class="grid-2 dashboard-panels">
     <?php if (!empty($canViewUsers)): ?>
@@ -246,14 +256,24 @@ $formatDashboardBytes = static function (mixed $bytes): string {
     <article class="panel">
         <header class="panel-header"><div><h2>Platform snapshot</h2><p class="panel-subtitle">Current application inventory</p></div></header>
         <div class="panel-body">
+            <?php if (!empty($canViewUsers) || !empty($canViewTools) || !empty($canViewBlog) || !empty($canViewAudit)): ?>
             <div class="dashboard-stat-grid">
+                <?php if (!empty($canViewUsers)): ?>
                 <div class="dashboard-stat"><strong><?= number_format((int) ($kpis['users'] ?? 0)) ?></strong><span>Registered users</span></div>
                 <div class="dashboard-stat"><strong><?= number_format((int) ($kpis['active_users'] ?? 0)) ?></strong><span>Active users</span></div>
+                <?php endif; ?>
+                <?php if (!empty($canViewTools)): ?>
                 <div class="dashboard-stat"><strong><?= number_format((int) ($kpis['active_tools'] ?? 0)) ?></strong><span>Available tools</span></div>
                 <div class="dashboard-stat"><strong><?= number_format((int) ($kpis['categories'] ?? 0)) ?></strong><span>Tool categories</span></div>
+                <?php endif; ?>
+                <?php if (!empty($canViewBlog)): ?>
                 <div class="dashboard-stat"><strong><?= number_format((int) ($kpis['posts'] ?? 0)) ?></strong><span>Blog posts</span></div>
+                <?php endif; ?>
                 <?php if (!empty($canViewAudit)): ?><div class="dashboard-stat"><strong><?= number_format((int) ($kpis['audit'] ?? 0)) ?></strong><span>Audit events</span></div><?php endif; ?>
             </div>
+            <?php else: ?>
+            <p class="empty-state">Platform inventory metrics are not available to your administrator role.</p>
+            <?php endif; ?>
             <h3 class="mini-heading" style="margin-top:18px">Quick access</h3>
             <div class="dashboard-quick-grid">
                 <?php if (!empty($canViewTools)): ?><a class="dashboard-quick-link" href="/admin/tools"><strong>Tools manager</strong><small>Configure SEO tools</small></a><?php endif; ?>
@@ -267,6 +287,7 @@ $formatDashboardBytes = static function (mixed $bytes): string {
             </div>
         </div>
     </article>
+    <?php if (!empty($canViewDiagnostics)): ?>
     <article class="panel">
         <header class="panel-header"><div><h2>Runtime environment</h2><p class="panel-subtitle">Safe application-level diagnostics</p></div><?php if (!empty($canViewDiagnostics)): ?><a class="button secondary" href="/admin/diagnostics">Full diagnostics</a><?php endif; ?></header>
         <div class="panel-body">
@@ -287,6 +308,7 @@ $formatDashboardBytes = static function (mixed $bytes): string {
             <p class="dashboard-table-note" style="margin-top:14px">This panel does not expose server IPs, raw visitor IPs, filesystem paths, or operating-system process details.</p>
         </div>
     </article>
+    <?php endif; ?>
 </section>
 
 <section class="panel dashboard-recent" style="margin-bottom:16px">
