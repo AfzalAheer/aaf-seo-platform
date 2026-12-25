@@ -131,7 +131,7 @@ const { chromium } = require('playwright');
       await modal.getByRole('button', { name: 'Save tool settings' }).click();
       await page.waitForURL('**/admin/tools**', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
-      record(page.url().includes('q=Word%20Counter%20CI%20QA'), 'Editing a tool did not preserve Admin Tools filters.');
+      record(new URL(page.url()).searchParams.get('q') === 'Word Counter CI QA', 'Editing a tool did not preserve Admin Tools search filter.');
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
       record(await row.locator('[data-modal-open]').count() === 1, 'Tool edit/save did not persist updated name and slug.');
       record((await row.textContent().catch(() => '')).includes('/tools/word-counter-ci-check'), 'Updated public slug is not shown.');
@@ -146,17 +146,18 @@ const { chromium } = require('playwright');
       await page.locator('button[form="bulkTools"]').click();
       await page.waitForURL('**/admin/tools**', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
-      record(page.url().includes('q=Word%20Counter%20CI%20QA'), 'Bulk action did not preserve Admin Tools filters.');
-      row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
-      record((await row.locator('.status').textContent().catch(() => '')).trim() === 'Disabled', 'Bulk disable did not update tool status.');
+      record(new URL(page.url()).searchParams.get('q') === 'Word Counter CI QA', 'Bulk action did not preserve Admin Tools search filter.');
+      // Active-only filtering should hide the just-disabled row. Change to the
+      // inactive view before asserting and selecting it for re-enablement.
 
       // The preserved active-only filter correctly hides the row after it is
       // disabled. Switch the status filter to inactive before re-enabling it.
       await page.locator('#toolStatus').selectOption('inactive');
       await page.getByRole('button', { name: 'Filter' }).click();
       await page.waitForLoadState('networkidle');
-      record(page.url().includes('status=inactive'), 'Inactive status filter was not applied after bulk disable.');
+      record(new URL(page.url()).searchParams.get('status') === 'inactive', 'Inactive status filter was not applied after bulk disable.');
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
+      record((await row.locator('.status').textContent().catch(() => '')).trim() === 'Disabled', 'Bulk disable did not update tool status.');
       record(await row.locator('[data-tool-select]').count() === 1, 'Disabled tool is not visible under the inactive filter.');
       await row.locator('[data-tool-select]').check();
       await page.locator('#bulkAction').selectOption('enable');
