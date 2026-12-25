@@ -1394,6 +1394,18 @@ $recentAudit = [];
 $recentUsers = [];
 $serverSnapshot = ['php_version' => PHP_VERSION, 'database_driver' => 'sqlite', 'database_version' => 'test', 'extensions' => []];
 $kpis = [];
+$canViewAnalytics = true;
+$canViewUsers = true;
+$canViewAudit = true;
+$canViewBackups = true;
+$canViewTools = true;
+$canViewThemes = true;
+$canViewAddons = true;
+$canViewSeo = true;
+$canViewDiagnostics = true;
+$canViewAds = true;
+$canViewBlog = true;
+$canViewLicense = true;
 $canViewAuthHistory = true;
 $updateNotice = null;
 $releaseAnnouncement = ['version' => '1.2.3', 'published_at' => '2026-12-25', 'notes' => '<script>Verified release notes fixture.</script>', 'checked_at' => '2026-12-25 10:00:00'];
@@ -1418,6 +1430,7 @@ $check(
         && str_contains($dashboardHtml, 'Verified release notes fixture.')
         && str_contains($dashboardHtml, '&lt;script&gt;Verified release notes fixture.&lt;/script&gt;')
 );
+$canViewAnalytics = false;
 $canViewAuthHistory = false;
 $canViewLicense = false;
 $canViewUsers = false;
@@ -1441,6 +1454,12 @@ $check(
         && !str_contains($restrictedDashboardHtml, 'href="/admin/backups"')
         && !str_contains($restrictedDashboardHtml, 'href="/admin/tools"')
         && !str_contains($restrictedDashboardHtml, 'href="/admin/diagnostics"')
+        && !str_contains($restrictedDashboardHtml, 'Traffic overview')
+        && !str_contains($restrictedDashboardHtml, 'Recent visitor activity')
+        && !str_contains($restrictedDashboardHtml, 'Runtime environment')
+        && !str_contains($restrictedDashboardHtml, 'Registered users')
+        && !str_contains($restrictedDashboardHtml, 'New users today')
+        && !str_contains($restrictedDashboardHtml, '/admin/analytics/live')
 );
 unset($restrictedDashboardHtml);
 
