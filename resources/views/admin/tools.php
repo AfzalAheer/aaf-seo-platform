@@ -17,6 +17,7 @@
  </div>
  <form id="bulkTools" method="post" action="/admin/tools/bulk">
   <input type="hidden" name="_csrf" value="<?= $csrf ?>">
+  <input type="hidden" name="return_to" value="<?= htmlspecialchars($returnTo,ENT_QUOTES,'UTF-8') ?>">
   <div class="panel-body tools-actions"><label for="bulkAction">Selected tools:</label><select id="bulkAction" name="action"><option value="enable">Enable</option><option value="disable">Disable</option></select><span class="muted">Select rows below, then apply.</span></div>
   <div class="tools-table-wrap"><table class="tools-table">
    <thead><tr><th><input type="checkbox" aria-label="Select all tools" onclick="document.querySelectorAll('[data-tool-select]').forEach(e=>e.checked=this.checked)"></th><th>Tool</th><th>Public slug</th><th>Category</th><th>Order</th><th>Status</th><th>Access</th><th>Actions</th></tr></thead>
@@ -44,7 +45,7 @@
 <?php foreach($tools as $tool): ?>
 <div class="modal" id="editTool<?= (int)$tool['id'] ?>" role="dialog" aria-modal="true" aria-labelledby="editToolTitle<?= (int)$tool['id'] ?>">
  <div class="modal-dialog"><header class="modal-header"><div><h2 id="editToolTitle<?= (int)$tool['id'] ?>">Configure <?= htmlspecialchars((string)$tool['name'],ENT_QUOTES,'UTF-8') ?></h2><p>Implementation: <code><?= htmlspecialchars((string)$tool['class_name'],ENT_QUOTES,'UTF-8') ?></code> (protected)</p></div><button class="icon-button" type="button" data-modal-close aria-label="Close">×</button></header>
- <form method="post" action="/admin/tools/update"><input type="hidden" name="_csrf" value="<?= $csrf ?>"><input type="hidden" name="id" value="<?= (int)$tool['id'] ?>">
+ <form method="post" action="/admin/tools/update"><input type="hidden" name="_csrf" value="<?= $csrf ?>"><input type="hidden" name="return_to" value="<?= htmlspecialchars($returnTo,ENT_QUOTES,'UTF-8') ?>"><input type="hidden" name="id" value="<?= (int)$tool['id'] ?>">
   <div class="modal-body"><div class="tool-edit-grid">
    <div class="field"><label>Tool name</label><input name="name" maxlength="150" required value="<?= htmlspecialchars((string)$tool['name'],ENT_QUOTES,'UTF-8') ?>"></div>
    <div class="field"><label>Public URL slug</label><input name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="150" required value="<?= htmlspecialchars((string)$tool['slug'],ENT_QUOTES,'UTF-8') ?>"><small>Lowercase words separated by hyphens.</small></div>
