@@ -1139,6 +1139,18 @@ $redirectManager->save([['source' => '/external', 'target' => 'https://attacker.
 $check('File-based redirects reject external targets', $redirectManager->find('/external') === null);
 $redirectManager->save([['source' => '/internal-old', 'target' => '/internal-new', 'status' => 301]]);
 $check('File-based redirects preserve safe same-site targets', ($redirectManager->find('/internal-old')['target'] ?? null) === '/internal-new');
+
+$inactiveCategoryDb = new PDO('sqlite::memory:');
+$inactiveCategoryDb->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$inactiveCategoryDb->exec('CREATE TABLE tool_categories (id INTEGER PRIMARY KEY, is_active INTEGER NOT NULL)');
+$inactiveCategoryDb->exec('CREATE TABLE tools (id INTEGER PRIMARY KEY, category_id INTEGER, slug TEXT, name TEXT, class_name TEXT, is_active INTEGER, maintenance_mode INTEGER, access_level TEXT, captcha_enabled INTEGER)');
+$inactiveCategoryDb->exec("INSERT INTO tool_categories (id, is_active) VALUES (1, 0)");
+$inactiveCategoryInsert = $inactiveCategoryDb->prepare('INSERT INTO tools (id, category_id, slug, name, class_name, is_active, maintenance_mode, access_level, captcha_enabled) VALUES (1, 1, ?, ?, ?, 1, 0, ?, 0)');
+$inactiveCategoryInsert->execute(['word-counter', 'Word Counter', App\\Tools\\Text\\WordCounter::class, 'public']);
+$inactiveCategoryResponse = (new App\\Controllers\\Tools\\ToolController($inactiveCategoryDb))->execute(
+    new AAF\\Http\\Request(['REQUEST_METHOD' => 'POST'], [], ['slug' => 'word-counter'], [], [])
+);
+$check('Tools in inactive categories cannot execute through the public API', $inactiveCategoryResponse->statusCode() === 404);
 @unlink($redirectFixture);
 $robots = "User-agent: *\nAllow: /\nSitemap: https://example.com/sitemap.xml";
 $check('Robots generation', str_contains($robots, 'User-agent: *') && str_contains($robots, 'Sitemap:'));
