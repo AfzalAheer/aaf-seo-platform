@@ -1360,6 +1360,13 @@ $check(
 );
 @unlink($analyticsFile);
 
+$frontControllerSource = (string) file_get_contents($root . '/public/index.php');
+$check(
+    'File analytics fallback receives the same trusted country and referrer context as database analytics',
+    substr_count($frontControllerSource, "'trusted_cloudflare_country'") >= 2
+        && substr_count($frontControllerSource, "'country_code'") >= 2
+        && substr_count($frontControllerSource, "'referrer'") >= 2
+);
 
 $dashboardViewSource = (string) file_get_contents($root . '/resources/views/admin/dashboard.php');
 $check(
