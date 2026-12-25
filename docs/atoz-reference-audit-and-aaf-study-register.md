@@ -103,7 +103,7 @@ Inspected archive facts:
 - Updates sample provider and bootstrap bindings.
 - Adds isolated provider/install/rollback regression coverage.
 - GitHub Actions run 51730340993 was reported passing PHP regression and phase-two security checks in the prior work record.
-- Do not merge without explicit owner approval.
+- Standing owner authorization permits the assistant to merge PRs; merge only in dependency order after the latest head has green CI, no unresolved conflicts, and no security gate is being bypassed.
 
 ### Signed package enforcement — PR #4
 - PR: [#4 Enforce signed AddonsAF package integrity](https://github.com/AfzalAheer/aaf-seo-platform/pull/4)
@@ -155,11 +155,11 @@ Continue source-led inspection and update this register with exact file paths an
 1. **Completed CI gate:** GitHub Actions run [51733596958](https://github.com/AfzalAheer/aaf-seo-platform/actions/runs/51733596958) passed the full `tests/run.php` regression suite and `tests/phase2.php` security checks on PR #5 head `9ba617a2b1d25adaf4605ea11982f1f28371a59d`. This confirms the repository's automated regression/security suite for that exact head; it does not replace a production buyer-install test or close the other release gates.
 2. Define publisher key IDs, multi-key trust configuration, key rotation/revocation, and compromise recovery.
 3. Add signing provenance and reproducible package build metadata; keep secrets in a secret manager.
-4. Audit installed add-on integrity at activation/load time, not only at upload time.
+4. **Implemented:** installed add-on integrity is re-checked after extraction, before activation, before migration execution, and before active provider inclusion.
 5. Review archive extraction atomicity and restore behavior under disk-full, permission, and process interruption failures.
 6. Make migration execution transactional where supported and record applied migration provenance.
 7. Complete add-on permissions/capability enforcement; a manifest declaration alone is not an OS sandbox.
-8. Review PR #3 and PR #4 dependency order; keep both drafts until the owner approves.
+8. Review PR #3 and PR #4 dependency order; the owner has authorized merging, but each PR still requires current-head green CI and conflict-free mergeability.
 
 ## Change log discipline
 
@@ -177,11 +177,10 @@ Never record a planned task as completed. Never store credentials, private keys,
 
 ## PR #5 CI follow-up — 2026-12-25
 
-- Added `.github/workflows/php-tests.yml` to run `php tests/run.php` on pushes and pull requests using PHP 8.2 with curl, GD, mbstring, PDO SQLite, Sodium, SQLite3, and ZIP.
+- Updated the existing `.github/workflows/php-security-tests.yml` trigger policy so the PHP regression and phase-two security suites run on feature-branch pushes and pull requests.
 - Updated `vendor-service/ADDON-PUBLISHING.md` to accurately describe the installed-provider runtime integrity gate and its limitations.
 - Commits: documentation correction `e13f5e2408a14566601ac7fc39ac18841870df9a`; CI workflow `3228b84ab220ed832ae48740d54cf06deb72b7dd`.
-- The first standalone workflow attempt was invalid at the run level (failed before creating a job) and was removed. The existing PHP security/regression workflow was broadened on `main` to include all pull requests and feature-branch pushes; the PR branch uses the same trigger policy. This produced GitHub Actions run [51733596958](https://github.com/AfzalAheer/aaf-seo-platform/actions/runs/51733596958), which completed successfully on PR #5 head `9ba617a2b1d25adaf4605ea11982f1f28371a59d`: checkout, PHP 8.3 setup, Composer install, `php tests/run.php`, and `php tests/phase2.php` all passed. Any later commit changes the head and requires its own CI run.
-- Next gate: obtain a real run for the current PR head and resolve any failures before considering merge.
+- The first standalone workflow attempt was invalid at the run level and was removed. The existing PHP security/regression workflow was broadened to include feature-branch pushes and pull requests. Subsequent code hardening received a fresh full run on the latest head; see the final re-audit entry below.
 
 
 ### Final current-head CI confirmation
@@ -190,3 +189,38 @@ Never record a planned task as completed. Never store credentials, private keys,
 - Both `php tests/run.php` and `php tests/phase2.php` passed; PHP setup and Composer installation also passed.
 - This is the first successful full security/regression run on the updated PR head after the workflow trigger correction.
 - No PR merge was performed. PR #5 remains a draft and depends on PR #4 / PR #3.
+
+
+## AtoZ SEO Tools v4 add-on workflow — direct source re-audit (2026-12-25)
+
+Reference archive re-opened and ZIP integrity re-checked successfully (`testzip() == None`, 7,919 entries). The following are direct static-source observations:
+
+- `Upload/admin/controllers/manage-addons.php`: checks ZIP support and writability of `admin/addons`; accepts `.zip`, `.zipx`, and `.addonpk`; upload size ceiling is approximately 999.5 MB; duplicate filenames are renamed with a random numeric prefix.
+- Uploaded packages are extracted to a temporary `ad_<random>` directory. The controller checks `atozseov4.tdata` or `atozseov3.tdata`; `atozseo.tdata` is treated as incompatible legacy format.
+- If `install.php` exists, the controller executes it using `require_once` in the application process. If the active theme is not `default` or `simpleX`, it may recursively copy the package's `theme/default` tree into the active theme unless `$noCopyTemp` is set.
+- After processing, it deletes the temporary extraction directory and uploaded package. It also lists manually uploaded `.addonpk` files for a separate install step.
+- `Upload/admin/controllers/process-addon.php` repeats the marker check and direct `install.php` execution for manually uploaded packages.
+- `Upload/admin/controllers/shop-addons.php` retrieves the remote add-on catalog through `getMyData('http://api.prothemes.biz/tools/shop_addon.php?...')`, an HTTP endpoint.
+- The admin view `Upload/admin/theme/default/manage-addons.php` tells administrators to use authorized sources and presents ZIP/ZIPX/ADDONPK upload controls.
+
+Security interpretation: this legacy design is highly privileged executable extension installation with no publisher-signature verification observed in the inspected path. The installer marker is a compatibility marker, not cryptographic authenticity. This is not a pattern AAF should copy.
+
+## AAF AddonsAF implementation changes from the re-audit
+
+- `core/Addons/AddonManager.php`: package paths now reject empty/duplicate separators, dot segments, traversal, case-colliding aliases, and duplicate normalized names. Packages are copied to a private staging workspace, inspected and extracted from the same staged bytes, verified after extraction, and published by same-filesystem rename. Existing add-ons are snapshotted and moved to a hidden atomic backup before replacement; staging is cleaned in a `finally` path.
+- `core/Addons/SignatureVerifier.php`: runtime traversal uses `SELF_FIRST` so symlinked directories themselves are seen and rejected; non-regular filesystem entries fail closed.
+- `core/Addons/AddonProviderLoader.php` and `public/index.php`: active provider files are verified against the trusted public key and exact signed file set before PHP inclusion.
+- `app/Controllers/Admin/AddonsController.php`: activation now routes through `AddonManager::activate()`, which verifies installed integrity before writing the active marker.
+- `AddonManager::migrate()` and migration-aware uninstall: installed integrity is re-checked before migration PHP is required, and the manifest must explicitly grant the `migrations` capability.
+- `vendor-service/bin/sign-addon.php`: publisher traversal now detects symlinked directories rather than relying on a leaves-only walk.
+- `core/Addons/SnapshotRollback.php`: snapshot creation rejects symlink roots/entries and checks copy failures; cleanup unlinks symlinks rather than traversing them.
+- `README.md` and `core/Addons/AddonManager.php` identify AtoZ SEO Tools v4 as a source-study reference, list inspected source paths, and explicitly state that AAF implementation code is independent and not copied.
+- Regression tests now cover installed symlink directories, publisher symlink directories, ambiguous ZIP path aliases, activation integrity, explicit migration capability, snapshot symlink rejection, and atomic staging cleanup.
+
+### Latest validation
+
+- Latest PR #5 head at validation: `ec0d286fceebff3d9fa2b0e850fc34600167326d`.
+- GitHub Actions PR run [51735014708](https://github.com/AfzalAheer/aaf-seo-platform/actions/runs/51735014708) passed: `php tests/run.php` (**48 checks**) and `php tests/phase2.php`; PHP 8.3 setup and Composer install also passed.
+- Matching push run [51735008049](https://github.com/AfzalAheer/aaf-seo-platform/actions/runs/51735008049) also passed.
+- Known remaining risks: PHP add-ons still run with buyer application privileges; signatures do not sandbox trusted code. Filesystem TOCTOU remains possible against a same-privilege concurrent writer. Key IDs/rotation/revocation and migration transactionality are not complete. Snapshot rollback restoration is not yet a fully atomic database/filesystem transaction.
+- No PR has been merged in this re-audit; dependency order and mergeability still need resolution.
