@@ -48,7 +48,9 @@ $content = <<<'HTML'
   </aside>
 </section>
 <aside class="ad-zone container" aria-label="Advertisement"><span>Advertisement · Tool sidebar</span></aside>
-<article class="seo-article">\n  <h2>About this tool</h2>\n  <p>{{TOOL_ABOUT}}</p>
+<article class="seo-article">
+  <h2>About this tool</h2>
+  <p>{{TOOL_ABOUT}}</p>
   <p class="eyebrow">How to use this utility</p>
   <h2>Prepare a clear input</h2>
   <p>Choose source values that represent the task you need to complete. For text tools, remove sensitive or confidential content unless your organization has approved processing.</p>
