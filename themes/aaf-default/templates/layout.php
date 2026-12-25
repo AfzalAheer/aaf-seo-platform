@@ -82,7 +82,7 @@ function aaf_default_layout(string $title, string $content, string $description 
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="$csrfToken">
   <meta name="description" content="$descriptionText">\n  $keywordsTag\n  <meta property="og:title" content="$ogTitle">\n  <meta property="og:description" content="$ogDescription">\n  <meta property="og:url" content="$canonicalUrl">
-  <meta name="theme-color" content="#3157d5">
+  <meta name="theme-color" content="#166534">
   <title>$titleText · AAF Platform</title>
   <link rel="canonical" href="$canonicalUrl">
   <link rel="stylesheet" href="$baseUrl/themes/aaf-default/assets/theme.css">
