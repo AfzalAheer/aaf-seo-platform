@@ -40,7 +40,7 @@ final class SnapshotRollback
         }
         try {
             $this->copyDirectory($addonDirectory, $target);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->removeDirectory($target);
             throw new RuntimeException('Unable to create a complete add-on snapshot.', 0, $exception);
         }
