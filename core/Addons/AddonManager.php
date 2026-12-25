@@ -25,7 +25,9 @@ final class AddonManager
     public function __construct(
         private readonly string $addonsDirectory,
         private readonly ManifestValidator $validator,
-        private readonly SnapshotRollback $rollback
+        private readonly SnapshotRollback $rollback,
+        private readonly SignatureVerifier $signatureVerifier,
+        private readonly ?string $addonPublicKey
     ) {
         if (!is_dir($addonsDirectory)) {
             mkdir($addonsDirectory, 0700, true);
@@ -51,6 +53,7 @@ final class AddonManager
         }
         $manifestName = null;
         $seenPaths = [];
+        $fileHashes = [];
         $expandedBytes = 0;
         if ($zip->numFiles < 1 || $zip->numFiles > 2000) {
             $zip->close();
@@ -81,13 +84,35 @@ final class AddonManager
                     throw new RuntimeException('Addon ZIP symlinks are not allowed.');
                 }
             }
+            if (str_ends_with($name, '/')) {
+                continue;
+            }
             if (preg_match('#(^|/)addon\\.json$#', $name)) {
                 if ($manifestName !== null) {
                     $zip->close();
                     throw new RuntimeException('Addon ZIP must contain exactly one addon.json manifest.');
                 }
                 $manifestName = $name;
+                continue;
             }
+
+            $stream = $zip->getStream($name);
+            if ($stream === false) {
+                $zip->close();
+                throw new RuntimeException('Unable to read an add-on archive entry.');
+            }
+            $hash = hash_init('sha256');
+            while (!feof($stream)) {
+                $chunk = fread($stream, 1024 * 1024);
+                if ($chunk === false) {
+                    fclose($stream);
+                    $zip->close();
+                    throw new RuntimeException('Unable to verify an add-on archive entry.');
+                }
+                hash_update($hash, $chunk);
+            }
+            fclose($stream);
+            $fileHashes[$name] = hash_final($hash);
         }
         if ($manifestName === null) {
             $zip->close();
@@ -97,6 +122,9 @@ final class AddonManager
         $zip->close();
         if (!is_array($manifest)) {
             throw new RuntimeException('Invalid addon manifest.');
+        }
+        if (!$this->signatureVerifier->verifyManifest($manifest, $fileHashes, $this->addonPublicKey)) {
+            throw new RuntimeException('Add-on signature or file integrity verification failed. Only packages signed by the trusted AAF publisher are accepted.');
         }
         return $this->validator->validate($manifest);
     }

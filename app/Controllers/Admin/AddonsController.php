@@ -12,6 +12,7 @@ use AAF\Addons\AddonManager;
 use AAF\Addons\LicenseClient;
 use AAF\Addons\ManifestValidator;
 use AAF\Addons\SnapshotRollback;
+use AAF\Addons\SignatureVerifier;
 use AAF\Http\Request;
 use AAF\Http\Response;
 
@@ -28,7 +29,13 @@ final class AddonsController extends AdminControllerBase
     private function manager(): AddonManager
     {
         $root = dirname(__DIR__, 3);
-        return new AddonManager($root . '/addons', new ManifestValidator(), new SnapshotRollback($root . '/storage/addons/snapshots'));
+        return new AddonManager(
+            $root . '/addons',
+            new ManifestValidator(),
+            new SnapshotRollback($root . '/storage/addons/snapshots'),
+            new SignatureVerifier(),
+            getenv('AAF_ADDON_PUBLIC_KEY') ?: null
+        );
     }
     /**
      * Execute the root operation.
