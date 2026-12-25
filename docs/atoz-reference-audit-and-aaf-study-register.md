@@ -333,7 +333,7 @@ Security interpretation: this legacy design is highly privileged executable exte
 ### AAF implementation
 - `core/Database/Migrator.php`: adds SHA-256 checksums to migration records and rejects changes to already-applied migration files.
 - Existing installations with legacy rows and no checksum receive a one-time first-observed checksum baseline. This is not historical proof of the source that originally ran; it protects against later unnoticed edits.
-- MySQL runs use a database-scoped advisory lock (`GET_LOCK`) so different release directories for the same database serialize. SQLite uses `BEGIN IMMEDIATE`; other drivers use a filesystem lock.
+- MySQL runs use a database-scoped advisory lock (`GET_LOCK`) so different release directories for the same database serialize. SQLite uses a database-path-specific filesystem lock plus a PDO transaction; other drivers use a filesystem lock.
 - Symlinked/out-of-directory migration files are rejected. Applied migration source files must remain present.
 - A MySQL migration failure is recorded in `migration_failures` because DDL may auto-commit; later runs stop until an operator repairs the database and clears the failure record. SQLite migrations run inside a transaction and roll back on failure.
 - `tests/run.php`: adds coverage for checksum recording, unchanged migration skips, changed-file rejection, legacy checksum baselining, SQLite failure rollback, and symlinked migration rejection.
