@@ -34,7 +34,7 @@ final class AddonsController extends AdminControllerBase
             new ManifestValidator(),
             new SnapshotRollback($root . '/storage/addons/snapshots'),
             new SignatureVerifier(),
-            getenv('AAF_ADDON_PUBLIC_KEY') ?: null
+            \\AAF\\Addons\\TrustedKeyring::fromEnvironment()
         );
     }
     /**
