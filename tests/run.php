@@ -1713,6 +1713,9 @@ $check(
     str_contains($adminLayoutSource, 'layoutHasPermission($navPermissions')
         && str_contains($adminLayoutSource, "layoutHasPermission('diagnostics.view')")
         && str_contains($adminLayoutSource, "layoutHasPermission('backups.view')")
+        && str_contains($adminLayoutSource, "'href' => '/admin#analytics'")
+        && !str_contains($adminLayoutSource, "'href' => '/admin/analytics/live'")
+        && str_contains($dashboardViewSource, 'id="analytics"')
 );
 
 echo "\nPassed: {$passed}\n";
