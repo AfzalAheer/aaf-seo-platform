@@ -175,6 +175,10 @@ final class AddonManager
             if (($installed['slug'] ?? null) !== ($manifest['slug'] ?? null)) {
                 throw new RuntimeException('Installed addon slug does not match archive manifest.');
             }
+            // Re-check the extracted tree, not just the ZIP bytes inspected
+            // before extraction. This binds the on-disk install to the signed
+            // manifest before it can be activated or loaded.
+            $this->assertInstalledIntegrity($target);
         } catch (\Throwable $exception) {
             if ($snapshot !== null) {
                 $this->rollback->rollback($snapshot, $target);
@@ -213,9 +217,16 @@ final class AddonManager
      */
     public function migrate(string $slug, PDO $pdo): array
     {
+        if (!preg_match('/^[a-z0-9-]+$/', $slug)) {
+            throw new RuntimeException('Invalid addon slug.');
+        }
         $target = rtrim($this->addonsDirectory, '/') . '/' . $slug;
         if (!is_dir($target)) {
             throw new RuntimeException('Addon is not installed.');
+        }
+        $manifest = $this->assertInstalledIntegrity($target);
+        if (!in_array('migrations', (array) ($manifest['permissions'] ?? []), true)) {
+            throw new RuntimeException('Addon has not been granted the migrations capability.');
         }
         $pdo->exec('CREATE TABLE IF NOT EXISTS migrations (
             id VARCHAR(190) PRIMARY KEY,
@@ -249,13 +260,19 @@ final class AddonManager
      */
     public function activate(string $slug, bool $active = true): void
     {
+        if (!preg_match('/^[a-z0-9-]+$/', $slug)) {
+            throw new RuntimeException('Invalid addon slug.');
+        }
         $target = rtrim($this->addonsDirectory, '/') . '/' . $slug;
         if (!is_dir($target)) {
             throw new RuntimeException('Addon is not installed.');
         }
         $marker = $target . '/.active';
         if ($active) {
-            file_put_contents($marker, '1');
+            $this->assertInstalledIntegrity($target);
+            if (file_put_contents($marker, '1', LOCK_EX) === false) {
+                throw new RuntimeException('Unable to activate add-on.');
+            }
         } elseif (is_file($marker)) {
             unlink($marker);
         }
@@ -268,11 +285,18 @@ final class AddonManager
      */
     public function uninstall(string $slug, ?PDO $pdo = null): void
     {
+        if (!preg_match('/^[a-z0-9-]+$/', $slug)) {
+            throw new RuntimeException('Invalid addon slug.');
+        }
         $target = rtrim($this->addonsDirectory, '/') . '/' . $slug;
         if (!is_dir($target)) {
             throw new RuntimeException('Addon is not installed.');
         }
         if ($pdo instanceof PDO) {
+            $manifest = $this->assertInstalledIntegrity($target);
+            if (!in_array('migrations', (array) ($manifest['permissions'] ?? []), true)) {
+                throw new RuntimeException('Addon has not been granted the migrations capability.');
+            }
             $files = glob(rtrim($target, '/') . '/migrations/*.php') ?: [];
             rsort($files);
             foreach ($files as $file) {
@@ -285,6 +309,32 @@ final class AddonManager
             }
         }
         $this->removeDirectory($target);
+    }
+
+    /**
+     * Verify the complete installed tree before any add-on PHP is executed.
+     *
+     * @return array<string,mixed>
+     */
+    private function assertInstalledIntegrity(string $target): array
+    {
+        if (!$this->signatureVerifier->verifyInstalledDirectory($target, $this->addonPublicKey)) {
+            throw new RuntimeException('Installed add-on signature or file integrity verification failed.');
+        }
+        try {
+            $manifest = json_decode(
+                (string) file_get_contents($target . DIRECTORY_SEPARATOR . 'addon.json'),
+                true,
+                64,
+                JSON_THROW_ON_ERROR
+            );
+        } catch (\\Throwable $exception) {
+            throw new RuntimeException('Installed add-on manifest is invalid.', 0, $exception);
+        }
+        if (!is_array($manifest)) {
+            throw new RuntimeException('Installed add-on manifest is invalid.');
+        }
+        return $manifest;
     }
 
     /**
