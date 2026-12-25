@@ -1,0 +1,162 @@
+# AtoZ Reference Audit and AAF Study Register
+
+Last consolidated: 2026-12-25  
+Repository: [AfzalAheer/aaf-seo-platform](https://github.com/AfzalAheer/aaf-seo-platform)
+
+## Purpose and evidence rules
+
+The purchased AtoZ SEO Tools archive is the reference **book**: inspect its user-visible workflows, data model, installer, extension system, themes, and operational behavior. AAF is the independent implementation **paper/exam**: implement original AAF code and architecture, not copied AtoZ source. Keep the two codebases, schemas, naming, and licensing separate.
+
+This register distinguishes:
+- **Inspected/static**: source, archive, SQL, or documentation was read; this is not proof of runtime behavior.
+- **Automated test**: a named test or GitHub Actions run passed.
+- **Not yet verified**: requires more source inspection, live runtime checks, or a dedicated test.
+
+Do not describe a static source review as a penetration test or a complete audit. Do not claim the entire AtoZ product has been studied; this is a continuing audit register.
+
+## Original AtoZ source identity and inventory
+
+Reference archive: `codecanyon-AZAorPoN-atoz-seo-tools-search-engine-optimization-tools.zip` (about 41.56 MB).
+
+Inspected archive facts:
+- ZIP directory contained 7,919 entries; archive integrity check passed.
+- Top-level entries included `Documentation/`, `Don't Upload/`, `Language Packs/`, `Readme.txt`, `URL Rewrite Rules/`, `Upgrade/`, and `Upload/`.
+- Extracted inventory recorded 7,054 files and 865 directories (about 94.3 MB).
+- Broad folder counts recorded: frontend themes 1,487 files; admin panel/views/assets 1,034; core 923; resources 866; upgrade history 2,699; documentation 20. Counts are inventory snapshots and may include nested assets or historical upgrade files.
+- A first-pass SQL inventory recorded 24 tables; a later direct initial-schema inventory recorded 25. Treat the exact schema file and migration context as authoritative before making a table-count claim. The initial schema inspection found no foreign keys or unique indexes; `plugins` had no primary key, and several ID/status/date fields used TEXT.
+- A first-pass inventory recorded three frontend themes; the later deep inspection counted 511 files in `default` and 473 in `simpleX`. Do not assume all theme directories were equally audited.
+
+## AtoZ application and installer findings
+
+### Application layout
+- Main uploaded application is under `Upload/`.
+- Admin entry points include `admin/index.php` and `admin/app.php`; one inventory recorded 50 admin controllers.
+- Routing/configuration includes `core/routes/` and `core/config/`.
+- Dashboard areas include SEO tools/categories, add-ons, themes, security, backups/logs, cron, sitemap, and site administration.
+
+### Installer and licensing
+- Installer entry path inspected: `admin/install/index.php` redirects to `install.php`; related files include `process.php`, `finish.php`, and `upgrade.php`.
+- Installer checks a legacy PHP minimum (5.4), MySQLi, mbstring, `allow_url_fopen`, PDO, WHOIS port 43, GD, cURL, XML/DOM, and writable paths.
+- Existing root `config.php` can switch installer behavior into upgrade mode.
+- Purchase-code/domain verification in `process.php` calls `http://lic.prothemes.biz/atozseov2.php` (HTTP, not HTTPS). Response handling included valid/invalid/already-used/connection-error paths in the inspected flow.
+- `finish.php` imports SQL, creates the administrator, and attempts to delete installer files.
+- Database connection details are written to `core/config/db.config.php`; source escaping was weak.
+- Transfer rules and complete licensing lifecycle were not fully verified.
+
+### Admin tool management
+- `manage-tools.php` enables/disables tools.
+- `edit-tools.php` exposes tool name, URL, order, visibility, login-required, meta title, meta description, meta tags, CAPTCHA, and About content.
+- Admin navigation inspected includes Dashboard; Manage Site; Analytics; SEO Tools; Advertisements; Email Setup; Administrators; Users; Pages; Interface; Sitemap; Miscellaneous; Addons; Cron Job; Error Log Viewer; PHP Information; Advanced Features (Beta), plus homepage categories and Google Custom Search API.
+- Manage Themes clones themes recursively, rewrites XML metadata, and creates a `themes_data` BLOB column. Theme Builder editing is under Manage Themes, not a direct Interface submenu.
+- Theme builder options inspected include logo/favicon upload, language switch, sidebar side, search, top/popular tools, and custom CSS.
+
+### SEO tool dispatcher
+- `Upload/seotools.php` is a central dispatcher of approximately 1,221 lines.
+- It contains 51 branches: PR01–PR50 plus SD51. Each branch selects an output view and invokes inline logic/helpers.
+- The default theme deep inventory recorded 116 PHP files, 70 CSS files, 91 JS files, and 51 output PHP files including the guard (50 tool outputs).
+- `simpleX` recorded 101 PHP files, 68 CSS files, 88 JS files, and 50 output PHP files including the guard (49 tool outputs).
+- Earlier helper inventory recorded 41 tool-helper files; this is a separate count from dispatcher branches and output views.
+- `getTopSEOTools($con, $arr)` can throw a PHP 8 TypeError if passed null. A later SeoXTools theme issue called it with NULL from a footer.
+
+### Themes and runtime
+- `getThemeList()` scans `ROOT_DIR/theme/*`, reads `themeDetails.xml`, and checks compatibility value 1.0.
+- Documentation recommends cloning the default theme instead of modifying the shipped original.
+- 115 first-party PHP files across controllers/helpers/routes/bootstrap were linted in one pass with zero syntax errors; the default theme's 116 PHP files were separately linted.
+- Static lint success does not establish runtime correctness, accessibility, or security.
+
+### Add-ons
+- Inspected package formats include ZIP, ZIPX, and ADDONPK.
+- The legacy flow extracts packages and checks an `atozseov4.tdata` marker.
+- Packages may include `install.php`; the inspected path executes this PHP in the application privileges. Optional theme files may be copied into a theme.
+- No signature/trusted-publisher verification was observed in the inspected installation path. This is a high-risk legacy design, not a pattern to reproduce in AAF.
+- The exact add-on lifecycle, all package variants, and every cleanup/error branch remain to be audited.
+
+### Database, authentication, and operations
+- Admin session keys inspected include `AdminToken` and `AdminID`.
+- Remember Me stored a raw password in a 300-day cookie in the inspected code.
+- Legacy `passwordHash()` used an MD5/crypt combination.
+- Inspected successful admin/customer login paths did not regenerate the session ID.
+- Password reset generated a new random password and emailed it in plaintext.
+- Customer status values observed: 0 pending verification, 1 active, 2 banned.
+- Admin authorization appeared largely session-gated; granular RBAC was not evident in inspected paths.
+- `core/cron.php` includes temporary cleanup/screenshot work and scheduled sitemap/database backup jobs.
+- Sitemap generation includes homepage, enabled tools, active pages, optional multilingual alternates/gzip, and splitting at 50,000 URLs.
+- Dashboard uses GeoIP, DB/disk information, online users, page views/unique visits, user/history data, and vendor news/update data.
+- Upgrade flow appeared to use manual overwrite plus SQL upgrade scripts; a unified one-click updater/rollback was not confirmed.
+
+## AAF independent architecture and project decisions
+
+- AAF is an original PHP 8.2+ framework/application; do not transplant AtoZ code or database schema.
+- Keep framework/developer attribution distinct from the customer site's branding. Preserve third-party license notices; use a documented white-label policy if offered.
+- Buyer license model under consideration: one purchase = one active installation/domain. Transfers should revoke/release the old binding before activation of the new one, with audit trail, transfer limits/cooldowns, and controlled grace periods. Do not claim PHP source can be made impossible to copy on buyer-controlled hosting.
+- AddonsAF package trust must be verified before extraction and before any package code executes. Signed PHP is still executable trusted code, not sandboxed code.
+- Avoid arbitrary package `install.php` execution by default. Keep capabilities/permissions explicit.
+- Package validation should cover signature, file hashes, compatibility, IDs/dependencies, capabilities, paths, archive limits, symlinks, safe extraction, backups, rollback, migrations, and audit logs.
+
+## AAF implementation record
+
+### Provider lifecycle — PR #3
+- PR: [#3 Harden AddonsAF provider lifecycle and isolate integration tests](https://github.com/AfzalAheer/aaf-seo-platform/pull/3)
+- Branch: `feature/addonsaf-provider-lifecycle`
+- State at consolidation: open, draft, unmerged.
+- Refactors AddonsAF provider discovery to use AAF `ServiceProvider`, shared container, manifest/path validation, deterministic discovery, and register-then-boot lifecycle.
+- Updates sample provider and bootstrap bindings.
+- Adds isolated provider/install/rollback regression coverage.
+- GitHub Actions run 51730340993 was reported passing PHP regression and phase-two security checks in the prior work record.
+- Do not merge without explicit owner approval.
+
+### Signed package enforcement — PR #4
+- PR: [#4 Enforce signed AddonsAF package integrity](https://github.com/AfzalAheer/aaf-seo-platform/pull/4)
+- Branch: `feature/addonsaf-signed-packages`
+- Depends on PR #3; its base was set to `feature/addonsaf-provider-lifecycle`.
+- State at consolidation: open, draft, unmerged.
+- Uses Ed25519 detached signatures and a signed manifest file map containing SHA-256 for every non-manifest archive file.
+- Buyer install path fails closed if trusted public key is missing/malformed and verifies exact file set before extraction.
+- Manifest path/permission validation and regression tests cover unsigned/tampered package rejection and rollback.
+- Head SHA at validation: `0d0454f0e70b9f3fdad972ad7173c2b95837c352`.
+- GitHub Actions run [51731122719](https://github.com/AfzalAheer/aaf-seo-platform/actions/runs/51731122719) passed 36 regression checks and phase-two security checks.
+- Remaining release gates at that point: publisher signing toolchain, key rotation/revocation, and production public-key provisioning.
+
+### Current publisher signing work
+- A separate publisher-only CLI signer is being added under `vendor-service/bin/sign-addon.php`.
+- It uses the same Ed25519 canonical JSON rules as the buyer verifier, hashes every package file, rejects symlinks/unsafe paths, signs the manifest, self-checks the signature, and writes a ZIP atomically.
+- It reads the private signing key only from `AAF_ADDON_SIGNING_SECRET`; never commit a real key or ship it in buyer packages.
+- Automated test integration and end-to-end validation are pending until the current branch CI completes.
+- Key rotation/revocation and multi-key keyring support are still separate work; do not represent the single-key configuration as rotation-ready.
+
+## Outstanding AtoZ study queue
+
+Continue source-led inspection and update this register with exact file paths and evidence:
+1. Complete installer/upgrade SQL path, schema deltas, and rollback behavior.
+2. Admin route/controller authorization and all role/permission boundaries.
+3. All 51 `seotools.php` branches: inputs, validation, helper dependencies, output templates, CAPTCHA/login behavior, and failure modes.
+4. Add-on package variants, install/uninstall/migration/theme-copy behavior, cleanup, and remote catalog APIs.
+5. Theme selection, cloning, settings storage, language system, and frontend request lifecycle.
+6. Cron tasks, backups, restore validation, logs, and file/database maintenance.
+7. Public APIs, authentication, rate limits, and third-party integrations.
+8. Security review of uploads, file manager, database editor, license endpoints, SMTP, and admin utilities.
+9. Live installation and runtime compatibility. Static source analysis alone is insufficient.
+
+## Outstanding AAF engineering queue
+
+1. Run CI for publisher signer and verify an actual generated archive through the buyer `AddonManager`.
+2. Define publisher key IDs, multi-key trust configuration, key rotation/revocation, and compromise recovery.
+3. Add signing provenance and reproducible package build metadata; keep secrets in a secret manager.
+4. Audit installed add-on integrity at activation/load time, not only at upload time.
+5. Review archive extraction atomicity and restore behavior under disk-full, permission, and process interruption failures.
+6. Make migration execution transactional where supported and record applied migration provenance.
+7. Complete add-on permissions/capability enforcement; a manifest declaration alone is not an OS sandbox.
+8. Review PR #3 and PR #4 dependency order; keep both drafts until the owner approves.
+
+## Change log discipline
+
+For every future implementation, append:
+- Date and scope.
+- Exact source files inspected (AtoZ and/or AAF).
+- Findings with evidence status (static, test, live).
+- AAF files changed and commit SHA.
+- PR URL, base/head branches, and merge status.
+- CI run URL, test count, passed/failed/skipped results.
+- Known risks and next concrete task.
+
+Never record a planned task as completed. Never store credentials, private keys, purchase codes, or other secrets in this register.
