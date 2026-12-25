@@ -19,7 +19,7 @@ $content='
   <p>Sign in to manage favorites, history, and account security.</p>
   <label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" maxlength="190" required>
   <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" minlength="12" required>
-  <label for="code">Authenticator or recovery code (if enabled)</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code">
+  <label for="code">Authenticator or recovery code (if enabled)</label><input id="code" name="code" inputmode="text" autocomplete="one-time-code">
   <div><button type="submit">Sign in</button> <a href="/password/reset">Forgot password?</a></div>
   <p>New to AAF Platform? <a href="/register">Create an account</a></p>
 </form></section>';
