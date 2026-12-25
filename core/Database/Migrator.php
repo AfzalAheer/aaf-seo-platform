@@ -209,7 +209,11 @@ final class Migrator
     private function acquireLock(string $driver, string $directory): array
     {
         if ($driver === 'mysql') {
-            $lockName = 'aaf_migrator_' . substr(hash('sha256', $directory), 0, 32);
+            $databaseName = (string) $this->pdo->query('SELECT DATABASE()')->fetchColumn();
+            if ($databaseName === '') {
+                throw new RuntimeException('Unable to determine the database name for migration locking.');
+            }
+            $lockName = 'aaf_migrator_' . substr(hash('sha256', $databaseName), 0, 32);
             $statement = $this->pdo->prepare('SELECT GET_LOCK(?, 15)');
             $statement->execute([$lockName]);
             if ((int) $statement->fetchColumn() !== 1) {
