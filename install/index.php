@@ -148,6 +148,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $migrator = new AAF\Database\Migrator($pdo, $basePath . '/database/migrations');
                 $ranMigrations = $migrator->migrate();
                 $installationLogs = ['Database connection verified.', 'Migration tracking tables ready.'];
+                $tableNames = $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
+                foreach ($tableNames as $tableName) { $installationLogs[] = 'Database table ready: ' . (string) $tableName; }
                 foreach ($ranMigrations as $migrationId) { $installationLogs[] = 'Migration applied: ' . $migrationId; }
                 if ($ranMigrations === []) { $installationLogs[] = 'Database schema already up to date.'; }
 
@@ -238,7 +240,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 <main class="installer-shell">
 <header class="installer-brand"><span class="installer-mark">AAF</span><div><strong>Afzal Aheer Framework</strong><small>Secure setup · SeoXTools.com</small></div></header>
 <div class="installer-layout"><aside class="installer-side"><strong>Welcome</strong><small>Administrator</small><nav>⚙ &nbsp;Installer</nav></aside><section class="installer-main">
-<h1>Let's set up your platform</h1>
+<h1><?= $installationComplete ? 'Installation Complete!' : 'Let\'s set up your platform' ?></h1>
 <div class="steps"><strong>Step <?= $installationComplete ? 4 : $step ?> of 4</strong></div>
 <?php foreach ($errors as $error): ?><p class="error"><?= $escape($error) ?></p><?php endforeach; ?>
 <?php foreach ($success as $message): ?><p class="ok"><?= $escape($message) ?></p><?php endforeach; ?>
