@@ -44,6 +44,13 @@ final class VerifiedReleaseStatusService
                 return ['state' => 'stale', 'announcement' => null, 'update_notice' => null];
             }
 
+            if (($status['status'] ?? '') === 'no_release'
+                && ($status['verified'] ?? null) === false
+                && ($status['manifest'] ?? null) === null
+                && ($status['signature'] ?? null) === null) {
+                return ['state' => 'no_release', 'announcement' => null, 'update_notice' => null];
+            }
+
             $manifest = $status['manifest'] ?? null;
             $signature = $status['signature'] ?? null;
             if (($status['verified'] ?? false) !== true || !is_array($manifest)
