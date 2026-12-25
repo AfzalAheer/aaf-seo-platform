@@ -12,6 +12,7 @@ use AAF\Addons\AddonManager;
 use AAF\Addons\LicenseClient;
 use AAF\Addons\ManifestValidator;
 use AAF\Addons\SnapshotRollback;
+use AAF\Addons\SignatureVerifier;
 use AAF\Http\Request;
 use AAF\Http\Response;
 
