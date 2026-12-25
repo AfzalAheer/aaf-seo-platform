@@ -103,8 +103,35 @@ const { chromium } = require('playwright');
       record(await page.getByRole('heading', { name: 'Runtime environment' }).isVisible(), 'Server health panel is missing.');
       record(await page.getByRole('heading', { name: 'Latest release announcements' }).isVisible(), 'Signed release announcement panel is missing.');
       record(await page.locator('.admin-footer').innerText().then(text => text.includes('Version')), 'Admin layout version footer is missing.');
+
+      const adminSidebarToggle = page.locator('#sidebarToggle');
+      record(await adminSidebarToggle.getAttribute('aria-expanded') === 'true', 'Desktop admin sidebar does not report its initially expanded state.');
+      await adminSidebarToggle.click();
+      const collapsedGrid = await page.locator('.app-shell').evaluate(el => getComputedStyle(el).gridTemplateColumns);
+      record(
+        await adminSidebarToggle.getAttribute('aria-expanded') === 'false'
+          && await page.locator('.app-shell').evaluate(el => el.classList.contains('sidebar-collapsed'))
+          && collapsedGrid.startsWith('76px'),
+        'Desktop admin sidebar collapse did not resize the content grid or update its expanded state.'
+      );
+      await adminSidebarToggle.click();
+      record(await adminSidebarToggle.getAttribute('aria-expanded') === 'true', 'Desktop admin sidebar did not restore its expanded state.');
+
       await page.setViewportSize({ width: 360, height: 820 });
       await page.goto(baseURL + '/admin', { waitUntil: 'networkidle' });
+      record(await adminSidebarToggle.getAttribute('aria-expanded') === 'false', 'Mobile admin sidebar should start closed.');
+      await adminSidebarToggle.click();
+      record(
+        await adminSidebarToggle.getAttribute('aria-expanded') === 'true'
+          && await page.locator('#sidebar').evaluate(el => el.classList.contains('mobile-open')),
+        'Mobile admin sidebar drawer did not open or expose its expanded state.'
+      );
+      await page.keyboard.press('Escape');
+      record(
+        await adminSidebarToggle.getAttribute('aria-expanded') === 'false'
+          && !(await page.locator('#sidebar').evaluate(el => el.classList.contains('mobile-open'))),
+        'Escape did not close the mobile admin sidebar drawer.'
+      );
       const dashboardOverflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
       record(!dashboardOverflow, 'Admin Dashboard has horizontal viewport overflow at 360px.');
       await page.setViewportSize({ width: 1280, height: 900 });
