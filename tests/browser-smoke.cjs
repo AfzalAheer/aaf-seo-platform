@@ -8,6 +8,14 @@ const { chromium } = require('playwright');
   try {
     for (const width of [360, 390, 768, 1280]) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
+      const pageErrors = [];
+      const assetStatuses = [];
+      page.on('pageerror', error => pageErrors.push(error.message));
+      page.on('response', response => {
+        if (response.url().includes('/themes/aaf-default/assets/theme.js')) {
+          assetStatuses.push(response.status());
+        }
+      });
 
       for (const route of ['/login', '/register']) {
         const response = await page.goto(baseURL + route, { waitUntil: 'networkidle' });
@@ -29,6 +37,13 @@ const { chromium } = require('playwright');
         }
       }
 
+      if (!assetStatuses.includes(200)) {
+        failures.push('Theme JavaScript did not load successfully at ' + width + 'px; statuses=' + JSON.stringify(assetStatuses));
+      }
+      if (pageErrors.length) {
+        failures.push('Browser JavaScript error at ' + width + 'px: ' + pageErrors.join(' | '));
+      }
+
       if (width <= 800) {
         await page.goto(baseURL + '/login', { waitUntil: 'networkidle' });
         const toggle = page.locator('.menu-toggle');
@@ -37,7 +52,7 @@ const { chromium } = require('playwright');
         } else {
           await toggle.click();
           if (await toggle.getAttribute('aria-expanded') !== 'true') {
-            failures.push('Mobile menu did not report expanded state at ' + width + 'px.');
+            failures.push('Mobile menu did not report expanded state at ' + width + 'px; page errors=' + pageErrors.join(' | '));
           }
           if (!(await page.locator('#primary-nav a').first().isVisible())) {
             failures.push('Mobile navigation links are not visible after opening at ' + width + 'px.');
@@ -56,7 +71,7 @@ const { chromium } = require('playwright');
         if (await darkToggle.isVisible()) {
           await darkToggle.click();
           const theme = await page.locator('html').getAttribute('data-theme');
-          if (theme !== 'dark') failures.push('Desktop dark-mode toggle did not activate.');
+          if (theme !== 'dark') failures.push('Desktop dark-mode toggle did not activate; page errors=' + pageErrors.join(' | '));
           await page.reload({ waitUntil: 'networkidle' });
           const persisted = await page.locator('html').getAttribute('data-theme');
           if (persisted !== 'dark') failures.push('Dark-mode preference did not persist after reload.');
