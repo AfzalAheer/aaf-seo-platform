@@ -347,6 +347,86 @@ $removeUpdateTree = static function (string $path) use (&$removeUpdateTree): voi
 };
 $removeUpdateTree($updateRoot);
 
+$migrationTestRoot = sys_get_temp_dir() . '/aaf-migrator-tests-' . bin2hex(random_bytes(4));
+$migrationDirectory = $migrationTestRoot . '/migrations';
+mkdir($migrationDirectory, 0700, true);
+$migrationPdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$validMigrationPath = $migrationDirectory . '/001_create_example.php';
+file_put_contents(
+    $validMigrationPath,
+    "<?php\nreturn ['up' => static function (PDO \$pdo): void { \$pdo->exec('CREATE TABLE migrated_example (id INTEGER PRIMARY KEY)'); }];\n"
+);
+$migrator = new AAF\Database\Migrator($migrationPdo, $migrationDirectory);
+$firstMigrationRun = $migrator->migrate();
+$storedMigrationChecksum = (string) $migrationPdo->query("SELECT checksum FROM migrations WHERE id = '001_create_example'")->fetchColumn();
+$check(
+    'Migrator applies and records a SHA-256 checksum',
+    $firstMigrationRun === ['001_create_example'] && strlen($storedMigrationChecksum) === 64
+);
+$check('Migrator skips unchanged applied migrations', $migrator->migrate() === []);
+file_put_contents($validMigrationPath, file_get_contents($validMigrationPath) . "\n// changed after apply\n");
+$migrationTamperRejected = false;
+try {
+    $migrator->migrate();
+} catch (RuntimeException) {
+    $migrationTamperRejected = true;
+}
+$check('Migrator rejects modified applied migration files', $migrationTamperRejected);
+
+$legacyPdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$legacyPdo->exec('CREATE TABLE migrations (id VARCHAR(190) PRIMARY KEY, applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)');
+$legacyPdo->exec("INSERT INTO migrations (id) VALUES ('001_legacy')");
+$legacyDirectory = $migrationTestRoot . '/legacy';
+mkdir($legacyDirectory, 0700, true);
+file_put_contents(
+    $legacyDirectory . '/001_legacy.php',
+    "<?php\nreturn ['up' => static function (PDO \$pdo): void { \$pdo->exec('CREATE TABLE must_not_run (id INTEGER)'); }];\n"
+);
+$legacyMigrator = new AAF\Database\Migrator($legacyPdo, $legacyDirectory);
+$legacyRun = $legacyMigrator->migrate();
+$legacyChecksum = (string) $legacyPdo->query("SELECT checksum FROM migrations WHERE id = '001_legacy'")->fetchColumn();
+$check(
+    'Migrator safely baselines legacy rows without rerunning them',
+    $legacyRun === [] && strlen($legacyChecksum) === 64
+        && (int) $legacyPdo->query("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='must_not_run'")->fetchColumn() === 0
+);
+
+$failedPdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$failedDirectory = $migrationTestRoot . '/failed';
+mkdir($failedDirectory, 0700, true);
+file_put_contents(
+    $failedDirectory . '/001_fail.php',
+    "<?php\nreturn ['up' => static function (PDO \$pdo): void { \$pdo->exec('CREATE TABLE partial_migration (id INTEGER)'); throw new RuntimeException('expected fixture failure'); }];\n"
+);
+$failedMigrator = new AAF\Database\Migrator($failedPdo, $failedDirectory);
+$migrationFailureCaught = false;
+try {
+    $failedMigrator->migrate();
+} catch (RuntimeException) {
+    $migrationFailureCaught = true;
+}
+$check(
+    'SQLite migration failure rolls back schema and tracking row',
+    $migrationFailureCaught
+        && (int) $failedPdo->query("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='partial_migration'")->fetchColumn() === 0
+        && (int) $failedPdo->query('SELECT COUNT(*) FROM migrations')->fetchColumn() === 0
+);
+
+$symlinkMigration = $migrationDirectory . '/002_symlink.php';
+if (@symlink($validMigrationPath, $symlinkMigration)) {
+    $symlinkRejected = false;
+    try {
+        (new AAF\Database\Migrator($migrationPdo, $migrationDirectory))->migrate();
+    } catch (RuntimeException) {
+        $symlinkRejected = true;
+    }
+    $check('Migrator rejects symlinked migration files', $symlinkRejected);
+    unlink($symlinkMigration);
+} else {
+    $skipped[] = 'Migrator symlink-file rejection (symlink creation unavailable)';
+}
+$removeUpdateTree($migrationTestRoot);
+
 $addonCapabilities = class_exists(ZipArchive::class);
 if ($addonCapabilities) {
     $verificationRoot = sys_get_temp_dir() . '/aaf-addon-install-' . bin2hex(random_bytes(4));
