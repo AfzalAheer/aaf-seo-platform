@@ -2,18 +2,20 @@
 
 declare(strict_types=1);
 
-namespace App\\Controllers\\Tools;
+namespace App\Controllers\Tools;
 
-use AAF\\Http\\Request;
-use AAF\\Http\\Response;
-use App\\Tools\\ToolRegistry;
+use AAF\Http\Request;
+use AAF\Http\Response;
+use App\Tools\ToolRegistry;
+use PDO;
+use Throwable;
 
 final class ToolController
 {
     /** @var array<string, object>|null */
     private ?array $registry = null;
 
-    public function __construct(private readonly \\PDO $pdo)
+    public function __construct(private readonly PDO $pdo)
     {
     }
 
@@ -32,10 +34,10 @@ final class ToolController
     public function directory(Request $request): Response
     {
         $stmt = $this->pdo->query(
-            "SELECT slug, name, class_name FROM tools WHERE is_active = 1 AND maintenance_mode = 0 ORDER BY sort_order ASC, name ASC"
+            'SELECT slug, name, class_name FROM tools WHERE is_active = 1 AND maintenance_mode = 0 ORDER BY sort_order ASC, name ASC'
         );
         $tools = [];
-        foreach ($stmt->fetchAll(\\PDO::FETCH_ASSOC) as $row) {
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
             $tool = $this->registry()[(string) $row['slug']] ?? null;
             if (!$tool || get_class($tool) !== (string) $row['class_name']) {
                 continue;
@@ -52,8 +54,8 @@ final class ToolController
     public function execute(Request $request): Response
     {
         $slug = trim((string) $request->input('slug', $request->input('tool', '')));
-        if ($slug === '') {
-            return (new Response())->json(['error' => 'A tool slug is required'], 422);
+        if ($slug === '' || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) {
+            return (new Response())->json(['error' => 'A valid tool slug is required'], 422);
         }
 
         $stmt = $this->pdo->prepare(
@@ -61,7 +63,7 @@ final class ToolController
              FROM tools WHERE slug = ? LIMIT 1'
         );
         $stmt->execute([$slug]);
-        $record = $stmt->fetch(\\PDO::FETCH_ASSOC);
+        $record = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!is_array($record) || (int) $record['is_active'] !== 1) {
             return (new Response())->json(['error' => 'Tool not found'], 404);
         }
@@ -104,7 +106,7 @@ final class ToolController
                 $_SERVER['REMOTE_ADDR'] ?? null,
             ]);
             return (new Response())->json($result->toArray(), $result->success ? 200 : 422);
-        } catch (\\Throwable) {
+        } catch (Throwable) {
             return (new Response())->json(['error' => 'Tool execution failed'], 500);
         }
     }
@@ -141,6 +143,6 @@ final class ToolController
              GROUP BY t.id, t.slug, t.name ORDER BY uses DESC, t.name ASC'
         );
         $stmt->execute([$userId]);
-        return (new Response())->json(['usage' => $stmt->fetchAll(\\PDO::FETCH_ASSOC)]);
+        return (new Response())->json(['usage' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
     }
 }
