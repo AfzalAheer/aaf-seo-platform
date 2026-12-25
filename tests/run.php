@@ -243,6 +243,20 @@ $check(
         && AAF\Security\AdminPermissionMap::resolve('DELETE', '/admin/users') === null
 );
 
+$adminRoutesSource = (string) file_get_contents($root . '/routes/admin.php');
+preg_match_all('/\$router->(get|post)\(\'([^\']+)\'/i', $adminRoutesSource, $adminRouteMatches, PREG_SET_ORDER);
+$allAdminRoutesMapped = $adminRouteMatches !== [];
+foreach ($adminRouteMatches as $adminRouteMatch) {
+    if (AAF\Security\AdminPermissionMap::resolve(strtoupper($adminRouteMatch[1]), $adminRouteMatch[2]) === null) {
+        $allAdminRoutesMapped = false;
+        break;
+    }
+}
+$check('Every declared admin route has an explicit permission mapping', $allAdminRoutesMapped);
+$adminBootstrapSource = (string) file_get_contents($root . '/public/index.php');
+$check('Admin middleware fails closed for unmapped routes', str_contains($adminBootstrapSource, 'Administrative permission is not configured'));
+
+
 $addonCapabilities = class_exists(ZipArchive::class);
 if ($addonCapabilities) {
     $verificationRoot = sys_get_temp_dir() . '/aaf-addon-install-' . bin2hex(random_bytes(4));
