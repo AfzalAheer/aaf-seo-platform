@@ -34,7 +34,7 @@ Replace /usr/bin/php and /path/to/aaf-seo-platform with the actual PHP executabl
 
 - Analytics events: 30 days by default; DatabaseAnalyticsService::prune() clamps configured retention to 7–90 days.
 - Administrator authentication events: 90 days by default; AAF_AUTH_EVENT_RETENTION_DAYS accepts 1–365 days.
-- File-backed analytics fallback also discards events older than 30 days during normal recording and caps its event file at 100,000 rows.
+- File-backed analytics fallback also discards events older than 30 days during locked reads and writes, and caps its event file at 100,000 rows.
 - Do not disable pruning indefinitely; retention is part of the privacy and storage policy.
 
 ### Signed update checks
