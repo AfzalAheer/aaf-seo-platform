@@ -137,7 +137,7 @@ final class AuthController
 
     public function verifyEmail(Request $request): Response
     {
-        $rawToken = trim((string) $request->input('token', ''));
+        $rawToken = trim((string) $request->query('token', ''));
         if (!preg_match('/^[a-f0-9]{64}$/', $rawToken)) {
             return (new Response())->status(400)->body('This verification link is invalid or expired.');
         }
