@@ -189,3 +189,105 @@ AAF:
 - `app/Tools/ToolRegistry.php`
 - `database/migrations/`
 - `tests/run.php`
+
+
+## 9. Deep source study — Tools Management, slugs and execution contract (2026-12-25)
+
+### AtoZ source files directly inspected
+- `Upload/admin/controllers/links.php`
+- `Upload/admin/controllers/manage-tools.php`
+- `Upload/admin/controllers/edit-tools.php`
+- `Upload/admin/theme/default/manage-tools.php`
+- `Upload/admin/theme/default/edit-tools.php`
+- `Upload/core/routes/custom_router.php`
+- `Upload/core/controllers/seotools.php`
+- `Upload/admin/controllers/google-custom-search-api.php`
+- `Upload/admin/theme/default/google-custom-search-api.php`
+- `Upload/admin/controllers/sitemap.php`
+- `Upload/admin/controllers/miscellaneous.php`
+- `Upload/admin/controllers/cron-job.php`
+- `Upload/admin/install/atozseoinstall.sql`
+
+### Exact AtoZ tool-management data contract
+The installer defines `seo_tools` with these columns:
+- `id`: numeric primary key.
+- `tool_name`: display name.
+- `tool_url`: public URL slug used by the custom router.
+- `uid`: stable internal tool identifier (dispatcher key such as PRxx/SDxx).
+- `icon_name`: tool icon.
+- `meta_title`, `meta_des`, `meta_tags`: page SEO metadata.
+- `about_tool`: long-form tool page content.
+- `captcha`: per-tool CAPTCHA switch.
+- `tool_show`: public visibility/enable switch.
+- `tool_no`: sort/position value.
+- `tool_login`: login-required switch.
+
+The schema stores many of these as TEXT. AAF should preserve the product capabilities but use typed columns, validation, constraints and migrations.
+
+### Manage Tools list behavior
+- Controller loads the tool records from `seo_tools`.
+- List shows UID, Tool Name, Status, Position, Edit and Disable/Enable actions.
+- The legacy enable/disable actions are GET query parameters and directly update `tool_show`; AAF must use CSRF-protected POST actions.
+- Position is a stored ordering field (`tool_no`); it is not merely visual text.
+- Tool UID is the dispatcher identity and must not be confused with the editable public slug.
+
+### Edit Tool form — all observed fields
+1. Tool Name.
+2. Tool URL (public slug; UI previews the full URL and normalizes it with `uriFix()`).
+3. Enable/Disable.
+4. Login required / not required.
+5. Sort Order.
+6. Meta Title.
+7. Meta Description.
+8. Keywords (comma-separated).
+9. CAPTCHA enabled/disabled.
+10. About this SEO Tool (CKEditor rich-text field).
+
+The form posts these fields to the edit controller. It stores the public slug in `tool_url`, display order in `tool_no`, keyword metadata in `meta_tags`, rich content in `about_tool`, and access/CAPTCHA switches in `tool_login` and `captcha`.
+
+### Public slug and dispatcher lifecycle
+- `core/routes/custom_router.php` looks up the requested route by `seo_tools.tool_url`.
+- If a matching record exists and `tool_show` is true, it changes the controller to `seotools` and passes the record's `uid` as `toolUid`.
+- The dispatcher in `core/controllers/seotools.php` selects the implementation/output template by stable UID (e.g. PR01, PR02, ...), not by the public slug.
+- Consequently, AtoZ permits a public slug to change without changing the internal UID. AAF should model this distinction explicitly: immutable registered implementation key/class + editable, unique public slug/route alias. Never let a form submit an arbitrary PHP class name.
+- Disabled tools do not enter the normal tool dispatch path. The public route must not expose disabled tools.
+- Login-required is checked on the public route for guest users when registration is enabled; the user is redirected to login.
+- CAPTCHA is not just metadata: the dispatcher resolves global CAPTCHA settings, applies a global all-tools CAPTCHA override when configured, otherwise applies the per-tool flag, and loads generation/verification logic for the tool's output request. Premium session state can bypass the per-tool challenge.
+- Tool metadata and About content are loaded from the DB and passed into the public tool page. About content is decoded for rendering; AAF must sanitize/allowlist rich HTML rather than blindly trust admin-supplied markup.
+
+### AtoZ implementation caveats found
+- Manage Tools enable/disable uses GET state changes.
+- Edit controller uses interpolated SQL and broad escaping; no CSRF check is visible in the inspected controller.
+- Public slug is interpolated into a route lookup query; this is a legacy injection risk.
+- Tool CAPTCHA configuration depends on a global provider/configuration and cannot be safely reproduced by merely adding a checkbox.
+- The per-tool editor's CKEditor integration exposes a file-manager browse/upload URL; AAF must use a restricted media library with upload validation and permissions.
+- AtoZ's slug field is editable independently of UID; preserving this distinction is essential for URL changes without changing the tool implementation.
+
+### AAF parity gap — current main-branch code review
+- `tools` already stores `slug`, `name`, `class_name`, `icon`, `is_active`, `maintenance_mode`, `captcha_enabled`, `access_level`, `meta_title`, `meta_description`, `canonical_url`, `long_article_html`, and `settings_json`.
+- It does not yet store a dedicated sort order or meta keywords field.
+- `ToolsController::index()` currently fetches all tools ordered by name. The query-string search/status/page values are read, but the DB query does not apply filters or pagination. The controller repeats the all-tools query.
+- The current edit modal exposes enable, maintenance, meta title, meta description and canonical URL only. It does not expose public slug, ordering, keywords, login/access rule, CAPTCHA, icon, or About content.
+- The view includes a bulk-action form targeting `/admin/tools/bulk`, but the reviewed admin route/controller does not register that endpoint.
+- `ToolController::directory()` enumerates the static `ToolRegistry::all()` without checking DB activation state.
+- `ToolController::execute()` dispatches by static class slug and does not load the tool's DB row to enforce `is_active`, `maintenance_mode`, `access_level`, or `captcha_enabled`.
+- The static registry is the trusted implementation allowlist. Any DB-driven dispatcher must map only to a registered class and reject unknown implementation keys.
+
+### AAF implementation contract for Tools Management
+- Preserve a stable immutable implementation key (registry key/class) and expose a separately editable public slug with unique index and redirect/canonical policy for slug changes.
+- Add typed `sort_order` and `meta_keywords` fields; retain existing `long_article_html` as the About field unless a migration establishes a clearer compatibility mapping.
+- Support name, public slug, icon, category, status, sort order, SEO title/description/keywords, canonical, About rich content, login/access level, maintenance and CAPTCHA configuration.
+- List UI must implement real search, status/category filters, stable sorting, pagination, bulk actions and per-row edit; all writes use POST + CSRF + RBAC + audit events.
+- Public directory and every execution endpoint must query/enforce DB state. Disabled or maintenance tools must not execute. Login-only tools must check the authenticated user at runtime. CAPTCHA must remain unavailable in admin settings until a real challenge/verification provider is wired end-to-end.
+- Validate slug syntax/uniqueness, order bounds, metadata lengths, canonical host/path, category existence, access-level enum, and sanitized rich content. Keep output escaped and use prepared statements.
+- Update sitemap, internal links, canonical metadata and slug redirects when public slugs change.
+- Add tests for disabled-tool directory omission and execution denial, maintenance denial, guest/login access, stable implementation mapping, slug uniqueness/redirects, ordering, filters, pagination, metadata persistence, rich-content sanitization, and bulk-action CSRF/authorization.
+
+### Additional module source notes from this pass
+- Google Custom Search API controller creates/uses a `google_custom_search_api` table with API key, total credits, available credits and date; the UI supports adding keys and a server-side DataTables list. The legacy controller's delete action is route-driven and interpolates the ID; AAF should use encrypted key storage, masked display, quota accounting and POST deletion.
+- Sitemap settings are persisted inside serialized `site_info.other_settings`, including gzip, cron, multilingual, auto, priority and frequency. Build is a separate action that includes `sitemap-build.php` and checks whether `sitemap.xml` exists.
+- Miscellaneous includes cleanup actions for temp files, cached screenshots, recent/input history, analytics, admin history, unverified users and all users. Several actions are destructive; AAF must use retention policies, preview/dry-run, confirmation, granular permissions and audit logs rather than a one-click wipe.
+- Cron Job viewer reads/clears a cron log and displays the cron command/path. AAF must avoid exposing absolute filesystem paths or shell execution controls to ordinary admins; show scheduler health and documented setup instructions instead.
+
+### Evidence boundary
+This pass is source inspection of the exact supplied AtoZ archive and static review of AAF's main-branch files. It is not a live test of the user's localhost AtoZ installation or AAF's MySQL/browser runtime. The user's local dashboard includes an AI Models entry that remains a separately user-observed feature; its exact UI/behavior is not in this archive.
