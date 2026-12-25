@@ -16,6 +16,14 @@ use App\Services\RedirectManager;
 
 $basePath = dirname(__DIR__);
 
+// The installer lives outside the public document root. Route its explicit URL
+// before bootstrapping the buyer application (which requires an installed DB).
+$requestedPath = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH));
+if ($requestedPath === '/install' || $requestedPath === '/install/') {
+    require $basePath . '/install/index.php';
+    exit;
+}
+
 require $basePath . '/vendor/autoload.php';
 require $basePath . '/bootstrap/app.php';
 
