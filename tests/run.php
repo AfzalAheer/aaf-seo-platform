@@ -419,6 +419,41 @@ if ($addonCapabilities) {
                 && file_get_contents($target . '/original.txt') === 'restore-me'
                 && !is_file($target . '/addon.json')
         );
+
+        // A malformed snapshot must fail before the current installation is
+        // moved or removed. This guards against the former delete-then-copy
+        // rollback sequence that could lose the live add-on on copy failure.
+        $invalidSnapshot = $snapshotDirectory . '/invalid-snapshot';
+        $invalidOutside = $verificationRoot . '/invalid-snapshot-outside';
+        mkdir($invalidSnapshot, 0700, true);
+        mkdir($invalidOutside, 0700, true);
+        file_put_contents($invalidOutside . '/outside.txt', 'outside');
+        file_put_contents($invalidSnapshot . '/safe.txt', 'partial-snapshot');
+        $invalidLink = $invalidSnapshot . '/linked-directory';
+        if (@symlink($invalidOutside, $invalidLink)) {
+            $rollbackRejected = false;
+            try {
+                (new AAF\\Addons\\SnapshotRollback($snapshotDirectory))->rollback($invalidSnapshot, $target);
+            } catch (RuntimeException) {
+                $rollbackRejected = true;
+            }
+            $check(
+                'AddonsAF failed rollback preserves the existing add-on',
+                $rollbackRejected
+                    && is_file($target . '/original.txt')
+                    && file_get_contents($target . '/original.txt') === 'restore-me'
+                    && !is_file($target . '/safe.txt')
+            );
+            unlink($invalidLink);
+        } else {
+            $skipped[] = 'AddonsAF atomic rollback failure-preservation check (symlink creation unavailable)';
+        }
+        unlink($invalidOutside . '/outside.txt');
+        rmdir($invalidOutside);
+        unlink($invalidSnapshot . '/safe.txt');
+        rmdir($invalidSnapshot);
+        $rollbackStagingLeftovers = glob($addonsDirectory . '/.rollback-stage-*') ?: [];
+        $check('AddonsAF failed rollback cleans temporary staging', $rollbackStagingLeftovers === []);
     } catch (Throwable $exception) {
         $check('AddonsAF isolated install and rollback', false, $exception->getMessage());
     }
