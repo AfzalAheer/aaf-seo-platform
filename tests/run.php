@@ -229,13 +229,12 @@ if ($addonCapabilities) {
     unset($unsignedManifest['signature']);
     $check(
         'AddonsAF rejects unsigned packages',
-        !$managerSignatureVerifier = (new AAF\\Addons\\SignatureVerifier())->verifyManifest(
+        !(new AAF\Addons\SignatureVerifier())->verifyManifest(
             $unsignedManifest,
             ['verify-addon/Addon.php' => hash_file('sha256', $packageDirectory . '/Addon.php')],
             base64_encode($addonPublicKey)
         )
     );
-
     try {
         $installed = $manager->install($addonZip);
         $target = $addonsDirectory . '/verify-addon';
