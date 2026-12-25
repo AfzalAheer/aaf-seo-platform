@@ -433,7 +433,7 @@ if ($addonCapabilities) {
         if (@symlink($invalidOutside, $invalidLink)) {
             $rollbackRejected = false;
             try {
-                (new AAF\\Addons\\SnapshotRollback($snapshotDirectory))->rollback($invalidSnapshot, $target);
+                (new AAF\Addons\SnapshotRollback($snapshotDirectory))->rollback($invalidSnapshot, $target);
             } catch (RuntimeException) {
                 $rollbackRejected = true;
             }
