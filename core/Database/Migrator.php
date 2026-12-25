@@ -226,11 +226,29 @@ final class Migrator
             if ($this->pdo->inTransaction()) {
                 throw new RuntimeException('Migrations cannot run inside an existing database transaction.');
             }
-            $this->pdo->exec('BEGIN IMMEDIATE');
-            return ['handle' => null, 'sqlite_transaction' => true, 'mysql_lock' => null];
+            $databaseList = $this->pdo->query('PRAGMA database_list')->fetchAll(PDO::FETCH_ASSOC);
+            $databasePath = (string) ($databaseList[0]['file'] ?? '');
+            $lockIdentity = $databasePath !== '' ? $databasePath : 'memory:' . spl_object_id($this->pdo);
+            $lockPath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'aaf-migrator-sqlite-' . hash('sha256', $lockIdentity) . '.lock';
+            $handle = $this->openFileLock($lockPath);
+            try {
+                $this->pdo->beginTransaction();
+            } catch (Throwable $exception) {
+                flock($handle, LOCK_UN);
+                fclose($handle);
+                throw $exception;
+            }
+            return ['handle' => $handle, 'sqlite_transaction' => true, 'mysql_lock' => null];
         }
 
         $lockPath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'aaf-migrator-' . hash('sha256', $directory) . '.lock';
+        $handle = $this->openFileLock($lockPath);
+        return ['handle' => $handle, 'sqlite_transaction' => false, 'mysql_lock' => null];
+    }
+
+    /** @return resource */
+    private function openFileLock(string $lockPath)
+    {
         $handle = fopen($lockPath, 'c');
         if ($handle === false || !flock($handle, LOCK_EX)) {
             if (is_resource($handle)) {
@@ -238,7 +256,7 @@ final class Migrator
             }
             throw new RuntimeException('Unable to acquire the migration process lock.');
         }
-        return ['handle' => $handle, 'sqlite_transaction' => false, 'mysql_lock' => null];
+        return $handle;
     }
 
     /** @param array{handle:resource|null, sqlite_transaction:bool, mysql_lock:string|null} $lock */
