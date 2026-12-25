@@ -180,14 +180,23 @@ if ($addonCapabilities) {
     mkdir($addonsDirectory . '/verify-addon', 0700, true);
     mkdir($packageDirectory, 0700, true);
     file_put_contents($addonsDirectory . '/verify-addon/original.txt', 'restore-me');
-    file_put_contents($packageDirectory . '/addon.json', json_encode([
+    file_put_contents($packageDirectory . '/Addon.php', "<?php\n");
+    $addonKeyPair = sodium_crypto_sign_keypair();
+    $addonSecretKey = sodium_crypto_sign_secretkey($addonKeyPair);
+    $addonPublicKey = sodium_crypto_sign_publickey($addonKeyPair);
+    $addonManifest = [
         'slug' => 'verify-addon',
         'name' => 'Verify Addon',
         'version' => '1.0.0',
         'entry' => 'Addon.php',
         'permissions' => [],
-    ]));
-    file_put_contents($packageDirectory . '/Addon.php', "<?php\n");
+        'files' => ['verify-addon/Addon.php' => hash_file('sha256', $packageDirectory . '/Addon.php')],
+    ];
+    $addonManifest['signature'] = base64_encode(sodium_crypto_sign_detached(
+        AAF\Addons\SignatureVerifier::canonicalPayload($addonManifest),
+        $addonSecretKey
+    ));
+    file_put_contents($packageDirectory . '/addon.json', json_encode($addonManifest, JSON_THROW_ON_ERROR));
     $addonZip = $verificationRoot . '/verify-addon.zip';
     $zip = new ZipArchive();
     $zip->open($addonZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
@@ -198,7 +207,9 @@ if ($addonCapabilities) {
     $manager = new AAF\Addons\AddonManager(
         $addonsDirectory,
         new AAF\Addons\ManifestValidator(),
-        new AAF\Addons\SnapshotRollback($snapshotDirectory)
+        new AAF\Addons\SnapshotRollback($snapshotDirectory),
+        new AAF\Addons\SignatureVerifier(),
+        base64_encode($addonPublicKey)
     );
     try {
         $installed = $manager->install($addonZip);
