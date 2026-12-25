@@ -185,7 +185,9 @@ $pipeline->use(static function (Request $request, callable $next) use ($containe
 $pipeline->use(static function (Request $request, callable $next) use ($config, $basePath): Response {
     $licenseConfig = (array) $config->get('license', []);
     $path = $request->path();
-    $protectedToolPath = $path === '/tools' || $path === '/api/tools' || $path === '/tools/execute' || $path === '/api/tools/execute' || preg_match('~^/tools/[a-z0-9-]+$~', $path) === 1;
+    // Keep the public tool directory indexable and browsable without a license;
+    // enforce entitlement on individual tool pages and every execution endpoint.
+    $protectedToolPath = $path === '/api/tools' || $path === '/tools/execute' || $path === '/api/tools/execute' || preg_match('~^/tools/[a-z0-9-]+$~', $path) === 1;
     if (!(bool) ($licenseConfig['enforce'] ?? false) || !$protectedToolPath) {
         return $next($request);
     }
