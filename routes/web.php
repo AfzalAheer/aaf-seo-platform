@@ -7,6 +7,8 @@ use AAF\Http\Response;
 use AAF\Theme\AccessibilityManager;
 use AAF\Theme\ThemeManager;
 use App\Controllers\Blog\BlogController;
+use App\Controllers\Auth\AuthController;
+use App\Controllers\Auth\UserAccountController;
 use App\Services\AdManagerService;
 use App\Services\SitemapGenerator;
 
@@ -32,6 +34,10 @@ $router->get('/register', static function () use ($basePath, $security): Respons
     include $basePath . '/themes/aaf-default/templates/register.php';
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
+
+$router->post('/auth/login', static fn(Request $request): Response => $container->get(AuthController::class)->login($request));
+$router->post('/auth/register', static fn(Request $request): Response => $container->get(AuthController::class)->register($request));
+$router->post('/auth/logout', static fn(Request $request): Response => $container->get(AuthController::class)->logout($request));
 $router->get('/password/reset', static function (Request $request) use ($security): Response {
     $csrf = htmlspecialchars($security->csrfToken(), ENT_QUOTES, 'UTF-8');
     $token = htmlspecialchars((string) $request->query('token', ''), ENT_QUOTES, 'UTF-8');
@@ -103,6 +109,13 @@ $router->get('/dashboard', static function () use ($basePath): Response {
     include $basePath . '/themes/aaf-default/templates/user-dashboard.php';
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
+
+$router->get('/account/profile', static fn(Request $request): Response => $container->get(UserAccountController::class)->profile($request));
+$router->post('/account/profile', static fn(Request $request): Response => $container->get(UserAccountController::class)->updateProfile($request));
+$router->get('/account/sessions', static fn(Request $request): Response => $container->get(UserAccountController::class)->sessions($request));
+$router->post('/account/sessions/revoke', static fn(Request $request): Response => $container->get(UserAccountController::class)->revokeSession($request));
+$router->post('/account/2fa/begin', static fn(Request $request): Response => $container->get(UserAccountController::class)->beginTwoFactor($request));
+$router->post('/account/2fa/confirm', static fn(Request $request): Response => $container->get(UserAccountController::class)->confirmTwoFactor($request));
 foreach (['seo', 'text', 'image', 'developer', 'calculator', 'marketing'] as $categorySlug) {
     $router->get('/category/' . $categorySlug, static function () use ($basePath, $categorySlug): Response {
         ob_start();
