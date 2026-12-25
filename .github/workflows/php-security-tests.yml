@@ -12,21 +12,76 @@ jobs:
   php-tests:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
           extensions: gd, zip, pdo_mysql, pdo_sqlite, sqlite3
           coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - run: php tests/run.php
+      - run: php tests/phase2.php
 
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist
+  mysql-migrations:
+    name: MySQL 8.0 migration integration
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: aaf_ci_root_password
+          MYSQL_DATABASE: aaf_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -paaf_ci_root_password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: aaf_ci
+      DB_USERNAME: root
+      DB_PASSWORD: aaf_ci_root_password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - run: php tests/mysql-migrations.php
 
-      - name: Run PHP regression suite
-        run: php tests/run.php
-
-      - name: Run phase-two security checks
-        run: php tests/phase2.php
+  mariadb-migrations:
+    name: MariaDB 10.11 migration integration
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: aaf_ci_root_password
+          MARIADB_DATABASE: aaf_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mariadb-admin ping -h 127.0.0.1 -uroot -paaf_ci_root_password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: aaf_ci
+      DB_USERNAME: root
+      DB_PASSWORD: aaf_ci_root_password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - run: php tests/mysql-migrations.php
