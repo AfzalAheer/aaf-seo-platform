@@ -12,6 +12,7 @@ use AAF\Database\Connection;
 use AAF\Http\Request;
 use AAF\Http\Response;
 use AAF\Security\SessionManager;
+use AAF\Security\RateLimiter;
 use AAF\Security\TwoFactorManager;
 
 /**
@@ -147,6 +148,10 @@ final class UserAccountController
         if ($userId < 1 || $secret === '' || $startedAt < 1 || time() - $startedAt > 600) {
             unset($_SESSION['aaf_pending_2fa_secret'], $_SESSION['aaf_pending_2fa_started_at']);
             return (new Response())->json(['error' => 'Unauthenticated or setup expired; start again'], 401);
+        }
+        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+        if (!$this->rateLimiter->allow('2fa-confirm:' . $userId . ':' . $ip, 5, 900)) {
+            return (new Response())->json(['error' => 'Too many verification attempts'], 429);
         }
         if (!$this->twoFactor->verify($secret, (string) $request->input('code', ''))) {
             return (new Response())->json(['error' => 'Invalid verification code'], 422);
