@@ -93,7 +93,7 @@ $formatDashboardBytes = static function (mixed $bytes): string {
 <?php endif; ?>
 
 <?php if (!empty($canViewAnalytics)): ?>
-<section class="panel" style="margin-bottom:16px">
+<section class="panel" id="analytics" style="margin-bottom:16px">
     <header class="panel-header"><div><h2>Traffic overview</h2><p class="panel-subtitle">Daily public pageviews and unique visitors · last 7 UTC days</p></div><span class="panel-tag">7 days</span></header>
     <div class="panel-body">
         <?php if (!empty($dailyTrend)): ?>
