@@ -23,7 +23,7 @@ jobs:
       - run: php tests/phase2.php
 
   mysql-migrations:
-    name: MySQL 8.0 migration integration
+    name: MySQL 8.0 migration and browser integration
     runs-on: ubuntu-latest
     services:
       db:
@@ -44,6 +44,8 @@ jobs:
       DB_DATABASE: aaf_ci
       DB_USERNAME: root
       DB_PASSWORD: aaf_ci_root_password
+      APP_URL: http://127.0.0.1:8080
+      APP_KEY: aaf-ci-test-key-not-for-production
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -52,7 +54,29 @@ jobs:
           extensions: pdo_mysql
           coverage: none
       - run: composer install --no-interaction --prefer-dist
-      - run: php tests/mysql-migrations.php
+      - name: Run fresh-install, idempotency, rollback and re-apply tests
+        run: php tests/mysql-migrations.php
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Start AAF test server
+        run: |
+          php -S 127.0.0.1:8080 -t . tests/php-server-router.php > /tmp/aaf-php-server.log 2>&1 &
+          echo $! > /tmp/aaf-php-server.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8080/login > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/aaf-php-server.log
+          exit 1
+      - name: Test responsive public pages and navigation
+        run: node tests/browser-smoke.cjs
 
   mariadb-migrations:
     name: MariaDB 10.11 migration integration
@@ -84,4 +108,5 @@ jobs:
           extensions: pdo_mysql
           coverage: none
       - run: composer install --no-interaction --prefer-dist
-      - run: php tests/mysql-migrations.php
+      - name: Run fresh-install, idempotency, rollback and re-apply tests
+        run: php tests/mysql-migrations.php
