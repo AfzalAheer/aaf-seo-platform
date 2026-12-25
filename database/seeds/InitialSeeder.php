@@ -13,7 +13,62 @@ final class InitialSeeder
         $pdo->beginTransaction();
         try {
             $pdo->exec("INSERT IGNORE INTO roles (name, slug) VALUES ('Super Admin','super-admin'), ('Administrator','administrator'), ('User','user')");
-            $pdo->exec("INSERT IGNORE INTO permissions (name, slug) VALUES ('Full administration','admin.*')");
+            $permissionDefinitions = [
+                'Full administration' => 'admin.*',
+                'View dashboard' => 'dashboard.view',
+                'View analytics' => 'analytics.view',
+                'View license' => 'license.view',
+                'Manage license' => 'license.manage',
+                'View tools' => 'tools.view',
+                'Manage tools' => 'tools.manage',
+                'View users' => 'users.view',
+                'Manage users' => 'users.manage',
+                'View roles' => 'roles.view',
+                'Manage roles' => 'roles.manage',
+                'View categories' => 'categories.view',
+                'Manage categories' => 'categories.manage',
+                'View settings' => 'settings.view',
+                'Manage settings' => 'settings.manage',
+                'View SMTP settings' => 'smtp.view',
+                'Manage SMTP settings' => 'smtp.manage',
+                'View cache' => 'cache.view',
+                'Manage cache' => 'cache.manage',
+                'View logs' => 'logs.view',
+                'View audit trail' => 'audit.view',
+                'View backups' => 'backups.view',
+                'Create backups' => 'backups.create',
+                'Restore backups' => 'backups.restore',
+                'Download backups' => 'backups.download',
+                'View themes' => 'themes.view',
+                'Manage themes' => 'themes.manage',
+                'View add-ons' => 'addons.view',
+                'Install add-ons' => 'addons.install',
+                'Manage add-ons' => 'addons.manage',
+                'Rollback add-ons' => 'addons.rollback',
+                'Manage add-on licenses' => 'addons.license',
+                'View advertisements' => 'ads.view',
+                'Manage advertisements' => 'ads.manage',
+                'Manage ads.txt' => 'ads.txt.manage',
+                'Manage consent settings' => 'ads.gdpr.manage',
+                'View SEO settings' => 'seo.view',
+                'Manage robots.txt' => 'seo.robots.manage',
+                'Manage sitemap' => 'seo.sitemap.manage',
+                'Manage redirects' => 'seo.redirects.manage',
+                'View blog' => 'blog.view',
+                'Manage blog' => 'blog.manage',
+                'View diagnostics' => 'diagnostics.view',
+                'View integrity status' => 'system.integrity.view',
+                'Manage integrity snapshots' => 'system.integrity.manage',
+                'View update status' => 'system.updates.view',
+                'Manage updates' => 'system.updates.manage',
+                'Rollback updates' => 'system.updates.rollback',
+                'Manage maintenance mode' => 'system.maintenance.manage',
+                'Manage recovery mode' => 'system.recovery.manage',
+            ];
+            $permissionInsert = $pdo->prepare('INSERT IGNORE INTO permissions (name, slug) VALUES (?, ?)');
+            foreach ($permissionDefinitions as $permissionName => $permissionSlug) {
+                $permissionInsert->execute([$permissionName, $permissionSlug]);
+            }
             $roleId = (int) $pdo->query("SELECT id FROM roles WHERE slug='super-admin' LIMIT 1")->fetchColumn();
             $permissionId = (int) $pdo->query("SELECT id FROM permissions WHERE slug='admin.*' LIMIT 1")->fetchColumn();
             $statement = $pdo->prepare('INSERT IGNORE INTO role_permissions (role_id, permission_id) VALUES (?, ?)');
