@@ -20,6 +20,7 @@ $content = <<<'HTML'
     <form id="tool-form" class="tool-form" action="/api/tools/execute" method="post" data-aaf-tool-form>
       <input type="hidden" name="tool" value="{{TOOL_SLUG}}">
       <input type="hidden" name="slug" value="{{TOOL_SLUG}}">
+      <input type="hidden" name="_csrf" value="<?= htmlspecialchars((string) ($_SESSION['_aaf_csrf'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
       <label for="source-text">Primary input</label>
       <textarea id="source-text" name="text" placeholder="Enter text or JSON…" required></textarea>
       <label for="secondary-title">Title or name <span class="sr-only">(optional)</span></label>
