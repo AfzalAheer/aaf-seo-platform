@@ -50,7 +50,7 @@ final class AuthController
             $isAdministrator = false;
             if ($roleId > 0) {
                 try {
-                    $isAdministrator = (new \\AAF\\Security\\RbacManager($this->connection->getPdo()))
+                    $isAdministrator = (new \AAF\Security\RbacManager($this->connection->getPdo()))
                         ->hasPermission($roleId, 'dashboard.view');
                 } catch (Throwable $exception) {
                     error_log('[AAF admin auth] Permission check failed: ' . $exception->getMessage());
