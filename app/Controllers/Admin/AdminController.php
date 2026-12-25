@@ -34,6 +34,13 @@ final class AdminController extends AdminControllerBase
         } catch (\\Throwable) {
         }
 
+        $activeUsers = 0;
+        try {
+            $activeUsers = (int) $this->pdo->query("SELECT COUNT(*) FROM users WHERE status = 'active'")->fetchColumn();
+        } catch (\\Throwable) {
+            $activeUsers = $count($this->pdo, 'users');
+        }
+
         $activeTools = 0;
         try {
             $activeTools = (int) $this->pdo->query('SELECT COUNT(*) FROM tools WHERE is_active = 1 AND maintenance_mode = 0')->fetchColumn();
@@ -43,7 +50,7 @@ final class AdminController extends AdminControllerBase
 
         $kpis = [
             'users' => $count($this->pdo, 'users'),
-            'active_users' => $count($this->pdo, 'users'),
+            'active_users' => $activeUsers,
             'new_users_today' => $newUsersToday,
             'tools' => $count($this->pdo, 'tools'),
             'active_tools' => $activeTools,
