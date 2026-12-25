@@ -99,17 +99,75 @@ final class AuthController
             return $this->registerError('Check your details, accept the terms, and use a matching password of at least 12 characters.');
         }
 
+        $baseUrl = rtrim((string) (getenv('APP_URL') ?: 'http://localhost'), '/');
+        if (strtolower((string) (getenv('APP_ENV') ?: '')) === 'production' && !str_starts_with(strtolower($baseUrl), 'https://')) {
+            return $this->registerError('Account verification is temporarily unavailable. Please contact support.');
+        }
+
+        $pdo = $this->connection->getPdo();
+        $rawToken = bin2hex(random_bytes(32));
+        $pdo->beginTransaction();
         try {
-            $statement = $this->connection->getPdo()->prepare(
-                "INSERT INTO users (role_id, name, email, password_hash, status) VALUES (NULL, ?, ?, ?, 'active')"
+            $statement = $pdo->prepare(
+                "INSERT INTO users (role_id, name, email, password_hash, status) VALUES (NULL, ?, ?, ?, 'pending')"
             );
             $statement->execute([$name, $email, $this->auth->hashPassword($password)]);
+            $userId = (int) $pdo->lastInsertId();
+            $pdo->prepare(
+                'INSERT INTO email_verification_tokens (user_id, token_hash, expires_at) VALUES (?, ?, DATE_ADD(UTC_TIMESTAMP(), INTERVAL 24 HOUR))'
+            )->execute([$userId, hash('sha256', $rawToken)]);
+            $pdo->commit();
         } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             error_log('[AAF auth] Registration failed: ' . $exception->getMessage());
             return $this->registerError('Unable to create this account. Sign in or use password reset if you already registered.');
         }
 
-        $_SESSION['_flash_success'] = 'Your account has been created. You can now sign in.';
+        $verificationUrl = $baseUrl . '/email/verify?token=' . rawurlencode($rawToken);
+        if (!(new \AAF\Support\SmtpMailer())->sendEmailVerification($pdo, $email, $verificationUrl)) {
+            $pdo->prepare('DELETE FROM users WHERE id = ? AND status = ?')->execute([$userId, 'pending']);
+            return $this->registerError('We could not send the verification email. Check mail settings and try again.');
+        }
+
+        $_SESSION['_flash_success'] = 'We sent a verification link to your email. Verify it before signing in.';
+        return $this->redirect('/login');
+    }
+
+    public function verifyEmail(Request $request): Response
+    {
+        $rawToken = trim((string) $request->input('token', ''));
+        if (!preg_match('/^[a-f0-9]{64}$/', $rawToken)) {
+            return (new Response())->status(400)->body('This verification link is invalid or expired.');
+        }
+
+        $pdo = $this->connection->getPdo();
+        $pdo->beginTransaction();
+        try {
+            $statement = $pdo->prepare(
+                'SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND used_at IS NULL AND expires_at > UTC_TIMESTAMP() LIMIT 1 FOR UPDATE'
+            );
+            $statement->execute([hash('sha256', $rawToken)]);
+            $userId = (int) $statement->fetchColumn();
+            if ($userId < 1) {
+                $pdo->commit();
+                return (new Response())->status(400)->body('This verification link is invalid or expired.');
+            }
+            $pdo->prepare('UPDATE users SET status = ?, email_verified_at = UTC_TIMESTAMP() WHERE id = ?')
+                ->execute(['active', $userId]);
+            $pdo->prepare('UPDATE email_verification_tokens SET used_at = UTC_TIMESTAMP() WHERE token_hash = ?')
+                ->execute([hash('sha256', $rawToken)]);
+            $pdo->commit();
+        } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            error_log('[AAF auth] Email verification failed: ' . $exception->getMessage());
+            return (new Response())->status(503)->body('Email verification is temporarily unavailable.');
+        }
+
+        $_SESSION['_flash_success'] = 'Your email is verified. You can now sign in.';
         return $this->redirect('/login');
     }
 
