@@ -66,13 +66,19 @@ final class Request
         $path = parse_url($uri, PHP_URL_PATH);
         $path = is_string($path) ? $path : '/';
 
-        $scriptName = (string) ($this->server['SCRIPT_NAME'] ?? '');
-        $baseDir = str_replace('\\', '/', dirname($scriptName));
+        $scriptName = str_replace('\\', '/', (string) ($this->server['SCRIPT_NAME'] ?? ''));
 
-        if ($baseDir !== '/' && $baseDir !== '.' && str_starts_with($path, $baseDir)) {
-            $path = substr($path, strlen($baseDir));
-        } elseif ($scriptName !== '' && str_starts_with($path, $scriptName)) {
-            $path = substr($path, strlen($scriptName));
+        // Only strip a deployment prefix when SCRIPT_NAME identifies the
+        // actual front controller. Built-in-server router scripts (for
+        // example tests/php-server-router.php) are not URL base paths.
+        if ($scriptName !== '' && basename($scriptName) === 'index.php') {
+            $baseDir = rtrim(str_replace('\\', '/', dirname($scriptName)), '/');
+            if ($baseDir !== '' && $baseDir !== '.'
+                && ($path === $baseDir || str_starts_with($path, $baseDir . '/'))) {
+                $path = substr($path, strlen($baseDir));
+            } elseif ($path === $scriptName) {
+                $path = '/';
+            }
         }
 
         if ($path === '' || $path === '/index.php') {

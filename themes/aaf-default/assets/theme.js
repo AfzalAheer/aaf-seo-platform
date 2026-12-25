@@ -40,8 +40,8 @@
 
   root.dataset.theme = darkSaved ? "dark" : "light";
   root.dataset.contrast = contrastSaved ? "true" : "false";
-  root.dataset["large-text"] = fontSaved ? "true" : "false";
-  root.dataset["reduced-motion"] = motionSaved ? "true" : "false";
+  root.setAttribute("data-large-text", fontSaved ? "true" : "false");
+  root.setAttribute("data-reduced-motion", motionSaved ? "true" : "false");
   root.dataset.rtl = rtlSaved ? "true" : "false";
   root.dir = rtlSaved ? "rtl" : "ltr";
 
@@ -54,7 +54,7 @@
 
     const active = action === "dark"
       ? root.dataset.theme === "dark"
-      : root.dataset[stateKey] === "true";
+      : root.getAttribute("data-" + stateKey) === "true";
     setPressed(button, active);
 
     button.addEventListener("click", function () {
@@ -67,7 +67,7 @@
         root.dataset.rtl = next ? "true" : "false";
         root.dir = next ? "rtl" : "ltr";
       } else {
-        root.dataset[stateKey] = next ? "true" : "false";
+        root.setAttribute("data-" + stateKey, next ? "true" : "false");
       }
 
       writeSetting(action, String(next));

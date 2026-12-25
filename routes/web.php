@@ -160,20 +160,45 @@ $router->get('/tools', static function () use ($basePath): Response {
     include $basePath . '/themes/aaf-default/templates/home.php';
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
-foreach ([
-    'meta-tag-generator','keyword-density','robots-txt-generator','sitemap-builder','slug-generator','serp-preview','redirect-generator','canonical-url-generator',
-    'word-counter','case-converter','lorem-ipsum','text-reverser','remove-duplicates','whitespace-cleaner','markdown-preview',
-    'image-resizer','image-cropper','image-compressor','format-converter','watermark-tool','base64-image',
-    'json-formatter','regex-tester','hash-generator','uuid-generator','timestamp-converter','url-encoder',
-    'percentage-calculator','loan-calculator','bmi-calculator','age-calculator','unit-converter'
-] as $toolSlug) {
-    $router->get('/tools/' . $toolSlug, static function () use ($basePath, $toolSlug): Response {
+$router->get('/tools/{slug}', static function (Request $request) use ($basePath, $container): Response {
+    $slug = trim((string) basename($request->path()));
+    if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) {
+        return (new Response())->status(404)->header('Content-Type', 'text/html; charset=utf-8')->body('Tool not found');
+    }
+    try {
+        $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+        $statement = $pdo->prepare(
+            'SELECT t.*, c.name AS category_name
+             FROM tools t INNER JOIN tool_categories c ON c.id = t.category_id
+             WHERE t.slug = ? AND t.is_active = 1 AND t.maintenance_mode = 0 AND c.is_active = 1
+             LIMIT 1'
+        );
+        $statement->execute([$slug]);
+        $toolRecord = $statement->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($toolRecord)) {
+            return (new Response())->status(404)->header('Content-Type', 'text/html; charset=utf-8')->body('Tool not found');
+        }
+        $registered = null;
+        foreach (\App\Tools\ToolRegistry::all() as $candidate) {
+            if (get_class($candidate) === (string) $toolRecord['class_name']) {
+                $registered = $candidate;
+                break;
+            }
+        }
+        if (!$registered) {
+            return (new Response())->status(503)->header('Content-Type', 'text/html; charset=utf-8')->body('This tool is not available in the current release.');
+        }
+        $toolSlug = $slug;
+        $title = trim((string) ($toolRecord['meta_title'] ?: $toolRecord['name']));
         ob_start();
-        $title = ucwords(str_replace('-', ' ', $toolSlug));
         include $basePath . '/themes/aaf-default/templates/tool.php';
         return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
-    });
-}
+    } catch (\Throwable $exception) {
+        error_log('[AAF public tool route] ' . $exception->getMessage());
+        return (new Response())->status(503)->header('Content-Type', 'text/html; charset=utf-8')->body('Tool pages are temporarily unavailable.');
+    }
+});
+
 foreach (['privacy', 'terms', 'contact'] as $page) {
     $router->get('/' . $page, static function () use ($page): Response {
         return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . ucfirst($page) . '</title><main><h1>' . ucfirst($page) . '</h1><p>This page is maintained by the site operator.</p><p><a href="/">Home</a></p></main></html>');
@@ -237,9 +262,41 @@ $router->post('/ads.txt', static function (Request $request) use ($basePath): Re
     file_put_contents($basePath . '/storage/ads.txt', $body);
     return (new Response())->json(['status' => 'saved']);
 });
-$router->get('/sitemap.xml', static function (): Response {
+$router->get('/sitemap.xml', static function () use ($container): Response {
     $base = rtrim((string) (getenv('APP_URL') ?: 'http://localhost'), '/');
-    return (new Response())->header('Content-Type', 'application/xml; charset=utf-8')->body((new SitemapGenerator())->urls([$base . '/', $base . '/tools', $base . '/sitemap.xml']));
+    $urls = [$base . '/', $base . '/tools'];
+    try {
+        $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+        $categories = $pdo->query(
+            'SELECT slug FROM tool_categories WHERE is_active = 1 ORDER BY sort_order, name'
+        )->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($categories as $categorySlug) {
+            $urls[] = $base . '/category/' . rawurlencode((string) $categorySlug);
+        }
+        $tools = $pdo->query(
+            'SELECT t.slug, t.canonical_url
+             FROM tools t
+             INNER JOIN tool_categories c ON c.id = t.category_id
+             WHERE t.is_active = 1 AND t.maintenance_mode = 0 AND c.is_active = 1
+             ORDER BY t.sort_order, t.name'
+        )->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($tools as $tool) {
+            $canonical = trim((string) ($tool['canonical_url'] ?? ''));
+            $path = $canonical !== '' ? $canonical : '/tools/' . rawurlencode((string) $tool['slug']);
+            if (!str_starts_with($path, '/') || str_starts_with($path, '//') || preg_match('/[\r\n]/', $path)) {
+                continue;
+            }
+            $urls[] = $base . $path;
+        }
+        $urls = array_values(array_unique($urls));
+        return (new Response())->header('Content-Type', 'application/xml; charset=utf-8')
+            ->header('Cache-Control', 'public, max-age=300, stale-while-revalidate=60')
+            ->body((new SitemapGenerator())->urls($urls));
+    } catch (\Throwable $exception) {
+        error_log('[AAF sitemap] ' . $exception->getMessage());
+        return (new Response())->status(503)->header('Content-Type', 'text/plain; charset=utf-8')
+            ->body('Sitemap is temporarily unavailable.');
+    }
 });
 $router->get('/sitemap-index.xml', static function (): Response {
     $base = rtrim((string) (getenv('APP_URL') ?: 'http://localhost'), '/');

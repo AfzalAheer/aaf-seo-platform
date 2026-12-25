@@ -68,8 +68,33 @@ try {
         'user_agent' => (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''),
     ]);
 }
-$redirectManager = new RedirectManager($basePath . '/storage/cache/redirects.json');
-$redirect = $redirectManager->find($request->path());
+$redirect = null;
+try {
+    $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+    $redirectQuery = $pdo->prepare(
+        'SELECT id, target_url, status_code FROM redirects WHERE source_path = ? AND is_active = 1 LIMIT 1'
+    );
+    $redirectQuery->execute([$request->path()]);
+    $redirectRow = $redirectQuery->fetch(PDO::FETCH_ASSOC);
+    if (is_array($redirectRow)) {
+        $target = trim((string) $redirectRow['target_url']);
+        $status = (int) $redirectRow['status_code'];
+        // Public redirects are intentionally restricted to same-site paths.
+        if (str_starts_with($target, '/') && !str_starts_with($target, '//')
+            && !str_contains($target, "\\") && !preg_match('/[\r\n]/', $target)
+            && in_array($status, [301, 302, 307, 308], true)) {
+            $pdo->prepare('UPDATE redirects SET hits = hits + 1 WHERE id = ?')->execute([(int) $redirectRow['id']]);
+            $redirect = ['target' => $target, 'status' => $status];
+        }
+    }
+} catch (Throwable $exception) {
+    // Older installations may not yet have applied the database redirect migration.
+    error_log('[AAF redirect lookup] ' . $exception->getMessage());
+}
+if ($redirect === null) {
+    $redirectManager = new RedirectManager($basePath . '/storage/cache/redirects.json');
+    $redirect = $redirectManager->find($request->path());
+}
 if ($redirect !== null) {
     (new Response())->status((int) $redirect['status'])->header('Location', (string) $redirect['target'])->send();
     exit;
@@ -80,7 +105,8 @@ $pipeline->use(static function (Request $request, callable $next) use ($containe
     $path = $request->path();
     $adminOnlyWrite = $request->method() === 'POST'
         && in_array($path, ['/blog/save', '/robots.txt', '/ads.txt'], true);
-    $requiresAdmin = str_starts_with($path, '/admin') || $adminOnlyWrite;
+    $adminOnlyRead = in_array($path, ['/analytics/export.json', '/analytics/export.csv'], true);
+    $requiresAdmin = str_starts_with($path, '/admin') || $adminOnlyWrite || $adminOnlyRead;
     if (!$requiresAdmin) {
         return $next($request);
     }

@@ -1,9 +1,5 @@
 <?php
 
-/**
- * app/Controllers/Tools/ToolController.php component for the AAF platform.
- */
-
 declare(strict_types=1);
 
 namespace App\Controllers\Tools;
@@ -11,111 +7,162 @@ namespace App\Controllers\Tools;
 use AAF\Http\Request;
 use AAF\Http\Response;
 use App\Tools\ToolRegistry;
+use App\Services\EntitlementService;
+use App\Services\TurnstileVerifier;
+use PDO;
+use Throwable;
 
-/**
- * ToolController class implementation.
- */
 final class ToolController
 {
-    /**
-     * Execute the directory operation.
-     *
-     * @return mixed
-     */
+    /** @var array<string, object>|null */
+    private ?array $registry = null;
+
+    public function __construct(private readonly PDO $pdo)
+    {
+    }
+
+    /** @return array<string, object> */
+    private function registry(): array
+    {
+        if ($this->registry === null) {
+            $this->registry = [];
+            foreach (ToolRegistry::all() as $tool) {
+                $this->registry[get_class($tool)] = $tool;
+            }
+        }
+        return $this->registry;
+    }
+
     public function directory(Request $request): Response
     {
+        $stmt = $this->pdo->query(
+            'SELECT t.slug, t.name, t.class_name FROM tools t INNER JOIN tool_categories c ON c.id = t.category_id WHERE t.is_active = 1 AND t.maintenance_mode = 0 AND c.is_active = 1 ORDER BY t.sort_order ASC, t.name ASC'
+        );
         $tools = [];
-        foreach (ToolRegistry::all() as $tool) {
-            $tools[] = ['name' => $tool->name(), 'slug' => $tool->slug(), 'inputSchema' => $tool->inputSchema()];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $tool = $this->registry()[(string) $row['class_name']] ?? null;
+            if (!$tool) {
+                continue;
+            }
+            $tools[] = [
+                'name' => (string) $row['name'],
+                'slug' => (string) $row['slug'],
+                'inputSchema' => $tool->inputSchema(),
+            ];
         }
         return (new Response())->json(['tools' => $tools]);
     }
 
-    /**
-     * Execute the execute operation.
-     *
-     * @return mixed
-     */
     public function execute(Request $request): Response
     {
-        $slug = (string) $request->input('slug', '');
-        if ($slug === '') {
-            $slug = (string) $request->input('tool', '');
+        $slug = trim((string) $request->input('slug', $request->input('tool', '')));
+        if ($slug === '' || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) {
+            return (new Response())->json(['error' => 'A valid tool slug is required'], 422);
         }
-        foreach (ToolRegistry::all() as $tool) {
-            if ($tool->slug() === $slug) {
-                $nested = $request->input('input', null);
-                $input = is_array($nested) ? $nested : [];
-                if ($nested === null) {
-                    $body = $_POST;
-                    unset($body['slug'], $body['tool'], $body['_csrf']);
-                    $input = $body;
+
+        $stmt = $this->pdo->prepare(
+            'SELECT t.id, t.slug, t.name, t.class_name, t.is_active, t.maintenance_mode, t.access_level, t.captcha_enabled
+             FROM tools t INNER JOIN tool_categories c ON c.id = t.category_id WHERE t.slug = ? AND c.is_active = 1 LIMIT 1'
+        );
+        $stmt->execute([$slug]);
+        $record = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($record) || (int) $record['is_active'] !== 1) {
+            return (new Response())->json(['error' => 'Tool not found'], 404);
+        }
+        if ((int) $record['maintenance_mode'] === 1) {
+            return (new Response())->json(['error' => 'This tool is temporarily unavailable'], 503);
+        }
+        $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
+        if ($record['access_level'] === 'login' && $userId < 1) {
+            return (new Response())->json(['error' => 'Authentication required'], 401);
+        }
+        if ($record['access_level'] === 'premium') {
+            if ($userId < 1) {
+                return (new Response())->json(['error' => 'Authentication required for premium tools'], 401);
+            }
+            try {
+                if (!(new EntitlementService($this->pdo))->hasActive($userId, 'tools.premium')) {
+                    return (new Response())->json(['error' => 'An active premium entitlement is required'], 403);
                 }
-                $result = $tool->execute($input);
-                $this->recordUsage($slug);
-                return (new Response())->json($result->toArray(), $result->success ? 200 : 422);
+            } catch (Throwable) {
+                return (new Response())->json(['error' => 'Premium entitlement service is temporarily unavailable'], 503);
             }
         }
-        return (new Response())->json(['error' => 'Unknown tool'], 404);
+        if ((int) $record['captcha_enabled'] === 1) {
+            $appHost = (string) (parse_url((string) (getenv('APP_URL') ?: ''), PHP_URL_HOST) ?: '');
+            $siteKey = trim((string) (getenv('TURNSTILE_SITE_KEY') ?: ''));
+            $verifier = new TurnstileVerifier((string) (getenv('TURNSTILE_SECRET_KEY') ?: ''), $appHost !== '' ? $appHost : null);
+            if ($siteKey === '' || $appHost === '' || !$verifier->isConfigured()) {
+                return (new Response())->json(['error' => 'CAPTCHA verification is not configured'], 503);
+            }
+            $captchaToken = (string) $request->input('cf-turnstile-response', $request->input('captcha_token', ''));
+            if (!$verifier->verify($captchaToken, (string) ($_SERVER['REMOTE_ADDR'] ?? ''))) {
+                return (new Response())->json(['error' => 'CAPTCHA verification failed; please try again'], 422);
+            }
+        }
+
+        $tool = $this->registry()[(string) $record['class_name']] ?? null;
+        if (!$tool) {
+            return (new Response())->json(['error' => 'Tool implementation is unavailable'], 503);
+        }
+
+        $nested = $request->input('input', null);
+        $input = is_array($nested) ? $nested : [];
+        if ($nested === null) {
+            $input = $_POST;
+            unset($input['slug'], $input['tool'], $input['_csrf']);
+        }
+
+        try {
+            $result = $tool->execute($input);
+            $usage = $this->pdo->prepare('UPDATE tools SET uses_count = uses_count + 1 WHERE id = ?');
+            $usage->execute([(int) $record['id']]);
+            $log = $this->pdo->prepare(
+                'INSERT INTO tool_usage_logs (user_id, tool_id, ip_address) VALUES (?, ?, ?)'
+            );
+            $log->execute([
+                $userId > 0 ? $userId : null,
+                (int) $record['id'],
+                $_SERVER['REMOTE_ADDR'] ?? null,
+            ]);
+            return (new Response())->json($result->toArray(), $result->success ? 200 : 422);
+        } catch (Throwable) {
+            return (new Response())->json(['error' => 'Tool execution failed'], 500);
+        }
     }
 
-    /**
-     * Execute the favorite operation.
-     *
-     * @return mixed
-     */
     public function favorite(Request $request): Response
     {
-        $slug = (string) $request->input('slug', '');
-        $file = dirname(__DIR__, 3) . '/storage/cache/favorites.json';
-        $favorites = is_file($file) ? json_decode((string) file_get_contents($file), true) : [];
-        if (!is_array($favorites)) {
-            $favorites = [];
+        $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
+        if ($userId < 1) {
+            return (new Response())->json(['error' => 'Authentication required'], 401);
         }
-        if (!in_array($slug, $favorites, true)) {
-            $favorites[] = $slug;
+        $slug = trim((string) $request->input('slug', ''));
+        $find = $this->pdo->prepare('SELECT id FROM tools WHERE slug = ? AND is_active = 1');
+        $find->execute([$slug]);
+        $toolId = $find->fetchColumn();
+        if (!$toolId) {
+            return (new Response())->json(['error' => 'Tool not found'], 404);
         }
-        file_put_contents($file, json_encode(array_values($favorites), JSON_UNESCAPED_SLASHES));
-        return (new Response())->json(['favorites' => $favorites]);
+        $save = $this->pdo->prepare(
+            'INSERT INTO user_favorite_tools (user_id, tool_id) VALUES (?, ?) ON DUPLICATE KEY UPDATE created_at = CURRENT_TIMESTAMP'
+        );
+        $save->execute([$userId, (int) $toolId]);
+        return (new Response())->json(['status' => 'saved']);
     }
 
-    /**
-     * Execute the recordUsage operation.
-     *
-     * @return mixed
-     */
-    private function recordUsage(string $slug): void
-    {
-        $directory = dirname(__DIR__, 3) . '/storage/cache';
-        $file = $directory . '/tool_usage.json';
-        $usage = is_file($file) ? json_decode((string) file_get_contents($file), true) : [];
-        if (!is_array($usage)) {
-            $usage = [];
-        }
-        $usage[$slug] = (int) ($usage[$slug] ?? 0) + 1;
-        file_put_contents($file, json_encode($usage, JSON_UNESCAPED_SLASHES));
-        $historyFile = $directory . '/tool_history.json';
-        $history = is_file($historyFile) ? json_decode((string) file_get_contents($historyFile), true) : [];
-        if (!is_array($history)) {
-            $history = [];
-        }
-        array_unshift($history, ['slug' => $slug, 'created_at' => gmdate(DATE_ATOM)]);
-        file_put_contents($historyFile, json_encode(array_slice($history, 0, 100), JSON_UNESCAPED_SLASHES));
-    }
-
-    /**
-     * Execute the stats operation.
-     *
-     * @return mixed
-     */
     public function stats(Request $request): Response
     {
-        $directory = dirname(__DIR__, 3) . '/storage/cache';
-        $usage = is_file($directory . '/tool_usage.json') ? json_decode((string) file_get_contents($directory . '/tool_usage.json'), true) : [];
-        $history = is_file($directory . '/tool_history.json') ? json_decode((string) file_get_contents($directory . '/tool_history.json'), true) : [];
-        return (new Response())->json([
-            'usage' => is_array($usage) ? $usage : [],
-            'history' => is_array($history) ? $history : [],
-        ]);
+        $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
+        if ($userId < 1) {
+            return (new Response())->json(['error' => 'Authentication required'], 401);
+        }
+        $stmt = $this->pdo->prepare(
+            'SELECT t.slug, t.name, COUNT(l.id) AS uses
+             FROM tools t LEFT JOIN tool_usage_logs l ON l.tool_id = t.id AND l.user_id = ?
+             GROUP BY t.id, t.slug, t.name ORDER BY uses DESC, t.name ASC'
+        );
+        $stmt->execute([$userId]);
+        return (new Response())->json(['usage' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
     }
 }

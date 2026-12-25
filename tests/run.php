@@ -46,6 +46,91 @@ $container = new AAF\Container\Container();
 $container->instance('test.value', 42);
 $check('DI container resolution', $container->get('test.value') === 42);
 
+$routerFixture = new AAF\Http\Router();
+$routerFixture->get('/tools/{slug}', static fn(): AAF\Http\Response => (new AAF\Http\Response())->status(201)->body('dynamic'));
+$routerFixture->get('/tools/fixed', static fn(): AAF\Http\Response => (new AAF\Http\Response())->status(202)->body('exact'));
+$dynamicRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/tools/new-editable-slug'], [], [], [], []);
+$exactRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/tools/fixed'], [], [], [], []);
+$nestedRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/tools/one/two'], [], [], [], []);
+$check('Parameterized routes resolve editable slug paths', $routerFixture->dispatch($dynamicRequest)->statusCode() === 201);
+$check('Exact routes take precedence over parameterized routes', $routerFixture->dispatch($exactRequest)->statusCode() === 202);
+$check('Parameterized routes do not match multiple path segments', $routerFixture->dispatch($nestedRequest)->statusCode() === 404);
+$routerScriptRequest = new AAF\Http\Request([
+    'REQUEST_METHOD' => 'GET',
+    'REQUEST_URI' => '/analytics/export.json',
+    'SCRIPT_NAME' => '/tests/php-server-router.php',
+], [], [], [], []);
+$subdirectoryFrontControllerRequest = new AAF\Http\Request([
+    'REQUEST_METHOD' => 'GET',
+    'REQUEST_URI' => '/subdir/analytics/export.json',
+    'SCRIPT_NAME' => '/subdir/index.php',
+], [], [], [], []);
+$check('Request paths remain intact behind a PHP built-in-server router', $routerScriptRequest->path() === '/analytics/export.json');
+$check('Request paths strip only a real front-controller subdirectory', $subdirectoryFrontControllerRequest->path() === '/analytics/export.json');
+
+
+$turnstileValid = new App\Services\TurnstileVerifier(
+    'test-secret',
+    'example.com',
+    static fn(string $url, array $payload): array => ['success' => true, 'hostname' => 'example.com']
+);
+$turnstileWrongHost = new App\Services\TurnstileVerifier(
+    'test-secret',
+    'example.com',
+    static fn(string $url, array $payload): array => ['success' => true, 'hostname' => 'attacker.example']
+);
+$check('Turnstile accepts a valid server-verified token and hostname', $turnstileValid->verify('valid-test-token', '127.0.0.1'));
+$check('Turnstile rejects a token verified for another hostname', !$turnstileWrongHost->verify('valid-test-token', '127.0.0.1'));
+$check('Turnstile fails closed for empty tokens', !$turnstileValid->verify(''));
+
+$toolsControllerReflection = new ReflectionClass(App\Controllers\Admin\ToolsController::class);
+$toolsControllerFixture = $toolsControllerReflection->newInstanceWithoutConstructor();
+$sanitizeAbout = $toolsControllerReflection->getMethod('sanitizeAbout');
+$sanitizedAbout = (string) $sanitizeAbout->invoke(
+    $toolsControllerFixture,
+    '<p style="position:fixed" onclick="alert(1)">Safe text</p>'
+        . '<a href="jav&#x61;script:alert(1)" onclick="alert(2)">Unsafe link</a>'
+        . '<a href="/docs" target="_blank" rel="opener">Safe link</a>'
+        . '<script>alert(3)</script><img src=x onerror=alert(4)>'
+);
+$check(
+    'Tool About sanitizer strips scriptable tags, encoded javascript URLs and unapproved attributes',
+    !str_contains(strtolower($sanitizedAbout), '<script')
+        && !str_contains(strtolower($sanitizedAbout), '<img')
+        && !str_contains(strtolower($sanitizedAbout), 'javascript:')
+        && !str_contains(strtolower($sanitizedAbout), 'onclick')
+        && !str_contains(strtolower($sanitizedAbout), 'onerror')
+        && !str_contains(strtolower($sanitizedAbout), 'style=')
+        && !str_contains(strtolower($sanitizedAbout), 'target=')
+        && str_contains($sanitizedAbout, 'href="/docs"')
+);
+
+if (in_array('sqlite', PDO::getAvailableDrivers(), true)) {
+    $entitlementPdo = new PDO('sqlite::memory:');
+    $entitlementPdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $entitlementPdo->sqliteCreateFunction('UTC_TIMESTAMP', static fn(): string => gmdate('Y-m-d H:i:s'));
+    $entitlementPdo->exec("CREATE TABLE user_entitlements (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        entitlement_key TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'active',
+        source TEXT NOT NULL DEFAULT 'manual',
+        external_reference TEXT NULL,
+        starts_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        expires_at TEXT NULL,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )");
+    $entitlements = new App\Services\EntitlementService($entitlementPdo);
+    $entitlements->grant(7, 'tools.premium', 'test-suite');
+    $check('Premium entitlement becomes active after a trusted grant', $entitlements->hasActive(7, 'tools.premium'));
+    $check('Premium entitlement revocation removes access', $entitlements->revoke(7, 'tools.premium', 'test-suite') === 1 && !$entitlements->hasActive(7, 'tools.premium'));
+    $entitlements->grant(7, 'tools.premium', 'test-suite', null, '2000-01-01 00:00:00');
+    $check('Expired premium entitlement does not grant access', !$entitlements->hasActive(7, 'tools.premium'));
+}
+
+
+
 $config = new AAF\Support\ConfigManager();
 $config->loadDirectory($root . '/config');
 $providerContainer = new AAF\Container\Container();
@@ -342,6 +427,8 @@ $check(
     AAF\Security\AdminPermissionMap::resolve('GET', '/admin/users') === 'users.view'
         && AAF\Security\AdminPermissionMap::resolve('POST', '/admin/backup/restore') === 'backups.restore'
         && AAF\Security\AdminPermissionMap::resolve('DELETE', '/admin/users') === null
+        && AAF\Security\AdminPermissionMap::resolve('GET', '/analytics/export.json') === 'analytics.view'
+        && AAF\Security\AdminPermissionMap::resolve('GET', '/analytics/export.csv') === 'analytics.view'
 );
 
 $adminRoutesSource = (string) file_get_contents($root . '/routes/admin.php');
@@ -1058,6 +1145,26 @@ $check('Installer lock enforcement', str_contains((string) file_get_contents($ro
 $sitemap = (new App\Services\SitemapGenerator())->urls(['https://example.com/', 'https://example.com/tools']);
 $sitemapIndex = (new App\Services\SitemapGenerator())->index(['https://example.com/sitemap.xml']);
 $check('Sitemap generation', str_contains($sitemap, '<urlset') && str_contains($sitemapIndex, '<sitemapindex'));
+
+$redirectFixture = sys_get_temp_dir() . '/aaf-redirects-' . bin2hex(random_bytes(5)) . '.json';
+$redirectManager = new App\Services\RedirectManager($redirectFixture);
+$redirectManager->save([['source' => '/external', 'target' => 'https://attacker.example', 'status' => 301]]);
+$check('File-based redirects reject external targets', $redirectManager->find('/external') === null);
+$redirectManager->save([['source' => '/internal-old', 'target' => '/internal-new', 'status' => 301]]);
+$check('File-based redirects preserve safe same-site targets', ($redirectManager->find('/internal-old')['target'] ?? null) === '/internal-new');
+
+$inactiveCategoryDb = new PDO('sqlite::memory:');
+$inactiveCategoryDb->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$inactiveCategoryDb->exec('CREATE TABLE tool_categories (id INTEGER PRIMARY KEY, is_active INTEGER NOT NULL)');
+$inactiveCategoryDb->exec('CREATE TABLE tools (id INTEGER PRIMARY KEY, category_id INTEGER, slug TEXT, name TEXT, class_name TEXT, is_active INTEGER, maintenance_mode INTEGER, access_level TEXT, captcha_enabled INTEGER)');
+$inactiveCategoryDb->exec("INSERT INTO tool_categories (id, is_active) VALUES (1, 0)");
+$inactiveCategoryInsert = $inactiveCategoryDb->prepare('INSERT INTO tools (id, category_id, slug, name, class_name, is_active, maintenance_mode, access_level, captcha_enabled) VALUES (1, 1, ?, ?, ?, 1, 0, ?, 0)');
+$inactiveCategoryInsert->execute(['word-counter', 'Word Counter', App\Tools\Text\WordCounter::class, 'public']);
+$inactiveCategoryResponse = (new App\Controllers\Tools\ToolController($inactiveCategoryDb))->execute(
+    new AAF\Http\Request(['REQUEST_METHOD' => 'POST'], [], ['slug' => 'word-counter'], [], [])
+);
+$check('Tools in inactive categories cannot execute through the public API', $inactiveCategoryResponse->statusCode() === 404);
+@unlink($redirectFixture);
 $robots = "User-agent: *\nAllow: /\nSitemap: https://example.com/sitemap.xml";
 $check('Robots generation', str_contains($robots, 'User-agent: *') && str_contains($robots, 'Sitemap:'));
 

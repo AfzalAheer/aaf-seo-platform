@@ -36,7 +36,7 @@ abstract class AdminControllerBase
             $this->pdo->exec('CREATE TABLE permissions (id INTEGER PRIMARY KEY, name TEXT, slug TEXT)');
             $this->pdo->exec('CREATE TABLE role_permissions (role_id INTEGER, permission_id INTEGER)');
             $this->pdo->exec('CREATE TABLE tool_categories (id INTEGER PRIMARY KEY, name TEXT, slug TEXT, sort_order INTEGER DEFAULT 0, is_active INTEGER DEFAULT 1)');
-            $this->pdo->exec('CREATE TABLE tools (id INTEGER PRIMARY KEY, category_id INTEGER, slug TEXT, name TEXT, is_active INTEGER DEFAULT 1, maintenance_mode INTEGER DEFAULT 0, meta_title TEXT, meta_description TEXT, canonical_url TEXT)');
+            $this->pdo->exec('CREATE TABLE tools (id INTEGER PRIMARY KEY, category_id INTEGER, slug TEXT UNIQUE, name TEXT, class_name TEXT, sort_order INTEGER DEFAULT 0, icon TEXT, is_featured INTEGER DEFAULT 0, is_active INTEGER DEFAULT 1, maintenance_mode INTEGER DEFAULT 0, captcha_enabled INTEGER DEFAULT 0, access_level TEXT DEFAULT "public", uses_count INTEGER DEFAULT 0, meta_title TEXT, meta_description TEXT, meta_keywords TEXT, canonical_url TEXT, long_article_html TEXT)');
             $this->pdo->exec('CREATE TABLE admin_audit_logs (id INTEGER PRIMARY KEY, actor_id INTEGER NULL, action TEXT, entity_type TEXT, entity_id TEXT, ip_address TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP)');
             $this->pdo->exec('CREATE TABLE settings (id INTEGER PRIMARY KEY, `key` TEXT, `value` TEXT)');
             $this->pdo->exec('CREATE TABLE redirects (id INTEGER PRIMARY KEY, source_path TEXT, target_url TEXT, status_code INTEGER DEFAULT 301, is_active INTEGER DEFAULT 1)');

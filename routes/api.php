@@ -162,16 +162,48 @@ $router->post('/account/2fa/confirm', static function (Request $request) use ($c
     $controller = new UserAccountController($container->get(\AAF\Database\Connection::class), $container->get(\AAF\Security\SessionManager::class), $container->get(\AAF\Security\TwoFactorManager::class));
     return $controller->confirmTwoFactor($request);
 });
-$router->get('/tools', static fn(): Response => (new ToolController())->directory(Request::fromGlobals()));
-$router->post('/tools/execute', static fn(): Response => (new ToolController())->execute(Request::fromGlobals()));
-$router->post('/tools/favorite', static fn(): Response => (new ToolController())->favorite(Request::fromGlobals()));
-$router->get('/tools/stats', static fn(): Response => (new ToolController())->stats(Request::fromGlobals()));
-$router->get('/api/tools', static fn(): Response => (new ToolController())->directory(Request::fromGlobals()));
-$router->post('/api/tools/execute', static fn(): Response => (new ToolController())->execute(Request::fromGlobals()));
-$router->get('/analytics/export.json', static function () use ($basePath): Response {
+$router->get('/tools', static fn(): Response => (new ToolController($container->get(\AAF\Database\Connection::class)->getPdo()))->directory(Request::fromGlobals()));
+$router->post('/tools/execute', static fn(): Response => (new ToolController($container->get(\AAF\Database\Connection::class)->getPdo()))->execute(Request::fromGlobals()));
+$router->post('/tools/favorite', static fn(): Response => (new ToolController($container->get(\AAF\Database\Connection::class)->getPdo()))->favorite(Request::fromGlobals()));
+$router->get('/tools/stats', static fn(): Response => (new ToolController($container->get(\AAF\Database\Connection::class)->getPdo()))->stats(Request::fromGlobals()));
+$router->get('/api/tools', static fn(): Response => (new ToolController($container->get(\AAF\Database\Connection::class)->getPdo()))->directory(Request::fromGlobals()));
+$router->post('/api/tools/execute', static fn(): Response => (new ToolController($container->get(\AAF\Database\Connection::class)->getPdo()))->execute(Request::fromGlobals()));
+// Keep analytics exports protected at the route boundary as well as in the
+// global admin middleware. This prevents accidental exposure if middleware
+// registration/order changes in a future front-controller refactor.
+$authorizeAnalyticsExport = static function () use ($container): ?Response {
+    $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
+    if ($userId < 1) {
+        return (new Response())->json(['error' => 'Unauthenticated'], 401);
+    }
+
+    try {
+        $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+        $statement = $pdo->prepare('SELECT role_id, status FROM users WHERE id = ? LIMIT 1');
+        $statement->execute([$userId]);
+        $user = $statement->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($user) || ($user['status'] ?? '') !== 'active' || (int) ($user['role_id'] ?? 0) < 1) {
+            return (new Response())->json(['error' => 'Forbidden'], 403);
+        }
+        $rbac = new \AAF\Security\RbacManager($pdo);
+        if (!$rbac->hasPermission((int) $user['role_id'], 'analytics.view')) {
+            return (new Response())->json(['error' => 'Forbidden'], 403);
+        }
+    } catch (\Throwable) {
+        return (new Response())->json(['error' => 'Authorization service unavailable'], 503);
+    }
+
+    return null;
+};
+
+$router->get('/analytics/export.json', static function () use ($basePath, $authorizeAnalyticsExport): Response {
+    $denied = $authorizeAnalyticsExport();
+    if ($denied instanceof Response) return $denied;
     return (new Response())->header('Content-Type', 'application/json')->body((new AnalyticsService($basePath . '/storage/analytics/events.json'))->exportJson());
 });
-$router->get('/analytics/export.csv', static function () use ($basePath): Response {
+$router->get('/analytics/export.csv', static function () use ($basePath, $authorizeAnalyticsExport): Response {
+    $denied = $authorizeAnalyticsExport();
+    if ($denied instanceof Response) return $denied;
     return (new Response())->header('Content-Type', 'text/csv; charset=utf-8')->body((new AnalyticsService($basePath . '/storage/analytics/events.json'))->exportCsv());
 });
 $router->get('/addons/sample-seo-audit-pro/status', static fn(): Response => (new Response())->json(['addon' => 'sample-seo-audit-pro', 'status' => 'active']));

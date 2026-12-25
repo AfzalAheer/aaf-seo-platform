@@ -41,7 +41,12 @@ final class RedirectManager
                 if (!in_array($status, [301, 302], true)) {
                     throw new RuntimeException('Invalid redirect status');
                 }
-                return ['target' => (string) ($redirect['target'] ?? ''), 'status' => $status];
+                $target = trim((string) ($redirect['target'] ?? ''));
+                if (!str_starts_with($target, '/') || str_starts_with($target, '//')
+                    || str_contains($target, "\\") || preg_match('/[\r\n]/', $target)) {
+                    return null;
+                }
+                return ['target' => $target, 'status' => $status];
             }
         }
         return null;
