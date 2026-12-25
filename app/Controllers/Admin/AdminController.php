@@ -62,12 +62,6 @@ final class AdminController extends AdminControllerBase
             'audit' => $count($this->pdo, 'admin_audit_logs'),
         ];
         $recentUsers = [];
-        try {
-            $recentUsers = $this->pdo->query(
-                'SELECT id, name, status, created_at FROM users ORDER BY created_at DESC, id DESC LIMIT 7'
-            )->fetchAll(\PDO::FETCH_ASSOC);
-        } catch (\Throwable) {
-        }
         $basePath = dirname(__DIR__, 3);
         $serverSnapshot = (new AdminServerHealthService())->snapshot(
             $this->pdo,
@@ -111,6 +105,14 @@ final class AdminController extends AdminControllerBase
         };
         $canViewLicense = $hasPermission('license.view');
         $canViewUsers = $hasPermission('users.view');
+        if ($canViewUsers) {
+            try {
+                $recentUsers = $this->pdo->query(
+                    'SELECT id, name, status, created_at FROM users ORDER BY created_at DESC, id DESC LIMIT 7'
+                )->fetchAll(\PDO::FETCH_ASSOC);
+            } catch (\Throwable) {
+            }
+        }
         $canViewAudit = $hasPermission('audit.view');
         $canViewBackups = $hasPermission('backups.view');
         $canViewTools = $hasPermission('tools.view');
