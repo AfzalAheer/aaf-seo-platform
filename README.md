@@ -58,6 +58,10 @@ Deploy `vendor-service/` separately on an HTTPS host with its own database. Impo
 
 Before production, configure the real Envato CodeCanyon item ID, private Envato personal token, vendor database credentials, Ed25519 signing secret, vendor admin token/password hash, and buyer public key. See `vendor-service/README.md`.
 
+## AtoZ SEO Tools reference and independent implementation
+
+The original **AtoZ SEO Tools v4** CodeCanyon package is maintained as a source-study reference for workflows such as tool administration, add-on packaging, themes, installation, and upgrades. AAF is a separately written framework: no AtoZ application source files or database schema are copied into this repository. Where relevant, source comments and the study register identify the exact AtoZ files inspected and distinguish observed legacy behavior from AAF design decisions. See `docs/atoz-reference-audit-and-aaf-study-register.md`.
+
 ## AddonsAF package trust
 
 Add-on ZIP files are accepted only when their `addon.json` contains a publisher
