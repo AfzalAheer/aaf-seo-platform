@@ -81,8 +81,10 @@ final class ToolsController extends AdminControllerBase
         $isFeatured = $this->checked($request->input('is_featured', false));
         $isActive = $this->checked($request->input('is_active', false));
         $maintenanceMode = $this->checked($request->input('maintenance_mode', false));
-        if ($captchaEnabled === 1 && (trim((string) getenv('TURNSTILE_SITE_KEY')) === '' || trim((string) getenv('TURNSTILE_SECRET_KEY')) === '')) {
-            return (new Response())->status(422)->json(['error' => 'Configure TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY before enabling CAPTCHA.']);
+        if ($captchaEnabled === 1 && (trim((string) getenv('TURNSTILE_SITE_KEY')) === ''
+            || trim((string) getenv('TURNSTILE_SECRET_KEY')) === ''
+            || trim((string) (parse_url((string) (getenv('APP_URL') ?: ''), PHP_URL_HOST) ?: '')) === '')) {
+            return (new Response())->status(422)->json(['error' => 'Configure APP_URL, TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY before enabling CAPTCHA.']);
         }
 
         if (!$id || $name === '' || mb_strlen($name) > 150 || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) || strlen($slug) > 150
