@@ -32,7 +32,7 @@ const { chromium } = require('playwright');
         if (response.url().includes('/themes/aaf-default/assets/theme.js')) assetStatuses.push(response.status());
       });
 
-      for (const route of ['/login', '/register']) {
+      for (const route of ['/tools', '/category/seo', '/login', '/register']) {
         const response = await page.goto(baseURL + route, { waitUntil: 'networkidle' });
         record(!!response && response.status() === 200, route + ' did not return HTTP 200 at ' + width + 'px.');
         const heading = await page.locator('main h1').first().textContent().catch(() => '');
@@ -63,8 +63,10 @@ const { chromium } = require('playwright');
           record(await page.locator('html').getAttribute('data-theme') === 'dark', 'Dark mode did not activate.');
         }
         // Accessibility preferences are part of the public site shell.
-        // Test them on the homepage, not on the standalone authentication flow.
-        await page.goto(baseURL + '/', { waitUntil: 'networkidle' });
+        // The root route is a JSON health endpoint; /tools is the rendered public homepage.
+        await page.goto(baseURL + '/tools', { waitUntil: 'networkidle' });
+        record((await page.locator('main h1').first().textContent().catch(() => '')).trim() !== '', 'Public tools homepage has no main heading.');
+        record(await page.locator('.utility-bar').isVisible(), 'Public tools homepage is missing the accessibility toolbar.');
         for (const [action, attribute] of [['contrast','data-contrast'],['font','data-large-text'],['motion','data-reduced-motion'],['rtl','data-rtl']]) {
           const control = page.locator('.utility-bar [data-theme-action="' + action + '"]');
           await control.waitFor({ state: 'visible', timeout: 10000 });
@@ -266,5 +268,5 @@ const { chromium } = require('playwright');
     process.exit(1);
   }
 
-  console.log('Playwright passed: public responsive pages, navigation/accessibility, Cloudflare widget token, Super Admin login and dashboard auth/server/release panels, Admin Tools filters/edit/slug-301/bulk actions, mobile layout, anonymous 401, standard-user RBAC 403.');
+  console.log('Playwright passed: public /tools and category pages, responsive login/register, mobile/desktop navigation, accessibility preferences, Cloudflare widget token, Super Admin dashboard and Admin Tools workflows, mobile layout, anonymous 401, standard-user RBAC 403.');
 })();
