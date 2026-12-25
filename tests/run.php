@@ -73,14 +73,6 @@ $addonFixtureRoot = sys_get_temp_dir() . '/aaf-addon-provider-' . bin2hex(random
 $addonFixture = $addonFixtureRoot . '/fixture-addon';
 mkdir($addonFixture, 0700, true);
 file_put_contents($addonFixture . '/.active', '1');
-file_put_contents($addonFixture . '/addon.json', json_encode([
-    'slug' => 'fixture-addon',
-    'name' => 'Fixture Addon',
-    'version' => '1.0.0',
-    'entry' => 'Provider.php',
-    'provider_class' => 'TestAddonProviderFixture',
-    'permissions' => ['hooks'],
-]));
 $providerSource = <<<'PHP'
 <?php
 final class TestAddonProviderFixture extends \AAF\Container\ServiceProvider
@@ -104,10 +96,27 @@ final class TestAddonProviderFixture extends \AAF\Container\ServiceProvider
 }
 PHP;
 file_put_contents($addonFixture . '/Provider.php', $providerSource);
+$fixtureKeyPair = sodium_crypto_sign_keypair();
+$fixtureSecretKey = sodium_crypto_sign_secretkey($fixtureKeyPair);
+$fixturePublicKey = sodium_crypto_sign_publickey($fixtureKeyPair);
+$fixtureManifest = [
+    'slug' => 'fixture-addon',
+    'name' => 'Fixture Addon',
+    'version' => '1.0.0',
+    'entry' => 'Provider.php',
+    'provider_class' => 'TestAddonProviderFixture',
+    'permissions' => ['hooks'],
+    'files' => ['Provider.php' => hash('sha256', $providerSource)],
+];
+$fixtureManifest['signature'] = base64_encode(sodium_crypto_sign_detached(
+    AAF\Addons\SignatureVerifier::canonicalPayload($fixtureManifest),
+    $fixtureSecretKey
+));
+file_put_contents($addonFixture . '/addon.json', json_encode($fixtureManifest, JSON_THROW_ON_ERROR));
 $fixtureContainer = new AAF\Container\Container();
 $fixtureHooks = new AAF\Events\HookManager();
 $fixtureContainer->instance(AAF\Events\HookManager::class, $fixtureHooks);
-$addonLoader = new AAF\Addons\AddonProviderLoader($addonFixtureRoot, $fixtureContainer);
+$addonLoader = new AAF\Addons\AddonProviderLoader($addonFixtureRoot, $fixtureContainer, base64_encode($fixturePublicKey));
 $addonLoad = $addonLoader->loadActive();
 $check(
     'Active AddonsAF providers use the two-phase service-provider lifecycle',
@@ -116,6 +125,53 @@ $check(
         && $fixtureHooks->applyFilters('fixture.filter', 'ok') === 'ok-loaded'
         && $fixtureContainer->get('fixture.booted') === true
 );
+$fixtureVerifier = new AAF\Addons\SignatureVerifier();
+$check(
+    'Installed add-on integrity is verified before provider execution',
+    $fixtureVerifier->verifyInstalledDirectory($addonFixture, base64_encode($fixturePublicKey))
+);
+$check(
+    'Installed add-on integrity fails closed without a trusted key',
+    !$fixtureVerifier->verifyInstalledDirectory($addonFixture, null)
+);
+file_put_contents($addonFixture . '/unexpected.txt', 'unlisted file');
+$check(
+    'Unlisted installed add-on files are rejected',
+    !$fixtureVerifier->verifyInstalledDirectory($addonFixture, base64_encode($fixturePublicKey))
+);
+unlink($addonFixture . '/unexpected.txt');
+file_put_contents($addonFixture . '/Provider.php', $providerSource . "\n// tampered after installation");
+$tamperedContainer = new AAF\Container\Container();
+$tamperedLoad = (new AAF\Addons\AddonProviderLoader(
+    $addonFixtureRoot,
+    $tamperedContainer,
+    base64_encode($fixturePublicKey)
+))->loadActive();
+$check(
+    'Modified installed add-on is blocked before provider execution',
+    $tamperedLoad['loaded'] === []
+        && ($tamperedLoad['errors']['fixture-addon'] ?? '') === 'Installed add-on signature or file integrity verification failed.'
+);
+file_put_contents($addonFixture . '/Provider.php', $providerSource);
+
+// A directory symlink must be rejected too; LEAVES_ONLY traversal can hide
+// the link itself, so the verifier must inspect directory entries directly.
+$linkedDirectory = $addonFixtureRoot . '/outside-linked-directory';
+mkdir($linkedDirectory, 0700, true);
+file_put_contents($linkedDirectory . '/outside.txt', 'outside');
+$symlinkPath = $addonFixture . '/linked-directory';
+if (@symlink($linkedDirectory, $symlinkPath)) {
+    $check(
+        'Symlinked installed add-on directories are rejected',
+        !$fixtureVerifier->verifyInstalledDirectory($addonFixture, base64_encode($fixturePublicKey))
+    );
+    unlink($symlinkPath);
+} else {
+    $skipped[] = 'AddonsAF symlink-directory verification (symlink creation unavailable)';
+}
+unlink($linkedDirectory . '/outside.txt');
+rmdir($linkedDirectory);
+
 $fixtureIterator = new RecursiveIteratorIterator(
     new RecursiveDirectoryIterator($addonFixtureRoot, FilesystemIterator::SKIP_DOTS),
     RecursiveIteratorIterator::CHILD_FIRST
@@ -212,6 +268,90 @@ if ($addonCapabilities) {
         new AAF\Addons\SignatureVerifier(),
         base64_encode($addonPublicKey)
     );
+
+    $snapshotSource = $addonsDirectory . '/verify-addon';
+    $snapshotOutside = $verificationRoot . '/snapshot-outside';
+    mkdir($snapshotOutside, 0700, true);
+    file_put_contents($snapshotOutside . '/outside.txt', 'outside');
+    $snapshotLink = $snapshotSource . '/linked-directory';
+    if (@symlink($snapshotOutside, $snapshotLink)) {
+        $snapshotRejected = false;
+        try {
+            (new AAF\Addons\SnapshotRollback($snapshotDirectory))->snapshot('verify-addon', $snapshotSource);
+        } catch (RuntimeException) {
+            $snapshotRejected = true;
+        }
+        $check(
+            'AddonsAF snapshot refuses symlinked source directories without altering originals',
+            $snapshotRejected && file_get_contents($snapshotSource . '/original.txt') === 'restore-me'
+        );
+        unlink($snapshotLink);
+    } else {
+        $skipped[] = 'AddonsAF snapshot symlink-source check (symlink creation unavailable)';
+    }
+    unlink($snapshotOutside . '/outside.txt');
+    rmdir($snapshotOutside);
+
+    $publisherSource = $verificationRoot . '/publisher-source';
+    mkdir($publisherSource, 0700, true);
+    file_put_contents($publisherSource . '/Addon.php', "<?php // publisher package fixture\\n");
+    file_put_contents($publisherSource . '/addon.json', json_encode([
+        'slug' => 'publisher-fixture',
+        'name' => 'Publisher Fixture',
+        'version' => '1.0.0',
+        'entry' => 'Addon.php',
+        'permissions' => [],
+    ], JSON_THROW_ON_ERROR));
+    $publisherZip = $verificationRoot . '/publisher-fixture.zip';
+    $previousSigningSecret = getenv('AAF_ADDON_SIGNING_SECRET');
+    putenv('AAF_ADDON_SIGNING_SECRET=' . base64_encode($addonSecretKey));
+    $publisherOutput = [];
+    exec(
+        escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/vendor-service/bin/sign-addon.php')
+            . ' ' . escapeshellarg($publisherSource) . ' ' . escapeshellarg($publisherZip) . ' 2>&1',
+        $publisherOutput,
+        $publisherStatus
+    );
+    if ($previousSigningSecret === false) {
+        putenv('AAF_ADDON_SIGNING_SECRET');
+    } else {
+        putenv('AAF_ADDON_SIGNING_SECRET=' . $previousSigningSecret);
+    }
+    $publisherPackageValid = false;
+    if ($publisherStatus === 0) {
+        try {
+            $publisherManifest = $manager->inspectZip($publisherZip);
+            $publisherPackageValid = ($publisherManifest['slug'] ?? '') === 'publisher-fixture';
+        } catch (Throwable) {
+            $publisherPackageValid = false;
+        }
+    }
+    $check(
+        'Publisher CLI creates packages accepted by the buyer verifier',
+        $publisherPackageValid,
+        implode(' ', $publisherOutput)
+    );
+
+    $publisherLinkDirectory = $publisherSource . '/linked-directory';
+    mkdir($publisherLinkDirectory, 0700, true);
+    file_put_contents($publisherLinkDirectory . '/linked.txt', 'linked');
+    $publisherSymlink = $publisherSource . '/linked-source';
+    if (@symlink($publisherLinkDirectory, $publisherSymlink)) {
+        $linkedOutput = [];
+        exec(
+            escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/vendor-service/bin/sign-addon.php')
+                . ' ' . escapeshellarg($publisherSource) . ' ' . escapeshellarg($verificationRoot . '/linked-source.zip') . ' 2>&1',
+            $linkedOutput,
+            $linkedStatus
+        );
+        $check('Publisher CLI rejects symlinked source directories', $linkedStatus !== 0);
+        unlink($publisherSymlink);
+    } else {
+        $skipped[] = 'AddonsAF publisher symlink-directory check (symlink creation unavailable)';
+    }
+    unlink($publisherLinkDirectory . '/linked.txt');
+    rmdir($publisherLinkDirectory);
+
     $tamperedZip = $verificationRoot . '/tampered-addon.zip';
     $tamperedArchive = new ZipArchive();
     $tamperedArchive->open($tamperedZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
@@ -225,6 +365,20 @@ if ($addonCapabilities) {
         $tamperRejected = true;
     }
     $check('AddonsAF rejects tampered package contents before extraction', $tamperRejected);
+
+    $ambiguousZip = $verificationRoot . '/ambiguous-path-addon.zip';
+    $ambiguousArchive = new ZipArchive();
+    $ambiguousArchive->open($ambiguousZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $ambiguousArchive->addFromString('verify-addon/addon.json', json_encode($addonManifest, JSON_THROW_ON_ERROR));
+    $ambiguousArchive->addFromString('verify-addon//Addon.php', "<?php\\n");
+    $ambiguousArchive->close();
+    $ambiguousPathRejected = false;
+    try {
+        $manager->inspectZip($ambiguousZip);
+    } catch (Throwable) {
+        $ambiguousPathRejected = true;
+    }
+    $check('AddonsAF rejects ambiguous archive path aliases', $ambiguousPathRejected);
 
     $unsignedManifest = $addonManifest;
     unset($unsignedManifest['signature']);
@@ -241,6 +395,23 @@ if ($addonCapabilities) {
         $target = $addonsDirectory . '/verify-addon';
         $snapshot = (string) ($installed['snapshot'] ?? '');
         $check('AddonsAF install uses isolated temporary directories', is_file($target . '/addon.json') && $snapshot !== '');
+        $stagingLeftovers = glob($addonsDirectory . '/.install-*') ?: [];
+        $backupLeftovers = glob($addonsDirectory . '/.previous-*') ?: [];
+        $check('AddonsAF atomically publishes verified packages and clears staging', $stagingLeftovers === [] && $backupLeftovers === []);
+        $manager->activate('verify-addon');
+        $activationPassed = is_file($target . '/.active');
+        $manager->activate('verify-addon', false);
+        $check('AddonsAF activation revalidates the installed signature', $activationPassed && !is_file($target . '/.active'));
+
+        $migrationDb = new PDO('sqlite::memory:');
+        $migrationRejected = false;
+        try {
+            $manager->migrate('verify-addon', $migrationDb);
+        } catch (RuntimeException $exception) {
+            $migrationRejected = str_contains($exception->getMessage(), 'migrations capability');
+        }
+        $check('AddonsAF migration execution requires explicit capability', $migrationRejected);
+
         (new AAF\Addons\SnapshotRollback($snapshotDirectory))->rollback($snapshot, $target);
         $check(
             'AddonsAF rollback restores the previous add-on contents',

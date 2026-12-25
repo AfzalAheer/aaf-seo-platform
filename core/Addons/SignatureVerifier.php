@@ -58,6 +58,110 @@ final class SignatureVerifier
         return sodium_crypto_sign_verify_detached($signature, $payload, $publicKey);
     }
 
+
+    /**
+     * Re-verify an installed add-on before its PHP provider is loaded.
+     *
+     * Runtime marker files and the manifest are excluded from the signed file
+     * set. Every other regular file must match the signed map exactly.
+     */
+    public function verifyInstalledDirectory(string $directory, ?string $publicKeyBase64): bool
+    {
+        if ($publicKeyBase64 === null || $publicKeyBase64 === '' || !is_dir($directory) || is_link($directory)) {
+            return false;
+        }
+
+        $root = realpath($directory);
+        $manifestPath = $directory . DIRECTORY_SEPARATOR . 'addon.json';
+        if ($root === false || !is_file($manifestPath) || is_link($manifestPath)) {
+            return false;
+        }
+
+        try {
+            $manifest = json_decode((string) file_get_contents($manifestPath), true, 64, JSON_THROW_ON_ERROR);
+        } catch (\Throwable) {
+            return false;
+        }
+        if (!is_array($manifest) || !is_string($manifest['slug'] ?? null) || !is_array($manifest['files'] ?? null)) {
+            return false;
+        }
+
+        $expectedInstalled = [];
+        $actualHashes = [];
+        foreach ($manifest['files'] as $archivePath => $hash) {
+            if (!is_string($archivePath) || !is_string($hash)
+                || $archivePath === '' || str_contains($archivePath, "\0")
+                || str_starts_with($archivePath, '/') || preg_match('/^[A-Za-z]:/', $archivePath)
+                || in_array('..', explode('/', str_replace('\\', '/', $archivePath)), true)
+                || in_array('.', explode('/', str_replace('\\', '/', $archivePath)), true)) {
+                return false;
+            }
+
+            $relative = str_replace('\\', '/', $archivePath);
+            $nestedRoot = $directory . DIRECTORY_SEPARATOR . $manifest['slug'];
+            if (!is_dir($nestedRoot) && str_starts_with($relative, $manifest['slug'] . '/')) {
+                $relative = substr($relative, strlen($manifest['slug']) + 1);
+            }
+            if ($relative === '' || $relative === 'addon.json'
+                || in_array($relative, ['.active', '.disabled'], true)
+                || isset($expectedInstalled[$relative])) {
+                return false;
+            }
+
+            $candidate = $directory . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
+            $resolved = realpath($candidate);
+            if ($resolved === false || !is_file($candidate) || is_link($candidate)
+                || !str_starts_with($resolved, rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
+                return false;
+            }
+            $fileHash = hash_file('sha256', $resolved);
+            if (!is_string($fileHash)) {
+                return false;
+            }
+            $expectedInstalled[$relative] = true;
+            $actualHashes[$archivePath] = $fileHash;
+        }
+
+        $actualInstalled = [];
+        try {
+            $iterator = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS),
+                \RecursiveIteratorIterator::SELF_FIRST
+            );
+            foreach ($iterator as $item) {
+                // SELF_FIRST is intentional: LEAVES_ONLY can omit a symlinked
+                // directory itself, allowing an untrusted link to evade the
+                // exact installed-file-set check.
+                if ($item->isLink()) {
+                    return false;
+                }
+                if ($item->isDir()) {
+                    continue;
+                }
+                if (!$item->isFile()) {
+                    // Reject sockets, FIFOs, devices, and other non-regular
+                    // filesystem entries rather than silently ignoring them.
+                    return false;
+                }
+                $relative = str_replace('\\', '/', substr(
+                    (string) $item->getPathname(),
+                    strlen(rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
+                ));
+                if (in_array($relative, ['addon.json', '.active', '.disabled'], true)) {
+                    continue;
+                }
+                $actualInstalled[$relative] = true;
+            }
+        } catch (\Throwable) {
+            return false;
+        }
+
+        ksort($expectedInstalled, SORT_STRING);
+        ksort($actualInstalled, SORT_STRING);
+        return $expectedInstalled === $actualInstalled
+            && $this->verifyManifest($manifest, $actualHashes, $publicKeyBase64);
+    }
+
     /** Produce deterministic JSON for publishers and verification tests. */
     public static function canonicalPayload(array $manifest): string
     {

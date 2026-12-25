@@ -18,7 +18,9 @@ final class AddonProviderLoader
 {
     public function __construct(
         private readonly string $addonsDirectory,
-        private readonly Container $container
+        private readonly Container $container,
+        private readonly ?string $addonPublicKey = null,
+        private readonly SignatureVerifier $signatureVerifier = new SignatureVerifier()
     ) {
     }
 
@@ -51,6 +53,9 @@ final class AddonProviderLoader
                 $manifest = (new ManifestValidator())->validate($manifest);
                 if (($manifest['slug'] ?? '') !== $slug) {
                     throw new RuntimeException('Manifest slug does not match its directory.');
+                }
+                if (!$this->signatureVerifier->verifyInstalledDirectory($directory, $this->addonPublicKey)) {
+                    throw new RuntimeException('Installed add-on signature or file integrity verification failed.');
                 }
                 if (!in_array('hooks', (array) ($manifest['permissions'] ?? []), true)) {
                     continue;
