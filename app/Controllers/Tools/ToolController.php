@@ -27,7 +27,7 @@ final class ToolController
         if ($this->registry === null) {
             $this->registry = [];
             foreach (ToolRegistry::all() as $tool) {
-                $this->registry[$tool->slug()] = $tool;
+                $this->registry[get_class($tool)] = $tool;
             }
         }
         return $this->registry;
@@ -40,8 +40,8 @@ final class ToolController
         );
         $tools = [];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
-            $tool = $this->registry()[(string) $row['slug']] ?? null;
-            if (!$tool || get_class($tool) !== (string) $row['class_name']) {
+            $tool = $this->registry()[(string) $row['class_name']] ?? null;
+            if (!$tool) {
                 continue;
             }
             $tools[] = [
@@ -101,8 +101,8 @@ final class ToolController
             }
         }
 
-        $tool = $this->registry()[$slug] ?? null;
-        if (!$tool || get_class($tool) !== (string) $record['class_name']) {
+        $tool = $this->registry()[(string) $record['class_name']] ?? null;
+        if (!$tool) {
             return (new Response())->json(['error' => 'Tool implementation is unavailable'], 503);
         }
 
