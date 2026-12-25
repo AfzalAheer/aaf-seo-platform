@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace AAF\\Addons;
+namespace AAF\Addons;
 
-use AAF\\Container\\Container;
-use AAF\\Container\\ServiceProvider;
+use AAF\Container\Container;
+use AAF\Container\ServiceProvider;
 use RuntimeException;
 
 /**
@@ -57,10 +57,10 @@ final class AddonProviderLoader
                 }
 
                 $class = (string) ($manifest['provider_class'] ?? '');
-                $entry = str_replace('\\\\', '/', (string) ($manifest['entry'] ?? ''));
+                $entry = str_replace('\\', '/', (string) ($manifest['entry'] ?? ''));
                 if ($class === '' || preg_match('/^[A-Za-z_\\\\][A-Za-z0-9_\\\\]*$/', $class) !== 1
                     || $entry === '' || str_starts_with($entry, '/')
-                    || preg_match('~(^|/)\\.\\.(/|$)~', $entry) === 1) {
+                    || preg_match('~(^|/)\.\.(/|$)~', $entry) === 1) {
                     throw new RuntimeException('Provider class or entry path is invalid.');
                 }
 
@@ -74,13 +74,13 @@ final class AddonProviderLoader
 
                 require_once $entryPath;
                 if (!class_exists($class) || !is_subclass_of($class, ServiceProvider::class)) {
-                    throw new RuntimeException('Provider must extend AAF\\Container\\ServiceProvider.');
+                    throw new RuntimeException('Provider must extend the ServiceProvider base class.');
                 }
 
                 $provider = new $class();
                 $provider->register($this->container);
                 $pending[] = ['slug' => $slug, 'provider' => $provider];
-            } catch (\\Throwable $exception) {
+            } catch (\Throwable $exception) {
                 $skipped[] = $slug;
                 $errors[$slug] = $exception->getMessage();
                 error_log('[AAF addon provider register] ' . $slug . ': ' . $exception->getMessage());
@@ -92,7 +92,7 @@ final class AddonProviderLoader
             try {
                 $entry['provider']->boot($this->container);
                 $loaded[] = $slug;
-            } catch (\\Throwable $exception) {
+            } catch (\Throwable $exception) {
                 $skipped[] = $slug;
                 $errors[$slug] = $exception->getMessage();
                 error_log('[AAF addon provider boot] ' . $slug . ': ' . $exception->getMessage());
