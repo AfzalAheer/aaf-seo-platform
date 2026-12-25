@@ -387,7 +387,7 @@ final class AddonManager
      */
     private function assertInstalledIntegrity(string $target): array
     {
-        if (!$this->signatureVerifier->verifyInstalledDirectory($target, $this->addonPublicKey)) {
+        if (!$this->signatureVerifier->verifyInstalledDirectory($target, $this->addonTrustedKeys)) {
             throw new RuntimeException('Installed add-on signature or file integrity verification failed.');
         }
         try {
