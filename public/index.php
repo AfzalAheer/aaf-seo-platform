@@ -127,7 +127,7 @@ $pipeline->use(static function (Request $request, callable $next) use ($containe
 
     $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
     if ($userId < 1) {
-        if ($request->method() === 'GET' && str_starts_with($path, '/admin/')) {
+        if ($request->method() === 'GET' && ($path === '/admin' || str_starts_with($path, '/admin/'))) {
             return (new Response())->status(302)->header('Location', '/admin/login')->body('');
         }
         return (new Response())->json(['error' => 'Unauthenticated'], 401);
