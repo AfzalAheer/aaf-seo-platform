@@ -252,13 +252,15 @@ const setMobileNavigation = open => {
     overlay.classList.toggle('open', open);
     sidebarToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
 };
-sidebarToggle.setAttribute('aria-expanded', 'false');
+const mobileNavigationQuery = window.matchMedia('(max-width: 800px)');
+sidebarToggle.setAttribute('aria-expanded', mobileNavigationQuery.matches ? 'false' : 'true');
 sidebarToggle.addEventListener('click', () => {
-    if (window.matchMedia('(max-width: 800px)').matches) {
+    if (mobileNavigationQuery.matches) {
         setMobileNavigation(!sidebar.classList.contains('mobile-open'));
     } else {
-        appShell.classList.toggle('sidebar-collapsed');
-        sidebar.classList.toggle('collapsed', appShell.classList.contains('sidebar-collapsed'));
+        const collapsed = appShell.classList.toggle('sidebar-collapsed');
+        sidebar.classList.toggle('collapsed', collapsed);
+        sidebarToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     }
 });
 overlay.addEventListener('click', () => setMobileNavigation(false));
@@ -270,9 +272,12 @@ document.addEventListener('keydown', event => {
 });
 window.addEventListener('resize', () => {
     setMobileNavigation(false);
-    if (window.matchMedia('(max-width: 800px)').matches) {
+    if (mobileNavigationQuery.matches) {
         appShell.classList.remove('sidebar-collapsed');
         sidebar.classList.remove('collapsed');
+        sidebarToggle.setAttribute('aria-expanded', 'false');
+    } else {
+        sidebarToggle.setAttribute('aria-expanded', sidebar.classList.contains('collapsed') ? 'false' : 'true');
     }
 });
 document.querySelectorAll('[data-modal-open]').forEach(button => button.addEventListener('click', () => {
