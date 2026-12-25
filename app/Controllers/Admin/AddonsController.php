@@ -105,9 +105,13 @@ final class AddonsController extends AdminControllerBase
     public function activate(Request $request): Response
     {
         if (!$this->verifyCsrf($this->security, $request->input('_csrf',''))) return $this->forbidden();
-        $slug=(string)$request->input('slug',''); $active=(int)$request->input('active',0); $dir=$this->root().'/addons/'.$slug;
-        if(!preg_match('/^[a-z0-9-]+$/',$slug)||!is_dir($dir))return (new Response())->status(422)->json(['error'=>'Addon not found']);
-        $marker=$dir.'/.active'; $active ? file_put_contents($marker,'1') : (is_file($marker)&&unlink($marker));
+        $slug=(string)$request->input('slug',''); $active=(int)$request->input('active',0);
+        if(!preg_match('/^[a-z0-9-]+$/',$slug))return (new Response())->status(422)->json(['error'=>'Addon not found']);
+        try {
+            $this->manager()->activate($slug, $active === 1);
+        } catch (\\Throwable $exception) {
+            return (new Response())->status(422)->json(['error'=>$exception->getMessage()]);
+        }
         $this->audit($active?'activate':'deactivate','addon');return (new Response())->header('Location','/admin/addons')->status(302)->body('');
     }
     /**
