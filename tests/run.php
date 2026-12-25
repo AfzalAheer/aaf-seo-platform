@@ -1132,6 +1132,14 @@ $check('Installer lock enforcement', str_contains((string) file_get_contents($ro
 $sitemap = (new App\Services\SitemapGenerator())->urls(['https://example.com/', 'https://example.com/tools']);
 $sitemapIndex = (new App\Services\SitemapGenerator())->index(['https://example.com/sitemap.xml']);
 $check('Sitemap generation', str_contains($sitemap, '<urlset') && str_contains($sitemapIndex, '<sitemapindex'));
+
+$redirectFixture = sys_get_temp_dir() . '/aaf-redirects-' . bin2hex(random_bytes(5)) . '.json';
+$redirectManager = new App\\Services\\RedirectManager($redirectFixture);
+$redirectManager->save([['source' => '/external', 'target' => 'https://attacker.example', 'status' => 301]]);
+$check('File-based redirects reject external targets', $redirectManager->find('/external') === null);
+$redirectManager->save([['source' => '/internal-old', 'target' => '/internal-new', 'status' => 301]]);
+$check('File-based redirects preserve safe same-site targets', ($redirectManager->find('/internal-old')['target'] ?? null) === '/internal-new');
+@unlink($redirectFixture);
 $robots = "User-agent: *\nAllow: /\nSitemap: https://example.com/sitemap.xml";
 $check('Robots generation', str_contains($robots, 'User-agent: *') && str_contains($robots, 'Sitemap:'));
 
