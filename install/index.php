@@ -14,13 +14,6 @@ if (empty($_SESSION['_aaf_csrf']) || !is_string($_SESSION['_aaf_csrf'])) {
     $_SESSION['_aaf_csrf'] = bin2hex(random_bytes(32));
 }
 $csrfToken = htmlspecialchars($_SESSION['_aaf_csrf'], ENT_QUOTES, 'UTF-8');
-$lockFile = $basePath . '/storage/install.lock';
-if (is_file($lockFile)) {
-    http_response_code(403);
-    echo 'Installation is locked.';
-    exit;
-}
-
 require $basePath . '/vendor/autoload.php';
 
 $step = max(1, min(4, (int) ($_POST['step'] ?? $_GET['step'] ?? 1)));
@@ -176,7 +169,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'AAF_LICENSE_ENFORCEMENT=' . ($localInstall ? 'false' : 'true'),
                 ];
                 file_put_contents($basePath . '/.env', implode(PHP_EOL, $env) . PHP_EOL, LOCK_EX);
-                file_put_contents($lockFile, gmdate(DATE_ATOM), LOCK_EX);
                 $success[] = 'Installation completed.';
             } catch (Throwable $exception) {
                 $errors[] = 'Installation failed: ' . $exception->getMessage();
