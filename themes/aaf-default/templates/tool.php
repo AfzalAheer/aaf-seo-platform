@@ -13,7 +13,7 @@ $content = <<<'HTML'
 <header class="page-heading container">
   <p class="eyebrow">Online utility</p>
   <h1>{{TOOL_TITLE}}</h1>
-  <p>Enter source values, run the processor, and copy or download a structured result.</p>
+  <p>{{TOOL_DESCRIPTION}}</p><p class="eyebrow">{{TOOL_CATEGORY}}</p>
 </header>
 <section class="container tool-layout">
   <div>
@@ -48,7 +48,7 @@ $content = <<<'HTML'
   </aside>
 </section>
 <aside class="ad-zone container" aria-label="Advertisement"><span>Advertisement · Tool sidebar</span></aside>
-<article class="seo-article">
+<article class="seo-article">\n  <h2>About this tool</h2>\n  <p>{{TOOL_ABOUT}}</p>
   <p class="eyebrow">How to use this utility</p>
   <h2>Prepare a clear input</h2>
   <p>Choose source values that represent the task you need to complete. For text tools, remove sensitive or confidential content unless your organization has approved processing.</p>
@@ -58,14 +58,35 @@ $content = <<<'HTML'
   <p>Copy or download the result for a human review. Preserve source context and verify integrations when transferring output into another system.</p>
 </article>
 HTML;
-$titleText = ucwords(str_replace('-', ' ', $slug));
-$content = str_replace(['{{TOOL_TITLE}}', '{{TOOL_SLUG}}'], [$titleText, htmlspecialchars($slug, ENT_QUOTES, 'UTF-8')], $content);
+$record = is_array($toolRecord ?? null) ? $toolRecord : [];
+$titleText = trim((string) ($record['meta_title'] ?? '')) ?: (string) ($record['name'] ?? ucwords(str_replace('-', ' ', $slug)));
+$description = trim((string) ($record['meta_description'] ?? '')) ?: 'Use the ' . $titleText . ' online utility with AAF Platform.';
+$aboutText = trim(strip_tags((string) ($record['long_article_html'] ?? '')));
+$aboutHtml = $aboutText !== ''
+    ? nl2br(htmlspecialchars($aboutText, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))
+    : 'Use this utility to complete a focused task, review the output, and validate it before publishing.';
+$categoryName = (string) ($record['category_name'] ?? 'Online utility');
+$content = str_replace(
+    ['{{TOOL_TITLE}}', '{{TOOL_SLUG}}', '{{TOOL_DESCRIPTION}}', '{{TOOL_CATEGORY}}', '{{TOOL_ABOUT}}'],
+    [
+        htmlspecialchars($titleText, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        htmlspecialchars($slug, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        htmlspecialchars($description, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        htmlspecialchars($categoryName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        $aboutHtml,
+    ],
+    $content
+);
 $schema = [
     '@context' => 'https://schema.org',
     '@type' => 'SoftwareApplication',
     'name' => $titleText,
     'applicationCategory' => 'UtilitiesApplication',
     'operatingSystem' => 'Any',
-    'description' => 'Browser-based AAF utility for processing ' . $titleText . ' data.'
+    'description' => $description,
+    'url' => aaf_base_url('tools/' . $slug),
 ];
-echo aaf_default_layout($titleText, $content, 'Use the ' . $titleText . ' online utility with AAF Platform.', $schema);
+echo aaf_default_layout($titleText, $content, $description, $schema, [
+    'canonical_url' => (string) ($record['canonical_url'] ?? ''),
+    'keywords' => (string) ($record['meta_keywords'] ?? ''),
+]);
