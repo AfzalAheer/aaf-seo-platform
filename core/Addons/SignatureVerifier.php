@@ -79,7 +79,7 @@ final class SignatureVerifier
 
         try {
             $manifest = json_decode((string) file_get_contents($manifestPath), true, 64, JSON_THROW_ON_ERROR);
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             return false;
         }
         if (!is_array($manifest) || !is_string($manifest['slug'] ?? null) || !is_array($manifest['files'] ?? null)) {
@@ -90,14 +90,14 @@ final class SignatureVerifier
         $actualHashes = [];
         foreach ($manifest['files'] as $archivePath => $hash) {
             if (!is_string($archivePath) || !is_string($hash)
-                || $archivePath === '' || str_contains($archivePath, "\\0")
+                || $archivePath === '' || str_contains($archivePath, "\0")
                 || str_starts_with($archivePath, '/') || preg_match('/^[A-Za-z]:/', $archivePath)
-                || in_array('..', explode('/', str_replace('\\\\', '/', $archivePath)), true)
-                || in_array('.', explode('/', str_replace('\\\\', '/', $archivePath)), true)) {
+                || in_array('..', explode('/', str_replace('\\', '/', $archivePath)), true)
+                || in_array('.', explode('/', str_replace('\\', '/', $archivePath)), true)) {
                 return false;
             }
 
-            $relative = str_replace('\\\\', '/', $archivePath);
+            $relative = str_replace('\\', '/', $archivePath);
             $nestedRoot = $directory . DIRECTORY_SEPARATOR . $manifest['slug'];
             if (!is_dir($nestedRoot) && str_starts_with($relative, $manifest['slug'] . '/')) {
                 $relative = substr($relative, strlen($manifest['slug']) + 1);
@@ -124,9 +124,9 @@ final class SignatureVerifier
 
         $actualInstalled = [];
         try {
-            $iterator = new \\RecursiveIteratorIterator(
-                new \\RecursiveDirectoryIterator($root, \\FilesystemIterator::SKIP_DOTS),
-                \\RecursiveIteratorIterator::LEAVES_ONLY
+            $iterator = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS),
+                \RecursiveIteratorIterator::LEAVES_ONLY
             );
             foreach ($iterator as $item) {
                 if ($item->isLink()) {
@@ -135,7 +135,7 @@ final class SignatureVerifier
                 if (!$item->isFile()) {
                     continue;
                 }
-                $relative = str_replace('\\\\', '/', substr(
+                $relative = str_replace('\\', '/', substr(
                     (string) $item->getPathname(),
                     strlen(rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
                 ));
@@ -144,7 +144,7 @@ final class SignatureVerifier
                 }
                 $actualInstalled[$relative] = true;
             }
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             return false;
         }
 
