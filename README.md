@@ -90,7 +90,7 @@ configured before distributing production add-ons.
 
 ## Updates
 
-The buyer verifies signed release metadata and package SHA-256, checks compatibility, and stages a ZIP only after rejecting unsafe paths, symlinks, and oversized archives. Applying a package to the live tree is intentionally not enabled yet. A complete one-click updater still requires atomic deployment or a tested shared-hosting fallback, database backup/migration strategy, health checks, and automatic rollback.
+The buyer verifies signed release metadata and package SHA-256, checks compatibility, and stages a ZIP only after rejecting unsafe paths, symlinks, and oversized archives. The update manager can create snapshots and restore the preserved application entries through staged rollback while retaining snapshot history. Applying a package to the live tree is intentionally not enabled yet. A complete one-click updater still requires atomic deployment or a tested shared-hosting fallback, database backup/migration strategy, post-update health checks, and an end-to-end rollback test.
 
 ## Development and tests
 
