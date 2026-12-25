@@ -152,7 +152,7 @@ Continue source-led inspection and update this register with exact file paths an
 
 ## Outstanding AAF engineering queue
 
-1. **Completed CI gate:** GitHub Actions run [51733596958](https://github.com/AfzalAheer/aaf-seo-platform/actions/runs/51733596958) passed the full `tests/run.php` regression suite and `tests/phase2.php` security checks on PR #5 head `9ba617a2b1d25adaf4605ea11982f1f28371a59d`. This confirms the repository's automated regression/security suite for that exact head; it does not replace a production buyer-install test or close the other release gates.
+1. **Completed CI gates:** PR #5 head run [51735125313](https://github.com/AfzalAheer/aaf-seo-platform/actions/runs/51735125313) passed 48 PHP regression checks and `tests/phase2.php`; post-merge `main` run [51735278186](https://github.com/AfzalAheer/aaf-seo-platform/actions/runs/51735278186) also passed both suites. These automated tests do not replace a production buyer-install test or close the other release gates.
 2. Define publisher key IDs, multi-key trust configuration, key rotation/revocation, and compromise recovery.
 3. Add signing provenance and reproducible package build metadata; keep secrets in a secret manager.
 4. **Implemented:** installed add-on integrity is re-checked after extraction, before activation, before migration execution, and before active provider inclusion.
@@ -223,4 +223,14 @@ Security interpretation: this legacy design is highly privileged executable exte
 - GitHub Actions PR run [51735014708](https://github.com/AfzalAheer/aaf-seo-platform/actions/runs/51735014708) passed: `php tests/run.php` (**48 checks**) and `php tests/phase2.php`; PHP 8.3 setup and Composer install also passed.
 - Matching push run [51735008049](https://github.com/AfzalAheer/aaf-seo-platform/actions/runs/51735008049) also passed.
 - Known remaining risks: PHP add-ons still run with buyer application privileges; signatures do not sandbox trusted code. Filesystem TOCTOU remains possible against a same-privilege concurrent writer. Key IDs/rotation/revocation and migration transactionality are not complete. Snapshot rollback restoration is not yet a fully atomic database/filesystem transaction.
-- No PR has been merged in this re-audit; dependency order and mergeability still need resolution.
+- All three dependency PRs were merged into `main` in order: PR #3 merge commit `a8b8682acecd992ca12f1bed7a9fdd55b21ad10d`; PR #4 merge commit `675f449952d1b78afa34abe1860bd88603bcfe40`; PR #5 merge commit `d067b2d7f677d52da605a7482afe09d9178d7ee6`. Each was conflict-free at merge time and its corresponding head CI was green. The final post-merge main CI run [51735278186](https://github.com/AfzalAheer/aaf-seo-platform/actions/runs/51735278186) passed regression and phase-two security checks.
+
+
+## Final dependency merge record — 2026-12-25
+
+- PR #3 provider lifecycle merged first: `a8b8682acecd992ca12f1bed7a9fdd55b21ad10d`.
+- PR #4 signed package enforcement merged second: `675f449952d1b78afa34abe1860bd88603bcfe40`.
+- PR #5 publisher signing, installed-file integrity, atomic staging, and study register merged third: `d067b2d7f677d52da605a7482afe09d9178d7ee6`.
+- Latest PR #5 head validation: run `51735014708`, 48 regression checks plus phase-two security checks passed.
+- Post-merge `main` validation: run `51735278186`, PHP regression suite and phase-two security checks passed.
+- Branch-protection configuration was not changed by this work. GitHub rulesets listing returned no rulesets; classic branch-protection read was denied to the connected integration. Do not claim `main` is protected until an administrator verifies/configures it in repository settings.
