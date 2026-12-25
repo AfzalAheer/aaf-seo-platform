@@ -15,6 +15,13 @@ final class SmtpMailer
         return $this->sendMessage($pdo, $recipient, 'Password reset request', $body);
     }
 
+    public function sendEmailVerification(PDO $pdo, string $recipient, string $verificationUrl): bool
+    {
+        $body = "A new AAF Platform account was created with this email address.\n\nVerify your email within 24 hours:\n"
+            . $verificationUrl . "\n\nIf you did not create this account, ignore this email.";
+        return $this->sendMessage($pdo, $recipient, 'Verify your AAF Platform email', $body);
+    }
+
     public function sendMessage(PDO $pdo, string $recipient, string $subjectText, string $body): bool
     {
         if (filter_var($recipient, FILTER_VALIDATE_EMAIL) === false) return false;
