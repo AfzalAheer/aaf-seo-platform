@@ -109,10 +109,11 @@ $router->post('/password/reset', static function (Request $request) use ($securi
         return (new Response())->status(503)->header('Content-Type', 'text/html; charset=utf-8')->body('Password reset is temporarily unavailable.');
     }
 });
-$router->get('/dashboard', static function () use ($basePath): Response {
+$router->get('/dashboard', static function () use ($basePath, $security): Response {
     if ((int) ($_SESSION['aaf_user_id'] ?? 0) < 1) {
         return (new Response())->status(401)->header('Location', '/login')->body('Authentication required');
     }
+    $security->csrfToken();
     ob_start();
     include $basePath . '/themes/aaf-default/templates/user-dashboard.php';
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
