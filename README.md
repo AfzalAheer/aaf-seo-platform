@@ -72,6 +72,10 @@ key supplied by the trusted AAF publisher. The corresponding private key must
 remain outside buyer installations. If the public key is unset or malformed,
 add-on installation fails closed. Do not use a private key as this setting.
 
+Publisher signing is documented in `vendor-service/ADDON-PUBLISHING.md`; the
+publisher-only CLI is `vendor-service/bin/sign-addon.php`. Keep its signing
+secret in a publisher secret manager and never include it in buyer packages.
+
 Add-on PHP providers and PHP migrations execute with the permissions of the
 buyer application. A valid signature proves publisher integrity, not that the
 code is harmless; install only packages from a publisher you trust. The
