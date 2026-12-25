@@ -29,8 +29,9 @@ final class AuthController
     ) {
     }
 
-    public function login(Request $request): Response
+    public function login(Request $request, bool $adminOnly = false): Response
     {
+        $loginPath = $adminOnly ? '/admin/login' : '/login';
         if (!$this->hasValidCsrfToken($request)) {
             return (new Response())->json(['error' => 'CSRF token validation failed'], 419);
         }
@@ -41,14 +42,31 @@ final class AuthController
 
         if (!is_array($user)) {
             $this->logLogin(null, $email, $ip, false);
-            return $this->loginError('Email or password is incorrect.');
+            return $this->loginError('Email or password is incorrect.', $loginPath);
+        }
+
+        if ($adminOnly) {
+            $roleId = (int) ($user['role_id'] ?? 0);
+            $isAdministrator = false;
+            if ($roleId > 0) {
+                try {
+                    $isAdministrator = (new \\AAF\\Security\\RbacManager($this->connection->getPdo()))
+                        ->hasPermission($roleId, 'dashboard.view');
+                } catch (Throwable $exception) {
+                    error_log('[AAF admin auth] Permission check failed: ' . $exception->getMessage());
+                }
+            }
+            if (!$isAdministrator) {
+                $this->logLogin((int) $user['id'], $email, $ip, false, 'admin_access_denied');
+                return $this->loginError('Administrator email or password is incorrect.', $loginPath);
+            }
         }
 
         $authMethod = 'password';
         if ((int) ($user['two_factor_enabled'] ?? 0) === 1) {
             if (!$this->rateLimiter->allow('login-2fa:' . (int) $user['id'] . ':' . $ip, 5, 900)) {
                 $this->logLogin((int) $user['id'], $email, $ip, false, 'mfa_failure');
-                return $this->loginError('Too many verification attempts. Try again later.');
+                return $this->loginError('Too many verification attempts. Try again later.', $loginPath);
             }
             $secret = $this->twoFactor->decryptSecret(
                 (string) ($user['two_factor_secret'] ?? ''),
@@ -59,7 +77,7 @@ final class AuthController
             $validRecoveryCode = !$validCode && $this->consumeRecoveryCode((int) $user['id'], $code);
             if (!$validCode && !$validRecoveryCode) {
                 $this->logLogin((int) $user['id'], $email, $ip, false, 'mfa_failure');
-                return $this->loginError('Email, password, or verification code is incorrect.');
+                return $this->loginError('Email, password, or verification code is incorrect.', $loginPath);
             }
             $authMethod = $validCode ? 'password+totp' : 'password+recovery';
         }
@@ -86,7 +104,7 @@ final class AuthController
 
         $this->logLogin((int) $user['id'], $email, $ip, true, '', $authMethod);
         unset($_SESSION['_flash_error']);
-        return $this->redirect('/dashboard');
+        return $this->redirect($adminOnly ? '/admin' : '/dashboard');
     }
 
     public function register(Request $request): Response
@@ -375,10 +393,10 @@ final class AuthController
         return filter_var($ip, FILTER_VALIDATE_IP) !== false ? $ip : '0.0.0.0';
     }
 
-    private function loginError(string $message): Response
+    private function loginError(string $message, string $path = '/login'): Response
     {
         $_SESSION['_flash_error'] = $message;
-        return $this->redirect('/login');
+        return $this->redirect($path);
     }
 
     private function registerError(string $message): Response
