@@ -121,7 +121,7 @@ $formatDashboardBytes = static function (mixed $bytes): string {
                     </div>
                 <?php endforeach; ?>
             </div>
-            <table class="dashboard-trend-data">
+            <div class="table-wrap"><table class="dashboard-trend-data">
                 <caption class="dashboard-table-note">Exact daily traffic totals (UTC)</caption>
                 <thead><tr><th scope="col">Date</th><th scope="col">Pageviews</th><th scope="col">Unique visitors</th></tr></thead>
                 <tbody>
@@ -133,7 +133,7 @@ $formatDashboardBytes = static function (mixed $bytes): string {
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
-            </table>
+            </table></div>
             <p class="dashboard-table-note">Unique visitors are estimates based on rotating, one-day HMAC session identifiers. No raw IP addresses or full user-agent strings are shown.</p>
         <?php else: ?>
             <p class="empty-state">Trend data is not available yet.</p>
