@@ -35,7 +35,7 @@ $pipeline = $container->get(MiddlewarePipeline::class);
 $addonLoadReport = (new AddonProviderLoader(
     $basePath . '/addons',
     $container,
-    \\AAF\\Addons\\TrustedKeyring::fromEnvironment()
+    \AAF\Addons\TrustedKeyring::fromEnvironment()
 ))->loadActive();
 $container->get(HookManager::class)->doAction('aaf.booted', $container);
 
