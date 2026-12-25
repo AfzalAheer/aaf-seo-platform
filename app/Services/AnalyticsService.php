@@ -41,7 +41,8 @@ final class AnalyticsService
             return;
         }
 
-        $visitorHash = hash_hmac('sha256', $sessionId . '|' . gmdate('Y-m-d'), $appKey);
+        $now = $this->now();
+        $visitorHash = hash_hmac('sha256', $sessionId . '|' . gmdate('Y-m-d', $now), $appKey);
         $country = null;
         if (($context['trusted_cloudflare_country'] ?? false) === true) {
             $candidate = strtoupper((string) ($context['country_code'] ?? ''));
@@ -85,13 +86,13 @@ final class AnalyticsService
             if (!is_array($rows)) {
                 $rows = [];
             }
-            $cutoff = time() - (30 * 86400);
+            $cutoff = $this->now() - (30 * 86400);
             $rows = array_values(array_filter($rows, static function ($row) use ($cutoff): bool {
                 $timestamp = is_array($row) ? strtotime((string) ($row['created_at'] ?? '')) : false;
                 return $timestamp !== false && $timestamp >= $cutoff;
             }));
             $rows[] = [
-                'created_at' => gmdate(DATE_ATOM),
+                'created_at' => gmdate(DATE_ATOM, $now),
                 'path' => substr($path, 0, 300),
                 'tool_slug' => $tool,
                 'country_code' => $country,
@@ -119,8 +120,41 @@ final class AnalyticsService
         if (!is_file($this->file)) {
             return [];
         }
-        $rows = json_decode((string) @file_get_contents($this->file), true);
-        return is_array($rows) ? $rows : [];
+
+        $handle = @fopen($this->file, 'c+');
+        if ($handle === false) {
+            return [];
+        }
+
+        try {
+            if (!flock($handle, LOCK_EX)) {
+                return [];
+            }
+            $contents = stream_get_contents($handle);
+            $decoded = is_string($contents) && $contents !== '' ? json_decode($contents, true) : [];
+            $rows = is_array($decoded) ? $decoded : [];
+            $cutoff = $this->now() - (30 * 86400);
+            $retained = array_values(array_filter($rows, static function ($row) use ($cutoff): bool {
+                if (!is_array($row)) {
+                    return false;
+                }
+                $timestamp = strtotime((string) ($row['created_at'] ?? ''));
+                return $timestamp !== false && $timestamp >= $cutoff;
+            }));
+
+            if (!is_array($decoded) || count($retained) !== count($rows)) {
+                rewind($handle);
+                ftruncate($handle, 0);
+                fwrite($handle, json_encode($retained, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+                fflush($handle);
+            }
+            flock($handle, LOCK_UN);
+            return $retained;
+        } catch (\\Throwable) {
+            return [];
+        } finally {
+            fclose($handle);
+        }
     }
 
     private function now(): int
