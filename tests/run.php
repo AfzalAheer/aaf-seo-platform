@@ -1324,10 +1324,10 @@ $check(
 
 $analyticsFile = sys_get_temp_dir() . '/aaf-analytics-' . bin2hex(random_bytes(5)) . '.json';
 $analyticsService = new App\Services\AnalyticsService($analyticsFile);
-$analyticsService->record('/tools/word-counter', [
+$analyticsService->record('/tools/word-counter?private=must-not-persist', [
     'method' => 'GET', 'session_id' => 'session-one', 'app_key' => 'test-app-key',
     'user_agent' => 'Mozilla/5.0 (Android Mobile)', 'trusted_cloudflare_country' => true,
-    'country_code' => 'PK',
+    'country_code' => 'PK', 'referrer' => 'https://search.example/results?q=private',
 ]);
 $analyticsService->record('/admin', [
     'method' => 'GET', 'session_id' => 'admin-session', 'app_key' => 'test-app-key',
@@ -1338,9 +1338,26 @@ $analyticsService->record('/tools/slug-generator', [
 $analyticsSummary = $analyticsService->summary();
 $analyticsRows = $analyticsService->rows();
 $check('Analytics records public GET pageviews only', count($analyticsRows) === 1 && ($analyticsRows[0]['tool_slug'] ?? '') === 'word-counter');
-$check('Analytics provides live, daily, country and device aggregates', ($analyticsSummary['online'] ?? 0) === 1 && ($analyticsSummary['pageviews_today'] ?? 0) === 1 && ($analyticsSummary['countries']['PK'] ?? 0) === 1 && ($analyticsSummary['devices']['mobile'] ?? 0) === 1);
+$check(
+    'File analytics provides live, daily, country, device, tool and referrer aggregates',
+    ($analyticsSummary['online'] ?? 0) === 1
+        && ($analyticsSummary['pageviews_today'] ?? 0) === 1
+        && ($analyticsSummary['countries']['PK'] ?? 0) === 1
+        && ($analyticsSummary['devices']['mobile'] ?? 0) === 1
+        && ($analyticsSummary['top_tools']['word-counter'] ?? 0) === 1
+        && ($analyticsSummary['referrers']['search.example'] ?? 0) === 1
+        && ($analyticsSummary['recent'][0]['referrer_host'] ?? '') === 'search.example'
+);
 $check('File analytics returns seven daily trend buckets including zero-traffic days', count($analyticsSummary['daily_trend'] ?? []) === 7 && ($analyticsSummary['daily_trend'][6]['pageviews'] ?? 0) === 1 && ($analyticsSummary['daily_trend'][6]['date'] ?? '') === gmdate('Y-m-d'));
-$check('Analytics avoids raw IP and user-agent storage', !array_key_exists('ip_address', $analyticsRows[0]) && !array_key_exists('user_agent', $analyticsRows[0]) && isset($analyticsRows[0]['visitor_hash']));
+$check(
+    'File analytics strips query strings and never stores raw IP or user-agent values',
+    ($analyticsRows[0]['path'] ?? '') === '/tools/word-counter'
+        && !array_key_exists('ip_address', $analyticsRows[0])
+        && !array_key_exists('user_agent', $analyticsRows[0])
+        && !str_contains(json_encode($analyticsRows, JSON_THROW_ON_ERROR), 'private=must-not-persist')
+        && !str_contains(json_encode($analyticsRows, JSON_THROW_ON_ERROR), 'q=private')
+        && isset($analyticsRows[0]['visitor_hash'])
+);
 @unlink($analyticsFile);
 
 
