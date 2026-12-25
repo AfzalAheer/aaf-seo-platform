@@ -17,10 +17,10 @@ try {
     );
     $layoutPermissionQuery->execute([(int) ($_SESSION['aaf_user_id'] ?? 0)]);
     $layoutPermissions = array_fill_keys(
-        array_map('strval', $layoutPermissionQuery->fetchAll(\\PDO::FETCH_COLUMN)),
+        array_map('strval', $layoutPermissionQuery->fetchAll(\PDO::FETCH_COLUMN)),
         true
     );
-} catch (\\Throwable $exception) {
+} catch (\Throwable $exception) {
     error_log('[AAF admin layout] Navigation permissions unavailable: ' . $exception->getMessage());
 }
 $layoutHasPermission = static function (string $permission) use ($layoutPermissions): bool {
