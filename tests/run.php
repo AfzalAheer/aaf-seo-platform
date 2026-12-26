@@ -218,7 +218,7 @@ $licenseControllerSource = (string) file_get_contents($root . '/app/Controllers/
 $check(
     'Admin license page treats signed owner entitlements as offline and displays their expiry',
     str_contains($licenseControllerSource, 'not renewed through the customer licensing API')
-        && str_contains($licenseControllerSource, "\\$claims['expires_at'] ?? \\$claims['exp'] ?? 0")
+        && str_contains($licenseControllerSource, "\$claims['expires_at'] ?? \$claims['exp'] ?? 0")
         && str_contains($licenseControllerSource, 'if ($isOwnerEntitlement)')
 );
 
