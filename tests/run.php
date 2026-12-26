@@ -34,7 +34,7 @@ putenv($envTestKey);
 unset($_ENV[$envTestKey]);
 @unlink($envTestFile);
 
-$bootVerifier = new App\\Services\\PostInstallBootVerifier();
+$bootVerifier = new App\Services\PostInstallBootVerifier();
 $successfulBootVerification = $bootVerifier->verify(static fn(array $paths): array => [
     '/' => [
         'status' => 200,
