@@ -235,7 +235,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Verify through the real application bootstrap/router in-process.
                 // This avoids shared-hosting loopback restrictions and does not
                 // depend on cURL requests to the site's own public hostname.
-                $bootVerification = (new \\App\\Services\\PostInstallBootVerifier())->verify(
+                $bootVerification = (new \App\Services\PostInstallBootVerifier())->verify(
                     static function (array $paths) use ($basePath): array {
                         $previousServer = $_SERVER;
                         $previousGet = $_GET;
