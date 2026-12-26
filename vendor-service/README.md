@@ -50,3 +50,27 @@ The separate `/admin` vendor control center provides password-authenticated lice
 Buyer cron schedule (in addition to daily license refresh and analytics cleanup):
 
 - Daily: `php /absolute/path/to/aaf/scripts/check-updates.php` — verifies the vendor's signed stable release manifest and writes a small private status cache. The buyer dashboard displays an update notice when a newer release is available. The license page can stage and hash-verify the package; applying it remains intentionally disabled until rollback-safe deployment is complete.
+
+
+## Unified owner and dual-channel entitlements (feature branch)
+
+The buyer application verifies signed entitlements locally with the public Ed25519 key. The private signing key remains in the vendor secret manager. Envato purchase verification remains server-side through the official author sale endpoint, with the returned `item.id` compared to `ENVATO_ITEM_ID`. Handle HTTP 429 and temporary upstream failures as retryable; do not interpret them as invalid purchases.
+
+### Publisher-only owner token
+
+The owner-token issuer is a CLI-only script and must remain on a publisher-controlled machine:
+
+```sh
+AAF_LICENSE_SIGNING_SECRET='<base64 Ed25519 secret key>' \
+  php vendor-service/bin/issue-owner-token.php --domain=demo.seoxtools.com --ttl-days=30
+```
+
+It prints a JSON object containing `token`, `signature`, and `claims`. The token is domain-specific and expires after the requested number of days (1–365). It does not create or modify a customer license row. Do not pass the private key as a command-line argument because process listings and shell history may expose arguments; supply it through a protected environment/secret manager instead.
+
+### Dual-channel database migration
+
+For a fresh vendor database, import the updated `schema.sql`. Existing deployments must apply `migrations/001-dual-channel-licenses.sql` during a maintenance window and back up the database first. The `vendor_license_activations` table is intended to hold per-domain activations for SeoXTools plans; the legacy CodeCanyon activation remains one installation/domain per purchase unless a separately audited transfer is performed.
+
+### Important implementation status
+
+This feature branch introduces the offline entitlement verifier, publisher CLI, and additive schema foundation. The API routing for direct `SXT-` keys, activation/deactivation/transfer operations, installer owner-token submission, and admin mode badges must be completed and tested before this architecture is considered production-ready. Do not deploy this branch as a complete dual-channel licensing release until those items and CI are green.
