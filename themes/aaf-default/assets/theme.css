@@ -1069,19 +1069,24 @@ html[dir="rtl"] .header-actions {
     transform: translateX(0);
   }
 
-  html[dir="rtl"] .primary-nav {
-    left: auto;
-    right: 0;
-    /* Override the desktop RTL auto-margin: fixed drawers must sit flush
-       against the viewport edge, not be shifted by an auto margin. */
-    margin-inline: 0 !important;
+  /*
+   * The preference control sets both dir and data-rtl on <html>. Accept the
+   * common RTL markers as well, so embedding the theme under an RTL body or
+   * an .rtl wrapper cannot leave the fixed drawer using its LTR edge.
+   */
+  :is(html[dir="rtl"], html[data-rtl="true"], html.rtl, body[dir="rtl"], body.rtl, .rtl) .primary-nav {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+    left: auto !important;
+    right: 0 !important;
+    margin: 0 !important;
     overflow-y: auto;
     overscroll-behavior: contain;
-    transform: translateX(105%);
+    transform: translateX(105%) !important;
   }
 
-  html[dir="rtl"] .primary-nav.open {
-    transform: translateX(0);
+  :is(html[dir="rtl"], html[data-rtl="true"], html.rtl, body[dir="rtl"], body.rtl, .rtl) .primary-nav.open {
+    transform: translateX(0) !important;
   }
 
   .drawer-overlay {
