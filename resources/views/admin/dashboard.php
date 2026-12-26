@@ -543,11 +543,9 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         </div>
     </article>
     <?php endif; ?>
-
-
 </section>
 <?php if (!empty($canViewAuthHistory)): ?>
-    <section class="panel dashboard-recent atoz-box box-warning">
+<section class="panel dashboard-recent atoz-box box-warning">
         <header class="atoz-box-header">
             <div class="atoz-box-title">
                 <h2>Admin Login History</h2>
