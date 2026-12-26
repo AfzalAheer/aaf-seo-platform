@@ -92,6 +92,8 @@ jobs:
           DB_PASSWORD=aaf_ci_root_password
           AAF_LICENSE_ENFORCEMENT=false
           EOF
+      - name: Verify internal post-install homepage and administrator login boot
+        run: php tests/post-install-boot-integration.php
       - name: Start AAF test server
         run: |
           php -S 127.0.0.1:8080 -t . tests/php-server-router.php > /tmp/aaf-php-server.log 2>&1 &
