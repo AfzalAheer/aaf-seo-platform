@@ -24,6 +24,16 @@ $check = static function (string $name, bool $condition, string $detail = '') us
     }
 };
 
+$envTestKey = 'AAF_ENVLOADER_TEST_' . strtoupper(bin2hex(random_bytes(4)));
+$envTestValue = "db-password=one\\ntwo\\nAPP_KEY=attacker-value";
+$envTestFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . $envTestKey . '.env';
+file_put_contents($envTestFile, $envTestKey . '=' . json_encode($envTestValue, JSON_THROW_ON_ERROR) . PHP_EOL);
+(new AAF\\Support\\EnvLoader())->load($envTestFile);
+$check('EnvLoader safely decodes escaped multiline values without creating extra entries', getenv($envTestKey) === $envTestValue);
+putenv($envTestKey);
+unset($_ENV[$envTestKey]);
+@unlink($envTestFile);
+
 $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
 $syntaxFailures = [];
 foreach ($iterator as $file) {
