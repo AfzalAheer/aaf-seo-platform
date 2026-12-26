@@ -44,6 +44,38 @@ $check('100% PHP 8.2+ syntax', $syntaxFailures === [], implode('; ', $syntaxFail
 
 $container = new AAF\Container\Container();
 $container->instance('test.value', 42);
+
+$originalLicenseEnv = [
+    'APP_ENV' => getenv('APP_ENV'),
+    'AAF_LOCAL_INSTALL_MODE' => getenv('AAF_LOCAL_INSTALL_MODE'),
+    'AAF_LICENSE_ENFORCEMENT' => getenv('AAF_LICENSE_ENFORCEMENT'),
+];
+$originalServerHost = $_SERVER['HTTP_HOST'] ?? null;
+$originalRemoteAddress = $_SERVER['REMOTE_ADDR'] ?? null;
+$licenseConfigFor = static function (string $environment, string $localMode, string $enforcement, string $host, string $remote): array {
+    putenv('APP_ENV=' . $environment);
+    putenv('AAF_LOCAL_INSTALL_MODE=' . $localMode);
+    putenv('AAF_LICENSE_ENFORCEMENT=' . $enforcement);
+    $_SERVER['HTTP_HOST'] = $host;
+    $_SERVER['REMOTE_ADDR'] = $remote;
+    return require dirname(__DIR__) . '/config/license.php';
+};
+$localLicenseConfig = $licenseConfigFor('local', 'true', 'false', 'localhost:8080', '127.0.0.1');
+$productionLicenseConfig = $licenseConfigFor('production', 'true', 'false', 'localhost:8080', '127.0.0.1');
+$remoteLicenseConfig = $licenseConfigFor('local', 'true', 'false', 'seoxtools.com', '203.0.113.10');
+$stagingLicenseConfig = $licenseConfigFor('staging', 'true', 'false', 'localhost', '127.0.0.1');
+$ciLicenseConfig = $licenseConfigFor('testing', 'false', 'false', '127.0.0.1:8080', '127.0.0.1');
+$check('Local license bypass requires APP_ENV=local and loopback host plus address', $localLicenseConfig['enforce'] === false);
+$check('Production always enforces licensing even with local bypass flags', $productionLicenseConfig['enforce'] === true);
+$check('Local bypass flags cannot disable licensing on a public host', $remoteLicenseConfig['enforce'] === true);
+$check('Staging does not inherit the local development bypass', $stagingLicenseConfig['enforce'] === true);
+$check('CI testing bypass is limited to loopback requests', $ciLicenseConfig['enforce'] === false);
+foreach ($originalLicenseEnv as $key => $value) {
+    $value === false ? putenv($key) : putenv($key . '=' . $value);
+}
+if ($originalServerHost === null) unset($_SERVER['HTTP_HOST']); else $_SERVER['HTTP_HOST'] = $originalServerHost;
+if ($originalRemoteAddress === null) unset($_SERVER['REMOTE_ADDR']); else $_SERVER['REMOTE_ADDR'] = $originalRemoteAddress;
+
 $check('DI container resolution', $container->get('test.value') === 42);
 
 $routerFixture = new AAF\Http\Router();
