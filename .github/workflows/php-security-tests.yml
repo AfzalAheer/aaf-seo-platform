@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: aaf-php-security-${{ github.event.pull_request.head.ref || github.ref }}
+  group: aaf-php-security-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
