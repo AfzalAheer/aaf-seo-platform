@@ -62,6 +62,19 @@ $check(
         && str_contains($failedBootVerification['message'], '/admin/login')
         && str_contains($failedBootVerification['message'], 'not been marked complete')
 );
+$fatalOutputBootVerification = $bootVerifier->verify(static fn(array $paths): array => [
+    '/' => ['status' => 200, 'body' => '<b>Fatal error</b>: simulated boot failure'],
+    '/admin/login' => [
+        'status' => 200,
+        'body' => '<form method="post" action="/auth/admin-login"><input name="email"><input name="password"></form>',
+    ],
+]);
+$check(
+    'Post-install verifier rejects fatal PHP output even if the route status is HTTP 200',
+    $fatalOutputBootVerification['success'] === false
+        && ($fatalOutputBootVerification['checks']['homepage']['passed'] ?? true) === false
+);
+
 $installerSource = (string) file_get_contents($root . '/install/index.php');
 $verificationGuardPosition = strpos($installerSource, "if (!\$bootVerification['success'])");
 $completionMarkerPosition = strpos($installerSource, "\$success[] = 'Installation completed.';");
