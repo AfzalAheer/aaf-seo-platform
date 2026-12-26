@@ -53,7 +53,7 @@ final class LicenseController extends AdminControllerBase
         } elseif ($valid) {
             $authorizationMode = 'Licensed Customer (CodeCanyon)';
         }
-        $status = $valid ? 'Active' : 'Invalid or expired';
+        $status = ($valid || $authorizationMode === 'Owner Mode (Loopback Local)') ? 'Active' : 'Invalid or expired';
         $licenseId = htmlspecialchars((string) ($claims['license_id'] ?? '—'), ENT_QUOTES, 'UTF-8');
         $expires = isset($claims['exp']) ? gmdate('Y-m-d H:i:s', (int) $claims['exp']) . ' UTC' : '—';
         $updateVersion = htmlspecialchars((string) ($update['manifest']['version'] ?? '—'), ENT_QUOTES, 'UTF-8');
