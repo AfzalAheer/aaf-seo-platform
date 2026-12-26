@@ -151,10 +151,11 @@ final class VendorLicenseApi
                 throw new DomainException('SeoXTools license key is invalid or revoked.');
             }
             $licenseId = (string) $license['license_id'];
-            $stmt = $this->db->prepare('SELECT id FROM vendor_license_activations WHERE license_id = ? AND installation_id = ? AND domain = ? AND deactivated_at IS NULL LIMIT 1 FOR UPDATE');
-            $stmt->execute([$licenseId, $installation, $domain]);
+            $stmt = $this->db->prepare('SELECT id, installation_id, deactivated_at FROM vendor_license_activations WHERE license_id = ? AND domain = ? LIMIT 1 FOR UPDATE');
+            $stmt->execute([$licenseId, $domain]);
             $activation = $stmt->fetch();
-            if (is_array($activation)) {
+            if (is_array($activation) && $activation['deactivated_at'] === null
+                && hash_equals((string) $activation['installation_id'], $installation)) {
                 $this->db->prepare('UPDATE vendor_license_activations SET last_verified_at = UTC_TIMESTAMP() WHERE id = ?')->execute([$activation['id']]);
             } else {
                 $stmt = $this->db->prepare('SELECT COUNT(*) FROM vendor_license_activations WHERE license_id = ? AND deactivated_at IS NULL');
@@ -164,8 +165,13 @@ final class VendorLicenseApi
                 if ($activeCount >= $maximum) {
                     throw new DomainException('This SeoXTools plan has reached its active domain limit. Deactivate or transfer an existing domain first.');
                 }
-                $this->db->prepare('INSERT INTO vendor_license_activations (license_id, installation_id, domain, activated_at, last_verified_at) VALUES (?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())')
-                    ->execute([$licenseId, $installation, $domain]);
+                if (is_array($activation)) {
+                    $this->db->prepare('UPDATE vendor_license_activations SET installation_id = ?, activated_at = UTC_TIMESTAMP(), last_verified_at = UTC_TIMESTAMP(), deactivated_at = NULL WHERE id = ?')
+                        ->execute([$installation, $activation['id']]);
+                } else {
+                    $this->db->prepare('INSERT INTO vendor_license_activations (license_id, installation_id, domain, activated_at, last_verified_at) VALUES (?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())')
+                        ->execute([$licenseId, $installation, $domain]);
+                }
             }
             $this->db->commit();
         } catch (Throwable $e) {
