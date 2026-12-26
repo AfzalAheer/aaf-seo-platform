@@ -88,6 +88,7 @@
     }
     if (drawerOverlay) {
       drawerOverlay.classList.remove("open");
+      drawerOverlay.setAttribute("aria-hidden", "true");
     }
     if (menuToggle) {
       menuToggle.setAttribute("aria-expanded", "false");
@@ -105,6 +106,7 @@
     }
     if (drawerOverlay) {
       drawerOverlay.classList.add("open");
+      drawerOverlay.setAttribute("aria-hidden", "false");
     }
     if (menuToggle) {
       menuToggle.setAttribute("aria-expanded", "true");
@@ -114,9 +116,10 @@
     primaryNav?.querySelector("a")?.focus();
   }
 
-  if (primaryNav && window.innerWidth <= 800) {
-    primaryNav.inert = true;
-    primaryNav.setAttribute("aria-hidden", "true");
+  if (primaryNav) {
+    const isMobileViewport = window.innerWidth <= 800;
+    primaryNav.inert = isMobileViewport;
+    primaryNav.setAttribute("aria-hidden", isMobileViewport ? "true" : "false");
   }
 
   if (menuToggle && primaryNav) {
@@ -140,10 +143,40 @@
   }
 
   document.addEventListener("keydown", function (event) {
+    const drawerIsOpen = menuToggle?.getAttribute("aria-expanded") === "true"
+      && window.innerWidth <= 800;
+
     if (event.key === "Escape") {
-      const drawerWasOpen = menuToggle?.getAttribute("aria-expanded") === "true";
-      closeDrawer(drawerWasOpen);
+      if (drawerIsOpen) {
+        event.preventDefault();
+        closeDrawer(true);
+      }
       closeSearchResults();
+      return;
+    }
+
+    // Keep keyboard focus inside the modal mobile navigation while it is open.
+    if (event.key === "Tab" && drawerIsOpen && primaryNav) {
+      const focusable = Array.from(primaryNav.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )).filter(function (element) {
+        return !element.hidden && element.getAttribute("aria-hidden") !== "true";
+      });
+      if (focusable.length === 0) {
+        event.preventDefault();
+        primaryNav.focus();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !primaryNav.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !primaryNav.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
     }
   });
 
