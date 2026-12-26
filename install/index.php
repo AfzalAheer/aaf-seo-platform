@@ -133,9 +133,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ];
                     $_SESSION['aaf_install_authorization_mode'] = 'owner_signed';
                 } else {
-                    if (preg_match('/^SXT-[A-Za-z0-9-]{12,}$/', $licenseInput) === 1) {
-                        throw new RuntimeException('SeoXTools.com direct-key verification is not enabled in this build yet; the vendor dual-channel endpoint must be completed first.');
-                    }
                     $licenseClient = new \App\Services\LicenseClient($licenseApiUrl, $licensePublicKey);
                     $_SESSION['aaf_install_license'] = $licenseClient->verifyPurchaseCode($licenseInput, $installationId, $installDomain);
                     $_SESSION['aaf_install_authorization_mode'] = 'customer_codecanyon';
