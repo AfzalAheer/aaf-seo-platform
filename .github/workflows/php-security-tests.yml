@@ -74,6 +74,22 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
+      - name: Configure isolated installed CI application
+        run: |
+          cat > .env <<'EOF'
+          APP_NAME="AAF CI"
+          APP_ENV=testing
+          APP_DEBUG=true
+          APP_URL=http://127.0.0.1:8080
+          APP_KEY=aaf-ci-test-key-not-for-production
+          SESSION_SAVE_PATH=storage/sessions
+          DB_HOST=127.0.0.1
+          DB_PORT=3306
+          DB_DATABASE=aaf_ci
+          DB_USERNAME=root
+          DB_PASSWORD=aaf_ci_root_password
+          AAF_LICENSE_ENFORCEMENT=false
+          EOF
       - name: Start AAF test server
         run: |
           php -S 127.0.0.1:8080 -t . tests/php-server-router.php > /tmp/aaf-php-server.log 2>&1 &
