@@ -557,7 +557,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         </header>
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Login Date</th><th>IP / Method</th><th>Country</th><th>Browser</th></tr></thead>
+                <thead><tr><th>Administrator</th><th>Login Date</th><th>Event / Method</th><th>Country</th><th>Browser</th></tr></thead>
                 <tbody>
                 <?php foreach ($adminLoginHistory as $login): ?>
                     <?php
@@ -567,6 +567,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                     $browserName = (string) ($login['browser'] ?? 'Unknown');
                     ?>
                     <tr>
+                        <td><?= htmlspecialchars((string) ($login['name'] ?? 'Administrator account'), ENT_QUOTES, 'UTF-8') ?></td>
                         <td><?= htmlspecialchars((string) ($login['created_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
                         <td>
                             <span class="atoz-badge <?= $isFailure ? 'red' : 'green' ?>" title="<?= htmlspecialchars($eventLabel, ENT_QUOTES, 'UTF-8') ?>">
@@ -583,9 +584,9 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                     </tr>
                 <?php endforeach; ?>
                 <?php if (!empty($adminLoginHistoryError)): ?>
-                    <tr><td colspan="4" class="empty-state">Login history is temporarily unavailable.</td></tr>
+                    <tr><td colspan="5" class="empty-state">Login history is temporarily unavailable.</td></tr>
                 <?php elseif (empty($adminLoginHistory)): ?>
-                    <tr><td colspan="4" class="empty-state">No administrator sign-in events recorded yet.</td></tr>
+                    <tr><td colspan="5" class="empty-state">No administrator sign-in events recorded yet.</td></tr>
                 <?php endif; ?>
                 </tbody>
             </table>
