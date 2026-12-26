@@ -260,10 +260,14 @@ button,
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--transition), visibility var(--transition);
+  /* Visibility and hit-testing change immediately; only the fade is animated.
+     A visibility transition leaves the closed overlay intercepting input while
+     its transition is in flight. */
+  transition: opacity var(--transition);
 }
 
-.drawer-overlay.open {
+.drawer-overlay.open,
+.drawer-overlay[aria-hidden="false"] {
   visibility: visible;
   opacity: 1;
   pointer-events: auto;
@@ -1068,6 +1072,9 @@ html[dir="rtl"] .header-actions {
   html[dir="rtl"] .primary-nav {
     left: auto;
     right: 0;
+    /* Override the desktop RTL auto-margin: fixed drawers must sit flush
+       against the viewport edge, not be shifted by an auto margin. */
+    margin-inline: 0 !important;
     overflow-y: auto;
     overscroll-behavior: contain;
     transform: translateX(105%);
