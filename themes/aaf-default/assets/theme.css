@@ -1016,7 +1016,7 @@ html[dir="rtl"] .header-actions {
 
   .mobile-navigation-layer {
     inset: 0;
-    z-index: auto;
+    z-index: 60;
     height: auto;
     pointer-events: none;
   }
