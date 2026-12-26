@@ -3,47 +3,16 @@ $analytics = $analytics ?? [];
 $recentAudit = $recentAudit ?? [];
 $recentUsers = $recentUsers ?? [];
 $serverSnapshot = $serverSnapshot ?? [];
+$extraServerStats = $extraServerStats ?? [];
 $kpis = $kpis ?? [];
+$updateNotice = $updateNotice ?? null;
+$releaseAnnouncement = $releaseAnnouncement ?? null;
+$releaseAnnouncementState = $releaseAnnouncementState ?? '';
+$adminLoginHistory = $adminLoginHistory ?? [];
 $dailyTrend = $analytics['daily_trend'] ?? [];
 $maxTrend = max(1, ...array_map(static fn (array $day): int => max((int) ($day['pageviews'] ?? 0), (int) ($day['unique_visitors'] ?? 0)), $dailyTrend));
-?>
-<style nonce="<?= htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
-    .dashboard-trend { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:12px; align-items:end; min-height:190px; }
-    .dashboard-trend-day { min-width:0; display:flex; flex-direction:column; align-items:center; gap:8px; }
-    .dashboard-trend-track { height:132px; width:100%; display:flex; align-items:flex-end; justify-content:center; border-bottom:1px solid var(--border); }
-    .dashboard-trend-bar { width:min(34px,70%); min-height:3px; border-radius:7px 7px 2px 2px; background:linear-gradient(180deg,#34d399,#059669); }
-    .dashboard-trend-bars { display:flex; align-items:flex-end; justify-content:center; gap:4px; width:100%; height:100%; }
-    .dashboard-trend-bar { width:min(18px,38%); }
-    .dashboard-trend-bar.unique { background:linear-gradient(180deg,#93c5fd,#2563eb); }
-    .dashboard-trend-legend { display:flex; flex-wrap:wrap; gap:14px; margin:14px 0 8px; color:var(--muted); font-size:12px; }
-    .dashboard-trend-legend span { display:inline-flex; align-items:center; gap:6px; }
-    .dashboard-trend-legend i { display:inline-block; width:10px; height:10px; border-radius:3px; background:#059669; }
-    .dashboard-trend-legend i.unique { background:#2563eb; }
-    .dashboard-trend-data { width:100%; border-collapse:collapse; margin-top:12px; font-size:12px; }
-    .dashboard-trend-data th,.dashboard-trend-data td { padding:7px 9px; text-align:right; border-bottom:1px solid var(--border); }
-    .dashboard-trend-data th:first-child,.dashboard-trend-data td:first-child { text-align:left; }
-    .dashboard-trend-value { font-size:11px; color:var(--muted); font-weight:700; text-align:center; overflow-wrap:anywhere; }
-    .dashboard-trend-label { font-size:11px; color:var(--muted); }
-    .dashboard-stat-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
-    .dashboard-stat { border:1px solid var(--border); background:var(--surface-2); border-radius:10px; padding:13px; min-width:0; }
-    .dashboard-stat strong { display:block; font-size:22px; line-height:1.3; }
-    .dashboard-stat span { color:var(--muted); font-size:12px; }
-    .dashboard-runtime-list { display:grid; gap:10px; }
-    .dashboard-runtime-row { display:flex; justify-content:space-between; gap:12px; padding-bottom:9px; border-bottom:1px solid var(--border); }
-    .dashboard-runtime-row:last-child { border-bottom:0; padding-bottom:0; }
-    .dashboard-status { font-weight:700; font-size:12px; }
-    .dashboard-status.ok { color:var(--success); }
-    .dashboard-status.missing { color:var(--warning); }
-    .dashboard-quick-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
-    .dashboard-quick-link { display:flex; flex-direction:column; gap:3px; border:1px solid var(--border); border-radius:9px; padding:12px; text-decoration:none; background:var(--surface-2); }
-    .dashboard-quick-link:hover { border-color:var(--brand); }
-    .dashboard-quick-link small { color:var(--muted); }
-    .dashboard-table-note { color:var(--muted); font-size:12px; }
-    @media (max-width:900px) { .dashboard-stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-    @media (max-width:520px) { .dashboard-trend { gap:5px; } .dashboard-trend-track { height:100px; } .dashboard-quick-grid { grid-template-columns:1fr; } }
-</style>
+$cspNonce = htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES, 'UTF-8');
 
-<?php
 $formatDashboardBytes = static function (mixed $bytes): string {
     if (!is_numeric($bytes) || (float) $bytes < 0) {
         return 'Not available';
@@ -57,213 +26,676 @@ $formatDashboardBytes = static function (mixed $bytes): string {
     }
     return number_format($value, $unit === 0 ? 0 : 1) . ' ' . $units[$unit];
 };
+
+$memoryUsedBytes = $extraServerStats['memory_used_bytes'] ?? memory_get_usage(true);
+$cpuLoadValue = $extraServerStats['cpu_load'] ?? (
+    function_exists('sys_getloadavg')
+        ? (($load = @sys_getloadavg()) && is_array($load) ? number_format((float) $load[0], 2) : 'Not reported')
+        : 'Not reported'
+);
+$databaseSizeBytes = $extraServerStats['database_size_bytes'] ?? null;
+
+// Build SVG coordinates for the 7-day Pageviews History area chart
+$svgW = 700;
+$svgH = 220;
+$padL = 42;
+$padR = 18;
+$padT = 18;
+$padB = 34;
+$plotW = $svgW - $padL - $padR;
+$plotH = $svgH - $padT - $padB;
+$chartPointsViews = [];
+$chartPointsUnique = [];
+$trendCount = count($dailyTrend);
+if ($trendCount > 0) {
+    foreach ($dailyTrend as $idx => $day) {
+        $x = $trendCount === 1
+            ? $padL + ($plotW / 2)
+            : $padL + (($idx / ($trendCount - 1)) * $plotW);
+        $viewsVal = max(0, (int) ($day['pageviews'] ?? 0));
+        $uniqueVal = max(0, (int) ($day['unique_visitors'] ?? 0));
+        $yViews = $padT + $plotH - (($viewsVal / $maxTrend) * $plotH);
+        $yUnique = $padT + $plotH - (($uniqueVal / $maxTrend) * $plotH);
+        $chartPointsViews[] = [
+            'x' => round($x, 1),
+            'y' => round($yViews, 1),
+            'val' => $viewsVal,
+            'unique' => $uniqueVal,
+            'date' => (string) ($day['date'] ?? ''),
+            'label' => gmdate('D', strtotime((string) ($day['date'] ?? 'now'))),
+        ];
+        $chartPointsUnique[] = [
+            'x' => round($x, 1),
+            'y' => round($yUnique, 1),
+            'val' => $uniqueVal,
+        ];
+    }
+}
+$buildSmoothPath = static function (array $pts): string {
+    $n = count($pts);
+    if ($n === 0) return '';
+    if ($n === 1) return "M {$pts[0]['x']} {$pts[0]['y']}";
+    $d = "M {$pts[0]['x']} {$pts[0]['y']}";
+    for ($i = 0; $i < $n - 1; $i++) {
+        $cx = round(($pts[$i]['x'] + $pts[$i + 1]['x']) / 2, 1);
+        $d .= " C {$cx} {$pts[$i]['y']}, {$cx} {$pts[$i + 1]['y']}, {$pts[$i + 1]['x']} {$pts[$i + 1]['y']}";
+    }
+    return $d;
+};
+$viewsLinePath = $buildSmoothPath($chartPointsViews);
+$uniqueLinePath = $buildSmoothPath($chartPointsUnique);
+$baseLineY = $padT + $plotH;
+$viewsAreaPath = $viewsLinePath !== '' ? "{$viewsLinePath} L {$chartPointsViews[count($chartPointsViews) - 1]['x']} {$baseLineY} L {$chartPointsViews[0]['x']} {$baseLineY} Z" : '';
+$uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUnique[count($chartPointsUnique) - 1]['x']} {$baseLineY} L {$chartPointsUnique[0]['x']} {$baseLineY} Z" : '';
 ?>
+<style nonce="<?= $cspNonce ?>">
+    .atoz-breadcrumb {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--muted);
+    }
+    .atoz-breadcrumb a { text-decoration: none; color: var(--brand); font-weight: 600; }
+    .atoz-page-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .atoz-page-title h1 { margin: 0; font-size: 23px; font-weight: 600; }
+    .atoz-page-title small { color: var(--muted); font-size: 14px; font-weight: 400; }
+
+    /* AtoZ 4 Small-Box KPI Cards */
+    .atoz-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .small-box {
+        position: relative;
+        border-radius: 3px;
+        color: #ffffff;
+        overflow: hidden;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 128px;
+    }
+    .small-box.bg-aqua { background: #00c0ef; }
+    .small-box.bg-green { background: #00a65a; }
+    .small-box.bg-yellow { background: #f39c12; }
+    .small-box.bg-red { background: #dd4b39; }
+    .small-box .inner { position: relative; z-index: 2; padding: 14px 15px 10px; }
+    .small-box h3 {
+        margin: 0 0 6px;
+        font-size: 34px;
+        font-weight: 700;
+        line-height: 1.05;
+        font-variant-numeric: tabular-nums;
+    }
+    .small-box p { margin: 0; font-size: 14px; font-weight: 600; }
+    .small-box .small-box-sub { display: block; margin-top: 4px; font-size: 11.5px; opacity: 0.88; }
+    .small-box .icon-watermark {
+        position: absolute;
+        top: 10px;
+        inset-inline-end: 12px;
+        z-index: 1;
+        color: rgba(0, 0, 0, 0.16);
+        pointer-events: none;
+        transition: transform .25s ease;
+    }
+    .small-box:hover .icon-watermark { transform: scale(1.08); }
+    .small-box-footer {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 6px 10px;
+        background: rgba(0, 0, 0, 0.12);
+        color: rgba(255, 255, 255, 0.92);
+        text-decoration: none;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .small-box-footer:hover { background: rgba(0, 0, 0, 0.20); color: #ffffff; }
+
+    /* AtoZ Boxed Panels */
+    .atoz-box {
+        background: var(--surface);
+        border: 1px solid var(--border-light, var(--border));
+        border-top: 3px solid #3c8dbc;
+        border-radius: 3px;
+        box-shadow: var(--shadow);
+        margin-bottom: 18px;
+        overflow: hidden;
+    }
+    .atoz-box.box-success { border-top-color: #00a65a; }
+    .atoz-box.box-info { border-top-color: #00c0ef; }
+    .atoz-box.box-warning { border-top-color: #f39c12; }
+    .atoz-box.box-danger { border-top-color: #dd4b39; }
+    .atoz-box.collapsed .atoz-box-body,
+    .atoz-box.collapsed .atoz-box-footer,
+    .atoz-box.collapsed .table-wrap,
+    .atoz-box.collapsed .ext-pill-row { display: none; }
+    .atoz-box-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 11px 15px;
+        border-bottom: 1px solid var(--border-light, var(--border));
+    }
+    .atoz-box-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .atoz-box-title h2 { margin: 0; font-size: 15.5px; font-weight: 600; }
+    .atoz-box-tools { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .box-collapse-btn {
+        width: 26px;
+        height: 26px;
+        display: grid;
+        place-items: center;
+        background: transparent;
+        color: var(--muted);
+        border-radius: 3px;
+        font-weight: 700;
+        font-size: 15px;
+    }
+    .box-collapse-btn:hover { background: var(--surface-2); color: var(--text); }
+    .atoz-box-body { padding: 15px; }
+    .atoz-box-footer {
+        padding: 10px 15px;
+        border-top: 1px solid var(--border-light, var(--border));
+        background: var(--surface-2);
+        font-size: 12px;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    /* SVG Area Chart */
+    .atoz-chart-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 10px; font-size: 12.5px; color: var(--muted); }
+    .atoz-chart-legend span { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+    .atoz-chart-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; background: #00c0ef; }
+    .atoz-chart-legend i.unique { background: #00a65a; }
+    .atoz-chart-stage { position: relative; width: 100%; }
+    .atoz-area-svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .atoz-grid-line { stroke: var(--border-light, var(--border)); stroke-width: 1; }
+    .atoz-axis-text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+    .atoz-chart-dot { cursor: pointer; transition: r .15s ease; }
+    .atoz-chart-dot:hover { r: 6; }
+    .atoz-chart-tooltip {
+        position: absolute;
+        pointer-events: none;
+        display: none;
+        z-index: 10;
+        background: #222d32;
+        color: #ffffff;
+        padding: 7px 10px;
+        border-radius: 3px;
+        font-size: 12px;
+        line-height: 1.45;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        white-space: nowrap;
+    }
+    .atoz-chart-tooltip.visible { display: block; }
+    .atoz-chart-table-wrap { margin-top: 14px; border-top: 1px solid var(--border-light, var(--border)); padding-top: 10px; }
+    .atoz-chart-table-wrap summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--brand); }
+
+    /* Pills & Badges */
+    .atoz-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 3px;
+        font-size: 11.5px;
+        font-weight: 700;
+        background: #3c8dbc;
+        color: #ffffff;
+    }
+    .atoz-badge.green { background: #00a65a; }
+    .atoz-badge.aqua { background: #00c0ef; }
+    .atoz-badge.yellow { background: #f39c12; }
+    .atoz-badge.red { background: #dd4b39; }
+    .atoz-badge.neutral { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .tool-link { color: var(--brand); text-decoration: none; font-weight: 600; }
+    .tool-link:hover { text-decoration: underline; }
+
+    .dashboard-stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .dashboard-stat { border: 1px solid var(--border-light, var(--border)); background: var(--surface-2); border-radius: 3px; padding: 11px; }
+    .dashboard-stat strong { display: block; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .dashboard-stat span { color: var(--muted); font-size: 11.5px; }
+    .dashboard-quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .dashboard-quick-link { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--border-light, var(--border)); border-radius: 3px; padding: 10px; text-decoration: none; background: var(--surface-2); }
+    .dashboard-quick-link:hover { border-color: var(--brand); }
+    .dashboard-quick-link small { color: var(--muted); font-size: 11.5px; }
+    .ext-pill-row { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 15px; border-top: 1px solid var(--border-light, var(--border)); }
+    .update-callout {
+        background: #dff0d8;
+        color: #2b542c;
+        border: 1px solid #d0e9c6;
+        border-inline-start: 4px solid #00a65a;
+        border-radius: 3px;
+        padding: 13px 16px;
+        margin-bottom: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+    [data-theme="dark"] .update-callout { background: rgba(0, 166, 90, 0.14); color: #a7f3d0; border-color: rgba(0, 166, 90, 0.3); }
+
+    @media (max-width: 1100px) {
+        .atoz-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+        .atoz-kpi-grid, .dashboard-stat-grid, .dashboard-quick-grid { grid-template-columns: 1fr; }
+    }
+</style>
+
 <?php if (is_array($updateNotice) && !empty($updateNotice['available'])): ?>
-<section class="card" style="margin-bottom:16px;border-color:#86efac">
-    <strong>AAF update <?= htmlspecialchars((string) ($updateNotice['version'] ?? ''), ENT_QUOTES, 'UTF-8') ?> is available.</strong>
-    <p>Installed version: <?= htmlspecialchars((string) ($updateNotice['current_version'] ?? 'Unknown'), ENT_QUOTES, 'UTF-8') ?>.</p>
-    <p><?= nl2br(htmlspecialchars((string) ($updateNotice['notes'] ?? ''), ENT_QUOTES, 'UTF-8')) ?></p>
-    <?php if (!empty($canViewLicense)): ?><a class="button" href="/admin/license">Review signed update</a><?php endif; ?>
+<section class="update-callout" aria-label="Script update notice">
+    <div>
+        <strong>AAF update <?= htmlspecialchars((string) ($updateNotice['version'] ?? ''), ENT_QUOTES, 'UTF-8') ?> is available!</strong>
+        <div style="font-size:13px;margin-top:3px">Installed version: <?= htmlspecialchars((string) ($updateNotice['current_version'] ?? 'Unknown'), ENT_QUOTES, 'UTF-8') ?>.</div>
+        <?php if (!empty($updateNotice['notes'])): ?>
+            <div style="font-size:12.5px;margin-top:4px"><?= nl2br(htmlspecialchars((string) ($updateNotice['notes'] ?? ''), ENT_QUOTES, 'UTF-8')) ?></div>
+        <?php endif; ?>
+    </div>
+    <?php if (!empty($canViewLicense)): ?>
+        <a class="button" href="/admin/license">Review signed update</a>
+    <?php endif; ?>
 </section>
 <?php endif; ?>
 
 <div class="page-header">
     <div>
-        <span class="eyebrow">AAF CONTROL CENTER</span>
-        <h1>Dashboard overview</h1>
-        <p>Website activity, audience, recent administration and platform health.</p>
+        <div class="atoz-page-title">
+            <h1>Dashboard</h1>
+            <small>Control panel</small>
+        </div>
+        <div class="atoz-breadcrumb" style="margin-top:4px">
+            <a href="/admin">Home</a>
+            <span aria-hidden="true">&rsaquo;</span>
+            <span>Dashboard</span>
+        </div>
     </div>
     <div class="page-actions">
         <?php if (!empty($canViewAudit)): ?><a class="button secondary" href="/admin/audit">Audit trail</a><?php endif; ?>
-        <?php if (!empty($canViewBackups)): ?><a class="button" href="/admin/backups">Backups</a><?php endif; ?>
+        <?php if (!empty($canViewBackups)): ?><a class="button" href="/admin/backups">Database Backup</a><?php endif; ?>
     </div>
 </div>
 
 <?php if (!empty($canViewAnalytics) || !empty($canViewUsers)): ?>
-<section class="kpi-grid" aria-label="Website and account metrics">
+<section class="atoz-kpi-grid" id="live-stats" aria-label="Website and account metrics">
     <?php if (!empty($canViewAnalytics)): ?>
-    <article class="card kpi"><span class="kpi-label">Visitors online</span><strong class="kpi-value" id="liveOnline"><?= number_format((int) ($analytics['online'] ?? 0)) ?></strong><span class="kpi-change"><span class="live-dot"></span> Active in last 5 minutes</span></article>
-    <article class="card kpi"><span class="kpi-label">Pageviews today</span><strong class="kpi-value" id="livePageviews"><?= number_format((int) ($analytics['pageviews_today'] ?? 0)) ?></strong><span class="kpi-change">UTC day · public pages</span></article>
-    <article class="card kpi"><span class="kpi-label">Unique visitors today</span><strong class="kpi-value" id="liveUnique"><?= number_format((int) ($analytics['unique_visitors_today'] ?? 0)) ?></strong><span class="kpi-change">Privacy-preserving estimate</span></article>
+    <article class="small-box bg-aqua">
+        <div class="inner">
+            <h3 id="liveOnline"><?= number_format((int) ($analytics['online'] ?? 0)) ?></h3>
+            <p>Users Online</p>
+            <span class="small-box-sub"><span class="live-dot" style="background:#fff;box-shadow:none" aria-hidden="true"></span> Active in last 5 minutes</span>
+        </div>
+        <div class="icon-watermark" aria-hidden="true">
+            <svg width="68" height="68" viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+        </div>
+        <a class="small-box-footer" href="#analytics">More info <span aria-hidden="true">&rarr;</span></a>
+    </article>
+
+    <article class="small-box bg-green">
+        <div class="inner">
+            <h3 id="livePageviews"><?= number_format((int) ($analytics['pageviews_today'] ?? 0)) ?></h3>
+            <p>Today Pageviews</p>
+            <span class="small-box-sub">UTC day · public pages</span>
+        </div>
+        <div class="icon-watermark" aria-hidden="true">
+            <svg width="68" height="68" viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h2v8H3v-8zm4-6h2v14H7V7zm4 4h2v10h-2V11zm4-8h2v18h-2V3zm4 9h2v9h-2v-9z"/></svg>
+        </div>
+        <a class="small-box-footer" href="#analytics">More info <span aria-hidden="true">&rarr;</span></a>
+    </article>
     <?php endif; ?>
+
     <?php if (!empty($canViewUsers)): ?>
-    <article class="card kpi"><span class="kpi-label">New users today</span><strong class="kpi-value"><?= number_format((int) ($kpis['new_users_today'] ?? 0)) ?></strong><span class="kpi-change"><?= number_format((int) ($kpis['users'] ?? 0)) ?> total registered accounts</span></article>
+    <article class="small-box bg-yellow">
+        <div class="inner">
+            <h3><?= number_format((int) ($kpis['new_users_today'] ?? 0)) ?></h3>
+            <p>New users today</p>
+            <span class="small-box-sub"><?= number_format((int) ($kpis['users'] ?? 0)) ?> total registered accounts</span>
+        </div>
+        <div class="icon-watermark" aria-hidden="true">
+            <svg width="68" height="68" viewBox="0 0 24 24" fill="currentColor"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+        </div>
+        <a class="small-box-footer" href="/admin/users">Manage users <span aria-hidden="true">&rarr;</span></a>
+    </article>
+    <?php endif; ?>
+
+    <?php if (!empty($canViewAnalytics)): ?>
+    <article class="small-box bg-red">
+        <div class="inner">
+            <h3 id="liveUnique"><?= number_format((int) ($analytics['unique_visitors_today'] ?? 0)) ?></h3>
+            <p>Today Unique Visitors</p>
+            <span class="small-box-sub">Privacy-preserving estimate</span>
+        </div>
+        <div class="icon-watermark" aria-hidden="true">
+            <svg width="68" height="68" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+        </div>
+        <a class="small-box-footer" href="#top-analytics">Audience &amp; tools <span aria-hidden="true">&rarr;</span></a>
+    </article>
     <?php endif; ?>
 </section>
 <?php endif; ?>
 
 <?php if (!empty($canViewAnalytics)): ?>
-<section class="panel" id="analytics" style="margin-bottom:16px">
-    <header class="panel-header"><div><h2>Traffic overview</h2><p class="panel-subtitle">Daily public pageviews and unique visitors · last 7 UTC days</p></div><span class="panel-tag">7 days</span></header>
-    <div class="panel-body">
+<section class="atoz-box box-info" id="analytics">
+    <header class="atoz-box-header">
+        <div class="atoz-box-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+            <h2>Pageviews History</h2>
+        </div>
+        <div class="atoz-box-tools">
+            <span class="panel-tag">Last 7 UTC Days</span>
+            <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
+        </div>
+    </header>
+    <div class="atoz-box-body">
         <?php if (!empty($dailyTrend)): ?>
-            <div class="dashboard-trend-legend" aria-label="Chart legend">
+            <p class="muted-copy">Seven-day comparison of daily public pageviews and unique visitors.</p>
+            <div class="atoz-chart-legend" aria-label="Chart legend">
                 <span><i aria-hidden="true"></i> Pageviews</span>
                 <span><i class="unique" aria-hidden="true"></i> Unique visitors</span>
             </div>
-            <div class="dashboard-trend" role="img" aria-label="Seven-day comparison of daily public pageviews and unique visitors. Exact values are provided in the table below.">
-                <?php foreach ($dailyTrend as $day): ?>
-                    <?php
-                    $views = max(0, (int) ($day['pageviews'] ?? 0));
-                    $uniqueVisitors = max(0, (int) ($day['unique_visitors'] ?? 0));
-                    $viewsHeight = $views > 0 ? max(3, (int) round(($views / $maxTrend) * 100)) : 0;
-                    $uniqueHeight = $uniqueVisitors > 0 ? max(3, (int) round(($uniqueVisitors / $maxTrend) * 100)) : 0;
-                    ?>
-                    <div class="dashboard-trend-day">
-                        <span class="dashboard-trend-value"><?= number_format($views) ?> / <?= number_format($uniqueVisitors) ?></span>
-                        <div class="dashboard-trend-track">
-                            <div class="dashboard-trend-bars">
-                                <span class="dashboard-trend-bar" style="height:<?= $viewsHeight ?>%"></span>
-                                <span class="dashboard-trend-bar unique" style="height:<?= $uniqueHeight ?>%"></span>
-                            </div>
-                        </div>
-                        <span class="dashboard-trend-label"><?= htmlspecialchars(gmdate('D', strtotime((string) ($day['date'] ?? 'now'))), ENT_QUOTES, 'UTF-8') ?></span>
-                    </div>
-                <?php endforeach; ?>
+            <div class="atoz-chart-stage">
+                <svg class="atoz-area-svg" viewBox="0 0 <?= $svgW ?> <?= $svgH ?>" role="img" aria-label="Seven-day SVG area chart of daily public pageviews and unique visitors">
+                    <defs>
+                        <linearGradient id="atozViewsGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#00c0ef" stop-opacity="0.38"/>
+                            <stop offset="100%" stop-color="#00c0ef" stop-opacity="0.03"/>
+                        </linearGradient>
+                        <linearGradient id="atozUniqueGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#00a65a" stop-opacity="0.32"/>
+                            <stop offset="100%" stop-color="#00a65a" stop-opacity="0.03"/>
+                        </linearGradient>
+                    </defs>
+                    <?php for ($g = 0; $g <= 4; $g++): ?>
+                        <?php
+                        $gy = round($padT + (($g / 4) * $plotH), 1);
+                        $gVal = (int) round($maxTrend - (($g / 4) * $maxTrend));
+                        ?>
+                        <line class="atoz-grid-line" x1="<?= $padL ?>" y1="<?= $gy ?>" x2="<?= $svgW - $padR ?>" y2="<?= $gy ?>"/>
+                        <text class="atoz-axis-text" x="<?= $padL - 8 ?>" y="<?= $gy + 4 ?>" text-anchor="end"><?= number_format($gVal) ?></text>
+                    <?php endfor; ?>
+
+                    <?php if ($viewsAreaPath !== ''): ?>
+                        <path d="<?= htmlspecialchars($viewsAreaPath, ENT_QUOTES, 'UTF-8') ?>" fill="url(#atozViewsGrad)"/>
+                        <path d="<?= htmlspecialchars($viewsLinePath, ENT_QUOTES, 'UTF-8') ?>" fill="none" stroke="#00c0ef" stroke-width="2.5" stroke-linecap="round"/>
+                    <?php endif; ?>
+                    <?php if ($uniqueAreaPath !== ''): ?>
+                        <path d="<?= htmlspecialchars($uniqueAreaPath, ENT_QUOTES, 'UTF-8') ?>" fill="url(#atozUniqueGrad)"/>
+                        <path d="<?= htmlspecialchars($uniqueLinePath, ENT_QUOTES, 'UTF-8') ?>" fill="none" stroke="#00a65a" stroke-width="2.5" stroke-linecap="round"/>
+                    <?php endif; ?>
+
+                    <?php foreach ($chartPointsViews as $idx => $pt): ?>
+                        <?php $ptU = $chartPointsUnique[$idx]; ?>
+                        <text class="atoz-axis-text" x="<?= $pt['x'] ?>" y="<?= $svgH - 10 ?>" text-anchor="middle"><?= htmlspecialchars($pt['label'], ENT_QUOTES, 'UTF-8') ?></text>
+                        <circle
+                            class="atoz-chart-dot"
+                            cx="<?= $pt['x'] ?>"
+                            cy="<?= $pt['y'] ?>"
+                            r="4"
+                            fill="#00c0ef"
+                            stroke="#ffffff"
+                            stroke-width="1.5"
+                            tabindex="0"
+                            data-chart-date="<?= htmlspecialchars($pt['date'], ENT_QUOTES, 'UTF-8') ?>"
+                            data-chart-views="<?= (int) $pt['val'] ?>"
+                            data-chart-unique="<?= (int) $pt['unique'] ?>"
+                        >
+                            <title><?= htmlspecialchars($pt['date'] . ': ' . number_format($pt['val']) . ' pageviews, ' . number_format($pt['unique']) . ' unique visitors', ENT_QUOTES, 'UTF-8') ?></title>
+                        </circle>
+                        <circle
+                            class="atoz-chart-dot"
+                            cx="<?= $ptU['x'] ?>"
+                            cy="<?= $ptU['y'] ?>"
+                            r="4"
+                            fill="#00a65a"
+                            stroke="#ffffff"
+                            stroke-width="1.5"
+                            tabindex="0"
+                            data-chart-date="<?= htmlspecialchars($pt['date'], ENT_QUOTES, 'UTF-8') ?>"
+                            data-chart-views="<?= (int) $pt['val'] ?>"
+                            data-chart-unique="<?= (int) $pt['unique'] ?>"
+                        >
+                            <title><?= htmlspecialchars($pt['date'] . ': ' . number_format($pt['val']) . ' pageviews, ' . number_format($pt['unique']) . ' unique visitors', ENT_QUOTES, 'UTF-8') ?></title>
+                        </circle>
+                    <?php endforeach; ?>
+                </svg>
+                <div class="atoz-chart-tooltip" id="atozChartTooltip" role="status"></div>
             </div>
-            <div class="table-wrap"><table class="dashboard-trend-data">
-                <caption class="dashboard-table-note">Exact daily traffic totals (UTC)</caption>
-                <thead><tr><th scope="col">Date</th><th scope="col">Pageviews</th><th scope="col">Unique visitors</th></tr></thead>
-                <tbody>
-                <?php foreach ($dailyTrend as $day): ?>
-                    <tr>
-                        <th scope="row"><?= htmlspecialchars((string) ($day['date'] ?? ''), ENT_QUOTES, 'UTF-8') ?></th>
-                        <td><?= number_format(max(0, (int) ($day['pageviews'] ?? 0))) ?></td>
-                        <td><?= number_format(max(0, (int) ($day['unique_visitors'] ?? 0))) ?></td>
-                    </tr>
-                <?php endforeach; ?>
-                </tbody>
-            </table></div>
-            <p class="dashboard-table-note">Unique visitors are estimates based on rotating, one-day HMAC session identifiers. No raw IP addresses or full user-agent strings are shown.</p>
+
+            <details class="atoz-chart-table-wrap" open>
+                <summary>Exact daily traffic totals (UTC)</summary>
+                <div class="table-wrap" style="margin-top:8px">
+                    <table>
+                        <thead><tr><th scope="col">Date</th><th scope="col">Pageviews</th><th scope="col">Unique visitors</th></tr></thead>
+                        <tbody>
+                        <?php foreach ($dailyTrend as $day): ?>
+                            <tr>
+                                <th scope="row" style="background:transparent;border-bottom:1px solid var(--border-light, var(--border))"><?= htmlspecialchars((string) ($day['date'] ?? ''), ENT_QUOTES, 'UTF-8') ?></th>
+                                <td><?= number_format(max(0, (int) ($day['pageviews'] ?? 0))) ?></td>
+                                <td><?= number_format(max(0, (int) ($day['unique_visitors'] ?? 0))) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </details>
         <?php else: ?>
             <p class="empty-state">Trend data is not available yet.</p>
         <?php endif; ?>
     </div>
+    <div class="atoz-box-footer">
+        <span>Unique visitors are estimates based on rotating, one-day HMAC session identifiers.</span>
+        <span>30-day retention</span>
+    </div>
 </section>
+<?php else: ?>
+<section class="atoz-box"><div class="atoz-box-body"><p class="empty-state">Analytics details are not available to your administrator role.</p></div></section>
+<?php endif; ?>
 
-<section class="grid-2 dashboard-panels">
-    <article class="panel">
-        <header class="panel-header"><div><h2>Top pages today</h2><p class="panel-subtitle">Most visited public pages and tools</p></div><span class="panel-tag">Today</span></header>
-        <div class="panel-body">
+<section class="grid-2">
+    <?php if (!empty($canViewAnalytics)): ?>
+    <article class="atoz-box box-success" id="recent-access">
+        <header class="atoz-box-header">
+            <div class="atoz-box-title">
+                <h2>Recent Access History</h2>
+            </div>
+            <div class="atoz-box-tools">
+                <span class="atoz-badge green">Live</span>
+                <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
+            </div>
+        </header>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Tool Name</th><th>Username</th><th>User Location</th><th>Time</th></tr></thead>
+                <tbody>
+                <?php foreach (($analytics['recent'] ?? []) as $visit): ?>
+                    <?php
+                    $toolSlug = trim((string) ($visit['tool_slug'] ?? ''));
+                    $visitPath = (string) ($visit['path'] ?? '/');
+                    $displayTool = $toolSlug !== '' ? ucwords(str_replace('-', ' ', $toolSlug)) : $visitPath;
+                    $toolHref = $toolSlug !== '' ? '/tools/' . rawurlencode($toolSlug) : $visitPath;
+                    $username = trim((string) ($visit['username'] ?? 'Guest'));
+                    $country = (string) ($visit['country_code'] ?? '—');
+                    ?>
+                    <tr>
+                        <td><a class="tool-link" href="<?= htmlspecialchars($toolHref, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($displayTool, ENT_QUOTES, 'UTF-8') ?></a></td>
+                        <td><span class="atoz-badge neutral"><?= htmlspecialchars($username !== '' ? $username : 'Guest', ENT_QUOTES, 'UTF-8') ?></span></td>
+                        <td><span class="atoz-badge aqua"><?= htmlspecialchars($country !== '' ? $country : '—', ENT_QUOTES, 'UTF-8') ?></span></td>
+                        <td><?= htmlspecialchars((string) ($visit['created_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                <?php if (empty($analytics['recent'])): ?>
+                    <tr><td colspan="4" class="empty-state">No visitor activity yet.</td></tr>
+                <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+        <div class="atoz-box-footer">
+            <span>Public page &amp; SEO tool visits</span>
+            <span>Visitor IPs redacted</span>
+        </div>
+    </article>
+    <?php endif; ?>
+</section>
+<?php if (!empty($canViewAuthHistory)): ?>
+<section class="panel dashboard-recent">
+        <header class="atoz-box-header">
+            <div class="atoz-box-title">
+                <h2>Administrator login history</h2>
+            </div>
+            <div class="atoz-box-tools">
+                <span class="atoz-badge yellow">Latest 9</span>
+                <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
+            </div>
+        </header>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Administrator</th><th>Login Date</th><th>Event / Method</th><th>Country</th><th>Browser</th></tr></thead>
+                <tbody>
+                <?php foreach ($adminLoginHistory as $login): ?>
+                    <?php
+                    $eventLabel = (string) ($login['event'] ?? 'Sign-in event');
+                    $methodLabel = (string) ($login['method'] ?? 'password');
+                    $isFailure = stripos($eventLabel, 'fail') !== false;
+                    $browserName = (string) ($login['browser'] ?? 'Unknown');
+                    ?>
+                    <tr>
+                        <td><?= htmlspecialchars((string) ($login['name'] ?? 'Administrator account'), ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars((string) ($login['created_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
+                        <td>
+                            <span class="atoz-badge <?= $isFailure ? 'red' : 'green' ?>" title="<?= htmlspecialchars($eventLabel, ENT_QUOTES, 'UTF-8') ?>">
+                                <?= htmlspecialchars($eventLabel, ENT_QUOTES, 'UTF-8') ?><small style="display:block;margin-top:2px"><?= htmlspecialchars($methodLabel, ENT_QUOTES, 'UTF-8') ?></small>
+                            </span>
+                        </td>
+                        <td><span class="atoz-badge neutral"><?= htmlspecialchars((string) ($login['country'] ?? 'Protected'), ENT_QUOTES, 'UTF-8') ?></span></td>
+                        <td>
+                            <span style="display:inline-flex;align-items:center;gap:5px">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                                <?= htmlspecialchars($browserName, ENT_QUOTES, 'UTF-8') ?>
+                            </span>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                <?php if (!empty($adminLoginHistoryError)): ?>
+                    <tr><td colspan="5" class="empty-state">Login history is temporarily unavailable.</td></tr>
+                <?php elseif (empty($adminLoginHistory)): ?>
+                    <tr><td colspan="5" class="empty-state">No administrator sign-in events recorded yet.</td></tr>
+                <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+        <div class="atoz-box-footer">
+            <span>Network addresses &amp; raw browser strings are redacted.</span>
+        </div>
+    </section>
+    <?php endif; ?>
+<?php if (!empty($canViewAnalytics)): ?>
+<section class="grid-2" id="top-analytics">
+    <article class="atoz-box">
+        <header class="atoz-box-header">
+            <div class="atoz-box-title"><h2>Top Pages &amp; Tools Today</h2></div>
+            <div class="atoz-box-tools">
+                <span class="atoz-badge">Today</span>
+                <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
+            </div>
+        </header>
+        <div class="atoz-box-body">
+            <h3 class="mini-heading">Most visited pages</h3>
             <?php if (!empty($analytics['top_pages'])): ?>
-                <div class="rank-list">
+                <div class="rank-list" style="margin-bottom:18px">
                 <?php $maxPage = max(1, ...array_values($analytics['top_pages'])); foreach ($analytics['top_pages'] as $path => $views): ?>
                     <div class="rank-row"><div class="rank-label"><span><?= htmlspecialchars((string) $path, ENT_QUOTES, 'UTF-8') ?></span><strong><?= number_format((int) $views) ?></strong></div><div class="rank-track"><span style="width:<?= min(100, (int) round(((int) $views / $maxPage) * 100)) ?>%"></span></div></div>
                 <?php endforeach; ?>
                 </div>
-            <?php else: ?><p class="empty-state">No public pageviews recorded yet.</p><?php endif; ?>
+            <?php else: ?><p class="empty-state" style="margin-bottom:16px">No public pageviews recorded yet.</p><?php endif; ?>
+
+            <h3 class="mini-heading">Top SEO tools today</h3>
+            <?php if (!empty($analytics['top_tools'])): ?>
+                <div class="rank-list">
+                <?php $maxTool = max(1, ...array_values($analytics['top_tools'])); foreach ($analytics['top_tools'] as $tool => $uses): ?>
+                    <div class="rank-row"><div class="rank-label"><span><?= htmlspecialchars((string) $tool, ENT_QUOTES, 'UTF-8') ?></span><strong><?= number_format((int) $uses) ?></strong></div><div class="rank-track"><span style="width:<?= min(100, (int) round(((int) $uses / $maxTool) * 100)) ?>%"></span></div></div>
+                <?php endforeach; ?>
+                </div>
+            <?php else: ?><p class="empty-state">No tool visits recorded today.</p><?php endif; ?>
         </div>
     </article>
-    <article class="panel">
-        <header class="panel-header"><div><h2>Audience snapshot</h2><p class="panel-subtitle">Country and device breakdown</p></div><span class="panel-tag">Today</span></header>
-        <div class="panel-body">
+
+    <article class="atoz-box">
+        <header class="atoz-box-header">
+            <div class="atoz-box-title"><h2>Audience &amp; Traffic Sources</h2></div>
+            <div class="atoz-box-tools">
+                <span class="atoz-badge aqua">Today</span>
+                <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
+            </div>
+        </header>
+        <div class="atoz-box-body">
             <h3 class="mini-heading">Top countries</h3>
             <?php if (!empty($analytics['countries'])): ?>
                 <div class="country-list"><?php foreach ($analytics['countries'] as $country => $count): ?><div><span><?= htmlspecialchars((string) $country, ENT_QUOTES, 'UTF-8') ?></span><strong><?= number_format((int) $count) ?></strong></div><?php endforeach; ?></div>
             <?php else: ?><p class="muted-copy">Country attribution is unavailable until a trusted Cloudflare country header is configured.</p><?php endif; ?>
+
             <h3 class="mini-heading device-heading">Devices</h3>
             <div class="device-grid"><?php foreach (($analytics['devices'] ?? []) as $device => $count): ?><div class="device-stat"><span><?= htmlspecialchars(ucfirst((string) $device), ENT_QUOTES, 'UTF-8') ?></span><strong><?= number_format((int) $count) ?></strong></div><?php endforeach; ?></div>
-        </div>
-    </article>
-</section>
 
-<section class="grid-2 dashboard-panels">
-    <article class="panel">
-        <header class="panel-header"><div><h2>Top tools today</h2><p class="panel-subtitle">Most frequently visited SEO tools</p></div><span class="panel-tag">Today</span></header>
-        <div class="panel-body">
-            <?php if (!empty($analytics['top_tools'])): ?>
-                <div class="rank-list"><?php $maxTool = max(1, ...array_values($analytics['top_tools'])); foreach ($analytics['top_tools'] as $tool => $uses): ?>
-                    <div class="rank-row"><div class="rank-label"><span><?= htmlspecialchars((string) $tool, ENT_QUOTES, 'UTF-8') ?></span><strong><?= number_format((int) $uses) ?></strong></div><div class="rank-track"><span style="width:<?= min(100, (int) round(((int) $uses / $maxTool) * 100)) ?>%"></span></div></div>
-                <?php endforeach; ?></div>
-            <?php else: ?><p class="empty-state">No tool visits recorded today.</p><?php endif; ?>
-        </div>
-    </article>
-    <article class="panel">
-        <header class="panel-header"><div><h2>Traffic sources</h2><p class="panel-subtitle">Referring hostnames only; query strings are discarded</p></div><span class="panel-tag">Today</span></header>
-        <div class="panel-body">
+            <h3 class="mini-heading device-heading">Traffic sources</h3>
             <?php if (!empty($analytics['referrers'])): ?>
                 <div class="country-list"><?php foreach ($analytics['referrers'] as $host => $count): ?><div><span><?= htmlspecialchars((string) $host, ENT_QUOTES, 'UTF-8') ?></span><strong><?= number_format((int) $count) ?></strong></div><?php endforeach; ?></div>
             <?php else: ?><p class="empty-state">No external referrers recorded today.</p><?php endif; ?>
         </div>
     </article>
 </section>
-
-<section class="panel dashboard-recent" style="margin-bottom:16px">
-    <header class="panel-header"><div><h2>Recent visitor activity</h2><p class="panel-subtitle">Recent public page visits · visitor identities are not exposed</p></div><span class="panel-tag">30-day retention</span></header>
-    <div class="table-wrap"><table><thead><tr><th>Page / tool</th><th>Country</th><th>Device</th><th>Referrer</th><th>Visited at (UTC)</th></tr></thead><tbody>
-    <?php foreach (($analytics['recent'] ?? []) as $visit): ?><tr><td><strong><?= htmlspecialchars((string) ($visit['path'] ?? ''), ENT_QUOTES, 'UTF-8') ?></strong></td><td><?= htmlspecialchars((string) ($visit['country_code'] ?? '—'), ENT_QUOTES, 'UTF-8') ?></td><td><?= htmlspecialchars(ucfirst((string) ($visit['device_type'] ?? 'unknown')), ENT_QUOTES, 'UTF-8') ?></td><td><?= htmlspecialchars((string) ($visit['referrer_host'] ?? 'Direct / unknown'), ENT_QUOTES, 'UTF-8') ?></td><td><?= htmlspecialchars((string) ($visit['created_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td></tr><?php endforeach; ?>
-    <?php if (empty($analytics['recent'])): ?><tr><td colspan="5" class="empty-state">No visitor activity yet.</td></tr><?php endif; ?>
-    </tbody></table></div>
-</section>
-<?php else: ?>
-<section class="panel" style="margin-bottom:16px"><div class="panel-body"><p class="empty-state">Analytics details are not available to your administrator role.</p></div></section>
 <?php endif; ?>
 
-<section class="grid-2 dashboard-panels">
-    <?php if (!empty($canViewUsers)): ?>
-    <article class="panel">
-        <header class="panel-header"><div><h2>Latest registered users</h2><p class="panel-subtitle">Most recent account registrations</p></div><?php if (!empty($canViewUsers)): ?><a class="button secondary" href="/admin/users">Manage users</a><?php endif; ?></header>
-        <div class="table-wrap"><table><thead><tr><th>Name</th><th>Status</th><th>Registered (UTC)</th></tr></thead><tbody>
-        <?php foreach ($recentUsers as $user): ?>
-            <tr><td><strong><?= htmlspecialchars((string) ($user['name'] ?? ''), ENT_QUOTES, 'UTF-8') ?></strong></td><td><?= htmlspecialchars(ucfirst((string) ($user['status'] ?? 'unknown')), ENT_QUOTES, 'UTF-8') ?></td><td><?= htmlspecialchars((string) ($user['created_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td></tr>
-        <?php endforeach; ?>
-        <?php if (!empty($recentUsersError)): ?>
-            <tr><td colspan="3" class="empty-state">Latest user records are temporarily unavailable.</td></tr>
-        <?php elseif (empty($recentUsers)): ?>
-            <tr><td colspan="3" class="empty-state">No user accounts have been registered yet.</td></tr>
-        <?php endif; ?>
-        </tbody></table></div>
+<section class="grid-2">
+    <?php if (!empty($canViewDiagnostics)): ?>
+    <article class="atoz-box box-danger">
+        <header class="atoz-box-header">
+            <div class="atoz-box-title"><h2>Runtime environment</h2></div>
+            <div class="atoz-box-tools">
+                <a class="button secondary" style="min-height:28px;font-size:12px" href="/admin/diagnostics">PHP Information</a>
+                <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
+            </div>
+        </header>
+        <div class="table-wrap">
+            <table>
+                <tbody>
+                    <tr><td>Server IP</td><td><span class="atoz-badge neutral">Redacted (Security Policy)</span></td></tr>
+                    <tr><td>Server Disk Space</td><td><strong><?= $formatDashboardBytes($serverSnapshot['disk_total_bytes'] ?? null) ?></strong></td></tr>
+                    <tr><td>Free Disk Space</td><td><strong><?= $formatDashboardBytes($serverSnapshot['disk_free_bytes'] ?? null) ?></strong></td></tr>
+                    <tr><td>Disk Space used by Script</td><td><strong><?= ($serverSnapshot['storage_status'] ?? '') === 'available' ? $formatDashboardBytes($serverSnapshot['storage_bytes'] ?? null) : (($serverSnapshot['storage_status'] ?? '') === 'limit_reached' ? 'Scan limit reached' : 'Not available') ?></strong></td></tr>
+                    <tr><td>Memory Used</td><td><strong><?= $formatDashboardBytes($memoryUsedBytes) ?></strong></td></tr>
+                    <tr><td>Current CPU Load</td><td><strong><?= htmlspecialchars((string) $cpuLoadValue, ENT_QUOTES, 'UTF-8') ?></strong></td></tr>
+                    <tr><td>PHP Version</td><td><span class="atoz-badge green"><?= htmlspecialchars((string) ($serverSnapshot['php_version'] ?? PHP_VERSION), ENT_QUOTES, 'UTF-8') ?></span></td></tr>
+                    <tr><td>MySQL / MariaDB Version</td><td><strong><?= htmlspecialchars((string) ($serverSnapshot['database_version'] ?? 'Not reported'), ENT_QUOTES, 'UTF-8') ?></strong> <small style="color:var(--muted)">(<?= htmlspecialchars((string) ($serverSnapshot['database_driver'] ?? 'Unknown'), ENT_QUOTES, 'UTF-8') ?>)</small></td></tr>
+                    <tr><td>Database Size</td><td><strong><?= $formatDashboardBytes($databaseSizeBytes) ?></strong></td></tr>
+                    <tr><td>Storage Writable</td><td><span class="status <?= !empty($serverSnapshot['storage_writable']) ? 'active' : 'pending' ?>"><?= !empty($serverSnapshot['storage_writable']) ? 'Yes' : 'No / unavailable' ?></span></td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="ext-pill-row">
+            <?php foreach (($serverSnapshot['extensions'] ?? []) as $extension => $available): ?>
+                <span class="atoz-badge <?= $available ? 'green' : 'yellow' ?>"><?= htmlspecialchars((string) $extension, ENT_QUOTES, 'UTF-8') ?>: <?= $available ? 'OK' : 'Missing' ?></span>
+            <?php endforeach; ?>
+        </div>
     </article>
     <?php endif; ?>
-    <?php if (!empty($canViewAudit)): ?>
-<article class="panel">
-        <header class="panel-header"><div><h2>Recent admin activity</h2><p class="panel-subtitle">Latest recorded control-panel actions</p></div><a class="button secondary" href="/admin/audit">View all</a></header>
-        <div class="table-wrap"><table><thead><tr><th>Action</th><th>Area</th><th>Time (UTC)</th></tr></thead><tbody>
-        <?php foreach ($recentAudit as $event): ?><tr><td><?= htmlspecialchars((string) ($event['action'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td><td><?= htmlspecialchars((string) ($event['entity_type'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td><td><?= htmlspecialchars((string) ($event['created_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td></tr><?php endforeach; ?>
-        <?php if (!empty($recentAuditError)): ?>
-            <tr><td colspan="3" class="empty-state">Recent administrative activity is temporarily unavailable.</td></tr>
-        <?php elseif (empty($recentAudit)): ?>
-            <tr><td colspan="3" class="empty-state">No administrative events recorded.</td></tr>
-        <?php endif; ?>
-        </tbody></table></div>
-    </article>
-<?php endif; ?>
-</section>
-<?php if (!empty($canViewAuthHistory)): ?>
-<section class="panel dashboard-recent" style="margin-bottom:16px">
-    <header class="panel-header">
-        <div><h2>Administrator login history</h2><p class="panel-subtitle">Recent successful and failed sign-in attempts for administrator accounts</p></div>
-        <span class="panel-tag">Latest 9</span>
-    </header>
-    <div class="table-wrap">
-        <table>
-            <thead><tr><th>Administrator</th><th>Result</th><th>Method</th><th>Browser</th><th>Time (UTC)</th></tr></thead>
-            <tbody>
-            <?php foreach (($adminLoginHistory ?? []) as $login): ?>
-                <tr>
-                    <td><strong><?= htmlspecialchars((string) ($login['name'] ?? 'Administrator'), ENT_QUOTES, 'UTF-8') ?></strong></td>
-                    <td><?= htmlspecialchars((string) ($login['event'] ?? 'Sign-in event'), ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= htmlspecialchars((string) ($login['method'] ?? 'other'), ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= htmlspecialchars((string) ($login['browser'] ?? 'Unknown browser'), ENT_QUOTES, 'UTF-8') ?></td>
-                    <td><?= htmlspecialchars((string) ($login['created_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
-                </tr>
-            <?php endforeach; ?>
-            <?php if (!empty($adminLoginHistoryError)): ?>
-                <tr><td colspan="5" class="empty-state">Login history is temporarily unavailable.</td></tr>
-            <?php elseif (empty($adminLoginHistory)): ?>
-                <tr><td colspan="5" class="empty-state">No administrator sign-in events recorded yet.</td></tr>
-            <?php endif; ?>
-            </tbody>
-        </table>
-    </div>
-    <p class="dashboard-table-note">Network addresses, attempted email identifiers and full browser signatures are not displayed.</p>
-</section>
-<?php endif; ?>
 
-<section class="grid-2 dashboard-panels">
-    <article class="panel">
-        <header class="panel-header"><div><h2>Platform snapshot</h2><p class="panel-subtitle">Current application inventory</p></div></header>
-        <div class="panel-body">
+    <article class="atoz-box box-success">
+        <header class="atoz-box-header">
+            <div class="atoz-box-title"><h2>Latest New Users &amp; Platform Snapshot</h2></div>
+            <div class="atoz-box-tools">
+                <?php if (!empty($canViewUsers)): ?><a class="button secondary" style="min-height:28px;font-size:12px" href="/admin/users">Manage users</a><?php endif; ?>
+                <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
+            </div>
+        </header>
+        <div class="atoz-box-body">
             <?php if (!empty($canViewUsers) || !empty($canViewTools) || !empty($canViewBlog) || !empty($canViewAudit)): ?>
             <div class="dashboard-stat-grid">
                 <?php if (!empty($canViewUsers)): ?>
@@ -277,87 +709,160 @@ $formatDashboardBytes = static function (mixed $bytes): string {
                 <?php if (!empty($canViewBlog)): ?>
                 <div class="dashboard-stat"><strong><?= number_format((int) ($kpis['posts'] ?? 0)) ?></strong><span>Blog posts</span></div>
                 <?php endif; ?>
-                <?php if (!empty($canViewAudit)): ?><div class="dashboard-stat"><strong><?= number_format((int) ($kpis['audit'] ?? 0)) ?></strong><span>Audit events</span></div><?php endif; ?>
+                <?php if (!empty($canViewAudit)): ?>
+                <div class="dashboard-stat"><strong><?= number_format((int) ($kpis['audit'] ?? 0)) ?></strong><span>Audit events</span></div>
+                <?php endif; ?>
             </div>
-            <?php else: ?>
-            <p class="empty-state">Platform inventory metrics are not available to your administrator role.</p>
             <?php endif; ?>
-            <h3 class="mini-heading" style="margin-top:18px">Quick access</h3>
+
+            <?php if (!empty($canViewUsers)): ?>
+                <h3 class="mini-heading">Latest New Users</h3>
+                <div class="table-wrap" style="margin-bottom:16px;border:1px solid var(--border-light, var(--border))">
+                    <table>
+                        <thead><tr><th>Name</th><th>Status</th><th>Registered (UTC)</th></tr></thead>
+                        <tbody>
+                        <?php foreach ($recentUsers as $user): ?>
+                            <?php
+                            $uStatus = strtolower((string) ($user['status'] ?? 'unknown'));
+                            $uBadge = $uStatus === 'active' ? 'active' : ($uStatus === 'pending' ? 'pending' : 'suspended');
+                            ?>
+                            <tr><td><strong><?= htmlspecialchars((string) ($user['name'] ?? ''), ENT_QUOTES, 'UTF-8') ?></strong></td><td><span class="status <?= htmlspecialchars($uBadge, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(ucfirst((string) ($user['status'] ?? 'unknown')), ENT_QUOTES, 'UTF-8') ?></span></td><td><?= htmlspecialchars((string) ($user['created_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td></tr>
+                        <?php endforeach; ?>
+                        <?php if (!empty($recentUsersError)): ?>
+                            <tr><td colspan="3" class="empty-state">Latest user records are temporarily unavailable.</td></tr>
+                        <?php elseif (empty($recentUsers)): ?>
+                            <tr><td colspan="3" class="empty-state">No user accounts have been registered yet.</td></tr>
+                        <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+
+            <h3 class="mini-heading">Quick access</h3>
             <div class="dashboard-quick-grid">
-                <?php if (!empty($canViewTools)): ?><a class="dashboard-quick-link" href="/admin/tools"><strong>Tools manager</strong><small>Configure SEO tools</small></a><?php endif; ?>
-                <?php if (!empty($canViewUsers)): ?><a class="dashboard-quick-link" href="/admin/users"><strong>User manager</strong><small>Accounts and access</small></a><?php endif; ?>
-                <?php if (!empty($canViewThemes)): ?><a class="dashboard-quick-link" href="/admin/themes"><strong>Themes</strong><small>Appearance and branding</small></a><?php endif; ?>
-                <?php if (!empty($canViewAddons)): ?><a class="dashboard-quick-link" href="/admin/addons"><strong>AddonsAF</strong><small>Extension packages</small></a><?php endif; ?>
-                <?php if (!empty($canViewSeo)): ?><a class="dashboard-quick-link" href="/admin/seo"><strong>SEO settings</strong><small>Indexing and redirects</small></a><?php endif; ?>
-                <?php if (!empty($canViewDiagnostics)): ?><a class="dashboard-quick-link" href="/admin/diagnostics"><strong>Diagnostics</strong><small>System checks</small></a><?php endif; ?>
-                <?php if (!empty($canViewAds)): ?><a class="dashboard-quick-link" href="/admin/ads"><strong>Ads & AdSense</strong><small>Ad placements and consent</small></a><?php endif; ?>
-                <?php if (!empty($canViewBlog)): ?><a class="dashboard-quick-link" href="/admin/blog"><strong>Blog CMS</strong><small>Posts and categories</small></a><?php endif; ?>
+                <?php if (!empty($canViewTools)): ?><a class="dashboard-quick-link" href="/admin/tools"><strong>SEO Tools</strong><small>Manage tools &amp; status</small></a><?php endif; ?>
+                <?php if (!empty($canViewUsers)): ?><a class="dashboard-quick-link" href="/admin/users"><strong>Users</strong><small>Accounts and access</small></a><?php endif; ?>
+                <?php if (!empty($canViewThemes)): ?><a class="dashboard-quick-link" href="/admin/themes"><strong>Interface</strong><small>Themes &amp; branding</small></a><?php endif; ?>
+                <?php if (!empty($canViewAddons)): ?><a class="dashboard-quick-link" href="/admin/addons"><strong>Addons</strong><small>Extension packages</small></a><?php endif; ?>
+                <?php if (!empty($canViewSeo)): ?><a class="dashboard-quick-link" href="/admin/seo"><strong>Sitemap &amp; SEO</strong><small>Indexing and redirects</small></a><?php endif; ?>
+                <?php if (!empty($canViewAds)): ?><a class="dashboard-quick-link" href="/admin/ads"><strong>Advertisements</strong><small>Ad slots &amp; GDPR</small></a><?php endif; ?>
+                <?php if (!empty($canViewBlog)): ?><a class="dashboard-quick-link" href="/admin/blog"><strong>Pages &amp; Blog</strong><small>Content management</small></a><?php endif; ?>
+                <?php if (!empty($canViewDiagnostics)): ?><a class="dashboard-quick-link" href="/admin/diagnostics"><strong>PHP Information</strong><small>Diagnostics &amp; health</small></a><?php endif; ?>
             </div>
         </div>
     </article>
-    <?php if (!empty($canViewDiagnostics)): ?>
-    <article class="panel">
-        <header class="panel-header"><div><h2>Runtime environment</h2><p class="panel-subtitle">Safe application-level diagnostics</p></div><?php if (!empty($canViewDiagnostics)): ?><a class="button secondary" href="/admin/diagnostics">Full diagnostics</a><?php endif; ?></header>
-        <div class="panel-body">
-            <div class="dashboard-runtime-list">
-                <div class="dashboard-runtime-row"><span>PHP runtime</span><strong><?= htmlspecialchars((string) ($serverSnapshot['php_version'] ?? PHP_VERSION), ENT_QUOTES, 'UTF-8') ?></strong></div>
-                <div class="dashboard-runtime-row"><span>Database driver</span><strong><?= htmlspecialchars((string) ($serverSnapshot['database_driver'] ?? 'Unknown'), ENT_QUOTES, 'UTF-8') ?></strong></div>
-                <div class="dashboard-runtime-row"><span>Database version</span><strong><?= htmlspecialchars((string) ($serverSnapshot['database_version'] ?? 'Not reported'), ENT_QUOTES, 'UTF-8') ?></strong></div>
-                <div class="dashboard-runtime-row"><span>Database metadata status</span><strong class="dashboard-status <?= ($serverSnapshot['database_status'] ?? '') === 'available' ? 'ok' : 'missing' ?>"><?= ($serverSnapshot['database_status'] ?? '') === 'available' ? 'Available' : 'Not available' ?></strong></div>
-                <?php foreach (($serverSnapshot['extensions'] ?? []) as $extension => $available): ?>
-                    <div class="dashboard-runtime-row"><span><?= htmlspecialchars((string) $extension, ENT_QUOTES, 'UTF-8') ?></span><strong class="dashboard-status <?= $available ? 'ok' : 'missing' ?>"><?= $available ? 'Available' : 'Unavailable' ?></strong></div>
-                <?php endforeach; ?>
-                <div class="dashboard-runtime-row"><span>Disk metrics status</span><strong class="dashboard-status <?= ($serverSnapshot['disk_status'] ?? '') === 'available' ? 'ok' : 'missing' ?>"><?= ($serverSnapshot['disk_status'] ?? '') === 'available' ? 'Available' : 'Not available' ?></strong></div>
-                <div class="dashboard-runtime-row"><span>Disk capacity</span><strong><?= $formatDashboardBytes($serverSnapshot['disk_total_bytes'] ?? null) ?></strong></div>
-                <div class="dashboard-runtime-row"><span>Disk free</span><strong><?= $formatDashboardBytes($serverSnapshot['disk_free_bytes'] ?? null) ?></strong></div>
-                <div class="dashboard-runtime-row"><span>Application storage size</span><strong><?= ($serverSnapshot['storage_status'] ?? '') === 'available' ? $formatDashboardBytes($serverSnapshot['storage_bytes'] ?? null) : (($serverSnapshot['storage_status'] ?? '') === 'limit_reached' ? 'Scan limit reached' : 'Not available') ?></strong></div>
-                <div class="dashboard-runtime-row"><span>Storage writable</span><strong class="dashboard-status <?= !empty($serverSnapshot['storage_writable']) ? 'ok' : 'missing' ?>"><?= !empty($serverSnapshot['storage_writable']) ? 'Yes' : 'No / unavailable' ?></strong></div>
+</section>
+
+<section class="grid-2">
+    <?php if (!empty($canViewAudit)): ?>
+    <article class="atoz-box">
+        <header class="atoz-box-header">
+            <div class="atoz-box-title"><h2>Recent Admin Activity</h2></div>
+            <div class="atoz-box-tools">
+                <a class="button secondary" style="min-height:28px;font-size:12px" href="/admin/audit">View all</a>
+                <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
             </div>
-            <p class="dashboard-table-note" style="margin-top:14px">This panel does not expose server IPs, raw visitor IPs, filesystem paths, or operating-system process details.</p>
+        </header>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Action</th><th>Area</th><th>Time (UTC)</th></tr></thead>
+                <tbody>
+                <?php foreach ($recentAudit as $event): ?><tr><td><?= htmlspecialchars((string) ($event['action'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td><td><span class="atoz-badge neutral"><?= htmlspecialchars((string) ($event['entity_type'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span></td><td><?= htmlspecialchars((string) ($event['created_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td></tr><?php endforeach; ?>
+                <?php if (!empty($recentAuditError)): ?>
+                    <tr><td colspan="3" class="empty-state">Recent administrative activity is temporarily unavailable.</td></tr>
+                <?php elseif (empty($recentAudit)): ?>
+                    <tr><td colspan="3" class="empty-state">No administrative events recorded.</td></tr>
+                <?php endif; ?>
+                </tbody>
+            </table>
         </div>
     </article>
     <?php endif; ?>
+
+    <article class="atoz-box box-info">
+        <header class="atoz-box-header">
+            <div class="atoz-box-title"><h2>Latest release announcements</h2></div>
+            <div class="atoz-box-tools">
+                <span class="atoz-badge">Signed update feed</span>
+                <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
+            </div>
+        </header>
+        <div class="atoz-box-body">
+            <?php if (is_array($releaseAnnouncement)): ?>
+                <h3 style="margin:0 0 6px;font-size:16px"><?= htmlspecialchars('AAF ' . (string) $releaseAnnouncement['version'], ENT_QUOTES, 'UTF-8') ?></h3>
+                <p style="margin:0 0 6px;color:var(--muted);font-size:12.5px">Installed: <strong><?= htmlspecialchars((string) ($releaseAnnouncement['installed_version'] ?? 'Unknown'), ENT_QUOTES, 'UTF-8') ?></strong> · Verified latest: <strong><?= htmlspecialchars((string) $releaseAnnouncement['version'], ENT_QUOTES, 'UTF-8') ?></strong></p>
+                <?php if (!empty($releaseAnnouncement['published_at'])): ?>
+                    <p style="margin:0 0 8px;color:var(--muted);font-size:12px">Published: <?= htmlspecialchars((string) $releaseAnnouncement['published_at'], ENT_QUOTES, 'UTF-8') ?></p>
+                <?php endif; ?>
+                <?php if (!empty($releaseAnnouncement['notes'])): ?>
+                    <p style="margin:8px 0;font-size:13px;line-height:1.6"><?= nl2br(htmlspecialchars((string) $releaseAnnouncement['notes'], ENT_QUOTES, 'UTF-8')) ?></p>
+                <?php else: ?>
+                    <p class="empty-state">This verified release did not include announcement notes.</p>
+                <?php endif; ?>
+                <p style="margin:10px 0 0;color:var(--muted);font-size:12px">Last verified check: <?= htmlspecialchars((string) ($releaseAnnouncement['checked_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?> UTC</p>
+                <?php if (!empty($canViewLicense) && is_array($updateNotice) && !empty($updateNotice['available'])): ?>
+                    <div style="margin-top:12px"><a class="button" href="/admin/license">Review signed update</a></div>
+                <?php endif; ?>
+            <?php elseif ($releaseAnnouncementState === 'stale'): ?>
+                <p class="empty-state">The cached signed release check is older than seven days. Refresh it with the scheduled update-check task.</p>
+            <?php elseif ($releaseAnnouncementState === 'no_release'): ?>
+                <p class="empty-state">The latest update check completed successfully; the update service reported no published release.</p>
+            <?php elseif ($releaseAnnouncementState === 'unverified'): ?>
+                <p class="empty-state">The cached update status has no verified signed manifest. Update availability is not being shown.</p>
+            <?php elseif ($releaseAnnouncementState === 'unavailable'): ?>
+                <p class="empty-state">Release announcements are temporarily unavailable. The dashboard did not contact an external service.</p>
+            <?php elseif ($releaseAnnouncementState === 'fresh'): ?>
+                <p class="empty-state">The latest signed update check did not include a release announcement.</p>
+            <?php else: ?>
+                <p class="empty-state">No verified release announcement is cached yet. Run the signed update-check task to populate this panel.</p>
+            <?php endif; ?>
+        </div>
+    </article>
 </section>
 
-<section class="panel dashboard-recent" style="margin-bottom:16px">
-    <header class="panel-header">
-        <div><h2>Latest release announcements</h2><p class="panel-subtitle">Release notes from the locally cached, signature-verified update check</p></div>
-        <span class="panel-tag">Signed update feed</span>
-    </header>
-    <div class="panel-body">
-        <?php if (is_array($releaseAnnouncement)): ?>
-            <h3><?= htmlspecialchars('AAF ' . (string) $releaseAnnouncement['version'], ENT_QUOTES, 'UTF-8') ?></h3>
-            <p class="dashboard-table-note">Installed: <?= htmlspecialchars((string) ($releaseAnnouncement['installed_version'] ?? 'Unknown'), ENT_QUOTES, 'UTF-8') ?> · Verified latest: <?= htmlspecialchars((string) $releaseAnnouncement['version'], ENT_QUOTES, 'UTF-8') ?></p>
-            <?php if (!empty($releaseAnnouncement['published_at'])): ?>
-                <p class="dashboard-table-note">Published: <?= htmlspecialchars((string) $releaseAnnouncement['published_at'], ENT_QUOTES, 'UTF-8') ?></p>
-            <?php endif; ?>
-            <?php if (!empty($releaseAnnouncement['notes'])): ?>
-                <p><?= nl2br(htmlspecialchars((string) $releaseAnnouncement['notes'], ENT_QUOTES, 'UTF-8')) ?></p>
-            <?php else: ?>
-                <p class="empty-state">This verified release did not include announcement notes.</p>
-            <?php endif; ?>
-            <p class="dashboard-table-note">Last verified check: <?= htmlspecialchars((string) ($releaseAnnouncement['checked_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?> UTC</p>
-            <?php if (!empty($canViewLicense) && is_array($updateNotice) && !empty($updateNotice['available'])): ?>
-                <a class="button secondary" href="/admin/license">Review signed update</a>
-            <?php endif; ?>
-        <?php elseif (($releaseAnnouncementState ?? '') === 'stale'): ?>
-            <p class="empty-state">The cached signed release check is older than seven days. Refresh it with the scheduled update-check task.</p>
-        <?php elseif (($releaseAnnouncementState ?? '') === 'no_release'): ?>
-            <p class="empty-state">The latest update check completed successfully; the update service reported no published release.</p>
-        <?php elseif (($releaseAnnouncementState ?? '') === 'unverified'): ?>
-            <p class="empty-state">The cached update status has no verified signed manifest. Update availability is not being shown.</p>
-        <?php elseif (($releaseAnnouncementState ?? '') === 'unavailable'): ?>
-            <p class="empty-state">Release announcements are temporarily unavailable. The dashboard did not contact an external service.</p>
-        <?php elseif (($releaseAnnouncementState ?? '') === 'fresh'): ?>
-            <p class="empty-state">The latest signed update check did not include a release announcement.</p>
-        <?php else: ?>
-            <p class="empty-state">No verified release announcement is cached yet. Run the signed update-check task to populate this panel.</p>
-        <?php endif; ?>
-    </div>
-</section>
+<script nonce="<?= $cspNonce ?>">
+(() => {
+  // Box minimize / expand toggles
+  document.querySelectorAll('[data-box-collapse]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const box = btn.closest('.atoz-box');
+      if (!box) return;
+      const collapsed = box.classList.toggle('collapsed');
+      btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      btn.textContent = collapsed ? '+' : '−';
+    });
+  });
+
+  // Interactive SVG area chart hover / focus tooltip
+  const tooltip = document.getElementById('atozChartTooltip');
+  const stage = tooltip?.closest('.atoz-chart-stage');
+  if (tooltip && stage) {
+    const showTip = el => {
+      const date = el.getAttribute('data-chart-date') || '';
+      const views = new Intl.NumberFormat().format(Number(el.getAttribute('data-chart-views') || 0));
+      const unique = new Intl.NumberFormat().format(Number(el.getAttribute('data-chart-unique') || 0));
+      tooltip.innerHTML = '<strong>' + date.replace(/[<>&"]/g, '') + '</strong><br>Pageviews: ' + views + '<br>Unique: ' + unique;
+      const rect = el.getBoundingClientRect();
+      const stageRect = stage.getBoundingClientRect();
+      const left = Math.min(Math.max(8, rect.left - stageRect.left - 40), Math.max(8, stageRect.width - 150));
+      const top = Math.max(4, rect.top - stageRect.top - 64);
+      tooltip.style.left = left + 'px';
+      tooltip.style.top = top + 'px';
+      tooltip.classList.add('visible');
+    };
+    const hideTip = () => tooltip.classList.remove('visible');
+    stage.querySelectorAll('.atoz-chart-dot').forEach(dot => {
+      dot.addEventListener('mouseenter', () => showTip(dot));
+      dot.addEventListener('focus', () => showTip(dot));
+      dot.addEventListener('mouseleave', hideTip);
+      dot.addEventListener('blur', hideTip);
+    });
+  }
+})();
+</script>
 
 <?php if (!empty($canViewAnalytics)): ?>
-<script nonce="<?= htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+<script nonce="<?= $cspNonce ?>">
 (() => {
   const number = value => new Intl.NumberFormat().format(Number(value || 0));
   const refresh = async () => {

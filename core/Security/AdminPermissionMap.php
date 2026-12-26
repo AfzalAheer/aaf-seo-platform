@@ -15,6 +15,7 @@ final class AdminPermissionMap
     /** @var array<string,string> */
     private const ROUTES = [
         'GET /admin' => 'dashboard.view',
+        'GET /admin/analytics' => 'analytics.view',
         'GET /admin/analytics/live' => 'analytics.view',
         'GET /analytics/export.json' => 'analytics.view',
         'GET /analytics/export.csv' => 'analytics.view',

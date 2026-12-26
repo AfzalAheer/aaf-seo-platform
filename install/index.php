@@ -102,17 +102,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($hasLocalInstallState) {
             $_SESSION['aaf_install_local_mode'] = true;
             $_SESSION['aaf_install_license'] = ['token' => '', 'signature' => ''];
+            $_SESSION['aaf_install_authorization_mode'] = 'owner_loopback';
         } else {
             try {
                 if ($licenseApiUrl === '' || $licensePublicKey === '') {
                     throw new RuntimeException('The vendor licensing service is not configured yet. Contact the product author before installing this build.');
                 }
-                $purchaseCode = trim((string) ($_POST['purchase_code'] ?? ''));
-                if ($purchaseCode === '') {
-                    throw new RuntimeException('A valid purchase code is required.');
+                $licenseInput = trim((string) ($_POST['purchase_code'] ?? ''));
+                if ($licenseInput === '') {
+                    throw new RuntimeException('Enter a CodeCanyon purchase code, SeoXTools.com license key, or signed Owner Token.');
                 }
-                $licenseClient = new \App\Services\LicenseClient($licenseApiUrl, $licensePublicKey);
-                $_SESSION['aaf_install_license'] = $licenseClient->verifyPurchaseCode($purchaseCode, $installationId, $installDomain);
+
+                // Owner tokens are issued by the publisher CLI and verified locally.
+                // They are never sent to the vendor API and never create customer records.
+                $ownerPayload = json_decode($licenseInput, true);
+                if (is_array($ownerPayload) && isset($ownerPayload['token'], $ownerPayload['signature'])) {
+                    $ownerClaims = \App\Services\EntitlementVerifier::verify(
+                        (string) $ownerPayload['token'],
+                        (string) $ownerPayload['signature'],
+                        $licensePublicKey,
+                        $installDomain
+                    );
+                    if (!is_array($ownerClaims) || ($ownerClaims['type'] ?? '') !== 'owner') {
+                        throw new RuntimeException('Signed Owner Token is invalid, expired, or bound to another domain.');
+                    }
+                    $_SESSION['aaf_install_license'] = [
+                        'token' => (string) $ownerPayload['token'],
+                        'signature' => (string) $ownerPayload['signature'],
+                        'claims' => $ownerClaims,
+                    ];
+                    $_SESSION['aaf_install_authorization_mode'] = 'owner_signed';
+                } else {
+                    $licenseClient = new \App\Services\LicenseClient($licenseApiUrl, $licensePublicKey);
+                    $_SESSION['aaf_install_license'] = $licenseClient->verifyPurchaseCode($licenseInput, $installationId, $installDomain);
+                    $_SESSION['aaf_install_authorization_mode'] = 'customer_codecanyon';
+                }
             } catch (Throwable $exception) {
                 $errors[] = $exception->getMessage();
             }
@@ -154,7 +178,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 $_SESSION['aaf_install_db'] = compact('host', 'port', 'database', 'username', 'password');
                 $_SESSION['aaf_install_app_url'] = rtrim($appUrl, '/');
-                $success[] = 'Database connection succeeded and purchase code verified.';
+                $success[] = 'Database connection succeeded and authorization was verified.';
                 $step = 3;
             } catch (Throwable $exception) {
                 $errors[] = 'Database connection failed: ' . $exception->getMessage();
@@ -263,6 +287,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $_SESSION['aaf_install_db'],
                     $_SESSION['aaf_install_license'],
                     $_SESSION['aaf_install_local_mode'],
+                    $_SESSION['aaf_install_authorization_mode'],
                     $_SESSION['aaf_install_app_url']
                 );
                 session_regenerate_id(true);
@@ -353,7 +378,8 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 <label>Website URL <input name="app_url" type="url" value="<?= $escape('http://' . ($hostHeader ?: 'localhost')) ?>" required></label>
 </fieldset>
 <fieldset><legend>License Verification</legend>
-<label>Item Purchase Code <input name="purchase_code" type="password" autocomplete="off" maxlength="100" <?= $localDevelopmentMode ? '' : 'required' ?>></label>
+<label>CodeCanyon Purchase Code, SeoXTools.com License Key, or Signed Owner Token <textarea name="purchase_code" rows="4" autocomplete="off" maxlength="6000" <?= $localDevelopmentMode ? '' : 'required' ?>></textarea></label>
+<p>Paste a CodeCanyon purchase code, a direct SeoXTools.com license key, or the complete JSON output from the publisher-issued Owner Token CLI. Owner tokens are checked locally and do not create customer records.</p>
 <p><a href="https://help.market.envato.com/hc/en-us/articles/202822600-Where-Is-My-Purchase-Code" target="_blank" rel="noopener noreferrer">Where can I find my purchase code?</a> &nbsp;|&nbsp; <a href="https://seoxtools.com" target="_blank" rel="noopener noreferrer">Reset domain name</a></p>
 <p>The purchase code is verified by the licensing service and is not saved in the application configuration.</p>
 </fieldset><button>Verify &amp; test database connection</button></form>

@@ -251,6 +251,14 @@ const { chromium } = require('playwright');
       const adminSidebarToggle = page.locator('#sidebarToggle');
       record(await adminSidebarToggle.getAttribute('aria-expanded') === 'true', 'Desktop admin sidebar does not report its initially expanded state.');
       await adminSidebarToggle.click();
+      // The shell animates its grid track; wait for the transition to reach the
+      // collapsed width before asserting the computed layout.
+      await page.waitForFunction(() => {
+        const shell = document.querySelector('.app-shell');
+        return !!shell
+          && shell.classList.contains('sidebar-collapsed')
+          && getComputedStyle(shell).gridTemplateColumns.startsWith('76px');
+      });
       const collapsedGrid = await page.locator('.app-shell').evaluate(el => getComputedStyle(el).gridTemplateColumns);
       record(
         await adminSidebarToggle.getAttribute('aria-expanded') === 'false'
