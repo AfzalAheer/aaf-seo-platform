@@ -5,8 +5,9 @@ This is the central vendor-side service. Deploy it on a separate HTTPS host and 
 ## Endpoints
 
 - `GET /health`: minimal health status.
-- `POST /v1/licenses/verify`: calls Envato's official author sale lookup, validates the returned item ID, prevents one purchase from being activated on multiple installation/domain pairs, and returns a 30-day Ed25519-signed entitlement.
-- `POST /v1/licenses/heartbeat`: renews an entitlement for an already registered installation, unless revoked.
+- `POST /v1/licenses/verify`: accepts a CodeCanyon purchase code or a direct `SXT-...` key. CodeCanyon codes are checked against Envato's official author sale lookup and configured item ID; direct keys are checked by HMAC against the vendor database. Both issue 30-day Ed25519-signed, domain-bound customer entitlements.
+- `POST /v1/licenses/heartbeat`: renews an active customer entitlement after checking its signature, channel, installation/domain binding and revocation/activation state.
+- `POST /v1/admin/licenses/deactivate` and `/v1/admin/licenses/transfer`: vendor-admin-only deactivation of a SeoXTools domain binding; the customer can then activate the replacement domain.
 - `POST /v1/admin/licenses/revoke`: vendor-admin-only license revocation.
 - `POST /v1/admin/releases/publish`: vendor-admin-only signed release manifest publication.
 - `GET /v1/releases/latest?channel=stable`: latest signed manifest.
@@ -52,7 +53,7 @@ Buyer cron schedule (in addition to daily license refresh and analytics cleanup)
 - Daily: `php /absolute/path/to/aaf/scripts/check-updates.php` — verifies the vendor's signed stable release manifest and writes a small private status cache. The buyer dashboard displays an update notice when a newer release is available. The license page can stage and hash-verify the package; applying it remains intentionally disabled until rollback-safe deployment is complete.
 
 
-## Unified owner and dual-channel entitlements (feature branch)
+## Unified owner and dual-channel entitlements
 
 The buyer application verifies signed entitlements locally with the public Ed25519 key. The private signing key remains in the vendor secret manager. Envato purchase verification remains server-side through the official author sale endpoint, with the returned `item.id` compared to `ENVATO_ITEM_ID`. Handle HTTP 429 and temporary upstream failures as retryable; do not interpret them as invalid purchases.
 
@@ -71,9 +72,11 @@ It prints a JSON object containing `token`, `signature`, and `claims`. The token
 
 For a fresh vendor database, import the updated `schema.sql`. Existing deployments must apply `migrations/001-dual-channel-licenses.sql` during a maintenance window and back up the database first. The `vendor_license_activations` table is intended to hold per-domain activations for SeoXTools plans; the legacy CodeCanyon activation remains one installation/domain per purchase unless a separately audited transfer is performed.
 
-### Important implementation status
+### Authorization modes and release readiness
 
-This feature branch introduces the offline entitlement verifier, publisher CLI, and additive schema foundation. The API routing for direct `SXT-` keys, activation/deactivation/transfer operations, installer owner-token submission, and admin mode badges must be completed and tested before this architecture is considered production-ready. Do not deploy this branch as a complete dual-channel licensing release until those items and CI are green.
+The buyer application supports three authorization paths: strict loopback-only local development, publisher-signed offline owner entitlements, and signed customer entitlements issued through either CodeCanyon or direct SeoXTools keys. The installer accepts the complete owner-token JSON locally; it never sends owner tokens to the customer activation API or creates customer license rows. The admin license page identifies the active authorization channel. Owner entitlements are offline and are not refreshed through the customer heartbeat endpoint.
+
+CI covers PHP syntax, the main and Phase 2 regression suites, database migration integration on MariaDB/MySQL, and browser-level installation/navigation checks. Keep this branch unreleased until the complete workflow is green and the vendor service has been deployed with real secrets, the correct Envato item ID, and a verified backup/migration plan.
 
 
 ### Issuing direct SeoXTools customer licenses
