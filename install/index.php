@@ -241,64 +241,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Verify through the real application bootstrap/router in-process.
                 // This avoids shared-hosting loopback restrictions and does not
                 // depend on cURL requests to the site's own public hostname.
-                $bootVerification = (new \App\Services\PostInstallBootVerifier())->verify(
-                    static function (array $paths) use ($basePath): array {
-                        $previousServer = $_SERVER;
-                        $previousGet = $_GET;
-                        $previousPost = $_POST;
-                        $appUrl = (string) ($_SESSION['aaf_install_app_url'] ?? 'http://localhost');
-                        $urlParts = parse_url($appUrl);
-                        if (!is_array($urlParts) || empty($urlParts['host'])) {
-                            throw new RuntimeException('The configured application URL cannot be used for boot verification.');
-                        }
-
-                        $scheme = strtolower((string) ($urlParts['scheme'] ?? 'http'));
-                        $host = (string) $urlParts['host'];
-                        $port = (int) ($urlParts['port'] ?? ($scheme === 'https' ? 443 : 80));
-                        $hostHeader = str_contains($host, ':') ? '[' . $host . ']' : $host;
-                        if (isset($urlParts['port'])) {
-                            $hostHeader .= ':' . $port;
-                        }
-                        $pathPrefix = rtrim((string) ($urlParts['path'] ?? ''), '/');
-                        $scriptName = $pathPrefix . '/index.php';
-
-                        $_SERVER = array_merge($_SERVER, [
-                            'REQUEST_METHOD' => 'GET',
-                            'REQUEST_URI' => $pathPrefix . '/',
-                            'SCRIPT_NAME' => $scriptName,
-                            'PHP_SELF' => $scriptName,
-                            'HTTP_HOST' => $hostHeader,
-                            'SERVER_NAME' => $host,
-                            'SERVER_PORT' => (string) $port,
-                            'HTTPS' => $scheme === 'https' ? 'on' : 'off',
-                            'REMOTE_ADDR' => '127.0.0.1',
-                        ]);
-                        $_GET = [];
-                        $_POST = [];
-                        $GLOBALS['AAF_INSTALL_BOOT_VERIFY'] = true;
-                        $GLOBALS['AAF_INSTALL_BOOT_VERIFY_PATHS'] = $paths;
-                        $GLOBALS['AAF_INSTALL_BOOT_VERIFY_SCRIPT_NAME'] = $scriptName;
-                        unset($GLOBALS['AAF_INSTALL_BOOT_VERIFY_RESULTS']);
-
-                        try {
-                            require $basePath . '/public/index.php';
-                            $results = $GLOBALS['AAF_INSTALL_BOOT_VERIFY_RESULTS'] ?? null;
-                            if (!is_array($results)) {
-                                throw new RuntimeException('The application front controller did not return boot verification results.');
-                            }
-                            return $results;
-                        } finally {
-                            $_SERVER = $previousServer;
-                            $_GET = $previousGet;
-                            $_POST = $previousPost;
-                            unset(
-                                $GLOBALS['AAF_INSTALL_BOOT_VERIFY'],
-                                $GLOBALS['AAF_INSTALL_BOOT_VERIFY_PATHS'],
-                                $GLOBALS['AAF_INSTALL_BOOT_VERIFY_SCRIPT_NAME'],
-                                $GLOBALS['AAF_INSTALL_BOOT_VERIFY_RESULTS']
-                            );
-                        }
-                    }
+                $bootVerification = (new \App\Services\PostInstallBootVerifier())->verifyApplication(
+                    $basePath,
+                    (string) ($_SESSION['aaf_install_app_url'] ?? 'http://localhost')
                 );
 
                 if (!$bootVerification['success']) {
