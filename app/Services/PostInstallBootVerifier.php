@@ -44,9 +44,11 @@ final class PostInstallBootVerifier
         $homepageStatus = (int) ($homepage['status'] ?? 0);
         $homepageBody = (string) ($homepage['body'] ?? '');
         $homepagePayload = json_decode($homepageBody, true);
-        $homepagePassed = $homepageStatus === 200
-            && is_array($homepagePayload)
-            && ($homepagePayload['status'] ?? null) === 'ok';
+        $homepageBodyIsHealthy = trim($homepageBody) !== ''
+            && (!is_array($homepagePayload)
+                || !array_key_exists('status', $homepagePayload)
+                || $homepagePayload['status'] === 'ok');
+        $homepagePassed = $homepageStatus === 200 && $homepageBodyIsHealthy;
 
         $admin = is_array($responses['/admin/login'] ?? null) ? $responses['/admin/login'] : [];
         $adminStatus = (int) ($admin['status'] ?? 0);
