@@ -945,6 +945,10 @@ html[dir="rtl"] .primary-nav {
   margin-inline-end: auto;
 }
 
+html[dir="rtl"] .mobile-navigation-layer .primary-nav {
+  margin-inline: auto;
+}
+
 html[dir="rtl"] .header-actions {
   direction: rtl;
 }
