@@ -39,7 +39,7 @@ final class EntitlementVerifier
         } catch (\JsonException) {
             return null;
         }
-        if (!is_array($claims)) {
+        if (!is_array($claims) || ($claims['product_id'] ?? '') !== 'aaf-seo-platform') {
             return null;
         }
 
