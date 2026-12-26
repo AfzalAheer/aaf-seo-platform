@@ -132,8 +132,14 @@ if ($redirect === null) {
     $redirect = $redirectManager->find($request->path());
 }
 if ($redirect !== null) {
-    (new Response())->status((int) $redirect['status'])->header('Location', (string) $redirect['target'])->send();
-    exit;
+    if (($GLOBALS['AAF_INSTALL_BOOT_VERIFY'] ?? false) === true) {
+        // Preserve the real homepage redirect status for the verifier without
+        // terminating the installer request that is dispatching both routes.
+        $GLOBALS['AAF_INSTALL_BOOT_VERIFY_INITIAL_REDIRECT'] = $redirect;
+    } else {
+        (new Response())->status((int) $redirect['status'])->header('Location', (string) $redirect['target'])->send();
+        exit;
+    }
 }
 
 $pipeline->use(new \AAF\Security\CsrfMiddleware($security));
@@ -236,8 +242,16 @@ $pipeline->use(static function (Request $request, callable $next) use ($config, 
 if (($GLOBALS['AAF_INSTALL_BOOT_VERIFY'] ?? false) === true) {
     $verificationResults = [];
     $verificationPaths = $GLOBALS['AAF_INSTALL_BOOT_VERIFY_PATHS'] ?? ['/', '/admin/login'];
+    $initialHomepageRedirect = $GLOBALS['AAF_INSTALL_BOOT_VERIFY_INITIAL_REDIRECT'] ?? null;
     foreach ($verificationPaths as $verificationPath) {
         $verificationPath = is_string($verificationPath) ? $verificationPath : '/';
+        if ($verificationPath === '/' && is_array($initialHomepageRedirect)) {
+            $verificationResults[$verificationPath] = [
+                'status' => (int) ($initialHomepageRedirect['status'] ?? 302),
+                'body' => '',
+            ];
+            continue;
+        }
         $probeServer = $_SERVER;
         $probeServer['REQUEST_METHOD'] = 'GET';
         $probeServer['REQUEST_URI'] = $verificationPath;
@@ -259,6 +273,7 @@ if (($GLOBALS['AAF_INSTALL_BOOT_VERIFY'] ?? false) === true) {
         }
     }
     $GLOBALS['AAF_INSTALL_BOOT_VERIFY_RESULTS'] = $verificationResults;
+    unset($GLOBALS['AAF_INSTALL_BOOT_VERIFY_INITIAL_REDIRECT']);
     restore_exception_handler();
     return;
 }
