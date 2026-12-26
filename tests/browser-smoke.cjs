@@ -165,7 +165,16 @@ const { chromium } = require('playwright');
           + ' at ' + page.url() + '; body=' + adminLoginHtml.slice(0, 500));
       record(await page.locator('form[action="/auth/admin-login"]').count() === 1,
         'Dedicated administrator login form is missing at ' + page.url() + '; body=' + adminLoginHtml.slice(0, 500));
-      await page.locator('#email').fill(adminEmail);
+      const adminEmailField = page.locator('#email');
+      if (await adminEmailField.count() !== 1 || !(await adminEmailField.isVisible().catch(() => false))) {
+        const html = await page.locator('body').innerText().catch(() => '(body unavailable)');
+        throw new Error('Admin login form did not render: HTTP='
+          + (adminLoginResponse ? adminLoginResponse.status() : 'none')
+          + '; URL=' + page.url()
+          + '; formCount=' + await page.locator('form[action="/auth/admin-login"]').count()
+          + '; body=' + html.slice(0, 2500));
+      }
+      await adminEmailField.fill(adminEmail);
       await page.locator('#password').fill(adminPassword);
       await page.getByRole('button', { name: 'Sign in to Admin' }).click();
       await page.waitForURL('**/admin', { timeout: 15000 });
