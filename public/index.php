@@ -216,5 +216,35 @@ $pipeline->use(static function (Request $request, callable $next) use ($config, 
     return $next($request);
 });
 
+if (($GLOBALS['AAF_INSTALL_BOOT_VERIFY'] ?? false) === true) {
+    $verificationResults = [];
+    $verificationPaths = $GLOBALS['AAF_INSTALL_BOOT_VERIFY_PATHS'] ?? ['/', '/admin/login'];
+    foreach ($verificationPaths as $verificationPath) {
+        $verificationPath = is_string($verificationPath) ? $verificationPath : '/';
+        $probeServer = $_SERVER;
+        $probeServer['REQUEST_METHOD'] = 'GET';
+        $probeServer['REQUEST_URI'] = $verificationPath;
+        $probeServer['SCRIPT_NAME'] = (string) ($GLOBALS['AAF_INSTALL_BOOT_VERIFY_SCRIPT_NAME'] ?? '/index.php');
+        $probeServer['REMOTE_ADDR'] = '127.0.0.1';
+        $probeRequest = new Request($probeServer, [], [], [], []);
+        try {
+            $probeResponse = $pipeline->run(
+                $probeRequest,
+                static fn(Request $routeRequest): Response => $router->dispatch($routeRequest)
+            );
+            $verificationResults[$verificationPath] = [
+                'status' => $probeResponse->statusCode(),
+                'body' => $probeResponse->bodyContent(),
+            ];
+        } catch (Throwable $exception) {
+            error_log('[AAF post-install route check] ' . $verificationPath . ': ' . $exception::class . ': ' . $exception->getMessage());
+            $verificationResults[$verificationPath] = ['status' => 500, 'body' => ''];
+        }
+    }
+    $GLOBALS['AAF_INSTALL_BOOT_VERIFY_RESULTS'] = $verificationResults;
+    restore_exception_handler();
+    return;
+}
+
 $response = $pipeline->run($request, static fn(Request $request): Response => $router->dispatch($request));
 $response->send();
