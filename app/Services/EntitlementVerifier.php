@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\\Services;
+namespace App\Services;
 
 final class EntitlementVerifier
 {
@@ -36,7 +36,7 @@ final class EntitlementVerifier
 
         try {
             $claims = json_decode($payload, true, 32, JSON_THROW_ON_ERROR);
-        } catch (\\JsonException) {
+        } catch (\JsonException) {
             return null;
         }
         if (!is_array($claims)) {
