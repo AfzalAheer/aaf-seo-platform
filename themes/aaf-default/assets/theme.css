@@ -232,7 +232,9 @@ button,
   display: none;
   position: fixed;
   inset: 0;
-  z-index: 70;
+  /* Keep the overlay below the sticky header stacking context so the
+     navigation drawer (inside the header) remains clickable. */
+  z-index: 40;
   background: rgba(10, 18, 32, .56);
 }
 
