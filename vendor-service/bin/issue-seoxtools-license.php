@@ -38,6 +38,7 @@ try {
     ]);
     $plainKey = 'SXT-' . strtoupper(bin2hex(random_bytes(16)));
     $licenseId = bin2hex(random_bytes(16));
+    $placeholderInstallationId = bin2hex(random_bytes(16));
     $purchaseHash = hash_hmac('sha256', $plainKey, $hashKey);
     $stmt = $db->prepare("INSERT INTO vendor_licenses
         (license_id, product_id, channel, plan_max_domains, purchase_hash, sale_code_last4,
@@ -49,7 +50,7 @@ try {
         $maximum,
         $purchaseHash,
         substr($plainKey, -4),
-        str_repeat('0', 32),
+        $placeholderInstallationId,
         $buyer,
     ]);
     echo json_encode([
