@@ -59,6 +59,12 @@ final class VendorLicenseApi
             if ($method === 'POST' && $path === '/v1/licenses/heartbeat') {
                 $this->heartbeat();
             }
+            if ($method === 'POST' && $path === '/v1/admin/licenses/deactivate') {
+                $this->deactivateActivation();
+            }
+            if ($method === 'POST' && $path === '/v1/admin/licenses/transfer') {
+                $this->deactivateActivation();
+            }
             if ($method === 'POST' && $path === '/v1/admin/licenses/revoke') {
                 $this->revoke();
             }
@@ -94,6 +100,10 @@ final class VendorLicenseApi
             throw new DomainException('This purchase is not valid for this product.');
         }
 
+        if (str_starts_with(strtoupper($code), 'SXT-')) {
+            $this->verifySeoXToolsKey($code, $installation, $domain);
+        }
+
         $sale = $this->envatoSale($code);
         $saleItemId = (int) ($sale['item']['id'] ?? 0);
         if ($saleItemId !== $this->itemId) {
@@ -126,7 +136,57 @@ final class VendorLicenseApi
             if ($this->db->inTransaction()) $this->db->rollBack();
             throw $e;
         }
-        $this->issueEntitlement($licenseId, $installation, $domain);
+        $this->issueEntitlement($licenseId, $installation, $domain, 'codecanyon');
+    }
+
+    private function verifySeoXToolsKey(string $code, string $installation, string $domain): never
+    {
+        $purchaseHash = hash_hmac('sha256', $code, $this->hashKey);
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare("SELECT license_id, plan_max_domains, revoked_at FROM vendor_licenses WHERE purchase_hash = ? AND product_id = ? AND channel = 'seoxtools' LIMIT 1 FOR UPDATE");
+            $stmt->execute([$purchaseHash, $this->productId]);
+            $license = $stmt->fetch();
+            if (!is_array($license) || $license['revoked_at'] !== null) {
+                throw new DomainException('SeoXTools license key is invalid or revoked.');
+            }
+            $licenseId = (string) $license['license_id'];
+            $stmt = $this->db->prepare('SELECT id FROM vendor_license_activations WHERE license_id = ? AND installation_id = ? AND domain = ? AND deactivated_at IS NULL LIMIT 1 FOR UPDATE');
+            $stmt->execute([$licenseId, $installation, $domain]);
+            $activation = $stmt->fetch();
+            if (is_array($activation)) {
+                $this->db->prepare('UPDATE vendor_license_activations SET last_verified_at = UTC_TIMESTAMP() WHERE id = ?')->execute([$activation['id']]);
+            } else {
+                $stmt = $this->db->prepare('SELECT COUNT(*) FROM vendor_license_activations WHERE license_id = ? AND deactivated_at IS NULL');
+                $stmt->execute([$licenseId]);
+                $activeCount = (int) $stmt->fetchColumn();
+                $maximum = max(1, (int) $license['plan_max_domains']);
+                if ($activeCount >= $maximum) {
+                    throw new DomainException('This SeoXTools plan has reached its active domain limit. Deactivate or transfer an existing domain first.');
+                }
+                $this->db->prepare('INSERT INTO vendor_license_activations (license_id, installation_id, domain, activated_at, last_verified_at) VALUES (?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())')
+                    ->execute([$licenseId, $installation, $domain]);
+            }
+            $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
+        $this->issueEntitlement($licenseId, $installation, $domain, 'seoxtools');
+    }
+
+    private function deactivateActivation(): never
+    {
+        $this->requireAdmin();
+        $input = $this->jsonInput();
+        $licenseId = strtolower(trim((string) ($input['license_id'] ?? '')));
+        $domain = $this->normalizeDomain((string) ($input['domain'] ?? ''));
+        if (!preg_match('/^[a-f0-9]{32}$/', $licenseId)) {
+            throw new InvalidArgumentException('License ID is invalid.');
+        }
+        $stmt = $this->db->prepare('UPDATE vendor_license_activations SET deactivated_at = UTC_TIMESTAMP() WHERE license_id = ? AND domain = ? AND deactivated_at IS NULL');
+        $stmt->execute([$licenseId, $domain]);
+        $this->respond(['status' => 'deactivated', 'affected' => $stmt->rowCount()]);
     }
 
     private function heartbeat(): never
@@ -162,7 +222,20 @@ final class VendorLicenseApi
             throw new DomainException('License is not active.');
         }
         $this->db->prepare('UPDATE vendor_licenses SET last_verified_at = UTC_TIMESTAMP() WHERE id = ?')->execute([$row['id']]);
-        $this->issueEntitlement($licenseId, $installation, $domain);
+        $channel = (string) ($claims['channel'] ?? 'codecanyon');
+        if (!in_array($channel, ['codecanyon', 'seoxtools'], true)) {
+            throw new DomainException('The entitlement channel is invalid.');
+        }
+        if ($channel === 'seoxtools') {
+            $activationStmt = $this->db->prepare('SELECT id FROM vendor_license_activations WHERE license_id = ? AND installation_id = ? AND domain = ? AND deactivated_at IS NULL LIMIT 1');
+            $activationStmt->execute([$licenseId, $installation, $domain]);
+            $activation = $activationStmt->fetch();
+            if (!is_array($activation)) {
+                throw new DomainException('License activation is not active.');
+            }
+            $this->db->prepare('UPDATE vendor_license_activations SET last_verified_at = UTC_TIMESTAMP() WHERE id = ?')->execute([$activation['id']]);
+        }
+        $this->issueEntitlement($licenseId, $installation, $domain, $channel);
     }
 
     private function revoke(): never
@@ -226,10 +299,12 @@ final class VendorLicenseApi
         $this->respond(['status' => 'available', 'manifest' => json_decode((string) $release['manifest_json'], true), 'signature' => (string) $release['signature']]);
     }
 
-    private function issueEntitlement(string $licenseId, string $installation, string $domain): never
+    private function issueEntitlement(string $licenseId, string $installation, string $domain, string $channel = 'codecanyon'): never
     {
         $claims = [
             'status' => 'valid',
+            'type' => 'customer',
+            'channel' => $channel,
             'product_id' => $this->productId,
             'license_id' => $licenseId,
             'installation_id' => $installation,
