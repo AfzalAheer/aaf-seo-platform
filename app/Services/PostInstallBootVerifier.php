@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\\Services;
+namespace App\Services;
 
 use Throwable;
 
@@ -26,7 +26,7 @@ final class PostInstallBootVerifier
         try {
             $responses = $dispatch($paths);
             if (!is_array($responses)) {
-                throw new \\RuntimeException('The internal application dispatcher returned an invalid response set.');
+                throw new \RuntimeException('The internal application dispatcher returned an invalid response set.');
             }
         } catch (Throwable $exception) {
             error_log('[AAF post-install verification] ' . $exception::class . ': ' . $exception->getMessage());
