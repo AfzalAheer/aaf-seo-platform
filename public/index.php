@@ -61,7 +61,9 @@ $addonLoadReport = (new AddonProviderLoader(
 $container->get(HookManager::class)->doAction('aaf.booted', $container);
 
 $security->configureSecureSession($request);
-$security->applyHttpHeaders($request);
+if (($GLOBALS['AAF_INSTALL_BOOT_VERIFY'] ?? false) !== true) {
+    $security->applyHttpHeaders($request);
+}
 $security->csrfToken();
 
 require $basePath . '/routes/api.php';
