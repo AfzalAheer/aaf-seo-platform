@@ -118,16 +118,29 @@ const { chromium } = require('playwright');
           // selecting a navigation link closes it.
           await page.locator('.utility-bar [data-theme-action="rtl"]').click();
           await toggle.click();
+
+          // The drawer intentionally animates its transform. Wait until the
+          // open-state transition reaches its final physical position before
+          // measuring the viewport edge; otherwise this samples an in-flight
+          // transform and reports a false RTL anchoring failure.
+          await page.waitForFunction(() => {
+            const drawer = document.querySelector('#primary-nav');
+            if (!drawer || !drawer.classList.contains('open')) return false;
+            const matrix = new DOMMatrix(getComputedStyle(drawer).transform);
+            return Math.abs(matrix.m41) <= 0.5;
+          }, { timeout: 2000 });
+
           const rtlDrawer = await page.locator('#primary-nav').evaluate(el => {
             const rect = el.getBoundingClientRect();
             const style = getComputedStyle(el);
+            const matrix = new DOMMatrix(style.transform);
             return {
               left: rect.left,
               right: rect.right,
               width: rect.width,
               cssLeft: style.left,
               cssRight: style.right,
-              transform: style.transform,
+              translateX: matrix.m41,
               open: el.classList.contains('open'),
               dir: document.documentElement.dir,
               rtlPreference: document.documentElement.dataset.rtl
@@ -135,7 +148,7 @@ const { chromium } = require('playwright');
           });
           record(rtlDrawer.open && rtlDrawer.dir === 'rtl' && rtlDrawer.rtlPreference === 'true',
             'RTL drawer test did not reach the expected open RTL state at ' + width + 'px: ' + JSON.stringify(rtlDrawer));
-          record(rtlDrawer.cssLeft === 'auto' && rtlDrawer.cssRight === '0px',
+          record(rtlDrawer.cssRight === '0px' && Math.abs(rtlDrawer.translateX) <= 0.5,
             'RTL drawer computed physical offsets are incorrect at ' + width + 'px: ' + JSON.stringify(rtlDrawer));
           record(Math.abs(rtlDrawer.right - width) <= 1 && Math.abs(rtlDrawer.left - (width - rtlDrawer.width)) <= 1,
             'RTL mobile navigation drawer is not anchored to the physical right edge at ' + width + 'px: ' + JSON.stringify(rtlDrawer));
