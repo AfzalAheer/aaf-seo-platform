@@ -53,9 +53,11 @@ final class LicenseController extends AdminControllerBase
         } elseif ($valid) {
             $authorizationMode = 'Licensed Customer (CodeCanyon)';
         }
+        $isOwnerEntitlement = $valid && ($claims['type'] ?? 'customer') === 'owner';
         $status = ($valid || $authorizationMode === 'Owner Mode (Loopback Local)') ? 'Active' : 'Invalid or expired';
-        $licenseId = htmlspecialchars((string) ($claims['license_id'] ?? '—'), ENT_QUOTES, 'UTF-8');
-        $expires = isset($claims['exp']) ? gmdate('Y-m-d H:i:s', (int) $claims['exp']) . ' UTC' : '—';
+        $licenseId = htmlspecialchars((string) ($claims['license_id'] ?? ($isOwnerEntitlement ? 'Publisher owner entitlement' : '—')), ENT_QUOTES, 'UTF-8');
+        $expiryTimestamp = (int) ($claims['expires_at'] ?? $claims['exp'] ?? 0);
+        $expires = $expiryTimestamp > 0 ? gmdate('Y-m-d H:i:s', $expiryTimestamp) . ' UTC' : 'No signed expiry';
         $updateVersion = htmlspecialchars((string) ($update['manifest']['version'] ?? '—'), ENT_QUOTES, 'UTF-8');
         $updateNotes = nl2br(htmlspecialchars((string) ($update['manifest']['notes'] ?? ''), ENT_QUOTES, 'UTF-8'));
         $updateAvailable = (bool) ($update['available'] ?? false);
@@ -72,10 +74,14 @@ final class LicenseController extends AdminControllerBase
                 <p><strong>Bound domain:</strong> <?= htmlspecialchars($domain ?: 'Not configured', ENT_QUOTES, 'UTF-8') ?></p>
                 <p><strong>Entitlement expires:</strong> <?= htmlspecialchars($expires, ENT_QUOTES, 'UTF-8') ?></p>
                 <p class="muted">The original purchase code and vendor secrets are never displayed here.</p>
-                <form method="post" action="/admin/license/refresh">
-                    <input type="hidden" name="_csrf" value="<?= $csrf ?>">
-                    <button class="primary" type="submit" <?= $valid ? '' : 'disabled' ?>>Refresh license status</button>
-                </form>
+                <?php if ($isOwnerEntitlement): ?>
+                    <p class="muted">This publisher-issued owner entitlement is verified offline and is not renewed through the customer licensing API.</p>
+                <?php else: ?>
+                    <form method="post" action="/admin/license/refresh">
+                        <input type="hidden" name="_csrf" value="<?= $csrf ?>">
+                        <button class="primary" type="submit" <?= $valid ? '' : 'disabled' ?>>Refresh license status</button>
+                    </form>
+                <?php endif; ?>
             </section>
             <section class="card">
                 <h2>Product updates</h2>
