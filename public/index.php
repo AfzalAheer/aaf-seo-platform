@@ -27,7 +27,9 @@ if ($requestedPath === '/install' || $requestedPath === '/install/') {
 // A new installation remains private until both post-install route checks pass.
 // Existing deployments without this marker retain their established .env behavior.
 $installationStatusPath = $basePath . '/.installation_status';
-if (is_file($installationStatusPath) && trim((string) @file_get_contents($installationStatusPath)) !== 'complete') {
+if (($GLOBALS['AAF_INSTALL_BOOT_VERIFY'] ?? false) !== true
+    && is_file($installationStatusPath)
+    && trim((string) @file_get_contents($installationStatusPath)) !== 'complete') {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' || ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'HEAD') {
         header('Location: /install', true, 302);
         exit;
