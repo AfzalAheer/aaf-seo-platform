@@ -114,6 +114,11 @@
     primaryNav?.querySelector("a")?.focus();
   }
 
+  if (primaryNav && window.innerWidth <= 800) {
+    primaryNav.inert = true;
+    primaryNav.setAttribute("aria-hidden", "true");
+  }
+
   if (menuToggle && primaryNav) {
     menuToggle.addEventListener("click", function () {
       if (menuToggle.getAttribute("aria-expanded") === "true") {
