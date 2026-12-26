@@ -108,7 +108,7 @@ function aaf_default_layout(string $title, string $content, string $description 
 
   <div class="mobile-navigation-layer">
     <div class="drawer-overlay" aria-hidden="true" hidden></div>
-    <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation" inert aria-hidden="true">
+    <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation" aria-hidden="true">
       <a href="$baseUrl/tools">Tools</a>
       <a href="$baseUrl/category/seo">Categories</a>
       <a href="$baseUrl/blog">Blog</a>
