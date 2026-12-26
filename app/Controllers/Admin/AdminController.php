@@ -6,10 +6,10 @@ namespace App\Controllers\Admin;
 
 use AAF\Http\Request;
 use AAF\Http\Response;
-use App\Services\AnalyticsService;
-use App\Services\DatabaseAnalyticsService;
 use App\Services\AdminLoginHistoryService;
 use App\Services\AdminServerHealthService;
+use App\Services\AnalyticsService;
+use App\Services\DatabaseAnalyticsService;
 use App\Services\VerifiedReleaseStatusService;
 
 final class AdminController extends AdminControllerBase
@@ -26,8 +26,13 @@ final class AdminController extends AdminControllerBase
     public function dashboard(Request $request): Response
     {
         $count = static function (\PDO $pdo, string $table): int {
-            try { return (int) $pdo->query("SELECT COUNT(*) FROM {$table}")->fetchColumn(); } catch (\Throwable) { return 0; }
+            try {
+                return (int) $pdo->query("SELECT COUNT(*) FROM {$table}")->fetchColumn();
+            } catch (\Throwable) {
+                return 0;
+            }
         };
+
         $viewerPermissions = [];
         try {
             $permissionQuery = $this->pdo->prepare(
@@ -44,9 +49,11 @@ final class AdminController extends AdminControllerBase
         } catch (\Throwable $exception) {
             error_log('[AAF dashboard] Viewer permissions unavailable: ' . $exception->getMessage());
         }
+
         $hasPermission = static function (string $permission) use ($viewerPermissions): bool {
             return isset($viewerPermissions[$permission]) || isset($viewerPermissions['admin.*']);
         };
+
         $canViewLicense = $hasPermission('license.view');
         $canViewAnalytics = $hasPermission('analytics.view');
         $canViewUsers = $hasPermission('users.view');
@@ -100,6 +107,7 @@ final class AdminController extends AdminControllerBase
             'posts' => $canViewBlog ? $count($this->pdo, 'posts') : 0,
             'audit' => $canViewAudit ? $count($this->pdo, 'admin_audit_logs') : 0,
         ];
+
         $recentUsers = [];
         $recentUsersError = false;
         if ($canViewUsers) {
@@ -112,10 +120,40 @@ final class AdminController extends AdminControllerBase
                 error_log('[AAF dashboard] Latest users unavailable: ' . $exception->getMessage());
             }
         }
+
         $basePath = dirname(__DIR__, 3);
         $serverSnapshot = $canViewDiagnostics
             ? (new AdminServerHealthService())->snapshot($this->pdo, $basePath . '/storage')
             : [];
+
+        $extraServerStats = [
+            'memory_used_bytes' => null,
+            'cpu_load' => 'Not reported',
+            'database_size_bytes' => null,
+        ];
+        if ($canViewDiagnostics) {
+            $extraServerStats['memory_used_bytes'] = memory_get_usage(true);
+            if (function_exists('sys_getloadavg')) {
+                $load = @sys_getloadavg();
+                if (is_array($load) && isset($load[0]) && is_numeric($load[0])) {
+                    $extraServerStats['cpu_load'] = number_format((float) $load[0], 2);
+                }
+            }
+            try {
+                $driver = (string) $this->pdo->getAttribute(\PDO::ATTR_DRIVER_NAME);
+                if ($driver === 'mysql') {
+                    $dbSize = $this->pdo->query(
+                        'SELECT COALESCE(SUM(data_length + index_length), 0)
+                         FROM information_schema.TABLES
+                         WHERE table_schema = DATABASE()'
+                    )->fetchColumn();
+                    if (is_numeric($dbSize)) {
+                        $extraServerStats['database_size_bytes'] = max(0, (int) $dbSize);
+                    }
+                }
+            } catch (\Throwable) {
+            }
+        }
 
         $appConfig = require $basePath . '/config/app.php';
         $installedVersion = (string) ($appConfig['version'] ?? 'Unknown');
@@ -132,8 +170,6 @@ final class AdminController extends AdminControllerBase
         $releaseAnnouncement = $releaseStatus['announcement'];
         $updateNotice = $releaseStatus['update_notice'];
         $releaseAnnouncementState = $releaseStatus['state'];
-
-
 
         $recentAudit = [];
         $recentAuditError = false;
@@ -156,16 +192,31 @@ final class AdminController extends AdminControllerBase
                     $this->pdo,
                     (string) (getenv('APP_KEY') ?: '')
                 ))->latest(9);
+                foreach ($adminLoginHistory as &$loginEntry) {
+                    if (!isset($loginEntry['country']) || $loginEntry['country'] === '') {
+                        $loginEntry['country'] = 'Protected';
+                    }
+                }
+                unset($loginEntry);
             } catch (\Throwable $exception) {
                 $adminLoginHistoryError = true;
                 error_log('[AAF dashboard] Authentication history unavailable: ' . $exception->getMessage());
             }
         }
+
         if ($canViewAnalytics) {
             try {
                 $analytics = (new DatabaseAnalyticsService($this->pdo, (string) (getenv('APP_KEY') ?: '')))->summary();
             } catch (\Throwable) {
                 $analytics = (new AnalyticsService(dirname(__DIR__, 3) . '/storage/analytics/events.json'))->summary();
+            }
+            if (isset($analytics['recent']) && is_array($analytics['recent'])) {
+                foreach ($analytics['recent'] as &$recentVisit) {
+                    if (is_array($recentVisit) && (!isset($recentVisit['username']) || $recentVisit['username'] === '')) {
+                        $recentVisit['username'] = 'Guest';
+                    }
+                }
+                unset($recentVisit);
             }
         } else {
             $analytics = [
@@ -181,8 +232,12 @@ final class AdminController extends AdminControllerBase
                 'recent' => [],
             ];
         }
+
+        $activeSection = str_starts_with($request->path(), '/admin/analytics') ? 'analytics' : 'dashboard';
+        $pageTitle = $activeSection === 'analytics' ? 'Analytics' : 'Dashboard';
+
         ob_start();
         include dirname(__DIR__, 3) . '/resources/views/admin/dashboard.php';
-        return $this->html('Dashboard', 'dashboard', (string) ob_get_clean());
+        return $this->html($pageTitle, $activeSection, (string) ob_get_clean());
     }
 }
