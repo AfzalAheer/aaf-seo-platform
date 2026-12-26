@@ -545,10 +545,10 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
     <?php endif; ?>
 </section>
 <?php if (!empty($canViewAuthHistory)): ?>
-<section class="panel dashboard-recent atoz-box box-warning">
+<section class="panel dashboard-recent">
         <header class="atoz-box-header">
             <div class="atoz-box-title">
-                <h2>Admin Login History</h2>
+                <h2>Administrator login history</h2>
             </div>
             <div class="atoz-box-tools">
                 <span class="atoz-badge yellow">Latest 9</span>
@@ -570,7 +570,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                         <td><?= htmlspecialchars((string) ($login['created_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
                         <td>
                             <span class="atoz-badge <?= $isFailure ? 'red' : 'green' ?>" title="<?= htmlspecialchars($eventLabel, ENT_QUOTES, 'UTF-8') ?>">
-                                <?= htmlspecialchars($methodLabel, ENT_QUOTES, 'UTF-8') ?>
+                                <?= htmlspecialchars($eventLabel, ENT_QUOTES, 'UTF-8') ?><small style="display:block;margin-top:2px"><?= htmlspecialchars($methodLabel, ENT_QUOTES, 'UTF-8') ?></small>
                             </span>
                         </td>
                         <td><span class="atoz-badge neutral"><?= htmlspecialchars((string) ($login['country'] ?? 'Protected'), ENT_QUOTES, 'UTF-8') ?></span></td>
@@ -656,7 +656,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
     <?php if (!empty($canViewDiagnostics)): ?>
     <article class="atoz-box box-danger">
         <header class="atoz-box-header">
-            <div class="atoz-box-title"><h2>Server Information</h2></div>
+            <div class="atoz-box-title"><h2>Runtime environment</h2></div>
             <div class="atoz-box-tools">
                 <a class="button secondary" style="min-height:28px;font-size:12px" href="/admin/diagnostics">PHP Information</a>
                 <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
@@ -780,7 +780,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
 
     <article class="atoz-box box-info">
         <header class="atoz-box-header">
-            <div class="atoz-box-title"><h2>Script Update / Latest News</h2></div>
+            <div class="atoz-box-title"><h2>Latest release announcements</h2></div>
             <div class="atoz-box-tools">
                 <span class="atoz-badge">Signed update feed</span>
                 <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
