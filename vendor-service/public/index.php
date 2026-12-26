@@ -323,6 +323,9 @@ final class VendorLicenseApi
             'license_id' => $licenseId,
             'installation_id' => $installation,
             'domain' => $domain,
+            'issued_at' => time(),
+            'expires_at' => time() + 30 * 86400,
+            // Retain legacy aliases for existing buyer builds.
             'iat' => time(),
             'exp' => time() + 30 * 86400,
         ];
