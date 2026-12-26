@@ -64,11 +64,15 @@ $localLicenseConfig = $licenseConfigFor('local', 'true', 'false', 'localhost:808
 $productionLicenseConfig = $licenseConfigFor('production', 'true', 'false', 'localhost:8080', '127.0.0.1');
 $remoteLicenseConfig = $licenseConfigFor('local', 'true', 'false', 'seoxtools.com', '203.0.113.10');
 $stagingLicenseConfig = $licenseConfigFor('staging', 'true', 'false', 'localhost', '127.0.0.1');
+$remoteCiLicenseConfig = $licenseConfigFor('testing', 'false', 'false', 'seoxtools.com', '203.0.113.10');
+$localFlagMissingConfig = $licenseConfigFor('local', 'false', 'false', 'localhost:8080', '127.0.0.1');
 $ciLicenseConfig = $licenseConfigFor('testing', 'false', 'false', '127.0.0.1:8080', '127.0.0.1');
 $check('Local license bypass requires APP_ENV=local and loopback host plus address', $localLicenseConfig['enforce'] === false);
 $check('Production always enforces licensing even with local bypass flags', $productionLicenseConfig['enforce'] === true);
 $check('Local bypass flags cannot disable licensing on a public host', $remoteLicenseConfig['enforce'] === true);
 $check('Staging does not inherit the local development bypass', $stagingLicenseConfig['enforce'] === true);
+$check('CI testing bypass cannot be used from a public host', $remoteCiLicenseConfig['enforce'] === true);
+$check('Local bypass requires its explicit environment flag', $localFlagMissingConfig['enforce'] === true);
 $check('CI testing bypass is limited to loopback requests', $ciLicenseConfig['enforce'] === false);
 foreach ($originalLicenseEnv as $key => $value) {
     $value === false ? putenv($key) : putenv($key . '=' . $value);
