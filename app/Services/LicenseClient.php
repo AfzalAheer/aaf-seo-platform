@@ -33,7 +33,7 @@ final class LicenseClient
     {
         $purchaseCode = trim($purchaseCode);
         if (strlen($purchaseCode) < 20 || strlen($purchaseCode) > 100 || !preg_match('/^[A-Za-z0-9-]+$/', $purchaseCode)) {
-            throw new RuntimeException('Enter a valid CodeCanyon purchase code.');
+            throw new RuntimeException('Enter a valid CodeCanyon purchase code or SeoXTools.com license key.');
         }
         if (!preg_match('/^[a-f0-9]{32}$/', $installationId)) {
             throw new RuntimeException('Installation identity is invalid. Reload the installer.');
@@ -93,7 +93,7 @@ final class LicenseClient
             throw new RuntimeException('The license server is temporarily unavailable. Please retry shortly.');
         }
         if ($status !== 200 || ($response['status'] ?? '') !== 'valid') {
-            throw new RuntimeException('Purchase code verification failed. Check the code or contact the product author.');
+            throw new RuntimeException('License verification failed. Check the purchase code or direct license key, then contact the product author if needed.');
         }
 
         $token = (string) ($response['license_token'] ?? '');
@@ -115,12 +115,16 @@ final class LicenseClient
             || !hash_equals($installationId, (string) ($claims['installation_id'] ?? ''))
             || !hash_equals($domain, strtolower((string) ($claims['domain'] ?? '')))
             || (int) ($claims['iat'] ?? 0) > time() + 300
-            || (int) ($claims['exp'] ?? 0) <= time()
+            || (int) ($claims['exp'] ?? $claims['expires_at'] ?? 0) <= time()
             || empty($claims['license_id'])
+            || (string) ($claims['type'] ?? 'customer') !== 'customer'
+            || !in_array((string) ($claims['channel'] ?? 'codecanyon'), ['codecanyon', 'seoxtools'], true)
         ) {
-            throw new RuntimeException('The signed license is invalid, expired, or bound to another installation.');
+            throw new RuntimeException('The signed customer license is invalid, expired, or bound to another installation.');
         }
 
+        $claims['type'] = 'customer';
+        $claims['channel'] = (string) ($claims['channel'] ?? 'codecanyon');
         return ['token' => $token, 'signature' => $signature, 'claims' => $claims];
     }
 
