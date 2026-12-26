@@ -145,8 +145,8 @@ button,
   z-index: 50;
   background: color-mix(in srgb, var(--color-surface) 92%, transparent);
   border-bottom: 1px solid var(--color-border);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  /* Avoid creating a fixed-position containing block: the mobile drawer and
+     its overlay must be positioned against the viewport, not this sticky bar. */
 }
 
 .header-inner {
@@ -959,6 +959,16 @@ html[dir="rtl"] .header-actions {
   }
 }
 
+@media (min-width: 801px) and (max-width: 900px) {
+  /* Keep the full desktop navigation usable just above the drawer breakpoint. */
+  .header-inner { gap: 12px; }
+  .brand { gap: 7px; font-size: 17px; }
+  .brand-mark { width: 34px; height: 34px; }
+  .primary-nav { gap: 0; }
+  .primary-nav a { padding: 8px 6px; font-size: 14px; }
+  .header-actions .button { padding-inline: 10px; white-space: nowrap; }
+}
+
 @media (max-width: 800px) {
   :root {
     --header-height: 64px;
@@ -1001,7 +1011,8 @@ html[dir="rtl"] .header-actions {
   }
 
   html[dir="rtl"] .primary-nav {
-    inset-inline: 0 auto;
+    left: auto;
+    right: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     transform: translateX(105%);
