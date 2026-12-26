@@ -228,14 +228,41 @@ button,
   margin-inline-start: auto;
 }
 
+.mobile-navigation-layer {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 51;
+  height: var(--header-height);
+  pointer-events: none;
+}
+
+.mobile-navigation-layer .primary-nav {
+  width: min(calc(100% - 40px), var(--container));
+  height: 100%;
+  margin-inline: auto;
+  padding-inline-end: 170px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  pointer-events: auto;
+}
+
 .drawer-overlay {
-  display: none;
   position: fixed;
   inset: 0;
-  /* The overlay is nested in .site-header, making it a sibling layer
-     below the fixed navigation drawer but above the page content. */
-  z-index: 80;
+  z-index: 60;
   background: rgba(10, 18, 32, .56);
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition), visibility var(--transition);
+}
+
+.drawer-overlay.open {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .utility-bar {
@@ -960,6 +987,7 @@ html[dir="rtl"] .header-actions {
 }
 
 @media (min-width: 801px) and (max-width: 900px) {
+  .mobile-navigation-layer .primary-nav { padding-inline-end: 145px; }
   /* Keep the full desktop navigation usable just above the drawer breakpoint. */
   .header-inner { gap: 12px; }
   .brand { gap: 7px; font-size: 17px; }
@@ -982,10 +1010,29 @@ html[dir="rtl"] .header-actions {
     display: inline-grid;
   }
 
+  .mobile-navigation-layer {
+    inset: 0;
+    z-index: auto;
+    height: auto;
+    pointer-events: none;
+  }
+
+  .mobile-navigation-layer .primary-nav {
+    width: min(86vw, 340px);
+    margin: 0;
+    padding-inline-end: 0;
+    display: grid;
+    justify-content: stretch;
+    pointer-events: auto;
+  }
+
   .primary-nav {
     position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 90;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: auto;
+    z-index: 70;
     width: min(86vw, 340px);
     height: 100vh;
     height: 100dvh;
@@ -1022,7 +1069,7 @@ html[dir="rtl"] .header-actions {
     transform: translateX(0);
   }
 
-  .drawer-overlay.open {
+  .drawer-overlay {
     display: block;
   }
 
