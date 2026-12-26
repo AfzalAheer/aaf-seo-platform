@@ -79,6 +79,11 @@ final class Response
      *
      * @return mixed
      */
+    public function bodyContent(): string
+    {
+        return $this->body;
+    }
+
     public function statusCode(): int
     {
         return $this->status;
