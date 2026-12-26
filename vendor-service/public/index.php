@@ -215,18 +215,26 @@ final class VendorLicenseApi
         if (!preg_match('/^[a-f0-9]{32}$/', $licenseId) || !preg_match('/^[a-f0-9]{32}$/', $installation)) {
             throw new DomainException('The signed entitlement claims are invalid.');
         }
-        $stmt = $this->db->prepare('SELECT id, revoked_at FROM vendor_licenses WHERE license_id = ? AND installation_id = ? AND domain = ? LIMIT 1');
-        $stmt->execute([$licenseId, $installation, $domain]);
-        $row = $stmt->fetch();
-        if (!is_array($row) || $row['revoked_at'] !== null) {
-            throw new DomainException('License is not active.');
-        }
-        $this->db->prepare('UPDATE vendor_licenses SET last_verified_at = UTC_TIMESTAMP() WHERE id = ?')->execute([$row['id']]);
         $channel = (string) ($claims['channel'] ?? 'codecanyon');
-        if (!in_array($channel, ['codecanyon', 'seoxtools'], true)) {
-            throw new DomainException('The entitlement channel is invalid.');
+        $type = (string) ($claims['type'] ?? 'customer');
+        if ($type !== 'customer' || !in_array($channel, ['codecanyon', 'seoxtools'], true)) {
+            throw new DomainException('The entitlement type or channel is invalid.');
         }
-        if ($channel === 'seoxtools') {
+        if ($channel === 'codecanyon') {
+            $stmt = $this->db->prepare("SELECT id, revoked_at FROM vendor_licenses WHERE license_id = ? AND installation_id = ? AND domain = ? AND channel = 'codecanyon' LIMIT 1");
+            $stmt->execute([$licenseId, $installation, $domain]);
+            $row = $stmt->fetch();
+            if (!is_array($row) || $row['revoked_at'] !== null) {
+                throw new DomainException('License is not active.');
+            }
+            $this->db->prepare('UPDATE vendor_licenses SET last_verified_at = UTC_TIMESTAMP() WHERE id = ?')->execute([$row['id']]);
+        } else {
+            $stmt = $this->db->prepare("SELECT revoked_at FROM vendor_licenses WHERE license_id = ? AND channel = 'seoxtools' LIMIT 1");
+            $stmt->execute([$licenseId]);
+            $license = $stmt->fetch();
+            if (!is_array($license) || $license['revoked_at'] !== null) {
+                throw new DomainException('License is not active.');
+            }
             $activationStmt = $this->db->prepare('SELECT id FROM vendor_license_activations WHERE license_id = ? AND installation_id = ? AND domain = ? AND deactivated_at IS NULL LIMIT 1');
             $activationStmt->execute([$licenseId, $installation, $domain]);
             $activation = $activationStmt->fetch();
