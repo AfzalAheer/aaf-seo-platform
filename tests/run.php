@@ -165,6 +165,97 @@ foreach ($originalLicenseEnv as $key => $value) {
 if ($originalServerHost === null) unset($_SERVER['HTTP_HOST']); else $_SERVER['HTTP_HOST'] = $originalServerHost;
 if ($originalRemoteAddress === null) unset($_SERVER['REMOTE_ADDR']); else $_SERVER['REMOTE_ADDR'] = $originalRemoteAddress;
 
+
+$splitHostLicenseConfig = $licenseConfigFor('local', 'true', 'false', 'seoxtools.com', '127.0.0.1');
+$splitAddressLicenseConfig = $licenseConfigFor('local', 'true', 'false', 'localhost', '203.0.113.10');
+$check('Local bypass rejects a public HTTP_HOST even when REMOTE_ADDR is loopback', $splitHostLicenseConfig['enforce'] === true);
+$check('Local bypass rejects a non-loopback REMOTE_ADDR even when HTTP_HOST is localhost', $splitAddressLicenseConfig['enforce'] === true);
+foreach ($originalLicenseEnv as $key => $value) {
+    $value === false ? putenv($key) : putenv($key . '=' . $value);
+}
+if ($originalServerHost === null) unset($_SERVER['HTTP_HOST']); else $_SERVER['HTTP_HOST'] = $originalServerHost;
+if ($originalRemoteAddress === null) unset($_SERVER['REMOTE_ADDR']); else $_SERVER['REMOTE_ADDR'] = $originalRemoteAddress;
+
+$signingKeypair = sodium_crypto_sign_keypair();
+$testPublicKey = base64_encode(sodium_crypto_sign_publickey($signingKeypair));
+$testSecretKey = sodium_crypto_sign_secretkey($signingKeypair);
+$encodeSignedClaims = static function (array $claims) use ($testSecretKey): array {
+    $json = json_encode($claims, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    $token = rtrim(strtr(base64_encode($json), '+/', '-_'), '=');
+    $signature = sodium_crypto_sign_detached($token, $testSecretKey);
+    return [
+        $token,
+        rtrim(strtr(base64_encode($signature), '+/', '-_'), '='),
+    ];
+};
+$now = time();
+$ownerClaims = [
+    'type' => 'owner',
+    'holder' => 'AfzalAheer',
+    'domain' => 'demo.seoxtools.com',
+    'issued_at' => $now,
+    'expires_at' => $now + 3600,
+];
+[$ownerToken, $ownerSignature] = $encodeSignedClaims($ownerClaims);
+$ownerVerified = App\Services\EntitlementVerifier::verify($ownerToken, $ownerSignature, $testPublicKey, 'demo.seoxtools.com');
+$ownerWrongDomain = App\Services\EntitlementVerifier::verify($ownerToken, $ownerSignature, $testPublicKey, 'other.seoxtools.com');
+$tamperedOwner = App\Services\EntitlementVerifier::verify($ownerToken . 'x', $ownerSignature, $testPublicKey, 'demo.seoxtools.com');
+$expiredClaims = $ownerClaims;
+$expiredClaims['expires_at'] = $now - 1;
+[$expiredToken, $expiredSignature] = $encodeSignedClaims($expiredClaims);
+$expiredOwner = App\Services\EntitlementVerifier::verify($expiredToken, $expiredSignature, $testPublicKey, 'demo.seoxtools.com');
+$check('Ed25519 owner entitlement verifies offline for its exact bound domain', is_array($ownerVerified) && ($ownerVerified['type'] ?? '') === 'owner');
+$check('Owner entitlement rejects a different domain', $ownerWrongDomain === null);
+$check('Owner entitlement rejects tampered payloads', $tamperedOwner === null);
+$check('Owner entitlement rejects expired timestamps', $expiredOwner === null);
+
+$customerBase = [
+    'status' => 'valid',
+    'product_id' => 'aaf-seo-platform',
+    'license_id' => bin2hex(random_bytes(16)),
+    'installation_id' => bin2hex(random_bytes(16)),
+    'domain' => 'customer.example.com',
+    'iat' => $now,
+    'exp' => $now + 3600,
+];
+foreach (['codecanyon', 'seoxtools'] as $channel) {
+    $claims = $customerBase + ['type' => 'customer', 'channel' => $channel];
+    [$token, $signature] = $encodeSignedClaims($claims);
+    $verified = App\Services\EntitlementVerifier::verify($token, $signature, $testPublicKey, 'customer.example.com', $customerBase['installation_id']);
+    $check('Signed customer entitlement verifies channel ' . $channel, is_array($verified) && ($verified['channel'] ?? '') === $channel);
+}
+[$legacyToken, $legacySignature] = $encodeSignedClaims($customerBase);
+$legacyVerified = App\Services\EntitlementVerifier::verify($legacyToken, $legacySignature, $testPublicKey, 'customer.example.com', $customerBase['installation_id']);
+$check('Legacy signed customer entitlement defaults to CodeCanyon', is_array($legacyVerified) && ($legacyVerified['type'] ?? '') === 'customer' && ($legacyVerified['channel'] ?? '') === 'codecanyon');
+
+$cliPath = $root . '/vendor-service/bin/issue-owner-token.php';
+$childEnvironment = getenv();
+$childEnvironment['AAF_LICENSE_SIGNING_SECRET'] = base64_encode($testSecretKey);
+$cliCommand = [PHP_BINARY, $cliPath, '--domain=cli-demo.example.com', '--ttl-days=2'];
+$cliProcess = proc_open($cliCommand, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $cliPipes, null, $childEnvironment);
+$cliOutput = '';
+$cliError = '';
+if (is_resource($cliProcess)) {
+    fclose($cliPipes[0]);
+    $cliOutput = (string) stream_get_contents($cliPipes[1]);
+    $cliError = (string) stream_get_contents($cliPipes[2]);
+    fclose($cliPipes[1]);
+    fclose($cliPipes[2]);
+    $cliStatus = proc_close($cliProcess);
+} else {
+    $cliStatus = 1;
+}
+$cliResult = json_decode($cliOutput, true);
+$cliVerified = is_array($cliResult)
+    ? App\Services\EntitlementVerifier::verify(
+        (string) ($cliResult['token'] ?? ''),
+        (string) ($cliResult['signature'] ?? ''),
+        $testPublicKey,
+        'cli-demo.example.com'
+    )
+    : null;
+$check('Publisher CLI generates an owner token accepted by the buyer verifier', $cliStatus === 0 && is_array($cliVerified), $cliError);
+
 $check('DI container resolution', $container->get('test.value') === 42);
 
 $routerFixture = new AAF\Http\Router();
