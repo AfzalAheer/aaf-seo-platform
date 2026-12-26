@@ -24,8 +24,23 @@ if ($requestedPath === '/install' || $requestedPath === '/install/') {
     exit;
 }
 
+// A new installation remains private until both post-install route checks pass.
+// Existing deployments without this marker retain their established .env behavior.
+$installationStatusPath = $basePath . '/.installation_status';
+if (($GLOBALS['AAF_INSTALL_BOOT_VERIFY'] ?? false) !== true
+    && is_file($installationStatusPath)
+    && trim((string) @file_get_contents($installationStatusPath)) !== 'complete') {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' || ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'HEAD') {
+        header('Location: /install', true, 302);
+        exit;
+    }
+    http_response_code(503);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['error' => 'Installation verification pending', 'installer' => '/install']);
+    exit;
+}
+
 // Never expose the public tools frontend before the installer has completed.
-// The installer writes .env only after schema creation and admin seeding succeed.
 if (!is_file($basePath . '/.env')) {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' || ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'HEAD') {
         header('Location: /install', true, 302);
@@ -61,7 +76,9 @@ $addonLoadReport = (new AddonProviderLoader(
 $container->get(HookManager::class)->doAction('aaf.booted', $container);
 
 $security->configureSecureSession($request);
-$security->applyHttpHeaders($request);
+if (($GLOBALS['AAF_INSTALL_BOOT_VERIFY'] ?? false) !== true) {
+    $security->applyHttpHeaders($request);
+}
 $security->csrfToken();
 
 require $basePath . '/routes/api.php';
@@ -115,8 +132,14 @@ if ($redirect === null) {
     $redirect = $redirectManager->find($request->path());
 }
 if ($redirect !== null) {
-    (new Response())->status((int) $redirect['status'])->header('Location', (string) $redirect['target'])->send();
-    exit;
+    if (($GLOBALS['AAF_INSTALL_BOOT_VERIFY'] ?? false) === true) {
+        // Preserve the real homepage redirect status for the verifier without
+        // terminating the installer request that is dispatching both routes.
+        $GLOBALS['AAF_INSTALL_BOOT_VERIFY_INITIAL_REDIRECT'] = $redirect;
+    } else {
+        (new Response())->status((int) $redirect['status'])->header('Location', (string) $redirect['target'])->send();
+        exit;
+    }
 }
 
 $pipeline->use(new \AAF\Security\CsrfMiddleware($security));
@@ -215,6 +238,45 @@ $pipeline->use(static function (Request $request, callable $next) use ($config, 
     }
     return $next($request);
 });
+
+if (($GLOBALS['AAF_INSTALL_BOOT_VERIFY'] ?? false) === true) {
+    $verificationResults = [];
+    $verificationPaths = $GLOBALS['AAF_INSTALL_BOOT_VERIFY_PATHS'] ?? ['/', '/admin/login'];
+    $initialHomepageRedirect = $GLOBALS['AAF_INSTALL_BOOT_VERIFY_INITIAL_REDIRECT'] ?? null;
+    foreach ($verificationPaths as $verificationPath) {
+        $verificationPath = is_string($verificationPath) ? $verificationPath : '/';
+        if ($verificationPath === '/' && is_array($initialHomepageRedirect)) {
+            $verificationResults[$verificationPath] = [
+                'status' => (int) ($initialHomepageRedirect['status'] ?? 302),
+                'body' => '',
+            ];
+            continue;
+        }
+        $probeServer = $_SERVER;
+        $probeServer['REQUEST_METHOD'] = 'GET';
+        $probeServer['REQUEST_URI'] = $verificationPath;
+        $probeServer['SCRIPT_NAME'] = (string) ($GLOBALS['AAF_INSTALL_BOOT_VERIFY_SCRIPT_NAME'] ?? '/index.php');
+        $probeServer['REMOTE_ADDR'] = '127.0.0.1';
+        $probeRequest = new Request($probeServer, [], [], [], []);
+        try {
+            $probeResponse = $pipeline->run(
+                $probeRequest,
+                static fn(Request $routeRequest): Response => $router->dispatch($routeRequest)
+            );
+            $verificationResults[$verificationPath] = [
+                'status' => $probeResponse->statusCode(),
+                'body' => $probeResponse->bodyContent(),
+            ];
+        } catch (Throwable $exception) {
+            error_log('[AAF post-install route check] ' . $verificationPath . ': ' . $exception::class . ': ' . $exception->getMessage());
+            $verificationResults[$verificationPath] = ['status' => 500, 'body' => ''];
+        }
+    }
+    $GLOBALS['AAF_INSTALL_BOOT_VERIFY_RESULTS'] = $verificationResults;
+    unset($GLOBALS['AAF_INSTALL_BOOT_VERIFY_INITIAL_REDIRECT']);
+    restore_exception_handler();
+    return;
+}
 
 $response = $pipeline->run($request, static fn(Request $request): Response => $router->dispatch($request));
 $response->send();

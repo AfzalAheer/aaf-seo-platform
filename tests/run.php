@@ -24,6 +24,91 @@ $check = static function (string $name, bool $condition, string $detail = '') us
     }
 };
 
+$envTestKey = 'AAF_ENVLOADER_TEST_' . strtoupper(bin2hex(random_bytes(4)));
+$envTestValue = "db-password=one\ntwo\nAPP_KEY=attacker-value";
+$envTestFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . $envTestKey . '.env';
+file_put_contents($envTestFile, $envTestKey . '=' . json_encode($envTestValue, JSON_THROW_ON_ERROR) . PHP_EOL);
+(new AAF\Support\EnvLoader())->load($envTestFile);
+$check('EnvLoader safely decodes escaped multiline values without creating extra entries', getenv($envTestKey) === $envTestValue);
+putenv($envTestKey);
+unset($_ENV[$envTestKey]);
+@unlink($envTestFile);
+
+$bootVerifier = new App\Services\PostInstallBootVerifier();
+$successfulBootVerification = $bootVerifier->verify(static fn(array $paths): array => [
+    '/' => [
+        'status' => 200,
+        'body' => json_encode(['name' => 'AAF SEO Platform', 'status' => 'ok', 'csrf_token' => 'test-token'], JSON_THROW_ON_ERROR),
+    ],
+    '/admin/login' => [
+        'status' => 200,
+        'body' => '<form method="post" action="/auth/admin-login"><input name="email"><input name="password"></form>',
+    ],
+]);
+$check(
+    'Post-install verifier accepts a healthy homepage and rendered administrator sign-in form',
+    $successfulBootVerification['success'] === true
+        && ($successfulBootVerification['checks']['homepage']['passed'] ?? false) === true
+        && ($successfulBootVerification['checks']['admin_login']['passed'] ?? false) === true
+);
+$failedBootVerification = $bootVerifier->verify(static fn(array $paths): array => [
+    '/' => ['status' => 200, 'body' => '{"status":"ok"}'],
+    '/admin/login' => ['status' => 500, 'body' => 'Internal Server Error'],
+]);
+$check(
+    'Post-install verifier blocks completion when administrator sign-in boot fails',
+    $failedBootVerification['success'] === false
+        && ($failedBootVerification['checks']['admin_login']['passed'] ?? true) === false
+        && str_contains($failedBootVerification['message'], '/admin/login')
+        && str_contains($failedBootVerification['message'], 'not been marked complete')
+);
+$fatalOutputBootVerification = $bootVerifier->verify(static fn(array $paths): array => [
+    '/' => ['status' => 200, 'body' => '<b>Fatal error</b>: simulated boot failure'],
+    '/admin/login' => [
+        'status' => 200,
+        'body' => '<form method="post" action="/auth/admin-login"><input name="email"><input name="password"></form>',
+    ],
+]);
+$check(
+    'Post-install verifier rejects fatal PHP output even if the route status is HTTP 200',
+    $fatalOutputBootVerification['success'] === false
+        && ($fatalOutputBootVerification['checks']['homepage']['passed'] ?? true) === false
+);
+
+$installerSource = (string) file_get_contents($root . '/install/index.php');
+$verificationGuardPosition = strpos($installerSource, "if (!\$bootVerification['success'])");
+$completionMarkerPosition = strpos($installerSource, "\$success[] = 'Installation completed.';");
+$check(
+    'Installer completion marker is reached only after the post-install boot verification guard',
+    $verificationGuardPosition !== false
+        && $completionMarkerPosition !== false
+        && $verificationGuardPosition < $completionMarkerPosition
+);
+
+$frontControllerSource = (string) file_get_contents($root . '/public/index.php');
+$markerGatePosition = strpos($frontControllerSource, "'/.installation_status'");
+$frontControllerBootstrapPosition = strpos($frontControllerSource, "require \$basePath . '/vendor/autoload.php';");
+$check(
+    'Public frontend remains gated while a new installation is still being verified',
+    $markerGatePosition !== false
+        && $frontControllerBootstrapPosition !== false
+        && $markerGatePosition < $frontControllerBootstrapPosition
+        && str_contains($frontControllerSource, "!== 'complete'")
+        && str_contains($frontControllerSource, "header('Location: /install'")
+);
+$check(
+    'Installer writes the completion marker only after both route boot checks succeed',
+    strpos($installerSource, "'installing' . PHP_EOL") !== false
+        && strpos($installerSource, "'complete' . PHP_EOL") > $verificationGuardPosition
+);
+$check(
+    'Internal verification uses the real middleware pipeline and router for both routes',
+    str_contains($frontControllerSource, "\$GLOBALS['AAF_INSTALL_BOOT_VERIFY']") 
+        && str_contains($frontControllerSource, "\$pipeline->run(")
+        && str_contains($frontControllerSource, "\$router->dispatch(\$routeRequest)")
+        && str_contains($frontControllerSource, "'/admin/login'")
+);
+
 $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
 $syntaxFailures = [];
 foreach ($iterator as $file) {
@@ -44,6 +129,42 @@ $check('100% PHP 8.2+ syntax', $syntaxFailures === [], implode('; ', $syntaxFail
 
 $container = new AAF\Container\Container();
 $container->instance('test.value', 42);
+
+$originalLicenseEnv = [
+    'APP_ENV' => getenv('APP_ENV'),
+    'AAF_LOCAL_INSTALL_MODE' => getenv('AAF_LOCAL_INSTALL_MODE'),
+    'AAF_LICENSE_ENFORCEMENT' => getenv('AAF_LICENSE_ENFORCEMENT'),
+];
+$originalServerHost = $_SERVER['HTTP_HOST'] ?? null;
+$originalRemoteAddress = $_SERVER['REMOTE_ADDR'] ?? null;
+$licenseConfigFor = static function (string $environment, string $localMode, string $enforcement, string $host, string $remote): array {
+    putenv('APP_ENV=' . $environment);
+    putenv('AAF_LOCAL_INSTALL_MODE=' . $localMode);
+    putenv('AAF_LICENSE_ENFORCEMENT=' . $enforcement);
+    $_SERVER['HTTP_HOST'] = $host;
+    $_SERVER['REMOTE_ADDR'] = $remote;
+    return require dirname(__DIR__) . '/config/license.php';
+};
+$localLicenseConfig = $licenseConfigFor('local', 'true', 'false', 'localhost:8080', '127.0.0.1');
+$productionLicenseConfig = $licenseConfigFor('production', 'true', 'false', 'localhost:8080', '127.0.0.1');
+$remoteLicenseConfig = $licenseConfigFor('local', 'true', 'false', 'seoxtools.com', '203.0.113.10');
+$stagingLicenseConfig = $licenseConfigFor('staging', 'true', 'false', 'localhost', '127.0.0.1');
+$remoteCiLicenseConfig = $licenseConfigFor('testing', 'false', 'false', 'seoxtools.com', '203.0.113.10');
+$localFlagMissingConfig = $licenseConfigFor('local', 'false', 'false', 'localhost:8080', '127.0.0.1');
+$ciLicenseConfig = $licenseConfigFor('testing', 'false', 'false', '127.0.0.1:8080', '127.0.0.1');
+$check('Local license bypass requires APP_ENV=local and loopback host plus address', $localLicenseConfig['enforce'] === false);
+$check('Production always enforces licensing even with local bypass flags', $productionLicenseConfig['enforce'] === true);
+$check('Local bypass flags cannot disable licensing on a public host', $remoteLicenseConfig['enforce'] === true);
+$check('Staging does not inherit the local development bypass', $stagingLicenseConfig['enforce'] === true);
+$check('CI testing bypass cannot be used from a public host', $remoteCiLicenseConfig['enforce'] === true);
+$check('Local bypass requires its explicit environment flag', $localFlagMissingConfig['enforce'] === true);
+$check('CI testing bypass is limited to loopback requests', $ciLicenseConfig['enforce'] === false);
+foreach ($originalLicenseEnv as $key => $value) {
+    $value === false ? putenv($key) : putenv($key . '=' . $value);
+}
+if ($originalServerHost === null) unset($_SERVER['HTTP_HOST']); else $_SERVER['HTTP_HOST'] = $originalServerHost;
+if ($originalRemoteAddress === null) unset($_SERVER['REMOTE_ADDR']); else $_SERVER['REMOTE_ADDR'] = $originalRemoteAddress;
+
 $check('DI container resolution', $container->get('test.value') === 42);
 
 $routerFixture = new AAF\Http\Router();

@@ -5,3 +5,4 @@ storage/sessions/*
 storage/cache/*
 storage/analytics/*
 storage/updates/snapshots/*
+.installation_status

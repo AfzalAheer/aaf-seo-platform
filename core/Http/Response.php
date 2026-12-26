@@ -75,9 +75,15 @@ final class Response
     }
 
     /**
-     * Execute the statusCode operation.
-     *
-     * @return mixed
+     * Return the response body without sending headers or output.
+     */
+    public function bodyContent(): string
+    {
+        return $this->body;
+    }
+
+    /**
+     * Return the HTTP status code configured for this response.
      */
     public function statusCode(): int
     {

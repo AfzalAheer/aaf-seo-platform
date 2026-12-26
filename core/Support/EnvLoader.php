@@ -35,7 +35,12 @@ final class EnvLoader
             [$key, $value] = explode('=', $line, 2);
             $key = trim($key);
             $value = trim($value);
-            if (strlen($value) >= 2 && (($value[0] === '"' && $value[strlen($value) - 1] === '"') || ($value[0] === "'" && $value[strlen($value) - 1] === "'"))) {
+            if (strlen($value) >= 2 && $value[0] === '"' && $value[strlen($value) - 1] === '"') {
+                // Installer-generated values use JSON string escaping so quotes,
+                // backslashes and newlines cannot create additional .env entries.
+                $decoded = json_decode($value, true);
+                $value = is_string($decoded) ? $decoded : substr($value, 1, -1);
+            } elseif (strlen($value) >= 2 && $value[0] === "'" && $value[strlen($value) - 1] === "'") {
                 $value = substr($value, 1, -1);
             }
             if (!array_key_exists($key, $_ENV)) {

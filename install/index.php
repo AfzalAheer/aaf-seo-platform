@@ -39,7 +39,7 @@ $localDevelopmentMode = $appEnvironment === 'local'
     && $isLoopbackAddress
     && $isLoopbackHost;
 
-$requiredExtensions = ['pdo', 'mbstring', 'openssl', 'json', 'sodium'];
+$requiredExtensions = ['pdo', 'mbstring', 'openssl', 'json', 'sodium', 'curl', 'fileinfo'];
 $missingExtensions = array_values(array_filter($requiredExtensions, static fn(string $extension): bool => !extension_loaded($extension)));
 $pdoMysql = in_array('mysql', PDO::getAvailableDrivers(), true);
 
@@ -54,9 +54,31 @@ $writableDirectories = array_filter([
     $basePath . '/storage',
     $basePath . '/storage/cache',
     $basePath . '/storage/logs',
+    $basePath . '/storage/sessions',
     $basePath . '/addons',
     $basePath . '/themes',
 ], static fn(string $directory): bool => is_dir($directory) && is_writable($directory));
+
+$requiredWritablePaths = [
+    $basePath,
+    $basePath . '/storage',
+    $basePath . '/storage/cache',
+    $basePath . '/storage/logs',
+    $basePath . '/storage/sessions',
+    $basePath . '/addons',
+    $basePath . '/themes',
+];
+$permissionsPass = true;
+foreach ($requiredWritablePaths as $requiredPath) {
+    if (!is_dir($requiredPath) || !is_writable($requiredPath)) {
+        $permissionsPass = false;
+        break;
+    }
+}
+$requirementsPass = version_compare(PHP_VERSION, '8.2.0', '>=')
+    && $pdoMysql
+    && $missingExtensions === []
+    && $permissionsPass;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $submittedToken = (string) ($_POST['_csrf'] ?? '');
@@ -64,9 +86,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         http_response_code(419);
         exit('Invalid CSRF token. Reload the installer and try again.');
     }
-    if ($step === 1) {
-        $step = 2;
-        $success[] = 'Server requirements checked. Continue with database and license setup.';
+    if (!$requirementsPass && $step > 1) {
+        // A direct POST to a later step cannot bypass the requirements gate.
+        $step = 1;
+        $errors[] = 'Server requirements or directory permissions are not satisfied. Fix every failed check before continuing.';
+    } elseif ($step === 1) {
+        if (!$requirementsPass) {
+            $errors[] = 'Server requirements or directory permissions are not satisfied. Fix every failed check before continuing.';
+        } else {
+            $step = 2;
+            $success[] = 'Server requirements checked. Continue with database and license setup.';
+        }
     } elseif ($step === 2) {
         $hasLocalInstallState = $localDevelopmentMode;
         if ($hasLocalInstallState) {
@@ -99,8 +129,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $password = (string) ($_POST['db_password'] ?? '');
         if (!$pdoMysql) {
             $errors[] = 'PDO MySQL driver is not available.';
-        } elseif ($database === '') {
-            $errors[] = 'Database name is required.';
+        } elseif ($database === '' || preg_match('/^[A-Za-z0-9_$-]{1,64}$/', $database) !== 1) {
+            $errors[] = 'Database name must contain only letters, numbers, underscores, dollar signs or hyphens (maximum 64 characters).';
+        } elseif ($host === '' || preg_match('/^[A-Za-z0-9._:\[\]-]{1,255}$/', $host) !== 1 || $port < 1 || $port > 65535) {
+            $errors[] = 'Database host or port is invalid.';
+        } elseif (str_contains($username, "\0") || str_contains($password, "\0")) {
+            $errors[] = 'Database credentials contain an unsupported null byte.';
         } else {
             try {
                 new PDO("mysql:host={$host};port={$port};dbname={$database};charset=utf8mb4", $username, $password, [
@@ -108,8 +142,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     PDO::ATTR_EMULATE_PREPARES => false,
                 ]);
                 $appUrl = trim((string) ($_POST['app_url'] ?? ''));
-                if (filter_var($appUrl, FILTER_VALIDATE_URL) === false || !in_array(strtolower((string) parse_url($appUrl, PHP_URL_SCHEME)), ['http', 'https'], true)) {
-                    throw new RuntimeException('Enter a valid website URL beginning with http:// or https://.');
+                $appUrlParts = parse_url($appUrl);
+                if (filter_var($appUrl, FILTER_VALIDATE_URL) === false
+                    || !is_array($appUrlParts)
+                    || !in_array(strtolower((string) ($appUrlParts['scheme'] ?? '')), ['http', 'https'], true)
+                    || empty($appUrlParts['host'])
+                    || isset($appUrlParts['user'])
+                    || isset($appUrlParts['pass'])
+                ) {
+                    throw new RuntimeException('Enter a valid website URL beginning with http:// or https://, without embedded credentials.');
                 }
                 $_SESSION['aaf_install_db'] = compact('host', 'port', 'database', 'username', 'password');
                 $_SESSION['aaf_install_app_url'] = rtrim($appUrl, '/');
@@ -161,33 +202,70 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
 
                 (new Database\Seeds\InitialSeeder())->run($pdo, (string) $admin['adminName'], (string) $admin['adminEmail'], $passwordHash);
+                $envValue = static fn(string $value): string => json_encode(
+                    $value,
+                    JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
+                );
                 $env = [
-                    'APP_NAME="AAF SEO Platform"',
-                    'APP_ENV=' . ($localInstall ? 'local' : 'production'),
+                    'APP_NAME=' . $envValue('AAF SEO Platform'),
+                    'APP_ENV=' . $envValue($localInstall ? 'local' : 'production'),
                     'APP_DEBUG=' . ($localInstall ? 'true' : 'false'),
                     'AAF_LOCAL_INSTALL_MODE=' . ($localInstall ? 'true' : 'false'),
-                    'APP_URL=' . (string) ($_SESSION['aaf_install_app_url'] ?? 'http://localhost'),
-                    'DB_HOST=' . $db['host'],
-                    'DB_PORT=' . $db['port'],
-                    'DB_DATABASE=' . $db['database'],
-                    'DB_USERNAME=' . $db['username'],
-                    'DB_PASSWORD=' . $db['password'],
-                    'SESSION_SAVE_PATH=storage/sessions',
-                    'APP_KEY=' . bin2hex(random_bytes(32)),
-                    'APP_INSTALLATION_ID=' . $installationId,
-                    'APP_LICENSE_TOKEN=' . (string) $license['token'],
-                    'APP_LICENSE_SIGNATURE=' . (string) $license['signature'],
-                    'AAF_LICENSE_PUBLIC_KEY=' . $licensePublicKey,
-                    'AAF_LICENSE_API_URL=' . $licenseApiUrl,
+                    'APP_URL=' . $envValue((string) ($_SESSION['aaf_install_app_url'] ?? 'http://localhost')),
+                    'DB_HOST=' . $envValue((string) $db['host']),
+                    'DB_PORT=' . (int) $db['port'],
+                    'DB_DATABASE=' . $envValue((string) $db['database']),
+                    'DB_USERNAME=' . $envValue((string) $db['username']),
+                    'DB_PASSWORD=' . $envValue((string) $db['password']),
+                    'SESSION_SAVE_PATH=' . $envValue('storage/sessions'),
+                    'APP_KEY=' . $envValue(bin2hex(random_bytes(32))),
+                    'APP_INSTALLATION_ID=' . $envValue($installationId),
+                    'APP_LICENSE_TOKEN=' . $envValue((string) $license['token']),
+                    'APP_LICENSE_SIGNATURE=' . $envValue((string) $license['signature']),
+                    'AAF_LICENSE_PUBLIC_KEY=' . $envValue($licensePublicKey),
+                    'AAF_LICENSE_API_URL=' . $envValue($licenseApiUrl),
                     'AAF_LICENSE_ENFORCEMENT=' . ($localInstall ? 'false' : 'true'),
                 ];
+                // Keep public routes gated while the newly written environment
+                // is being boot-verified. Existing installs without this marker
+                // continue to use their current .env-based activation behavior.
+                if (file_put_contents($basePath . '/.installation_status', 'installing' . PHP_EOL, LOCK_EX) === false) {
+                    throw new RuntimeException('Unable to write the installation verification status file.');
+                }
                 if (file_put_contents($basePath . '/.env', implode(PHP_EOL, $env) . PHP_EOL, LOCK_EX) === false) {
                     throw new RuntimeException('Unable to write the application environment file.');
                 }
                 $installationLogs[] = 'Administrator account initialized.';
                 $installationLogs[] = 'Application environment configuration saved.';
+
+                // Verify through the real application bootstrap/router in-process.
+                // This avoids shared-hosting loopback restrictions and does not
+                // depend on cURL requests to the site's own public hostname.
+                $bootVerification = (new \App\Services\PostInstallBootVerifier())->verifyApplication(
+                    $basePath,
+                    (string) ($_SESSION['aaf_install_app_url'] ?? 'http://localhost')
+                );
+
+                if (!$bootVerification['success']) {
+                    throw new RuntimeException($bootVerification['message']);
+                }
+                if (file_put_contents($basePath . '/.installation_status', 'complete' . PHP_EOL, LOCK_EX) === false) {
+                    throw new RuntimeException('Both application routes booted, but the installation completion marker could not be saved. Installation is not marked complete.');
+                }
+
+                $installationLogs[] = 'Public homepage boot verified (HTTP 200).';
+                $installationLogs[] = 'Administrator sign-in form boot verified (HTTP 200).';
                 $installationLogs[] = 'Installation completed successfully.';
                 $_SESSION['aaf_install_logs'] = $installationLogs;
+                // Clear sensitive wizard state only after both live routes pass.
+                unset(
+                    $_SESSION['aaf_install_admin'],
+                    $_SESSION['aaf_install_db'],
+                    $_SESSION['aaf_install_license'],
+                    $_SESSION['aaf_install_local_mode'],
+                    $_SESSION['aaf_install_app_url']
+                );
+                session_regenerate_id(true);
                 $success[] = 'Installation completed.';
             } catch (Throwable $exception) {
                 $errors[] = 'Installation failed: ' . $exception->getMessage();
