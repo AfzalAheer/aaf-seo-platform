@@ -245,6 +245,10 @@ button,
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
+  pointer-events: none;
+}
+
+.mobile-navigation-layer .primary-nav a {
   pointer-events: auto;
 }
 
