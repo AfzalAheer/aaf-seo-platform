@@ -33,7 +33,7 @@ final class LicenseClient
     {
         $purchaseCode = trim($purchaseCode);
         if (strlen($purchaseCode) < 20 || strlen($purchaseCode) > 100 || !preg_match('/^[A-Za-z0-9-]+$/', $purchaseCode)) {
-            throw new RuntimeException('Enter a valid CodeCanyon purchase code.');
+            throw new RuntimeException('Enter a valid CodeCanyon purchase code or SeoXTools.com license key.');
         }
         if (!preg_match('/^[a-f0-9]{32}$/', $installationId)) {
             throw new RuntimeException('Installation identity is invalid. Reload the installer.');
@@ -93,7 +93,7 @@ final class LicenseClient
             throw new RuntimeException('The license server is temporarily unavailable. Please retry shortly.');
         }
         if ($status !== 200 || ($response['status'] ?? '') !== 'valid') {
-            throw new RuntimeException('Purchase code verification failed. Check the code or contact the product author.');
+            throw new RuntimeException('License verification failed. Check the purchase code or direct license key, then contact the product author if needed.');
         }
 
         $token = (string) ($response['license_token'] ?? '');
@@ -115,12 +115,16 @@ final class LicenseClient
             || !hash_equals($installationId, (string) ($claims['installation_id'] ?? ''))
             || !hash_equals($domain, strtolower((string) ($claims['domain'] ?? '')))
             || (int) ($claims['iat'] ?? 0) > time() + 300
-            || (int) ($claims['exp'] ?? 0) <= time()
+            || (int) ($claims['exp'] ?? $claims['expires_at'] ?? 0) <= time()
             || empty($claims['license_id'])
+            || (string) ($claims['type'] ?? 'customer') !== 'customer'
+            || !in_array((string) ($claims['channel'] ?? 'codecanyon'), ['codecanyon', 'seoxtools'], true)
         ) {
-            throw new RuntimeException('The signed license is invalid, expired, or bound to another installation.');
+            throw new RuntimeException('The signed customer license is invalid, expired, or bound to another installation.');
         }
 
+        $claims['type'] = 'customer';
+        $claims['channel'] = (string) ($claims['channel'] ?? 'codecanyon');
         return ['token' => $token, 'signature' => $signature, 'claims' => $claims];
     }
 
@@ -179,28 +183,7 @@ final class LicenseClient
 
     public static function validateStoredToken(string $token, string $signature, string $publicKeyBase64, string $installationId, string $domain): bool
     {
-        if (!function_exists('sodium_crypto_sign_verify_detached') || $token === '' || $signature === '') {
-            return false;
-        }
-        $publicKey = base64_decode($publicKeyBase64, true);
-        $signatureBytes = self::decodeBase64Url($signature);
-        $claimsJson = self::decodeBase64Url($token);
-        if ($publicKey === false || strlen($publicKey) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES
-            || $signatureBytes === false || strlen($signatureBytes) !== SODIUM_CRYPTO_SIGN_BYTES
-            || $claimsJson === false
-            || !sodium_crypto_sign_verify_detached($signatureBytes, $token, $publicKey)
-        ) {
-            return false;
-        }
-        $claims = json_decode($claimsJson, true);
-        return is_array($claims)
-            && ($claims['status'] ?? '') === 'valid'
-            && ($claims['product_id'] ?? '') === self::PRODUCT_ID
-            && hash_equals($installationId, (string) ($claims['installation_id'] ?? ''))
-            && hash_equals(strtolower($domain), strtolower((string) ($claims['domain'] ?? '')))
-            && !empty($claims['license_id'])
-            && (int) ($claims['iat'] ?? 0) <= time() + 300
-            && (int) ($claims['exp'] ?? 0) > time();
+        return EntitlementVerifier::verify($token, $signature, $publicKeyBase64, $domain, $installationId) !== null;
     }
 
     private static function decodeBase64Url(string $value): string|false
