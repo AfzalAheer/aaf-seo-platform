@@ -82,7 +82,7 @@ function aaf_default_layout(string $title, string $content, string $description 
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="$csrfToken">
   <meta name="description" content="$descriptionText">\n  $keywordsTag\n  <meta property="og:title" content="$ogTitle">\n  <meta property="og:description" content="$ogDescription">\n  <meta property="og:url" content="$canonicalUrl">
-  <meta name="theme-color" content="#3157d5">
+  <meta name="theme-color" content="#166534">
   <title>$titleText · AAF Platform</title>
   <link rel="canonical" href="$canonicalUrl">
   <link rel="stylesheet" href="$baseUrl/themes/aaf-default/assets/theme.css">
@@ -92,7 +92,6 @@ function aaf_default_layout(string $title, string $content, string $description 
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
-  <div class="drawer-overlay" aria-hidden="true"></div>
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="$baseUrl/" aria-label="AAF Platform home">
@@ -100,19 +99,23 @@ function aaf_default_layout(string $title, string $content, string $description 
         <span>AAF Platform</span>
       </a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation">☰</button>
-      <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
-        <a href="$baseUrl/tools">Tools</a>
-        <a href="$baseUrl/category/seo">Categories</a>
-        <a href="$baseUrl/blog">Blog</a>
-        <a href="$baseUrl/dashboard">Dashboard</a>
-        <a href="$baseUrl/login">Sign in</a>
-      </nav>
       <div class="header-actions">
         <button class="icon-button hide-mobile" type="button" data-theme-action="dark" aria-pressed="false" aria-label="Toggle dark mode">◐</button>
         <a class="button hide-mobile" href="$baseUrl/register">Create account</a>
       </div>
     </div>
   </header>
+
+  <div class="mobile-navigation-layer">
+    <div class="drawer-overlay" aria-hidden="true"></div>
+    <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation" aria-hidden="true">
+      <a href="$baseUrl/tools">Tools</a>
+      <a href="$baseUrl/category/seo">Categories</a>
+      <a href="$baseUrl/blog">Blog</a>
+      <a href="$baseUrl/dashboard">Dashboard</a>
+      <a href="$baseUrl/login">Sign in</a>
+    </nav>
+  </div>
 
   <aside class="utility-bar" aria-label="Accessibility settings">
     <div class="container utility-inner">

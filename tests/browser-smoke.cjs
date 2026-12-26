@@ -23,37 +23,137 @@ const { chromium } = require('playwright');
     await anonymousContext.close();
 
     // Existing public responsive smoke coverage.
-    for (const width of [360, 390, 768, 1280]) {
+    for (const width of [320, 360, 390, 600, 768, 800, 801, 1024, 1280]) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       const pageErrors = [];
-      const assetStatuses = [];
+      const assetStatuses = { css: [], js: [] };
       page.on('pageerror', error => pageErrors.push(error.message));
       page.on('response', response => {
-        if (response.url().includes('/themes/aaf-default/assets/theme.js')) assetStatuses.push(response.status());
+        if (response.url().includes('/themes/aaf-default/assets/theme.css')) assetStatuses.css.push(response.status());
+        if (response.url().includes('/themes/aaf-default/assets/theme.js')) assetStatuses.js.push(response.status());
       });
 
-      for (const route of ['/login', '/register']) {
+      for (const route of ['/tools', '/category/seo', '/login', '/register', '/password/reset', '/email/verify?token=' + 'a'.repeat(64)]) {
         const response = await page.goto(baseURL + route, { waitUntil: 'networkidle' });
         record(!!response && response.status() === 200, route + ' did not return HTTP 200 at ' + width + 'px.');
         const heading = await page.locator('main h1').first().textContent().catch(() => '');
         record(!!heading && heading.trim() !== '', route + ' has no main heading at ' + width + 'px.');
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
         record(!overflow, route + ' has horizontal page overflow at ' + width + 'px.');
+        if (route === '/login' || route === '/register' || route === '/password/reset' || route.startsWith('/email/verify')) {
+          const card = page.locator('.auth-card').first();
+          const cardCount = await card.count();
+          if (cardCount === 0) {
+            const diagnostic = (await page.locator('body').innerText().catch(() => '(body unavailable)')).slice(0, 700);
+            record(false, route + ' returned without .auth-card at ' + width + 'px; HTTP='
+              + (response ? response.status() : 'none') + '; heading=' + heading + '; body=' + diagnostic);
+          } else {
+            record(await card.isVisible(), route + ' has no visible authentication card at ' + width + 'px.');
+            const fits = await card.evaluate((el, viewportWidth) => {
+              const rect = el.getBoundingClientRect();
+              return rect.left >= -1 && rect.right <= viewportWidth + 1;
+            }, width);
+            record(fits, route + ' authentication card does not fit the viewport at ' + width + 'px.');
+            const primaryAction = page.locator('.auth-form button').first();
+            record(await primaryAction.count() > 0 && await primaryAction.isVisible(), route + ' primary action is not visible at ' + width + 'px.');
+          }
+        }
       }
 
-      record(assetStatuses.includes(200), 'Theme JavaScript did not load successfully at ' + width + 'px.');
+      record(assetStatuses.css.includes(200), 'Theme CSS did not load successfully at ' + width + 'px.');
+      record(assetStatuses.js.includes(200), 'Theme JavaScript did not load successfully at ' + width + 'px.');
       record(pageErrors.length === 0, 'Browser JavaScript error at ' + width + 'px: ' + pageErrors.join(' | '));
 
       await page.goto(baseURL + '/login', { waitUntil: 'networkidle' });
       if (width <= 800) {
         const toggle = page.locator('.menu-toggle');
+        const drawerStructure = await page.evaluate(() => {
+          const header = document.querySelector('.site-header');
+          const overlay = document.querySelector('.drawer-overlay');
+          const drawer = document.querySelector('#primary-nav');
+          return {
+            overlayOutsideHeader: !!header && !!overlay && !header.contains(overlay),
+            drawerOutsideHeader: !!header && !!drawer && !header.contains(drawer),
+            headerZ: getComputedStyle(header).zIndex,
+            overlayZ: getComputedStyle(overlay).zIndex,
+            drawerZ: getComputedStyle(drawer).zIndex
+          };
+        });
+        record(drawerStructure.overlayOutsideHeader && drawerStructure.drawerOutsideHeader,
+          'Mobile overlay and drawer must be outside the sticky header: ' + JSON.stringify(drawerStructure));
+        record(drawerStructure.headerZ === '50' && drawerStructure.overlayZ === '60' && drawerStructure.drawerZ === '70',
+          'Mobile navigation z-index hierarchy is incorrect: ' + JSON.stringify(drawerStructure));
         record(await toggle.isVisible(), 'Mobile menu toggle is not visible at ' + width + 'px.');
         if (await toggle.isVisible()) {
           await toggle.click();
           record(await toggle.getAttribute('aria-expanded') === 'true', 'Mobile navigation did not open at ' + width + 'px.');
-          record(await page.locator('#primary-nav a').first().isVisible(), 'Mobile navigation links are not visible at ' + width + 'px.');
+          record(await toggle.getAttribute('aria-label') === 'Close navigation', 'Mobile menu button label did not update when opened.');
+          const firstNavLink = page.locator('#primary-nav a').first();
+          record(await firstNavLink.isVisible(), 'Mobile navigation links are not visible at ' + width + 'px.');
+          record(await firstNavLink.evaluate(el => document.activeElement === el), 'Opening the mobile navigation did not move keyboard focus into the drawer.');
+          record(await page.locator('#primary-nav').evaluate(el => !el.inert && el.getAttribute('aria-hidden') === 'false'), 'Open mobile navigation is still inert or hidden from assistive technology.');
+          record(await page.locator('.drawer-overlay').evaluate(el => getComputedStyle(el).visibility === 'visible' && getComputedStyle(el).pointerEvents === 'auto' && el.getAttribute('aria-hidden') === 'false'), 'Open drawer overlay is not visible and interactive.');
+          const lastNavLink = page.locator('#primary-nav a').last();
+          await page.keyboard.press('Shift+Tab');
+          record(await lastNavLink.evaluate(el => document.activeElement === el), 'Shift+Tab did not wrap focus to the last mobile navigation link.');
+          await page.keyboard.press('Tab');
+          record(await firstNavLink.evaluate(el => document.activeElement === el), 'Tab did not wrap focus to the first mobile navigation link.');
+          record(await page.locator('body').evaluate(el => getComputedStyle(el).overflow === 'hidden'), 'Background page remains scrollable while the mobile drawer is open.');
           await page.keyboard.press('Escape');
           record(await toggle.getAttribute('aria-expanded') === 'false', 'Escape did not close mobile navigation at ' + width + 'px.');
+          record(await toggle.getAttribute('aria-label') === 'Open navigation', 'Mobile menu button label did not reset when closed.');
+          record(await page.locator('#primary-nav').evaluate(el => el.inert && el.getAttribute('aria-hidden') === 'true'), 'Closed mobile navigation remains keyboard-focusable.');
+          record(await page.locator('.drawer-overlay').evaluate(el => getComputedStyle(el).visibility === 'hidden' && getComputedStyle(el).pointerEvents === 'none' && el.getAttribute('aria-hidden') === 'true'), 'Closed drawer overlay still blocks pointer input or accessibility.');
+          record(await toggle.evaluate(el => document.activeElement === el), 'Closing the drawer with Escape did not restore focus to the menu button.');
+          record(await page.locator('body').evaluate(el => getComputedStyle(el).overflow !== 'hidden'), 'Background scrolling was not restored after closing the drawer.');
+
+          // Overlay dismissal must close the drawer and restore focus.
+          await page.goto(baseURL + '/tools', { waitUntil: 'networkidle' });
+          await toggle.click();
+          await page.locator('.drawer-overlay').click({ position: { x: width - 10, y: 10 } });
+          record(await toggle.getAttribute('aria-expanded') === 'false', 'Tapping the drawer overlay did not close mobile navigation.');
+          record(await toggle.evaluate(el => document.activeElement === el), 'Overlay dismissal did not restore focus to the menu button.');
+
+          // Verify RTL mode anchors the drawer to the physical right edge and
+          // selecting a navigation link closes it.
+          await page.locator('.utility-bar [data-theme-action="rtl"]').click();
+          await toggle.click();
+
+          // The drawer intentionally animates its transform. Wait until the
+          // open-state transition reaches its final physical position before
+          // measuring the viewport edge; otherwise this samples an in-flight
+          // transform and reports a false RTL anchoring failure.
+          await page.waitForFunction(() => {
+            const drawer = document.querySelector('#primary-nav');
+            if (!drawer || !drawer.classList.contains('open')) return false;
+            const matrix = new DOMMatrix(getComputedStyle(drawer).transform);
+            return Math.abs(matrix.m41) <= 0.5;
+          }, { timeout: 2000 });
+
+          const rtlDrawer = await page.locator('#primary-nav').evaluate(el => {
+            const rect = el.getBoundingClientRect();
+            const style = getComputedStyle(el);
+            const matrix = new DOMMatrix(style.transform);
+            return {
+              left: rect.left,
+              right: rect.right,
+              width: rect.width,
+              cssLeft: style.left,
+              cssRight: style.right,
+              translateX: matrix.m41,
+              open: el.classList.contains('open'),
+              dir: document.documentElement.dir,
+              rtlPreference: document.documentElement.dataset.rtl
+            };
+          });
+          record(rtlDrawer.open && rtlDrawer.dir === 'rtl' && rtlDrawer.rtlPreference === 'true',
+            'RTL drawer test did not reach the expected open RTL state at ' + width + 'px: ' + JSON.stringify(rtlDrawer));
+          record(rtlDrawer.cssRight === '0px' && Math.abs(rtlDrawer.translateX) <= 0.5,
+            'RTL drawer computed physical offsets are incorrect at ' + width + 'px: ' + JSON.stringify(rtlDrawer));
+          record(Math.abs(rtlDrawer.right - width) <= 1 && Math.abs(rtlDrawer.left - (width - rtlDrawer.width)) <= 1,
+            'RTL mobile navigation drawer is not anchored to the physical right edge at ' + width + 'px: ' + JSON.stringify(rtlDrawer));
+          await page.locator('#primary-nav a').first().click();
+          record(await toggle.getAttribute('aria-expanded') === 'false', 'Selecting a mobile navigation link did not close the drawer.');
         }
       } else {
         record(await page.locator('#primary-nav').isVisible(), 'Desktop primary navigation is not visible.');
@@ -61,14 +161,38 @@ const { chromium } = require('playwright');
         if (await darkToggle.isVisible()) {
           await darkToggle.click();
           record(await page.locator('html').getAttribute('data-theme') === 'dark', 'Dark mode did not activate.');
+        }
+        // Accessibility preferences are part of the public site shell.
+        // The root route is a JSON health endpoint; /tools is the rendered public homepage.
+        await page.goto(baseURL + '/tools', { waitUntil: 'networkidle' });
+        record((await page.locator('main h1').first().textContent().catch(() => '')).trim() !== '', 'Public tools homepage has no main heading.');
+        record(await page.locator('.utility-bar').isVisible(), 'Public tools homepage is missing the accessibility toolbar.');
+        for (const [action, attribute] of [['contrast','data-contrast'],['font','data-large-text'],['motion','data-reduced-motion'],['rtl','data-rtl']]) {
+          const control = page.locator('.utility-bar [data-theme-action="' + action + '"]');
+          const controlCount = await control.count();
+          if (controlCount === 0) {
+            const diagnostic = (await page.locator('body').innerText().catch(() => '(body unavailable)')).slice(0, 700);
+            record(false, 'Accessibility control ' + action + ' is missing from /tools; body=' + diagnostic);
+          } else {
+            record(await control.isVisible(), 'Accessibility control ' + action + ' is hidden on /tools.');
+            if (await control.isVisible()) {
+              await control.click();
+              record(await page.locator('html').getAttribute(attribute) === 'true', 'Accessibility control ' + action + ' did not activate.');
+            }
+          }
+        }
+        record(await page.locator('html').evaluate(el => el.dir) === 'rtl', 'RTL setting did not update document direction.');
+        const homepageDarkToggle = page.locator('[data-theme-action="dark"]');
+        if (await homepageDarkToggle.isVisible()) {
+          // The login-page check above may already have enabled and persisted
+          // dark mode. Only click when the homepage is not dark yet.
+          if (await page.locator('html').getAttribute('data-theme') !== 'dark') {
+            await homepageDarkToggle.click();
+          }
+          record(await page.locator('html').getAttribute('data-theme') === 'dark', 'Dark mode did not activate on the homepage.');
           await page.reload({ waitUntil: 'networkidle' });
           record(await page.locator('html').getAttribute('data-theme') === 'dark', 'Dark mode did not persist.');
         }
-        for (const [action, attribute] of [['contrast','data-contrast'],['font','data-large-text'],['motion','data-reduced-motion'],['rtl','data-rtl']]) {
-          await page.locator('[data-theme-action="' + action + '"]').click();
-          record(await page.locator('html').getAttribute(attribute) === 'true', 'Accessibility control ' + action + ' did not activate.');
-        }
-        record(await page.locator('html').evaluate(el => el.dir) === 'rtl', 'RTL setting did not update document direction.');
       }
       await page.close();
     }
@@ -89,11 +213,26 @@ const { chromium } = require('playwright');
     // Authenticated Super Admin workflow against the real MySQL-backed app.
     {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-      await page.goto(baseURL + '/login', { waitUntil: 'networkidle' });
-      await page.locator('#email').fill(adminEmail);
+      const adminLoginResponse = await page.goto(baseURL + '/admin/login', { waitUntil: 'domcontentloaded' });
+      const adminLoginHtml = await page.locator('body').innerText().catch(() => '(no response body)');
+      record(!!adminLoginResponse && adminLoginResponse.status() === 200,
+        'Admin login page returned HTTP ' + (adminLoginResponse ? adminLoginResponse.status() : 'no response')
+          + ' at ' + page.url() + '; body=' + adminLoginHtml.slice(0, 500));
+      record(await page.locator('form[action="/auth/admin-login"]').count() === 1,
+        'Dedicated administrator login form is missing at ' + page.url() + '; body=' + adminLoginHtml.slice(0, 500));
+      const adminEmailField = page.locator('#email');
+      if (await adminEmailField.count() !== 1 || !(await adminEmailField.isVisible().catch(() => false))) {
+        const html = await page.locator('body').innerText().catch(() => '(body unavailable)');
+        throw new Error('Admin login form did not render: HTTP='
+          + (adminLoginResponse ? adminLoginResponse.status() : 'none')
+          + '; URL=' + page.url()
+          + '; formCount=' + await page.locator('form[action="/auth/admin-login"]').count()
+          + '; body=' + html.slice(0, 2500));
+      }
+      await adminEmailField.fill(adminEmail);
       await page.locator('#password').fill(adminPassword);
-      await page.getByRole('button', { name: 'Sign in' }).first().click();
-      await page.waitForURL('**/dashboard', { timeout: 15000 });
+      await page.getByRole('button', { name: 'Sign in to Admin' }).click();
+      await page.waitForURL('**/admin', { timeout: 15000 });
 
       // The dashboard must show the real sign-in event written by AuthController.
       const dashboardResponse = await page.goto(baseURL + '/admin', { waitUntil: 'networkidle' });
@@ -142,8 +281,10 @@ const { chromium } = require('playwright');
       await page.setViewportSize({ width: 1280, height: 900 });
 
       const unauthenticatedContext = await browser.newContext();
-      const unauthenticated = await unauthenticatedContext.request.get(baseURL + '/admin/tools');
-      record(unauthenticated.status() === 401, 'Unauthenticated request to Admin Tools did not return 401.');
+      const unauthenticated = await unauthenticatedContext.request.get(baseURL + '/admin/tools', { maxRedirects: 0 });
+      record(unauthenticated.status() === 302
+        && unauthenticated.headers()['location'] === '/admin/login',
+        'Unauthenticated browser request to Admin Tools did not redirect to the dedicated admin login page.');
       await unauthenticatedContext.close();
 
       let response = await page.goto(baseURL + '/admin/tools', { waitUntil: 'networkidle' });
@@ -256,5 +397,5 @@ const { chromium } = require('playwright');
     process.exit(1);
   }
 
-  console.log('Playwright passed: public responsive pages, navigation/accessibility, Cloudflare widget token, Super Admin login and dashboard auth/server/release panels, Admin Tools filters/edit/slug-301/bulk actions, mobile layout, anonymous 401, standard-user RBAC 403.');
+  console.log('Playwright passed: public /tools and category pages, responsive login/register, mobile/desktop navigation, accessibility preferences, Cloudflare widget token, Super Admin dashboard and Admin Tools workflows, mobile layout, anonymous 401, standard-user RBAC 403.');
 })();

@@ -22,6 +22,12 @@ $router->get('/assets/app.js', static function () use ($basePath): Response {
 $router->get('/', static function (Request $request) use ($config, $security): Response {
     return (new Response())->json(['name' => $config->get('app.name'), 'status' => 'ok', 'csrf_token' => $security->csrfToken()]);
 });
+$router->get('/admin/login', static function () use ($basePath, $security): Response {
+    $security->csrfToken();
+    ob_start();
+    include $basePath . '/themes/aaf-default/templates/admin-login.php';
+    return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
+});
 $router->get('/login', static function () use ($basePath, $security): Response {
     $security->csrfToken();
     ob_start();
@@ -35,40 +41,66 @@ $router->get('/register', static function () use ($basePath, $security): Respons
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
 
-$router->get('/email/verify', static function (Request $request) use ($security): Response {
+$router->get('/email/verify', static function (Request $request) use ($security, $basePath): Response {
     $token = (string) $request->query('token', '');
     if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
-        return (new Response())->status(400)->body('This verification link is invalid or expired.');
+        return (new Response())->status(400)->header('Content-Type', 'text/html; charset=utf-8')->body('This verification link is invalid or expired.');
     }
     $safeToken = htmlspecialchars($token, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $csrf = htmlspecialchars($security->csrfToken(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $html = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-        . '<meta name="referrer" content="no-referrer"><title>Confirm email address</title><body>'
-        . '<main><h1>Confirm your email address</h1><p>Press the button below to complete email verification.</p>'
-        . '<form method="post" action="/email/verify"><input type="hidden" name="_csrf" value="' . $csrf . '">'
-        . '<input type="hidden" name="token" value="' . $safeToken . '"><button type="submit">Verify email</button></form></main></body></html>';
+    require_once $basePath . '/themes/aaf-default/templates/layout.php';
+    $content = '<section class="auth-shell auth-shell-single"><div class="auth-card auth-card-primary">'
+        . '<a class="auth-brand" href="/"><span class="brand-mark">A</span><span>AAF Platform</span></a>'
+        . '<p class="eyebrow">Account security</p><h1>Verify your email</h1>'
+        . '<p class="auth-intro">Confirm your email address to finish setting up your account.</p>'
+        . '<form class="auth-form" method="post" action="/email/verify">'
+        . '<input type="hidden" name="_csrf" value="' . $csrf . '"><input type="hidden" name="token" value="' . $safeToken . '">'
+        . '<button type="submit">Verify email address</button></form>'
+        . '<p class="auth-switch"><a href="/login">Back to sign in</a></p></div></section>';
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')
-        ->header('Cache-Control', 'no-store, max-age=0')
-        ->header('Referrer-Policy', 'no-referrer')
-        ->body($html);
+        ->header('Cache-Control', 'no-store, max-age=0')->header('Referrer-Policy', 'no-referrer')
+        ->body(aaf_default_layout('Verify email', $content, 'Confirm your email address to secure your account.'));
 });
 $router->post('/email/verify', static fn(Request $request): Response => $container->get(AuthController::class)->verifyEmail($request));
 $router->post('/auth/login', static fn(Request $request): Response => $container->get(AuthController::class)->login($request));
+$router->post('/auth/admin-login', static fn(Request $request): Response => $container->get(AuthController::class)->login($request, true));
 $router->post('/auth/register', static fn(Request $request): Response => $container->get(AuthController::class)->register($request));
 $router->post('/auth/verification/resend', static fn(Request $request): Response => $container->get(AuthController::class)->resendVerification($request));
 $router->post('/auth/logout', static fn(Request $request): Response => $container->get(AuthController::class)->logout($request));
-$router->get('/password/reset', static function (Request $request) use ($security): Response {
+$router->get('/password/reset', static function (Request $request) use ($security, $basePath): Response {
     $csrf = htmlspecialchars($security->csrfToken(), ENT_QUOTES, 'UTF-8');
     $token = htmlspecialchars((string) $request->query('token', ''), ENT_QUOTES, 'UTF-8');
+    require_once $basePath . '/themes/aaf-default/templates/layout.php';
     if ($token !== '') {
-        $form = '<h1>Choose a new password</h1><form method="post" action="/password/reset"><input type="hidden" name="_csrf" value="'.$csrf.'"><input type="hidden" name="token" value="'.$token.'"><label>New password <input name="password" type="password" minlength="12" autocomplete="new-password" required></label><label>Confirm password <input name="password_confirmation" type="password" minlength="12" autocomplete="new-password" required></label><button>Update password</button></form>';
+        $form = '<p class="eyebrow">Account recovery</p><h1>Choose a new password</h1>'
+            . '<p class="auth-intro">Use a new password of at least 12 characters.</p>'
+            . '<form class="auth-form" method="post" action="/password/reset">'
+            . '<input type="hidden" name="_csrf" value="' . $csrf . '"><input type="hidden" name="token" value="' . $token . '">'
+            . '<label for="password">New password</label><input id="password" name="password" type="password" minlength="12" autocomplete="new-password" required>'
+            . '<label for="password-confirmation">Confirm new password</label><input id="password-confirmation" name="password_confirmation" type="password" minlength="12" autocomplete="new-password" required>'
+            . '<button type="submit">Update password</button></form>';
     } else {
-        $form = '<h1>Reset password</h1><form method="post" action="/password/reset"><input type="hidden" name="_csrf" value="'.$csrf.'"><label>Email <input name="email" type="email" autocomplete="email" required></label><button>Request reset</button></form>';
+        $form = '<p class="eyebrow">Account recovery</p><h1>Forgot your password?</h1>'
+            . '<p class="auth-intro">Enter your account email. If it matches an active account, we will send a secure reset link.</p>'
+            . '<form class="auth-form" method="post" action="/password/reset">'
+            . '<input type="hidden" name="_csrf" value="' . $csrf . '">'
+            . '<label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>'
+            . '<button type="submit">Send reset link</button></form>';
     }
-    return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Password reset</title><main>'.$form.'<p><a href="/login">Back to sign in</a></p></main></html>');
+    $content = '<section class="auth-shell auth-shell-single"><div class="auth-card auth-card-primary">'
+        . '<a class="auth-brand" href="/"><span class="brand-mark">A</span><span>AAF Platform</span></a>'
+        . $form . '<p class="auth-switch"><a href="/login">Back to sign in</a></p></div></section>';
+    return (new Response())->header('Content-Type', 'text/html; charset=utf-8')
+        ->header('Cache-Control', 'no-store, max-age=0')
+        ->body(aaf_default_layout('Password recovery', $content, 'Securely reset your AAF Platform account password.'));
 });
-$router->post('/password/reset', static function (Request $request) use ($security, $container): Response {
-    $generic = '<!doctype html><html lang="en"><meta charset="utf-8"><title>Password reset</title><main><h1>Request processed</h1><p>If the account exists, reset instructions will be sent. If a valid reset link was supplied, the password will be updated.</p><a href="/login">Return to sign in</a></main></html>';
+$router->post('/password/reset', static function (Request $request) use ($security, $container, $basePath): Response {
+    require_once $basePath . '/themes/aaf-default/templates/layout.php';
+    $genericContent = '<section class="auth-shell auth-shell-single"><div class="auth-card auth-card-primary">'
+        . '<p class="eyebrow">Account recovery</p><h1>Request processed</h1>'
+        . '<p class="auth-intro">If the account exists, reset instructions will be sent. If a valid reset link was supplied, the password will be updated.</p>'
+        . '<p class="auth-switch"><a href="/login">Return to sign in</a></p></div></section>';
+    $generic = aaf_default_layout('Password recovery', $genericContent, 'Password recovery request status.');
     try {
         $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
         $token = trim((string) $request->input('token', ''));

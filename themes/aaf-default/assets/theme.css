@@ -1,14 +1,14 @@
 :root {
-  --color-primary: #3157d5;
-  --color-primary-hover: #2448bc;
-  --color-primary-soft: #edf2ff;
-  --color-accent: #7957d5;
-  --color-bg: #f5f7fb;
+  --color-primary: #166534;
+  --color-primary-hover: #14532d;
+  --color-primary-soft: #edf7f0;
+  --color-accent: #0f766e;
+  --color-bg: #f7faf8;
   --color-surface: #ffffff;
   --color-surface-raised: #ffffff;
-  --color-text: #182033;
-  --color-muted: #5d6678;
-  --color-border: #dce3ef;
+  --color-text: #17231c;
+  --color-muted: #59685f;
+  --color-border: #dce8df;
   --color-success: #137a4b;
   --color-warning: #9a6700;
   --color-danger: #b42318;
@@ -145,8 +145,8 @@ button,
   z-index: 50;
   background: color-mix(in srgb, var(--color-surface) 92%, transparent);
   border-bottom: 1px solid var(--color-border);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  /* Avoid creating a fixed-position containing block: the mobile drawer and
+     its overlay must be positioned against the viewport, not this sticky bar. */
 }
 
 .header-inner {
@@ -175,7 +175,7 @@ button,
   place-items: center;
   border-radius: 12px;
   color: #fff;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+  background: linear-gradient(135deg, #166534, #0f766e);
   box-shadow: 0 8px 18px color-mix(in srgb, var(--color-primary) 28%, transparent);
 }
 
@@ -228,12 +228,49 @@ button,
   margin-inline-start: auto;
 }
 
+.mobile-navigation-layer {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 51;
+  height: var(--header-height);
+  pointer-events: none;
+}
+
+.mobile-navigation-layer .primary-nav {
+  width: min(calc(100% - 40px), var(--container));
+  height: 100%;
+  margin-inline: auto;
+  padding-inline-end: 170px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.mobile-navigation-layer .primary-nav a {
+  pointer-events: auto;
+}
+
 .drawer-overlay {
-  display: none;
   position: fixed;
   inset: 0;
-  z-index: 70;
+  z-index: 60;
   background: rgba(10, 18, 32, .56);
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  /* Visibility and hit-testing change immediately; only the fade is animated.
+     A visibility transition leaves the closed overlay intercepting input while
+     its transition is in flight. */
+  transition: opacity var(--transition);
+}
+
+.drawer-overlay.open,
+.drawer-overlay[aria-hidden="false"] {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .utility-bar {
@@ -916,6 +953,10 @@ html[dir="rtl"] .primary-nav {
   margin-inline-end: auto;
 }
 
+html[dir="rtl"] .mobile-navigation-layer .primary-nav {
+  margin-inline: auto;
+}
+
 html[dir="rtl"] .header-actions {
   direction: rtl;
 }
@@ -957,6 +998,17 @@ html[dir="rtl"] .header-actions {
   }
 }
 
+@media (min-width: 801px) and (max-width: 900px) {
+  .mobile-navigation-layer .primary-nav { padding-inline-end: 145px; }
+  /* Keep the full desktop navigation usable just above the drawer breakpoint. */
+  .header-inner { gap: 12px; }
+  .brand { gap: 7px; font-size: 17px; }
+  .brand-mark { width: 34px; height: 34px; }
+  .primary-nav { gap: 0; }
+  .primary-nav a { padding: 8px 6px; font-size: 14px; }
+  .header-actions .button { padding-inline: 10px; white-space: nowrap; }
+}
+
 @media (max-width: 800px) {
   :root {
     --header-height: 64px;
@@ -970,16 +1022,42 @@ html[dir="rtl"] .header-actions {
     display: inline-grid;
   }
 
+  .mobile-navigation-layer {
+    inset: 0;
+    z-index: 60;
+    height: auto;
+    pointer-events: none;
+  }
+
+  .mobile-navigation-layer .primary-nav {
+    width: min(86vw, 340px);
+    margin: 0;
+    padding-inline-end: 0;
+    display: grid;
+    justify-content: stretch;
+    pointer-events: auto;
+  }
+
   .primary-nav {
     position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 90;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: auto;
+    z-index: 70;
     width: min(86vw, 340px);
     height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
     display: grid;
     align-content: start;
     gap: 4px;
-    padding: 84px 18px 24px;
+    padding: 84px 18px calc(24px + env(safe-area-inset-bottom));
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
     background: var(--color-surface);
     border-inline-end: 1px solid var(--color-border);
     box-shadow: var(--shadow-lg);
@@ -991,16 +1069,27 @@ html[dir="rtl"] .header-actions {
     transform: translateX(0);
   }
 
-  html[dir="rtl"] .primary-nav {
-    inset-inline: auto 0;
-    transform: translateX(105%);
+  /*
+   * The preference control sets both dir and data-rtl on <html>. Accept the
+   * common RTL markers as well, so embedding the theme under an RTL body or
+   * an .rtl wrapper cannot leave the fixed drawer using its LTR edge.
+   */
+  :is(html[dir="rtl"], html[data-rtl="true"], html.rtl, body[dir="rtl"], body.rtl, .rtl) .primary-nav {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+    left: auto !important;
+    right: 0 !important;
+    margin: 0 !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transform: translateX(105%) !important;
   }
 
-  html[dir="rtl"] .primary-nav.open {
-    transform: translateX(0);
+  :is(html[dir="rtl"], html[data-rtl="true"], html.rtl, body[dir="rtl"], body.rtl, .rtl) .primary-nav.open {
+    transform: translateX(0) !important;
   }
 
-  .drawer-overlay.open {
+  .drawer-overlay {
     display: block;
   }
 
@@ -1079,3 +1168,232 @@ html[dir="rtl"] .header-actions {
 }
 
 .auth-card[hidden] { display: none !important; }
+
+
+/* Responsive authentication surfaces */
+.auth-shell {
+  width: min(1040px, calc(100% - 40px));
+  min-height: 68vh;
+  margin: 0 auto;
+  padding: clamp(32px, 6vw, 72px) 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, .82fr);
+  align-items: stretch;
+  gap: 22px;
+}
+.auth-shell-single {
+  width: min(520px, calc(100% - 32px));
+  grid-template-columns: minmax(0, 1fr);
+}
+.auth-card {
+  width: 100%;
+  min-width: 0;
+  align-content: start;
+  gap: 16px;
+  padding: clamp(22px, 4vw, 38px);
+}
+.auth-card h1 {
+  font-size: clamp(30px, 4vw, 42px);
+  letter-spacing: -.035em;
+}
+.auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  margin-bottom: 10px;
+  color: var(--color-text);
+  font-weight: 850;
+  text-decoration: none;
+}
+.auth-brand .brand-mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  color: #fff;
+  background: var(--color-primary);
+}
+.auth-intro,
+.auth-card > p:not(.eyebrow):not(.auth-switch) {
+  margin: 0;
+  color: var(--color-muted);
+  line-height: 1.65;
+}
+.auth-form {
+  display: grid;
+  gap: 11px;
+  min-width: 0;
+}
+.auth-form label,
+.auth-resend label {
+  margin: 3px 0 0;
+  font-size: 14px;
+  font-weight: 750;
+}
+.auth-form input,
+.auth-resend input {
+  min-width: 0;
+  min-height: 46px;
+  font: inherit;
+}
+.auth-form input:focus,
+.auth-resend input:focus {
+  outline: 3px solid color-mix(in srgb, var(--color-primary) 24%, transparent);
+  border-color: var(--color-primary);
+}
+.auth-form button,
+.auth-resend button {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+}
+.auth-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.auth-label-row a,
+.auth-switch a {
+  color: var(--color-primary);
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.auth-switch {
+  margin: 4px 0 0;
+  text-align: center;
+  color: var(--color-muted);
+}
+.field-optional {
+  color: var(--color-muted);
+  font-weight: 500;
+}
+.auth-side {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding: clamp(24px, 4vw, 38px);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 22%, var(--color-border));
+  border-radius: var(--radius-lg);
+  background: linear-gradient(145deg, var(--color-primary-soft), var(--color-surface));
+}
+.auth-side h2 {
+  margin: 0;
+  font-size: clamp(26px, 3.2vw, 36px);
+  line-height: 1.12;
+  letter-spacing: -.03em;
+}
+.auth-side > p:not(.eyebrow) {
+  color: var(--color-muted);
+  line-height: 1.65;
+}
+.auth-side-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  color: var(--color-primary);
+  background: var(--color-surface);
+  font-size: 24px;
+  font-weight: 900;
+}
+.auth-side-points {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 12px;
+}
+.auth-side-points span::before {
+  content: "✓";
+  margin-inline-end: 10px;
+  color: var(--color-primary);
+  font-weight: 900;
+}
+.auth-resend {
+  display: grid;
+  gap: 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--color-border);
+}
+.auth-resend h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.auth-resend .button.secondary {
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+.auth-card .check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.auth-card .check input {
+  flex: 0 0 18px;
+  width: 18px;
+  min-height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--color-primary);
+}
+.auth-card .check span {
+  min-width: 0;
+}
+.notice {
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  line-height: 1.5;
+}
+.notice.danger {
+  color: #991b1b;
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+.notice.success {
+  color: #166534;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+html[data-theme="dark"] .notice.danger {
+  color: #fecaca;
+  background: #3b1d25;
+  border-color: #71303d;
+}
+html[data-theme="dark"] .notice.success {
+  color: #bbf7d0;
+  background: #123323;
+  border-color: #245b3d;
+}
+@media (max-width: 760px) {
+  .auth-shell {
+    width: min(540px, calc(100% - 28px));
+    min-height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 32px 0 44px;
+    gap: 16px;
+  }
+  .auth-side {
+    padding: 22px;
+  }
+}
+@media (max-width: 420px) {
+  .auth-card {
+    padding: 20px 17px;
+    border-radius: 16px;
+  }
+  .auth-label-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .auth-card h1 {
+    font-size: 30px;
+  }
+}

@@ -16,6 +16,27 @@ use App\Services\RedirectManager;
 
 $basePath = dirname(__DIR__);
 
+// The installer lives outside the public document root. Route its explicit URL
+// before bootstrapping the buyer application (which requires an installed DB).
+$requestedPath = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH));
+if ($requestedPath === '/install' || $requestedPath === '/install/') {
+    require $basePath . '/install/index.php';
+    exit;
+}
+
+// Never expose the public tools frontend before the installer has completed.
+// The installer writes .env only after schema creation and admin seeding succeed.
+if (!is_file($basePath . '/.env')) {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' || ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'HEAD') {
+        header('Location: /install', true, 302);
+        exit;
+    }
+    http_response_code(503);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['error' => 'Installation required', 'installer' => '/install']);
+    exit;
+}
+
 require $basePath . '/vendor/autoload.php';
 require $basePath . '/bootstrap/app.php';
 
@@ -42,11 +63,6 @@ $container->get(HookManager::class)->doAction('aaf.booted', $container);
 $security->configureSecureSession($request);
 $security->applyHttpHeaders($request);
 $security->csrfToken();
-
-if (str_starts_with($request->path(), '/install') && is_file($basePath . '/storage/install.lock')) {
-    (new Response())->status(403)->json(['error' => 'Installation is locked'])->send();
-    exit;
-}
 
 require $basePath . '/routes/api.php';
 require $basePath . '/routes/web.php';
@@ -109,7 +125,8 @@ $pipeline->use(static function (Request $request, callable $next) use ($containe
     $adminOnlyWrite = $request->method() === 'POST'
         && in_array($path, ['/blog/save', '/robots.txt', '/ads.txt'], true);
     $adminOnlyRead = in_array($path, ['/analytics/export.json', '/analytics/export.csv'], true);
-    $requiresAdmin = str_starts_with($path, '/admin') || $adminOnlyWrite || $adminOnlyRead;
+    $isAdminLoginPage = $request->method() === 'GET' && $path === '/admin/login';
+    $requiresAdmin = !$isAdminLoginPage && (str_starts_with($path, '/admin') || $adminOnlyWrite || $adminOnlyRead);
     if (!$requiresAdmin) {
         return $next($request);
     }
@@ -123,6 +140,9 @@ $pipeline->use(static function (Request $request, callable $next) use ($containe
 
     $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
     if ($userId < 1) {
+        if ($request->method() === 'GET' && ($path === '/admin' || str_starts_with($path, '/admin/'))) {
+            return (new Response())->status(302)->header('Location', '/admin/login')->body('');
+        }
         return (new Response())->json(['error' => 'Unauthenticated'], 401);
     }
 
@@ -165,7 +185,9 @@ $pipeline->use(static function (Request $request, callable $next) use ($containe
 $pipeline->use(static function (Request $request, callable $next) use ($config, $basePath): Response {
     $licenseConfig = (array) $config->get('license', []);
     $path = $request->path();
-    $protectedToolPath = $path === '/tools' || $path === '/api/tools' || $path === '/tools/execute' || $path === '/api/tools/execute' || preg_match('~^/tools/[a-z0-9-]+$~', $path) === 1;
+    // Keep the public tool directory indexable and browsable without a license;
+    // enforce entitlement on individual tool pages and every execution endpoint.
+    $protectedToolPath = $path === '/api/tools' || $path === '/tools/execute' || $path === '/api/tools/execute' || preg_match('~^/tools/[a-z0-9-]+$~', $path) === 1;
     if (!(bool) ($licenseConfig['enforce'] ?? false) || !$protectedToolPath) {
         return $next($request);
     }
