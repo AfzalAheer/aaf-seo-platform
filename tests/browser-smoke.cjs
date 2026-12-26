@@ -87,7 +87,7 @@ const { chromium } = require('playwright');
           // Overlay dismissal must close the drawer and restore focus.
           await page.goto(baseURL + '/tools', { waitUntil: 'networkidle' });
           await toggle.click();
-          await page.locator('.drawer-overlay').click({ position: { x: 10, y: 10 } });
+          await page.locator('.drawer-overlay').click({ position: { x: width - 10, y: 10 } });
           record(await toggle.getAttribute('aria-expanded') === 'false', 'Tapping the drawer overlay did not close mobile navigation.');
           record(await toggle.evaluate(el => document.activeElement === el), 'Overlay dismissal did not restore focus to the menu button.');
 
