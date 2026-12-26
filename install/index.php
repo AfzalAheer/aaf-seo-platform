@@ -226,6 +226,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'AAF_LICENSE_API_URL=' . $envValue($licenseApiUrl),
                     'AAF_LICENSE_ENFORCEMENT=' . ($localInstall ? 'false' : 'true'),
                 ];
+                // Keep public routes gated while the newly written environment
+                // is being boot-verified. Existing installs without this marker
+                // continue to use their current .env-based activation behavior.
+                if (file_put_contents($basePath . '/.installation_status', 'installing' . PHP_EOL, LOCK_EX) === false) {
+                    throw new RuntimeException('Unable to write the installation verification status file.');
+                }
                 if (file_put_contents($basePath . '/.env', implode(PHP_EOL, $env) . PHP_EOL, LOCK_EX) === false) {
                     throw new RuntimeException('Unable to write the application environment file.');
                 }
@@ -297,6 +303,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 if (!$bootVerification['success']) {
                     throw new RuntimeException($bootVerification['message']);
+                }
+                if (file_put_contents($basePath . '/.installation_status', 'complete' . PHP_EOL, LOCK_EX) === false) {
+                    throw new RuntimeException('Both application routes booted, but the installation completion marker could not be saved. Installation is not marked complete.');
                 }
 
                 $installationLogs[] = 'Public homepage boot verified (HTTP 200).';
