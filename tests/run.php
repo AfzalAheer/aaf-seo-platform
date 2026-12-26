@@ -208,6 +208,19 @@ $check('Ed25519 owner entitlement verifies offline for its exact bound domain', 
 $check('Owner entitlement rejects a different domain', $ownerWrongDomain === null);
 $check('Owner entitlement rejects tampered payloads', $tamperedOwner === null);
 $check('Owner entitlement rejects expired timestamps', $expiredOwner === null);
+$wrongOwnerClaims = $ownerClaims;
+$wrongOwnerClaims['holder'] = 'untrusted-holder';
+[$wrongHolderToken, $wrongHolderSignature] = $encodeSignedClaims($wrongOwnerClaims);
+$wrongHolderOwner = App\\Services\\EntitlementVerifier::verify($wrongHolderToken, $wrongHolderSignature, $testPublicKey, 'demo.seoxtools.com');
+$check('Owner entitlement rejects a token signed for an unrecognized holder', $wrongHolderOwner === null);
+
+$licenseControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/LicenseController.php');
+$check(
+    'Admin license page treats signed owner entitlements as offline and displays their expiry',
+    str_contains($licenseControllerSource, 'not renewed through the customer licensing API')
+        && str_contains($licenseControllerSource, "\\$claims['expires_at'] ?? \\$claims['exp'] ?? 0")
+        && str_contains($licenseControllerSource, 'if ($isOwnerEntitlement)')
+);
 
 $customerBase = [
     'status' => 'valid',
