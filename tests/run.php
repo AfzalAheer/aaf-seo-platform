@@ -191,6 +191,7 @@ $encodeSignedClaims = static function (array $claims) use ($testSecretKey): arra
 $now = time();
 $ownerClaims = [
     'type' => 'owner',
+    'product_id' => 'aaf-seo-platform',
     'holder' => 'AfzalAheer',
     'domain' => 'demo.seoxtools.com',
     'issued_at' => $now,
@@ -213,6 +214,17 @@ $wrongOwnerClaims['holder'] = 'untrusted-holder';
 [$wrongHolderToken, $wrongHolderSignature] = $encodeSignedClaims($wrongOwnerClaims);
 $wrongHolderOwner = App\Services\EntitlementVerifier::verify($wrongHolderToken, $wrongHolderSignature, $testPublicKey, 'demo.seoxtools.com');
 $check('Owner entitlement rejects a token signed for an unrecognized holder', $wrongHolderOwner === null);
+
+$wrongProductOwnerClaims = $ownerClaims;
+$wrongProductOwnerClaims['product_id'] = 'another-product';
+[$wrongProductOwnerToken, $wrongProductOwnerSignature] = $encodeSignedClaims($wrongProductOwnerClaims);
+$wrongProductOwner = App\\Services\\EntitlementVerifier::verify($wrongProductOwnerToken, $wrongProductOwnerSignature, $testPublicKey, 'demo.seoxtools.com');
+$missingProductOwnerClaims = $ownerClaims;
+unset($missingProductOwnerClaims['product_id']);
+[$missingProductOwnerToken, $missingProductOwnerSignature] = $encodeSignedClaims($missingProductOwnerClaims);
+$missingProductOwner = App\\Services\\EntitlementVerifier::verify($missingProductOwnerToken, $missingProductOwnerSignature, $testPublicKey, 'demo.seoxtools.com');
+$check('Owner entitlement rejects a token issued for another product', $wrongProductOwner === null);
+$check('Owner entitlement rejects a token without a product identifier', $missingProductOwner === null);
 
 $licenseControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/LicenseController.php');
 $check(
@@ -240,6 +252,11 @@ foreach (['codecanyon', 'seoxtools'] as $channel) {
 [$legacyToken, $legacySignature] = $encodeSignedClaims($customerBase);
 $legacyVerified = App\Services\EntitlementVerifier::verify($legacyToken, $legacySignature, $testPublicKey, 'customer.example.com', $customerBase['installation_id']);
 $check('Legacy signed customer entitlement defaults to CodeCanyon', is_array($legacyVerified) && ($legacyVerified['type'] ?? '') === 'customer' && ($legacyVerified['channel'] ?? '') === 'codecanyon');
+$wrongProductCustomerClaims = $customerBase + ['type' => 'customer', 'channel' => 'codecanyon'];
+$wrongProductCustomerClaims['product_id'] = 'another-product';
+[$wrongProductCustomerToken, $wrongProductCustomerSignature] = $encodeSignedClaims($wrongProductCustomerClaims);
+$wrongProductCustomer = App\\Services\\EntitlementVerifier::verify($wrongProductCustomerToken, $wrongProductCustomerSignature, $testPublicKey, 'customer.example.com', $customerBase['installation_id']);
+$check('Customer entitlement rejects a token issued for another product', $wrongProductCustomer === null);
 
 $cliPath = $root . '/vendor-service/bin/issue-owner-token.php';
 $childEnvironment = getenv();
