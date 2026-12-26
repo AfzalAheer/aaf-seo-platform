@@ -92,8 +92,8 @@ function aaf_default_layout(string $title, string $content, string $description 
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
-  <div class="drawer-overlay" aria-hidden="true"></div>
   <header class="site-header">
+    <div class="drawer-overlay" aria-hidden="true"></div>
     <div class="container header-inner">
       <a class="brand" href="$baseUrl/" aria-label="AAF Platform home">
         <span class="brand-mark" aria-hidden="true">A</span>
