@@ -76,11 +76,18 @@ const { chromium } = require('playwright');
           record(await firstNavLink.isVisible(), 'Mobile navigation links are not visible at ' + width + 'px.');
           record(await firstNavLink.evaluate(el => document.activeElement === el), 'Opening the mobile navigation did not move keyboard focus into the drawer.');
           record(await page.locator('#primary-nav').evaluate(el => !el.inert && el.getAttribute('aria-hidden') === 'false'), 'Open mobile navigation is still inert or hidden from assistive technology.');
+          record(await page.locator('.drawer-overlay').evaluate(el => getComputedStyle(el).visibility === 'visible' && getComputedStyle(el).pointerEvents === 'auto' && el.getAttribute('aria-hidden') === 'false'), 'Open drawer overlay is not visible and interactive.');
+          const lastNavLink = page.locator('#primary-nav a').last();
+          await page.keyboard.press('Shift+Tab');
+          record(await lastNavLink.evaluate(el => document.activeElement === el), 'Shift+Tab did not wrap focus to the last mobile navigation link.');
+          await page.keyboard.press('Tab');
+          record(await firstNavLink.evaluate(el => document.activeElement === el), 'Tab did not wrap focus to the first mobile navigation link.');
           record(await page.locator('body').evaluate(el => getComputedStyle(el).overflow === 'hidden'), 'Background page remains scrollable while the mobile drawer is open.');
           await page.keyboard.press('Escape');
           record(await toggle.getAttribute('aria-expanded') === 'false', 'Escape did not close mobile navigation at ' + width + 'px.');
           record(await toggle.getAttribute('aria-label') === 'Open navigation', 'Mobile menu button label did not reset when closed.');
           record(await page.locator('#primary-nav').evaluate(el => el.inert && el.getAttribute('aria-hidden') === 'true'), 'Closed mobile navigation remains keyboard-focusable.');
+          record(await page.locator('.drawer-overlay').evaluate(el => getComputedStyle(el).visibility === 'hidden' && getComputedStyle(el).pointerEvents === 'none' && el.getAttribute('aria-hidden') === 'true'), 'Closed drawer overlay still blocks pointer input or accessibility.');
           record(await toggle.evaluate(el => document.activeElement === el), 'Closing the drawer with Escape did not restore focus to the menu button.');
           record(await page.locator('body').evaluate(el => getComputedStyle(el).overflow !== 'hidden'), 'Background scrolling was not restored after closing the drawer.');
 
