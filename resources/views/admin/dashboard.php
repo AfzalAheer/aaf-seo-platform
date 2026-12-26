@@ -356,7 +356,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
     <article class="small-box bg-yellow">
         <div class="inner">
             <h3><?= number_format((int) ($kpis['new_users_today'] ?? 0)) ?></h3>
-            <p>Today New Users</p>
+            <p>New users today</p>
             <span class="small-box-sub"><?= number_format((int) ($kpis['users'] ?? 0)) ?> total registered accounts</span>
         </div>
         <div class="icon-watermark" aria-hidden="true">
@@ -396,9 +396,10 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
     </header>
     <div class="atoz-box-body">
         <?php if (!empty($dailyTrend)): ?>
+            <p class="muted-copy">Seven-day comparison of daily public pageviews and unique visitors.</p>
             <div class="atoz-chart-legend" aria-label="Chart legend">
                 <span><i aria-hidden="true"></i> Pageviews</span>
-                <span><i class="unique" aria-hidden="true"></i> Unique Visitors</span>
+                <span><i class="unique" aria-hidden="true"></i> Unique visitors</span>
             </div>
             <div class="atoz-chart-stage">
                 <svg class="atoz-area-svg" viewBox="0 0 <?= $svgW ?> <?= $svgH ?>" role="img" aria-label="Seven-day SVG area chart of daily public pageviews and unique visitors">
@@ -543,8 +544,10 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
     </article>
     <?php endif; ?>
 
-    <?php if (!empty($canViewAuthHistory)): ?>
-    <article class="atoz-box box-warning">
+
+</section>
+<?php if (!empty($canViewAuthHistory)): ?>
+    <section class="panel dashboard-recent atoz-box box-warning">
         <header class="atoz-box-header">
             <div class="atoz-box-title">
                 <h2>Admin Login History</h2>
@@ -592,10 +595,8 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         <div class="atoz-box-footer">
             <span>Network addresses &amp; raw browser strings are redacted.</span>
         </div>
-    </article>
+    </section>
     <?php endif; ?>
-</section>
-
 <?php if (!empty($canViewAnalytics)): ?>
 <section class="grid-2" id="top-analytics">
     <article class="atoz-box">
