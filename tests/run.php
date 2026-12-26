@@ -72,6 +72,30 @@ $check(
         && $verificationGuardPosition < $completionMarkerPosition
 );
 
+$frontControllerSource = (string) file_get_contents($root . '/public/index.php');
+$markerGatePosition = strpos($frontControllerSource, "'.installation_status'");
+$frontControllerBootstrapPosition = strpos($frontControllerSource, "require \$basePath . '/vendor/autoload.php';");
+$check(
+    'Public frontend remains gated while a new installation is still being verified',
+    $markerGatePosition !== false
+        && $frontControllerBootstrapPosition !== false
+        && $markerGatePosition < $frontControllerBootstrapPosition
+        && str_contains($frontControllerSource, "!== 'complete'")
+        && str_contains($frontControllerSource, "header('Location: /install'")
+);
+$check(
+    'Installer writes the completion marker only after both route boot checks succeed',
+    strpos($installerSource, "'installing' . PHP_EOL") !== false
+        && strpos($installerSource, "'complete' . PHP_EOL") > $verificationGuardPosition
+);
+$check(
+    'Internal verification uses the real middleware pipeline and router for both routes',
+    str_contains($frontControllerSource, "\$GLOBALS['AAF_INSTALL_BOOT_VERIFY']") 
+        && str_contains($frontControllerSource, "\$pipeline->run(")
+        && str_contains($frontControllerSource, "\$router->dispatch(\$routeRequest)")
+        && str_contains($frontControllerSource, "'/admin/login'")
+);
+
 $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
 $syntaxFailures = [];
 foreach ($iterator as $file) {
