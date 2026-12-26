@@ -285,6 +285,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $_SERVER = $previousServer;
                             $_GET = $previousGet;
                             $_POST = $previousPost;
+                            // The included application bootstrap applies its CSP to
+                            // the current installer response; remove that app-only
+                            // policy before rendering the installer's inline styles.
+                            header_remove('Content-Security-Policy');
                             unset(
                                 $GLOBALS['AAF_INSTALL_BOOT_VERIFY'],
                                 $GLOBALS['AAF_INSTALL_BOOT_VERIFY_PATHS'],
