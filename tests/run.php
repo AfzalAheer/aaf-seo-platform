@@ -218,11 +218,11 @@ $check('Owner entitlement rejects a token signed for an unrecognized holder', $w
 $wrongProductOwnerClaims = $ownerClaims;
 $wrongProductOwnerClaims['product_id'] = 'another-product';
 [$wrongProductOwnerToken, $wrongProductOwnerSignature] = $encodeSignedClaims($wrongProductOwnerClaims);
-$wrongProductOwner = App\\Services\\EntitlementVerifier::verify($wrongProductOwnerToken, $wrongProductOwnerSignature, $testPublicKey, 'demo.seoxtools.com');
+$wrongProductOwner = App\Services\EntitlementVerifier::verify($wrongProductOwnerToken, $wrongProductOwnerSignature, $testPublicKey, 'demo.seoxtools.com');
 $missingProductOwnerClaims = $ownerClaims;
 unset($missingProductOwnerClaims['product_id']);
 [$missingProductOwnerToken, $missingProductOwnerSignature] = $encodeSignedClaims($missingProductOwnerClaims);
-$missingProductOwner = App\\Services\\EntitlementVerifier::verify($missingProductOwnerToken, $missingProductOwnerSignature, $testPublicKey, 'demo.seoxtools.com');
+$missingProductOwner = App\Services\EntitlementVerifier::verify($missingProductOwnerToken, $missingProductOwnerSignature, $testPublicKey, 'demo.seoxtools.com');
 $check('Owner entitlement rejects a token issued for another product', $wrongProductOwner === null);
 $check('Owner entitlement rejects a token without a product identifier', $missingProductOwner === null);
 
@@ -255,7 +255,7 @@ $check('Legacy signed customer entitlement defaults to CodeCanyon', is_array($le
 $wrongProductCustomerClaims = $customerBase + ['type' => 'customer', 'channel' => 'codecanyon'];
 $wrongProductCustomerClaims['product_id'] = 'another-product';
 [$wrongProductCustomerToken, $wrongProductCustomerSignature] = $encodeSignedClaims($wrongProductCustomerClaims);
-$wrongProductCustomer = App\\Services\\EntitlementVerifier::verify($wrongProductCustomerToken, $wrongProductCustomerSignature, $testPublicKey, 'customer.example.com', $customerBase['installation_id']);
+$wrongProductCustomer = App\Services\EntitlementVerifier::verify($wrongProductCustomerToken, $wrongProductCustomerSignature, $testPublicKey, 'customer.example.com', $customerBase['installation_id']);
 $check('Customer entitlement rejects a token issued for another product', $wrongProductCustomer === null);
 
 $cliPath = $root . '/vendor-service/bin/issue-owner-token.php';
