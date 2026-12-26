@@ -59,33 +59,38 @@ $writableDirectories = array_filter([
     $basePath . '/themes',
 ], static fn(string $directory): bool => is_dir($directory) && is_writable($directory));
 
+$requiredWritablePaths = [
+    $basePath,
+    $basePath . '/storage',
+    $basePath . '/storage/cache',
+    $basePath . '/storage/logs',
+    $basePath . '/storage/sessions',
+    $basePath . '/addons',
+    $basePath . '/themes',
+];
+$permissionsPass = true;
+foreach ($requiredWritablePaths as $requiredPath) {
+    if (!is_dir($requiredPath) || !is_writable($requiredPath)) {
+        $permissionsPass = false;
+        break;
+    }
+}
+$requirementsPass = version_compare(PHP_VERSION, '8.2.0', '>=')
+    && $pdoMysql
+    && $missingExtensions === []
+    && $permissionsPass;
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $submittedToken = (string) ($_POST['_csrf'] ?? '');
     if ($submittedToken === '' || !hash_equals((string) $_SESSION['_aaf_csrf'], $submittedToken)) {
         http_response_code(419);
         exit('Invalid CSRF token. Reload the installer and try again.');
     }
-    if ($step === 1) {
-        $requiredWritablePaths = [
-            $basePath,
-            $basePath . '/storage',
-            $basePath . '/storage/cache',
-            $basePath . '/storage/logs',
-            $basePath . '/storage/sessions',
-            $basePath . '/addons',
-            $basePath . '/themes',
-        ];
-        $permissionsPass = true;
-        foreach ($requiredWritablePaths as $requiredPath) {
-            if (!is_dir($requiredPath) || !is_writable($requiredPath)) {
-                $permissionsPass = false;
-                break;
-            }
-        }
-        $requirementsPass = version_compare(PHP_VERSION, '8.2.0', '>=')
-            && $pdoMysql
-            && $missingExtensions === []
-            && $permissionsPass;
+    if (!$requirementsPass && $step > 1) {
+        // A direct POST to a later step cannot bypass the requirements gate.
+        $step = 1;
+        $errors[] = 'Server requirements or directory permissions are not satisfied. Fix every failed check before continuing.';
+    } elseif ($step === 1) {
         if (!$requirementsPass) {
             $errors[] = 'Server requirements or directory permissions are not satisfied. Fix every failed check before continuing.';
         } else {
