@@ -142,11 +142,11 @@ const { chromium } = require('playwright');
     // Authenticated Super Admin workflow against the real MySQL-backed app.
     {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-      await page.goto(baseURL + '/login', { waitUntil: 'networkidle' });
-      await page.locator('#email').fill(adminEmail);
+      await page.goto(baseURL + '/admin/login', { waitUntil: 'networkidle' });
+      await page.locator('input[name="email"]').fill(adminEmail);
       await page.locator('#password').fill(adminPassword);
-      await page.getByRole('button', { name: 'Sign in' }).first().click();
-      await page.waitForURL('**/dashboard', { timeout: 15000 });
+      await page.getByRole('button', { name: 'Sign in to Admin' }).click();
+      await page.waitForURL('**/admin', { timeout: 15000 });
 
       // The dashboard must show the real sign-in event written by AuthController.
       const dashboardResponse = await page.goto(baseURL + '/admin', { waitUntil: 'networkidle' });
