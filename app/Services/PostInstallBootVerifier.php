@@ -44,7 +44,12 @@ final class PostInstallBootVerifier
         $homepageStatus = (int) ($homepage['status'] ?? 0);
         $homepageBody = (string) ($homepage['body'] ?? '');
         $homepagePayload = json_decode($homepageBody, true);
+        $hasFatalOutput = static fn(string $body): bool => preg_match(
+            '/(?:Fatal error|Parse error|Uncaught (?:Error|Exception))/i',
+            $body
+        ) === 1;
         $homepageBodyIsHealthy = trim($homepageBody) !== ''
+            && !$hasFatalOutput($homepageBody)
             && (!is_array($homepagePayload)
                 || !array_key_exists('status', $homepagePayload)
                 || $homepagePayload['status'] === 'ok');
@@ -54,6 +59,7 @@ final class PostInstallBootVerifier
         $adminStatus = (int) ($admin['status'] ?? 0);
         $adminBody = (string) ($admin['body'] ?? '');
         $adminPassed = $adminStatus === 200
+            && !$hasFatalOutput($adminBody)
             && str_contains($adminBody, 'action="/auth/admin-login"')
             && str_contains($adminBody, 'name="email"')
             && str_contains($adminBody, 'name="password"');
