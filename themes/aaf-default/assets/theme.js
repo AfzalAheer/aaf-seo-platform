@@ -130,7 +130,7 @@
   }
 
   if (drawerOverlay) {
-    drawerOverlay.addEventListener("click", closeDrawer);
+    drawerOverlay.addEventListener("click", function () { closeDrawer(true); });
   }
 
   if (primaryNav) {
