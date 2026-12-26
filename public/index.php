@@ -24,8 +24,21 @@ if ($requestedPath === '/install' || $requestedPath === '/install/') {
     exit;
 }
 
+// A new installation remains private until both post-install route checks pass.
+// Existing deployments without this marker retain their established .env behavior.
+$installationStatusPath = $basePath . '/.installation_status';
+if (is_file($installationStatusPath) && trim((string) @file_get_contents($installationStatusPath)) !== 'complete') {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' || ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'HEAD') {
+        header('Location: /install', true, 302);
+        exit;
+    }
+    http_response_code(503);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['error' => 'Installation verification pending', 'installer' => '/install']);
+    exit;
+}
+
 // Never expose the public tools frontend before the installer has completed.
-// The installer writes .env only after schema creation and admin seeding succeed.
 if (!is_file($basePath . '/.env')) {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' || ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'HEAD') {
         header('Location: /install', true, 302);
