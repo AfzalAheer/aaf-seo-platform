@@ -19,6 +19,8 @@ jobs:
           extensions: gd, zip, pdo_mysql, pdo_sqlite, sqlite3
           coverage: none
       - run: composer install --no-interaction --prefer-dist
+      - name: PHP syntax check for every repository PHP file
+        run: find . -type f -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n1 php -l
       - run: php tests/run.php
       - run: php tests/phase2.php
       - name: Verify absolute, relative and symlink session storage paths
