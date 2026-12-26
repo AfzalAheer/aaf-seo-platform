@@ -42,6 +42,17 @@ final class LicenseController extends AdminControllerBase
             $updateError = $e->getMessage();
         }
         $csrf = htmlspecialchars($this->security?->csrfToken() ?? '', ENT_QUOTES, 'UTF-8');
+        $authorizationMode = 'Not Authorized';
+        if (!$valid && !($config['enforce'] ?? true)
+            && strtolower((string) (getenv('APP_ENV') ?: '')) === 'local') {
+            $authorizationMode = 'Owner Mode (Loopback Local)';
+        } elseif ($valid && ($claims['type'] ?? 'customer') === 'owner') {
+            $authorizationMode = 'Owner Mode (Signed Entitlement)';
+        } elseif ($valid && ($claims['channel'] ?? 'codecanyon') === 'seoxtools') {
+            $authorizationMode = 'Licensed Customer (SeoXTools.com)';
+        } elseif ($valid) {
+            $authorizationMode = 'Licensed Customer (CodeCanyon)';
+        }
         $status = $valid ? 'Active' : 'Invalid or expired';
         $licenseId = htmlspecialchars((string) ($claims['license_id'] ?? '—'), ENT_QUOTES, 'UTF-8');
         $expires = isset($claims['exp']) ? gmdate('Y-m-d H:i:s', (int) $claims['exp']) . ' UTC' : '—';
@@ -55,6 +66,7 @@ final class LicenseController extends AdminControllerBase
         <div class="grid-2">
             <section class="card">
                 <h2>Purchase license</h2>
+                <p><strong>Authorization mode:</strong> <?= htmlspecialchars($authorizationMode, ENT_QUOTES, 'UTF-8') ?></p>
                 <p><strong>Status:</strong> <?= htmlspecialchars($status, ENT_QUOTES, 'UTF-8') ?></p>
                 <p><strong>License ID:</strong> <?= $licenseId ?></p>
                 <p><strong>Bound domain:</strong> <?= htmlspecialchars($domain ?: 'Not configured', ENT_QUOTES, 'UTF-8') ?></p>
