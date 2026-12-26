@@ -18,8 +18,8 @@ button{width:100%;border:0;border-radius:10px;padding:14px;background:linear-gra
 </style></head><body><main class="card"><div class="brand">AAF <span>SEO Platform</span></div><p class="sub">Secure administrator access</p><h1>Admin Section</h1><p class="hint">Sign in to open your dashboard</p>
 <?php if ($error !== ''): ?><p class="error"><?= $error ?></p><?php endif; ?>
 <form method="post" action="/auth/admin-login"><input type="hidden" name="_csrf" value="<?= $csrf ?>">
-<label>Email address<input type="email" name="email" autocomplete="username" required></label>
-<label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+<label>Email address<input type="email" id="email" name="email" autocomplete="username" required></label>
+<label>Password<input type="password" id="password" name="password" autocomplete="current-password" required></label>
 <label>Authenticator code (if enabled)<input name="code" inputmode="text" autocomplete="one-time-code" maxlength="32"></label>
 <button type="submit">Sign in to Admin</button></form>
 <p class="foot"><a href="/">Visit website</a> · <a href="https://seoxtools.com">SeoXTools.com</a></p></main></body></html>
