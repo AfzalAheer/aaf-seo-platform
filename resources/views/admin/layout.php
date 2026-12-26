@@ -26,65 +26,260 @@ try {
 $layoutHasPermission = static function (string $permission) use ($layoutPermissions): bool {
     return isset($layoutPermissions[$permission]) || isset($layoutPermissions['admin.*']);
 };
-$navPermissions = [
-    'dashboard' => 'dashboard.view',
-    'analytics' => 'analytics.view',
-    'users' => 'users.view',
-    'roles' => 'roles.view',
-    'tools' => 'tools.view',
-    'categories' => 'categories.view',
-    'themes' => 'themes.view',
-    'addons' => 'addons.view',
-    'seo' => 'seo.view',
-    'ads' => 'ads.view',
-    'blog' => 'blog.view',
-    'settings' => 'settings.view',
-    'smtp' => 'smtp.view',
-    'cache' => 'cache.view',
-    'backup' => 'backups.view',
-    'logs' => 'logs.view',
-    'audit' => 'audit.view',
-    'diagnostics' => 'diagnostics.view',
-    'license' => 'license.view',
-    'integrity' => 'system.integrity.view',
-    'updates' => 'system.updates.view',
+
+$menuItems = [
+    [
+        'type' => 'link',
+        'key' => 'dashboard',
+        'label' => 'Dashboard',
+        'href' => '/admin',
+        'icon' => 'dashboard',
+        'permission' => 'dashboard.view',
+    ],
+    [
+        'type' => 'accordion',
+        'key' => 'manage-site',
+        'label' => 'Manage Site',
+        'icon' => 'settings',
+        'active_keys' => ['settings', 'diagnostics', 'tools', 'audit', 'ads'],
+        'children' => [
+            ['key' => 'settings', 'label' => 'Basic Settings', 'href' => '/admin/settings', 'permission' => 'settings.view'],
+            ['key' => 'diagnostics', 'label' => 'Maintenance', 'href' => '/admin/diagnostics', 'permission' => 'diagnostics.view'],
+            ['key' => 'tools', 'label' => 'Captcha Protection', 'href' => '/admin/tools', 'permission' => 'tools.view'],
+            ['key' => 'audit', 'label' => 'Ban IP Address', 'href' => '/admin/audit', 'permission' => 'audit.view'],
+            ['key' => 'diagnostics', 'label' => 'DDoS Protection', 'href' => '/admin/diagnostics', 'permission' => 'diagnostics.view'],
+            ['key' => 'ads', 'label' => 'Adblock Detection', 'href' => '/admin/ads', 'permission' => 'ads.view'],
+        ],
+    ],
+    [
+        'type' => 'accordion',
+        'key' => 'analytics-group',
+        'label' => 'Analytics',
+        'icon' => 'chart',
+        'active_keys' => ['analytics'],
+        'children' => [
+            ['key' => 'analytics', 'label' => 'Overview', 'href' => '/admin/analytics', 'permission' => 'analytics.view'],
+            ['key' => 'analytics', 'label' => 'Overall Report', 'href' => '/admin/analytics#analytics', 'permission' => 'analytics.view'],
+            ['key' => 'analytics', 'label' => 'Visitors Log', 'href' => '/admin/analytics#recent-access', 'permission' => 'analytics.view'],
+            ['key' => 'analytics', 'label' => 'Recent History', 'href' => '/admin/analytics#recent-access', 'permission' => 'analytics.view'],
+            ['key' => 'analytics', 'label' => "Who's Online", 'href' => '/admin/analytics#live-stats', 'permission' => 'analytics.view'],
+        ],
+    ],
+    [
+        'type' => 'accordion',
+        'key' => 'seo-tools',
+        'label' => 'SEO Tools',
+        'icon' => 'box',
+        'active_keys' => ['tools', 'seo'],
+        'children' => [
+            ['key' => 'tools', 'label' => 'Manage Tools', 'href' => '/admin/tools', 'permission' => 'tools.view'],
+            ['key' => 'seo', 'label' => 'Additional Option', 'href' => '/admin/seo', 'permission' => 'seo.view'],
+        ],
+    ],
+    [
+        'type' => 'link',
+        'key' => 'google-search',
+        'label' => 'Google Custom Search API',
+        'href' => '/admin/settings#google-search',
+        'icon' => 'search',
+        'permission' => 'settings.view',
+    ],
+    [
+        'type' => 'link',
+        'key' => 'ai-models',
+        'label' => 'AI Models',
+        'href' => '/admin/settings#ai-models',
+        'icon' => 'cpu',
+        'permission' => 'settings.view',
+    ],
+    [
+        'type' => 'link',
+        'key' => 'ads',
+        'label' => 'Advertisements',
+        'href' => '/admin/ads',
+        'icon' => 'megaphone',
+        'permission' => 'ads.view',
+    ],
+    [
+        'type' => 'accordion',
+        'key' => 'email-setup',
+        'label' => 'Email Setup',
+        'icon' => 'mail',
+        'active_keys' => ['smtp'],
+        'children' => [
+            ['key' => 'smtp', 'label' => 'Send Email', 'href' => '/admin/smtp', 'permission' => 'smtp.view'],
+            ['key' => 'smtp', 'label' => 'Email Templates', 'href' => '/admin/smtp#templates', 'permission' => 'smtp.view'],
+            ['key' => 'smtp', 'label' => 'Mail Settings', 'href' => '/admin/smtp', 'permission' => 'smtp.view'],
+        ],
+    ],
+    [
+        'type' => 'link',
+        'key' => 'roles',
+        'label' => 'Administrators',
+        'href' => '/admin/roles',
+        'icon' => 'shield',
+        'permission' => 'roles.view',
+    ],
+    [
+        'type' => 'accordion',
+        'key' => 'users-group',
+        'label' => 'Users',
+        'icon' => 'users',
+        'active_keys' => ['users'],
+        'children' => [
+            ['key' => 'users', 'label' => 'Add User', 'href' => '/admin/users#create', 'permission' => 'users.view'],
+            ['key' => 'users', 'label' => 'Manage Users', 'href' => '/admin/users', 'permission' => 'users.view'],
+            ['key' => 'users', 'label' => 'Settings', 'href' => '/admin/users#settings', 'permission' => 'users.view'],
+        ],
+    ],
+    [
+        'type' => 'accordion',
+        'key' => 'pages-group',
+        'label' => 'Pages',
+        'icon' => 'edit',
+        'active_keys' => ['blog', 'seo'],
+        'children' => [
+            ['key' => 'blog', 'label' => 'Create a Page', 'href' => '/admin/blog#create', 'permission' => 'blog.view'],
+            ['key' => 'seo', 'label' => 'Create a Link', 'href' => '/admin/seo#redirects', 'permission' => 'seo.view'],
+            ['key' => 'blog', 'label' => 'Manage Pages', 'href' => '/admin/blog', 'permission' => 'blog.view'],
+        ],
+    ],
+    [
+        'type' => 'accordion',
+        'key' => 'interface-group',
+        'label' => 'Interface',
+        'icon' => 'palette',
+        'active_keys' => ['themes'],
+        'children' => [
+            ['key' => 'themes', 'label' => 'Themes', 'href' => '/admin/themes', 'permission' => 'themes.view'],
+            ['key' => 'themes', 'label' => 'Navigation & Branding', 'href' => '/admin/themes#customize', 'permission' => 'themes.view'],
+        ],
+    ],
+    [
+        'type' => 'link',
+        'key' => 'seo',
+        'label' => 'Sitemap',
+        'href' => '/admin/seo',
+        'icon' => 'map',
+        'permission' => 'seo.view',
+    ],
+    [
+        'type' => 'link',
+        'key' => 'categories',
+        'label' => 'Homepage Categories',
+        'href' => '/admin/categories',
+        'icon' => 'folder',
+        'permission' => 'categories.view',
+    ],
+    [
+        'type' => 'accordion',
+        'key' => 'misc-group',
+        'label' => 'Miscellaneous',
+        'icon' => 'sliders',
+        'active_keys' => ['cache', 'audit'],
+        'children' => [
+            ['key' => 'cache', 'label' => 'Cache Management', 'href' => '/admin/cache', 'permission' => 'cache.view'],
+            ['key' => 'audit', 'label' => 'Admin Activity Audit', 'href' => '/admin/audit', 'permission' => 'audit.view'],
+        ],
+    ],
+    [
+        'type' => 'link',
+        'key' => 'addons',
+        'label' => 'Addons',
+        'href' => '/admin/addons',
+        'icon' => 'puzzle',
+        'permission' => 'addons.view',
+    ],
+    [
+        'type' => 'link',
+        'key' => 'cron-job',
+        'label' => 'Cron Job',
+        'href' => '/admin/diagnostics',
+        'icon' => 'clock',
+        'permission' => 'diagnostics.view',
+    ],
+    [
+        'type' => 'link',
+        'key' => 'logs',
+        'label' => 'Error Log Viewer',
+        'href' => '/admin/logs',
+        'icon' => 'file',
+        'permission' => 'logs.view',
+    ],
+    [
+        'type' => 'link',
+        'key' => 'diagnostics',
+        'label' => 'PHP Information',
+        'href' => '/admin/diagnostics',
+        'icon' => 'activity',
+        'permission' => 'diagnostics.view',
+    ],
+    [
+        'type' => 'link',
+        'key' => 'file-manager',
+        'label' => 'File Manager',
+        'href' => '/admin/themes',
+        'icon' => 'folder-open',
+        'permission' => 'themes.view',
+    ],
+    [
+        'type' => 'link',
+        'key' => 'db-editor',
+        'label' => 'Database Editor',
+        'href' => '/admin/backups',
+        'icon' => 'database',
+        'permission' => 'backups.view',
+    ],
+    [
+        'type' => 'link',
+        'key' => 'backup',
+        'label' => 'Database Backup',
+        'href' => '/admin/backups',
+        'icon' => 'archive',
+        'permission' => 'backups.view',
+    ],
+    [
+        'type' => 'link',
+        'key' => 'license',
+        'label' => 'License & Updates',
+        'href' => '/admin/license',
+        'icon' => 'key',
+        'permission' => 'license.view',
+    ],
 ];
-$nav = [
-    'Overview' => [
-        'dashboard' => ['label' => 'Dashboard', 'href' => '/admin', 'icon' => 'grid'],
-        'analytics' => ['label' => 'Analytics', 'href' => '/admin#analytics', 'icon' => 'chart'],
-    ],
-    'Platform Management' => [
-        'users' => ['label' => 'Users', 'href' => '/admin/users', 'icon' => 'users'],
-        'roles' => ['label' => 'Roles & Permissions', 'href' => '/admin/roles', 'icon' => 'key'],
-        'tools' => ['label' => 'Tools Management', 'href' => '/admin/tools', 'icon' => 'box'],
-        'categories' => ['label' => 'Tool Categories', 'href' => '/admin/categories', 'icon' => 'folder'],
-        'themes' => ['label' => 'Interface & Themes', 'href' => '/admin/themes', 'icon' => 'palette'],
-        'addons' => ['label' => 'Addons', 'href' => '/admin/addons', 'icon' => 'puzzle'],
-    ],
-    'Growth & Content' => [
-        'seo' => ['label' => 'SEO & Redirects', 'href' => '/admin/seo', 'icon' => 'search'],
-        'ads' => ['label' => 'Advertisements', 'href' => '/admin/ads', 'icon' => 'megaphone'],
-        'blog' => ['label' => 'Pages & Blog CMS', 'href' => '/admin/blog', 'icon' => 'edit'],
-    ],
-    'System & Operations' => [
-        'settings' => ['label' => 'General Settings', 'href' => '/admin/settings', 'icon' => 'settings'],
-        'smtp' => ['label' => 'Email / SMTP Setup', 'href' => '/admin/smtp', 'icon' => 'mail'],
-        'cache' => ['label' => 'Cache Management', 'href' => '/admin/cache', 'icon' => 'database'],
-        'backup' => ['label' => 'Database Backups', 'href' => '/admin/backups', 'icon' => 'archive'],
-        'logs' => ['label' => 'Error & System Logs', 'href' => '/admin/logs', 'icon' => 'file'],
-        'audit' => ['label' => 'Admin Activity Audit', 'href' => '/admin/audit', 'icon' => 'shield'],
-        'diagnostics' => ['label' => 'System Health', 'href' => '/admin/diagnostics', 'icon' => 'activity'],
-        'license' => ['label' => 'License & Updates', 'href' => '/admin/license', 'icon' => 'key'],
-    ],
-    'Advanced & Security' => [
-        'integrity' => ['label' => 'File Integrity', 'href' => '/admin/integrity/build', 'icon' => 'shield-check'],
-        'updates' => ['label' => 'Update Center', 'href' => '/admin/updates', 'icon' => 'refresh'],
-    ],
-];
+
+$renderNavIcon = static function (string $name): string {
+    $s = '<svg class="nav-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+    $paths = [
+        'dashboard' => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+        'settings' => '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+        'chart' => '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
+        'box' => '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+        'search' => '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+        'cpu' => '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2M9 2v2M15 20v2M9 20v2M2 15h2M2 9h2M20 15h2M20 9h2"/>',
+        'megaphone' => '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+        'mail' => '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+        'shield' => '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+        'users' => '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+        'edit' => '<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/>',
+        'palette' => '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
+        'map' => '<polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/>',
+        'folder' => '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+        'folder-open' => '<path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/>',
+        'sliders' => '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
+        'puzzle' => '<path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z"/>',
+        'clock' => '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+        'file' => '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+        'activity' => '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
+        'database' => '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+        'archive' => '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
+        'key' => '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
+    ];
+    return $s . ($paths[$name] ?? '<circle cx="12" cy="12" r="4"/>') . '</svg>';
+};
 ?>
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" dir="ltr" data-theme="light">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -92,178 +287,480 @@ $nav = [
     <title><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?> · AAF Admin</title>
     <style nonce="<?= $cspNonce ?>">
         :root {
-            --brand: #059669;
-            --brand-hover: #047857;
-            --bg: #f4f6f8;
+            --brand: #3c8dbc;
+            --brand-hover: #367fa9;
+            --bg: #ecf0f5;
             --surface: #ffffff;
-            --surface-2: #f8fafc;
-            --text: #172033;
+            --surface-2: #f9fafc;
+            --text: #1e293b;
             --muted: #64748b;
-            --border: #dfe4ea;
-            --sidebar: #111827;
-            --sidebar-text: #d1d5db;
-            --success: #15803d;
-            --warning: #b45309;
-            --danger: #b91c1c;
-            --shadow: 0 10px 30px rgba(15,23,42,.08);
+            --border: #d2d6de;
+            --border-light: #e5e7eb;
+            --sidebar: #222d32;
+            --sidebar-header: #367fa9;
+            --sidebar-active: #1e282c;
+            --sidebar-sub: #2c3b41;
+            --sidebar-text: #b8c7ce;
+            --success: #00a65a;
+            --success-soft: #dcfce7;
+            --warning: #f39c12;
+            --warning-soft: #fef3c7;
+            --danger: #dd4b39;
+            --danger-soft: #fee2e2;
+            --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+            --sidebar-width: 250px;
+            --sidebar-collapsed-width: 64px;
+            --header-height: 54px;
         }
         [data-theme="dark"] {
-            --bg: #0b1220;
-            --surface: #151e2d;
-            --surface-2: #101827;
-            --text: #edf2f7;
-            --muted: #a9b4c4;
+            --brand: #3c8dbc;
+            --brand-hover: #53a2d0;
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-2: #162032;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
             --border: #334155;
-            --shadow: 0 10px 30px rgba(0,0,0,.28);
+            --border-light: #293548;
+            --sidebar: #111827;
+            --sidebar-header: #1e3a5f;
+            --sidebar-active: #1f2937;
+            --sidebar-sub: #182230;
+            --sidebar-text: #cbd5e1;
+            --success-soft: rgba(0, 166, 90, 0.18);
+            --warning-soft: rgba(243, 156, 18, 0.18);
+            --danger-soft: rgba(221, 75, 57, 0.18);
+            --shadow: 0 4px 16px rgba(0, 0, 0, 0.30);
         }
-        * { box-sizing: border-box; }
-        html { height: 100%; }
-        body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 14px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+        *, *::before, *::after { box-sizing: border-box; }
+        html { height: 100%; -webkit-text-size-adjust: 100%; }
+        body {
+            margin: 0;
+            min-height: 100%;
+            overflow-x: clip;
+            background: var(--bg);
+            color: var(--text);
+            font: 14px/1.5 "Source Sans 3", "Helvetica Neue", Helvetica, Arial, sans-serif;
+        }
         a { color: inherit; }
         button, input, select, textarea { font: inherit; }
-        button, .button { border: 0; border-radius: 8px; cursor: pointer; }
-        .button, button.primary { background: var(--brand); color: #fff; text-decoration: none; padding: 9px 13px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
-        .button.secondary, button.secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
-        .button.danger, button.danger { background: #fee2e2; color: #991b1b; }
-        :focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
-        .app-shell { min-height: 100vh; display: grid; grid-template-columns: 264px minmax(0,1fr); }
-        .app-shell.sidebar-collapsed { grid-template-columns: 76px minmax(0,1fr); }
-        .sidebar { position: fixed; inset: 0 auto 0 0; width: 264px; background: var(--sidebar); color: var(--sidebar-text); z-index: 40; overflow-y: auto; transition: width .2s, transform .2s; }
-        .sidebar.collapsed { width: 76px; }
-        .brand-row { height: 64px; display: flex; align-items: center; gap: 10px; padding: 0 18px; border-bottom: 1px solid #273244; }
-        .brand-mark { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 10px; background: linear-gradient(135deg,#34d399,#059669); display: grid; place-items: center; color: #fff; font-weight: 800; }
-        .brand-name { color: #fff; font-size: 16px; font-weight: 750; white-space: nowrap; }
-        .sidebar.collapsed .brand-name, .sidebar.collapsed .nav-section-name, .sidebar.collapsed .nav-label { display: none; }
-        .sidebar-nav { padding: 14px 10px 30px; }
-        .nav-section { margin: 12px 0 6px; }
-        .nav-section-name { padding: 8px 10px 5px; color: #8490a3; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
-        .nav-link { display: flex; align-items: center; gap: 11px; min-height: 42px; padding: 0 12px; margin: 2px 0; border-radius: 8px; color: #cbd5e1; text-decoration: none; }
-        .nav-link:hover { background: #1f2937; color: #fff; }
-        .nav-link.active { background: #047857; color: #fff; }
-        .nav-icon { width: 20px; text-align: center; font-weight: 700; }
-        .main-region { grid-column: 2; min-width: 0; transition: margin .2s; }
-        .topbar { height: 64px; position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 14px; padding: 0 24px; background: color-mix(in srgb, var(--surface) 94%, transparent); border-bottom: 1px solid var(--border); backdrop-filter: blur(12px); }
-        .icon-button { width: 38px; height: 38px; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); display: grid; place-items: center; }
-        .topbar-search { max-width: 440px; flex: 1; position: relative; }
-        .topbar-search input { width: 100%; height: 38px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 8px; padding: 0 12px 0 36px; }
-        .topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-        .topbar-actions .button { min-height: 38px; }
-        .avatar { width: 36px; height: 36px; border-radius: 50%; background: #e0e7ff; color: #3730a3; display: grid; place-items: center; font-weight: 800; }
-        .content { padding: 24px; max-width: 1600px; margin: 0 auto; }
-        .page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
-        .page-header h1 { margin: 0; font-size: 26px; line-height: 1.15; }
-        .page-header p { margin: 6px 0 0; color: var(--muted); }
+        button, .button { border: 0; border-radius: 3px; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+        .button, button.primary {
+            background: var(--brand);
+            color: #ffffff;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 13px;
+            min-height: 34px;
+            padding: 6px 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        .button:hover, button.primary:hover { background: var(--brand-hover); }
+        .button.secondary, button.secondary {
+            background: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+        .button.secondary:hover, button.secondary:hover { background: var(--surface-2); }
+        .button.danger, button.danger { background: var(--danger); color: #ffffff; }
+        :focus-visible { outline: 2px solid #f59e0b; outline-offset: 2px; }
+
+        /* Shell Grid */
+        .app-shell {
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+            transition: grid-template-columns .2s ease;
+        }
+        .app-shell.sidebar-collapsed { grid-template-columns: var(--sidebar-collapsed-width) minmax(0, 1fr); }
+
+        /* AtoZ Charcoal Sidebar */
+        .sidebar {
+            position: fixed;
+            inset-block: 0;
+            inset-inline-start: 0;
+            width: var(--sidebar-width);
+            background: var(--sidebar);
+            color: var(--sidebar-text);
+            z-index: 40;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            overflow-x: hidden;
+            transition: width .2s ease, transform .22s ease;
+        }
+        .sidebar.collapsed { width: var(--sidebar-collapsed-width); }
+        .brand-row {
+            height: var(--header-height);
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-inline: 16px;
+            background: var(--sidebar-header);
+            color: #ffffff;
+        }
+        .sidebar.collapsed .brand-row { justify-content: center; padding-inline: 0; }
+        .brand-mark {
+            width: 30px;
+            height: 30px;
+            flex: 0 0 30px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.18);
+            display: grid;
+            place-items: center;
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 15px;
+        }
+        .brand-name { color: #ffffff; font-size: 16px; font-weight: 700; white-space: nowrap; }
+        .sidebar-profile {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 14px 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .sidebar-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            background: linear-gradient(135deg, #00c0ef, #3c8dbc);
+            color: #ffffff;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+            font-size: 13px;
+        }
+        .sidebar-profile-meta { min-width: 0; }
+        .sidebar-profile-meta strong { display: block; color: #ffffff; font-size: 13.5px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sidebar-profile-status { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: #b8c7ce; margin-top: 2px; }
+        .sidebar-profile-dot { width: 8px; height: 8px; border-radius: 50%; background: #00a65a; display: inline-block; }
+        .nav-heading {
+            padding: 10px 15px 8px;
+            font-size: 11px;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #6b7c85;
+            background: #1a2226;
+        }
+        .sidebar.collapsed .brand-name,
+        .sidebar.collapsed .sidebar-profile-meta,
+        .sidebar.collapsed .nav-heading,
+        .sidebar.collapsed .nav-label,
+        .sidebar.collapsed .nav-chevron,
+        .sidebar.collapsed .nav-submenu { display: none; }
+        .sidebar.collapsed .sidebar-profile { justify-content: center; padding-inline: 0; }
+
+        .sidebar-nav { padding: 0 0 28px; flex: 1; }
+        .nav-link, .nav-accordion-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 40px;
+            padding: 8px 15px;
+            background: transparent;
+            border: 0;
+            border-radius: 0;
+            border-inline-start: 3px solid transparent;
+            color: var(--sidebar-text);
+            text-decoration: none;
+            text-align: start;
+            font-size: 13.5px;
+            font-weight: 500;
+        }
+        .sidebar.collapsed .nav-link,
+        .sidebar.collapsed .nav-accordion-btn { justify-content: center; padding-inline: 0; }
+        .nav-link:hover, .nav-accordion-btn:hover { background: var(--sidebar-active); color: #ffffff; }
+        .nav-link.active, .nav-accordion.open > .nav-accordion-btn {
+            background: var(--sidebar-active);
+            color: #ffffff;
+            border-inline-start-color: var(--brand);
+        }
+        .nav-icon { width: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .nav-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .nav-chevron { flex-shrink: 0; transition: transform .18s ease; opacity: 0.75; }
+        .nav-accordion.open > .nav-accordion-btn .nav-chevron { transform: rotate(90deg); }
+        [dir="rtl"] .nav-chevron { transform: rotate(180deg); }
+        [dir="rtl"] .nav-accordion.open > .nav-accordion-btn .nav-chevron { transform: rotate(90deg); }
+        .nav-submenu { display: none; background: var(--sidebar-sub); padding: 4px 0; }
+        .nav-accordion.open > .nav-submenu { display: block; }
+        .nav-sublink {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 34px;
+            padding-block: 5px;
+            padding-inline-start: 38px;
+            padding-inline-end: 14px;
+            color: #8aa4af;
+            text-decoration: none;
+            font-size: 13px;
+        }
+        .nav-sublink:hover, .nav-sublink.active { color: #ffffff; }
+
+        /* Sticky Sky-Blue Topbar */
+        .main-region { grid-column: 2; min-width: 0; display: flex; flex-direction: column; min-height: 100vh; }
+        .topbar.site-header {
+            height: var(--header-height);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-inline: 16px;
+            background: var(--brand);
+            color: #ffffff;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+        }
+        [data-theme="dark"] .topbar.site-header { background: #1e3a5f; }
+        .icon-button {
+            width: 38px;
+            height: 38px;
+            background: rgba(255, 255, 255, 0.12);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            display: inline-grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+        .icon-button:hover { background: rgba(255, 255, 255, 0.22); }
+        .topbar-search { max-width: 340px; flex: 1; position: relative; }
+        .topbar-search input {
+            width: 100%;
+            height: 34px;
+            min-height: 34px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+            border-radius: 3px;
+            padding-block: 0;
+            padding-inline-start: 32px;
+            padding-inline-end: 10px;
+            font-size: 13px;
+        }
+        .topbar-search input::placeholder { color: rgba(255, 255, 255, 0.78); }
+        .topbar-search-icon {
+            position: absolute;
+            inset-block: 0;
+            inset-inline-start: 9px;
+            display: grid;
+            place-items: center;
+            color: rgba(255, 255, 255, 0.85);
+            pointer-events: none;
+        }
+        .topbar-actions { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+        .topbar-btn {
+            height: 34px;
+            min-height: 34px;
+            padding: 0 10px;
+            background: rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.20);
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .topbar-btn:hover { background: rgba(255, 255, 255, 0.24); }
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.22);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.32);
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+            font-size: 12px;
+        }
+
+        /* Content & Shared Admin Subview Styles */
+        .content { flex: 1; width: 100%; padding: 20px 22px 32px; max-width: 1560px; margin: 0 auto; }
+        .page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+        .page-header h1 { margin: 0; font-size: 23px; font-weight: 600; line-height: 1.2; }
+        .page-header p { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; }
         .page-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-        .card, .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
-        .card { padding: 18px; }
+        .card, .panel { background: var(--surface); border: 1px solid var(--border-light); border-top: 3px solid var(--brand); border-radius: 3px; box-shadow: var(--shadow); }
+        .card { padding: 16px; }
         .panel { overflow: hidden; }
-        .panel-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 18px; border-bottom:1px solid var(--border); }
-        .panel-header h2, .panel-header h3 { margin: 0; font-size: 16px; }
-        .panel-body { padding: 18px; }
-        .kpi-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; margin-bottom: 16px; }
-        .kpi { position: relative; min-height: 116px; }
-        .kpi-label { color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
-        .kpi-value { display: block; margin-top: 10px; font-size: 30px; font-weight: 800; }
+        .panel-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border-light); }
+        .panel-header h2, .panel-header h3 { margin: 0; font-size: 15px; font-weight: 600; }
+        .panel-subtitle { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+        .panel-tag { font-size: 11px; font-weight: 700; color: #ffffff; background: var(--brand); border-radius: 3px; padding: 2px 8px; white-space: nowrap; }
+        .panel-body { padding: 16px; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
+        .kpi { position: relative; min-height: 110px; }
+        .kpi-label { color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+        .kpi-value { display: block; margin-top: 8px; font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
         .kpi-change { color: var(--success); font-size: 12px; }
-        .toolbar { display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap; padding:14px 18px; border-bottom:1px solid var(--border); }
-        .toolbar .search-field { flex:1 1 240px; }
-        label { display:block; font-weight:650; margin-bottom:5px; }
-        input, select, textarea { width: 100%; min-height: 38px; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 7px; padding: 8px 10px; }
+        .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #00a65a; box-shadow: 0 0 0 3px rgba(0, 166, 90, 0.25); margin-inline-end: 4px; }
+        .toolbar { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; padding: 14px 16px; border-bottom: 1px solid var(--border-light); }
+        .toolbar .search-field { flex: 1 1 240px; }
+        label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 13px; }
+        input, select, textarea { width: 100%; min-height: 36px; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 3px; padding: 7px 10px; }
         textarea { min-height: 110px; resize: vertical; }
         .field { margin-bottom: 14px; }
-        .grid-2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
-        .table-wrap { width:100%; overflow-x:auto; }
-        table { width:100%; border-collapse:collapse; }
-        th, td { text-align:left; padding:12px 14px; border-bottom:1px solid var(--border); white-space:nowrap; }
-        th { color: var(--muted); background: var(--surface-2); font-size:11px; letter-spacing:.06em; text-transform:uppercase; }
+        .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+        .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+        th, td { text-align: start; padding: 10px 14px; border-bottom: 1px solid var(--border-light); white-space: nowrap; font-size: 13px; }
+        th { color: var(--muted); background: var(--surface-2); font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
         tbody tr:hover { background: var(--surface-2); }
-        .status { display:inline-flex; align-items:center; gap:6px; border-radius:999px; padding:3px 8px; font-size:12px; font-weight:700; }
-        .status::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
-        .status.active, .status.success { color:var(--success); background:#dcfce7; }
-        .status.pending, .status.warning { color:var(--warning); background:#fef3c7; }
-        .status.suspended, .status.danger { color:var(--danger); background:#fee2e2; }
-        [data-theme="dark"] .status.active { background:#14532d; }
-        [data-theme="dark"] .status.pending { background:#78350f; }
-        [data-theme="dark"] .status.suspended { background:#7f1d1d; }
-        .pagination { display:flex; justify-content:flex-end; align-items:center; gap:5px; padding:14px 18px; }
-        .pagination a, .pagination span { min-width:32px; height:32px; display:grid; place-items:center; border:1px solid var(--border); border-radius:6px; text-decoration:none; }
-        .pagination .current { background:var(--brand); color:#fff; border-color:var(--brand); }
-        .notice { padding:12px 14px; border-radius:8px; margin-bottom:16px; }
-        .notice.success { background:#dcfce7; color:#166534; }
-        .notice.error { background:#fee2e2; color:#991b1b; }
-        .modal { display:none; position:fixed; inset:0; z-index:100; background:rgba(15,23,42,.58); padding:20px; }
-        .modal.open { display:grid; place-items:center; }
-        .modal-dialog { width:min(620px,100%); max-height:90vh; overflow:auto; background:var(--surface); color:var(--text); border-radius:12px; box-shadow:0 25px 60px #0005; }
-        .modal-header { display:flex; justify-content:space-between; align-items:center; padding:16px 18px; border-bottom:1px solid var(--border); }
-        .modal-header h2 { margin:0; font-size:18px; }
-        .modal-body { padding:18px; }
-        .modal-footer { display:flex; justify-content:flex-end; gap:8px; padding:14px 18px; border-top:1px solid var(--border); }
-        .toast-stack { position:fixed; right:18px; bottom:18px; z-index:120; display:grid; gap:8px; }
-        .toast { min-width:280px; background:#172033; color:#fff; border-radius:9px; padding:12px 14px; box-shadow:0 12px 35px #0004; }
-        .mobile-overlay { display:none; }
-        @media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
-        @media (max-width: 800px) {
-            .app-shell { grid-template-columns:1fr; }
-            .main-region { grid-column:1; }
-            .sidebar { transform:translateX(-100%); }
-            .sidebar.mobile-open { transform:translateX(0); }
-            .mobile-overlay.open { display:block; position:fixed; inset:0; z-index:35; background:#0008; }
-            .topbar { padding:0 14px; }
-            .topbar-search { display:none; }
-            .topbar-actions .quick-label { display:none; }
-            .content { padding:16px 12px; }
-            .page-header { flex-direction:column; }
-            .grid-2 { grid-template-columns:1fr; }
+        .status { display: inline-flex; align-items: center; gap: 5px; border-radius: 3px; padding: 2px 8px; font-size: 11.5px; font-weight: 700; }
+        .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+        .status.active, .status.success { color: var(--success); background: var(--success-soft); }
+        .status.pending, .status.warning { color: var(--warning); background: var(--warning-soft); }
+        .status.suspended, .status.danger { color: var(--danger); background: var(--danger-soft); }
+        .pagination { display: flex; justify-content: flex-end; align-items: center; gap: 5px; padding: 12px 16px; }
+        .pagination a, .pagination span { min-width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 3px; text-decoration: none; }
+        .pagination .current { background: var(--brand); color: #fff; border-color: var(--brand); }
+        .notice { padding: 11px 14px; border-radius: 3px; margin-bottom: 16px; border-inline-start: 4px solid transparent; font-size: 13.5px; }
+        .notice.success { background: var(--success-soft); color: var(--success); border-inline-start-color: var(--success); }
+        .notice.error { background: var(--danger-soft); color: var(--danger); border-inline-start-color: var(--danger); }
+        .modal { display: none; position: fixed; inset: 0; z-index: 100; background: rgba(15, 23, 42, 0.56); padding: 20px; }
+        .modal.open { display: grid; place-items: center; }
+        .modal-dialog { width: min(620px, 100%); max-height: 90vh; overflow: auto; background: var(--surface); color: var(--text); border-radius: 4px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--border-light); }
+        .modal-header h2 { margin: 0; font-size: 17px; }
+        .modal-body { padding: 16px; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border-light); }
+        .toast-stack { position: fixed; inset-inline-end: 18px; bottom: 18px; z-index: 120; display: grid; gap: 8px; }
+        .toast { min-width: 260px; background: #222d32; color: #fff; border-radius: 3px; padding: 11px 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+        .mobile-overlay.drawer-overlay { display: none; }
+        .admin-footer { padding: 14px 22px; color: var(--muted); font-size: 12px; background: var(--surface); border-top: 1px solid var(--border-light); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+        /* Shared Dashboard Utility Classes */
+        .rank-list { display: grid; gap: 14px; }
+        .rank-label { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: 13px; }
+        .rank-label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .rank-track { height: 7px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+        .rank-track span { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #00c0ef, #3c8dbc); }
+        .country-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .country-list div, .device-stat { display: flex; justify-content: space-between; gap: 8px; padding: 9px 11px; border: 1px solid var(--border-light); border-radius: 3px; background: var(--surface-2); }
+        .mini-heading { font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 0 10px; font-weight: 700; }
+        .device-heading { margin-top: 16px; }
+        .device-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .device-stat { display: grid; }
+        .device-stat strong { font-size: 18px; }
+        .muted-copy, .empty-state { color: var(--muted); font-size: 13px; margin: 0; }
+        .quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        .quick-card { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--border-light); border-radius: 3px; text-decoration: none; background: var(--surface-2); }
+        .quick-card:hover { border-color: var(--brand); }
+        .quick-icon { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 4px; background: rgba(60, 141, 188, 0.14); color: var(--brand); font-weight: 800; }
+
+        /* Mobile & Tablet Drawer (320px - 1023px) */
+        @media (max-width: 1023px) {
+            .app-shell, .app-shell.sidebar-collapsed { grid-template-columns: minmax(0, 1fr); }
+            .main-region { grid-column: 1; }
+            .sidebar { width: min(280px, 84vw); z-index: 70; transform: translateX(-100%); box-shadow: 0 12px 35px rgba(0, 0, 0, 0.4); }
+            [dir="rtl"] .sidebar { transform: translateX(100%); }
+            .sidebar.mobile-open, [dir="rtl"] .sidebar.mobile-open { transform: translateX(0); }
+            .mobile-overlay.drawer-overlay.open { display: block; position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.52); }
+            .topbar.site-header { padding-inline: 12px; gap: 8px; }
+            .icon-button, .topbar-btn { min-width: 44px; min-height: 44px; height: 44px; }
+            .topbar-search, .topbar-actions .quick-label { display: none; }
+            .content { padding: 16px 12px 26px; }
+            .page-header { flex-direction: column; }
+            .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .grid-2 { grid-template-columns: 1fr; }
         }
-        .eyebrow{display:inline-block;color:#059669;font-size:10px;font-weight:800;letter-spacing:.16em;margin-bottom:8px}
-        :root{--brand:#059669;--brand-hover:#047857}
-        .nav-link.active{background:linear-gradient(110deg,#047857,#059669)}
-        .brand-mark{background:linear-gradient(135deg,#34d399,#047857)}
-        .live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 0 4px #10b98122;margin-right:5px}
-        .dashboard-panels{margin-top:16px}.panel-subtitle{margin:4px 0 0;color:var(--muted);font-size:12px}
-        .panel-tag{font-size:11px;font-weight:700;color:#047857;background:#d1fae5;border-radius:99px;padding:5px 9px}
-        [data-theme=dark] .panel-tag{background:#064e3b;color:#a7f3d0}
-        .rank-list{display:grid;gap:17px}.rank-label{display:flex;justify-content:space-between;gap:12px;margin-bottom:7px}.rank-label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}.rank-label strong{font-variant-numeric:tabular-nums}
-        .rank-track{height:7px;background:var(--surface-2);border-radius:99px;overflow:hidden}.rank-track span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#34d399,#059669)}
-        .country-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.country-list div,.device-stat{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface-2)}
-        .mini-heading{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 10px}.device-heading{margin-top:18px}.device-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.device-stat{display:grid}.device-stat strong{font-size:19px}
-        .muted-copy,.empty-state{color:var(--muted);font-size:13px}.quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.quick-card{display:grid;gap:5px;padding:13px;border:1px solid var(--border);border-radius:10px;text-decoration:none;background:var(--surface-2);transition:transform .15s,border-color .15s}.quick-card:hover{transform:translateY(-2px);border-color:#10b981}.quick-card small{color:var(--muted)}.quick-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#d1fae5;color:#047857;font-size:18px;font-weight:800}
-        .dashboard-recent{margin-top:16px}
-        @media(max-width:800px){.country-list,.device-grid{grid-template-columns:1fr 1fr}.quick-grid{grid-template-columns:1fr 1fr}.rank-label span{max-width:220px}}
+        @media (max-width: 560px) {
+            .kpi-grid, .country-list, .device-grid, .quick-grid { grid-template-columns: 1fr; }
+        }
     </style>
 </head>
 <body>
-<div class="mobile-overlay" id="mobileOverlay"></div>
+<div class="mobile-overlay drawer-overlay" id="mobileOverlay"></div>
 <div class="app-shell">
     <aside class="sidebar" id="sidebar" aria-label="Admin navigation">
         <div class="brand-row">
-            <div class="brand-mark">A</div>
+            <div class="brand-mark" aria-hidden="true">A</div>
             <div class="brand-name">AAF Control</div>
         </div>
+        <div class="sidebar-profile">
+            <div class="sidebar-avatar" aria-hidden="true">SA</div>
+            <div class="sidebar-profile-meta">
+                <strong>Welcome, Admin</strong>
+                <span class="sidebar-profile-status"><span class="sidebar-profile-dot" aria-hidden="true"></span> Online</span>
+            </div>
+        </div>
+        <div class="nav-heading">MAIN NAVIGATION</div>
         <nav class="sidebar-nav">
-            <?php foreach ($nav as $sectionName => $items): ?>
-                <section class="nav-section">
-                    <div class="nav-section-name"><?= htmlspecialchars($sectionName, ENT_QUOTES, 'UTF-8') ?></div>
-                    <?php foreach ($items as $key => $item): ?>
-                        <?php if ($layoutHasPermission($navPermissions[$key] ?? '')): ?>
-                        <a class="nav-link <?= $active === $key ? 'active' : '' ?>" href="<?= $item['href'] ?>" title="<?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?>">
-                            <span class="nav-icon" aria-hidden="true">•</span>
+            <?php foreach ($menuItems as $item): ?>
+                <?php if ($item['type'] === 'link'): ?>
+                    <?php if ($layoutHasPermission($item['permission'])): ?>
+                        <a class="nav-link <?= $active === $item['key'] ? 'active' : '' ?>" href="<?= htmlspecialchars($item['href'], ENT_QUOTES, 'UTF-8') ?>" title="<?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?>">
+                            <span class="nav-icon"><?= $renderNavIcon($item['icon']) ?></span>
                             <span class="nav-label"><?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?></span>
                         </a>
-                        <?php endif; ?>
-                    <?php endforeach; ?>
-                </section>
+                    <?php endif; ?>
+                <?php else: ?>
+                    <?php
+                    $visibleChildren = array_values(array_filter(
+                        $item['children'],
+                        static fn (array $child): bool => $layoutHasPermission($child['permission'])
+                    ));
+                    if ($visibleChildren === []) {
+                        continue;
+                    }
+                    $isOpen = in_array($active, $item['active_keys'], true);
+                    ?>
+                    <div class="nav-accordion <?= $isOpen ? 'open' : '' ?>">
+                        <button type="button" class="nav-accordion-btn" data-nav-accordion aria-expanded="<?= $isOpen ? 'true' : 'false' ?>" title="<?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?>">
+                            <span class="nav-icon"><?= $renderNavIcon($item['icon']) ?></span>
+                            <span class="nav-label"><?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?></span>
+                            <svg class="nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                        </button>
+                        <div class="nav-submenu">
+                            <?php foreach ($visibleChildren as $child): ?>
+                                <a class="nav-sublink <?= $active === $child['key'] ? 'active' : '' ?>" href="<?= htmlspecialchars($child['href'], ENT_QUOTES, 'UTF-8') ?>">
+                                    <span aria-hidden="true">&#9675;</span>
+                                    <span><?= htmlspecialchars($child['label'], ENT_QUOTES, 'UTF-8') ?></span>
+                                </a>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
             <?php endforeach; ?>
         </nav>
     </aside>
     <div class="main-region">
-        <header class="topbar">
-            <button class="icon-button" id="sidebarToggle" type="button" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
-            <div class="topbar-search"><input id="adminSearch" type="search" placeholder="Search administration…" aria-label="Search administration"></div>
+        <header class="topbar site-header">
+            <button class="icon-button" id="sidebarToggle" type="button" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <div class="topbar-search">
+                <span class="topbar-search-icon" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                </span>
+                <input id="adminSearch" type="search" placeholder="Search administration…" aria-label="Search administration">
+            </div>
             <div class="topbar-actions">
-                <button class="button secondary" id="themeToggle" type="button" aria-label="Toggle dark mode">◐ <span class="quick-label">Theme</span></button>
-                <?php if ($layoutHasPermission('diagnostics.view')): ?><a class="button secondary" href="/admin/diagnostics"><span class="quick-label">System status</span></a><?php endif; ?>
-                <?php if ($layoutHasPermission('backups.view')): ?><a class="button" href="/admin/backups"><span class="quick-label">Create backup</span></a><?php endif; ?>
+                <button class="topbar-btn" id="rtlToggle" type="button" aria-label="Toggle text direction" title="Switch LTR / RTL">
+                    <span id="rtlLabel">LTR</span>
+                </button>
+                <button class="topbar-btn" id="themeToggle" type="button" aria-label="Toggle dark mode">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                    <span class="quick-label">Theme</span>
+                </button>
+                <?php if ($layoutHasPermission('diagnostics.view')): ?>
+                    <a class="topbar-btn" href="/admin/diagnostics"><span class="quick-label">System status</span></a>
+                <?php endif; ?>
+                <?php if ($layoutHasPermission('backups.view')): ?>
+                    <a class="topbar-btn" href="/admin/backups"><span class="quick-label">Create backup</span></a>
+                <?php endif; ?>
                 <div class="avatar" title="Administrator">SA</div>
             </div>
         </header>
@@ -273,8 +770,9 @@ $nav = [
             <?php endif; ?>
             <?= $content ?? '' ?>
         </main>
-        <footer class="admin-footer" style="padding:16px 24px;color:var(--muted);font-size:12px;border-top:1px solid var(--border)">
-            AAF SEO Platform · Version <?= htmlspecialchars($appVersion, ENT_QUOTES, 'UTF-8') ?>
+        <footer class="admin-footer">
+            <span><strong>AAF SEO Platform</strong> · Version <?= htmlspecialchars($appVersion, ENT_QUOTES, 'UTF-8') ?></span>
+            <span>Control Center</span>
         </footer>
     </div>
 </div>
@@ -287,6 +785,30 @@ document.getElementById('themeToggle').addEventListener('click', () => {
     root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
     localStorage.setItem('aaf-admin-theme', root.dataset.theme);
 });
+
+const rtlToggle = document.getElementById('rtlToggle');
+const rtlLabel = document.getElementById('rtlLabel');
+const applyDir = dir => {
+    root.setAttribute('dir', dir === 'rtl' ? 'rtl' : 'ltr');
+    if (rtlLabel) rtlLabel.textContent = dir === 'rtl' ? 'RTL' : 'LTR';
+};
+const savedDir = localStorage.getItem('aaf-admin-dir');
+if (savedDir === 'rtl' || savedDir === 'ltr') applyDir(savedDir);
+rtlToggle?.addEventListener('click', () => {
+    const nextDir = root.getAttribute('dir') === 'rtl' ? 'ltr' : 'rtl';
+    applyDir(nextDir);
+    localStorage.setItem('aaf-admin-dir', nextDir);
+});
+
+document.querySelectorAll('[data-nav-accordion]').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const group = btn.closest('.nav-accordion');
+        if (!group) return;
+        const isOpen = group.classList.toggle('open');
+        btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    });
+});
+
 const sidebar = document.getElementById('sidebar');
 const overlay = document.getElementById('mobileOverlay');
 const sidebarToggle = document.getElementById('sidebarToggle');
@@ -296,7 +818,7 @@ const setMobileNavigation = open => {
     overlay.classList.toggle('open', open);
     sidebarToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
 };
-const mobileNavigationQuery = window.matchMedia('(max-width: 800px)');
+const mobileNavigationQuery = window.matchMedia('(max-width: 1023px)');
 sidebarToggle.setAttribute('aria-expanded', mobileNavigationQuery.matches ? 'false' : 'true');
 sidebarToggle.addEventListener('click', () => {
     if (mobileNavigationQuery.matches) {
@@ -324,6 +846,7 @@ window.addEventListener('resize', () => {
         sidebarToggle.setAttribute('aria-expanded', sidebar.classList.contains('collapsed') ? 'false' : 'true');
     }
 });
+
 document.querySelectorAll('[data-modal-open]').forEach(button => button.addEventListener('click', () => {
     const modal = document.querySelector(button.dataset.modalOpen);
     if (modal) { modal.classList.add('open'); modal.querySelector('input, select, button')?.focus(); }
