@@ -133,7 +133,11 @@ const { chromium } = require('playwright');
         record(await page.locator('html').evaluate(el => el.dir) === 'rtl', 'RTL setting did not update document direction.');
         const homepageDarkToggle = page.locator('[data-theme-action="dark"]');
         if (await homepageDarkToggle.isVisible()) {
-          await homepageDarkToggle.click();
+          // The login-page check above may already have enabled and persisted
+          // dark mode. Only click when the homepage is not dark yet.
+          if (await page.locator('html').getAttribute('data-theme') !== 'dark') {
+            await homepageDarkToggle.click();
+          }
           record(await page.locator('html').getAttribute('data-theme') === 'dark', 'Dark mode did not activate on the homepage.');
           await page.reload({ waitUntil: 'networkidle' });
           record(await page.locator('html').getAttribute('data-theme') === 'dark', 'Dark mode did not persist.');
@@ -226,8 +230,10 @@ const { chromium } = require('playwright');
       await page.setViewportSize({ width: 1280, height: 900 });
 
       const unauthenticatedContext = await browser.newContext();
-      const unauthenticated = await unauthenticatedContext.request.get(baseURL + '/admin/tools');
-      record(unauthenticated.status() === 401, 'Unauthenticated request to Admin Tools did not return 401.');
+      const unauthenticated = await unauthenticatedContext.request.get(baseURL + '/admin/tools', { maxRedirects: 0 });
+      record(unauthenticated.status() === 302
+        && unauthenticated.headers()['location'] === '/admin/login',
+        'Unauthenticated browser request to Admin Tools did not redirect to the dedicated admin login page.');
       await unauthenticatedContext.close();
 
       let response = await page.goto(baseURL + '/admin/tools', { waitUntil: 'networkidle' });
