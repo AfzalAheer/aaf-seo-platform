@@ -110,16 +110,18 @@ final class PostInstallBootVerifier
         $homepage = is_array($responses['/'] ?? null) ? $responses['/'] : [];
         $homepageStatus = (int) ($homepage['status'] ?? 0);
         $homepageBody = (string) ($homepage['body'] ?? '');
-        $homepagePayload = json_decode($homepageBody, true);
         $hasFatalOutput = static fn(string $body): bool => preg_match(
             '/(?:Fatal error|Parse error|Uncaught (?:Error|Exception))/i',
             $body
         ) === 1;
-        $homepageBodyIsHealthy = trim($homepageBody) !== ''
-            && !$hasFatalOutput($homepageBody)
-            && (!is_array($homepagePayload)
-                || !array_key_exists('status', $homepagePayload)
-                || $homepagePayload['status'] === 'ok');
+        // A successful installation must expose the rendered public website,
+        // not a JSON health payload or an empty response.
+        $homepageIsRenderedHtml = preg_match('/<!doctype\\s+html/i', $homepageBody) === 1
+            && preg_match('/<html\\b/i', $homepageBody) === 1
+            && preg_match('/<main\\b[^>]*id=["\\']main["\\']/i', $homepageBody) === 1
+            && preg_match('/<h1\\b/i', $homepageBody) === 1;
+        $homepageBodyIsHealthy = $homepageIsRenderedHtml
+            && !$hasFatalOutput($homepageBody);
         $homepagePassed = $homepageStatus === 200 && $homepageBodyIsHealthy;
 
         $admin = is_array($responses['/admin/login'] ?? null) ? $responses['/admin/login'] : [];
@@ -137,8 +139,8 @@ final class PostInstallBootVerifier
                 'status' => $homepageStatus,
                 'passed' => $homepagePassed,
                 'message' => $homepagePassed
-                    ? 'Public homepage booted and returned its healthy response.'
-                    : 'Public homepage failed its HTTP 200/application health check.',
+                    ? 'Public homepage rendered its HTML document and main content.'
+                    : 'Public homepage failed its HTTP 200/rendered-HTML check.',
             ],
             'admin_login' => [
                 'path' => '/admin/login',
