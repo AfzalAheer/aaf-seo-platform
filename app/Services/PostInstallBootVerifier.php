@@ -75,7 +75,8 @@ final class PostInstallBootVerifier
                     $GLOBALS['AAF_INSTALL_BOOT_VERIFY'],
                     $GLOBALS['AAF_INSTALL_BOOT_VERIFY_PATHS'],
                     $GLOBALS['AAF_INSTALL_BOOT_VERIFY_SCRIPT_NAME'],
-                    $GLOBALS['AAF_INSTALL_BOOT_VERIFY_RESULTS']
+                    $GLOBALS['AAF_INSTALL_BOOT_VERIFY_RESULTS'],
+                    $GLOBALS['AAF_INSTALL_BOOT_VERIFY_INITIAL_REDIRECT']
                 );
             }
         });
