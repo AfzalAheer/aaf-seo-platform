@@ -86,7 +86,7 @@ $check(
 );
 
 $frontControllerSource = (string) file_get_contents($root . '/public/index.php');
-$markerGatePosition = strpos($frontControllerSource, "'.installation_status'");
+$markerGatePosition = strpos($frontControllerSource, "'/.installation_status'");
 $frontControllerBootstrapPosition = strpos($frontControllerSource, "require \$basePath . '/vendor/autoload.php';");
 $check(
     'Public frontend remains gated while a new installation is still being verified',
