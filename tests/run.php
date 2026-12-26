@@ -211,7 +211,7 @@ $check('Owner entitlement rejects expired timestamps', $expiredOwner === null);
 $wrongOwnerClaims = $ownerClaims;
 $wrongOwnerClaims['holder'] = 'untrusted-holder';
 [$wrongHolderToken, $wrongHolderSignature] = $encodeSignedClaims($wrongOwnerClaims);
-$wrongHolderOwner = App\\Services\\EntitlementVerifier::verify($wrongHolderToken, $wrongHolderSignature, $testPublicKey, 'demo.seoxtools.com');
+$wrongHolderOwner = App\Services\EntitlementVerifier::verify($wrongHolderToken, $wrongHolderSignature, $testPublicKey, 'demo.seoxtools.com');
 $check('Owner entitlement rejects a token signed for an unrecognized holder', $wrongHolderOwner === null);
 
 $licenseControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/LicenseController.php');
