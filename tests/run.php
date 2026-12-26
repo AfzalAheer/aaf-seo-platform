@@ -34,6 +34,44 @@ putenv($envTestKey);
 unset($_ENV[$envTestKey]);
 @unlink($envTestFile);
 
+$bootVerifier = new App\\Services\\PostInstallBootVerifier();
+$successfulBootVerification = $bootVerifier->verify(static fn(array $paths): array => [
+    '/' => [
+        'status' => 200,
+        'body' => json_encode(['name' => 'AAF SEO Platform', 'status' => 'ok', 'csrf_token' => 'test-token'], JSON_THROW_ON_ERROR),
+    ],
+    '/admin/login' => [
+        'status' => 200,
+        'body' => '<form method="post" action="/auth/admin-login"><input name="email"><input name="password"></form>',
+    ],
+]);
+$check(
+    'Post-install verifier accepts a healthy homepage and rendered administrator sign-in form',
+    $successfulBootVerification['success'] === true
+        && ($successfulBootVerification['checks']['homepage']['passed'] ?? false) === true
+        && ($successfulBootVerification['checks']['admin_login']['passed'] ?? false) === true
+);
+$failedBootVerification = $bootVerifier->verify(static fn(array $paths): array => [
+    '/' => ['status' => 200, 'body' => '{"status":"ok"}'],
+    '/admin/login' => ['status' => 500, 'body' => 'Internal Server Error'],
+]);
+$check(
+    'Post-install verifier blocks completion when administrator sign-in boot fails',
+    $failedBootVerification['success'] === false
+        && ($failedBootVerification['checks']['admin_login']['passed'] ?? true) === false
+        && str_contains($failedBootVerification['message'], '/admin/login')
+        && str_contains($failedBootVerification['message'], 'not been marked complete')
+);
+$installerSource = (string) file_get_contents($root . '/install/index.php');
+$verificationGuardPosition = strpos($installerSource, "if (!\$bootVerification['success'])");
+$completionMarkerPosition = strpos($installerSource, "\$success[] = 'Installation completed.';");
+$check(
+    'Installer completion marker is reached only after the post-install boot verification guard',
+    $verificationGuardPosition !== false
+        && $completionMarkerPosition !== false
+        && $verificationGuardPosition < $completionMarkerPosition
+);
+
 $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
 $syntaxFailures = [];
 foreach ($iterator as $file) {
