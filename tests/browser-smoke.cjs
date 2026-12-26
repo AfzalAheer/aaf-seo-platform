@@ -23,13 +23,14 @@ const { chromium } = require('playwright');
     await anonymousContext.close();
 
     // Existing public responsive smoke coverage.
-    for (const width of [360, 390, 768, 1280]) {
+    for (const width of [320, 360, 390, 600, 768, 800, 801, 1024, 1280]) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       const pageErrors = [];
-      const assetStatuses = [];
+      const assetStatuses = { css: [], js: [] };
       page.on('pageerror', error => pageErrors.push(error.message));
       page.on('response', response => {
-        if (response.url().includes('/themes/aaf-default/assets/theme.js')) assetStatuses.push(response.status());
+        if (response.url().includes('/themes/aaf-default/assets/theme.css')) assetStatuses.css.push(response.status());
+        if (response.url().includes('/themes/aaf-default/assets/theme.js')) assetStatuses.js.push(response.status());
       });
 
       for (const route of ['/tools', '/category/seo', '/login', '/register', '/password/reset', '/email/verify?token=' + 'a'.repeat(64)]) {
@@ -59,7 +60,8 @@ const { chromium } = require('playwright');
         }
       }
 
-      record(assetStatuses.includes(200), 'Theme JavaScript did not load successfully at ' + width + 'px.');
+      record(assetStatuses.css.includes(200), 'Theme CSS did not load successfully at ' + width + 'px.');
+      record(assetStatuses.js.includes(200), 'Theme JavaScript did not load successfully at ' + width + 'px.');
       record(pageErrors.length === 0, 'Browser JavaScript error at ' + width + 'px: ' + pageErrors.join(' | '));
 
       await page.goto(baseURL + '/login', { waitUntil: 'networkidle' });
@@ -70,21 +72,35 @@ const { chromium } = require('playwright');
           await toggle.click();
           record(await toggle.getAttribute('aria-expanded') === 'true', 'Mobile navigation did not open at ' + width + 'px.');
           record(await toggle.getAttribute('aria-label') === 'Close navigation', 'Mobile menu button label did not update when opened.');
-          record(await page.locator('#primary-nav a').first().isVisible(), 'Mobile navigation links are not visible at ' + width + 'px.');
+          const firstNavLink = page.locator('#primary-nav a').first();
+          record(await firstNavLink.isVisible(), 'Mobile navigation links are not visible at ' + width + 'px.');
+          record(await firstNavLink.evaluate(el => document.activeElement === el), 'Opening the mobile navigation did not move keyboard focus into the drawer.');
+          record(await page.locator('#primary-nav').evaluate(el => !el.inert && el.getAttribute('aria-hidden') === 'false'), 'Open mobile navigation is still inert or hidden from assistive technology.');
+          record(await page.locator('body').evaluate(el => getComputedStyle(el).overflow === 'hidden'), 'Background page remains scrollable while the mobile drawer is open.');
           await page.keyboard.press('Escape');
           record(await toggle.getAttribute('aria-expanded') === 'false', 'Escape did not close mobile navigation at ' + width + 'px.');
           record(await toggle.getAttribute('aria-label') === 'Open navigation', 'Mobile menu button label did not reset when closed.');
+          record(await page.locator('#primary-nav').evaluate(el => el.inert && el.getAttribute('aria-hidden') === 'true'), 'Closed mobile navigation remains keyboard-focusable.');
+          record(await toggle.evaluate(el => document.activeElement === el), 'Closing the drawer with Escape did not restore focus to the menu button.');
+          record(await page.locator('body').evaluate(el => getComputedStyle(el).overflow !== 'hidden'), 'Background scrolling was not restored after closing the drawer.');
 
-          // Verify RTL mode anchors the mobile drawer to the right edge and
-          // selecting a navigation link closes the drawer.
+          // Overlay dismissal must close the drawer and restore focus.
           await page.goto(baseURL + '/tools', { waitUntil: 'networkidle' });
+          await toggle.click();
+          await page.locator('.drawer-overlay').click({ position: { x: 10, y: 10 } });
+          record(await toggle.getAttribute('aria-expanded') === 'false', 'Tapping the drawer overlay did not close mobile navigation.');
+          record(await toggle.evaluate(el => document.activeElement === el), 'Overlay dismissal did not restore focus to the menu button.');
+
+          // Verify RTL mode anchors the drawer to the physical right edge and
+          // selecting a navigation link closes it.
           await page.locator('.utility-bar [data-theme-action="rtl"]').click();
           await toggle.click();
           const rtlDrawer = await page.locator('#primary-nav').evaluate(el => {
             const rect = el.getBoundingClientRect();
             return { left: rect.left, right: rect.right, width: rect.width };
           });
-          record(rtlDrawer.right <= width + 1 && rtlDrawer.left >= -1, 'RTL mobile navigation drawer is not positioned at the right edge at ' + width + 'px.');
+          record(Math.abs(rtlDrawer.right - width) <= 1 && Math.abs(rtlDrawer.left - (width - rtlDrawer.width)) <= 1,
+            'RTL mobile navigation drawer is not anchored to the physical right edge at ' + width + 'px: ' + JSON.stringify(rtlDrawer));
           await page.locator('#primary-nav a').first().click();
           record(await toggle.getAttribute('aria-expanded') === 'false', 'Selecting a mobile navigation link did not close the drawer.');
         }
