@@ -67,6 +67,22 @@ const { chromium } = require('playwright');
       await page.goto(baseURL + '/login', { waitUntil: 'networkidle' });
       if (width <= 800) {
         const toggle = page.locator('.menu-toggle');
+        const drawerStructure = await page.evaluate(() => {
+          const header = document.querySelector('.site-header');
+          const overlay = document.querySelector('.drawer-overlay');
+          const drawer = document.querySelector('#primary-nav');
+          return {
+            overlayOutsideHeader: !!header && !!overlay && !header.contains(overlay),
+            drawerOutsideHeader: !!header && !!drawer && !header.contains(drawer),
+            headerZ: getComputedStyle(header).zIndex,
+            overlayZ: getComputedStyle(overlay).zIndex,
+            drawerZ: getComputedStyle(drawer).zIndex
+          };
+        });
+        record(drawerStructure.overlayOutsideHeader && drawerStructure.drawerOutsideHeader,
+          'Mobile overlay and drawer must be outside the sticky header: ' + JSON.stringify(drawerStructure));
+        record(drawerStructure.headerZ === '50' && drawerStructure.overlayZ === '60' && drawerStructure.drawerZ === '70',
+          'Mobile navigation z-index hierarchy is incorrect: ' + JSON.stringify(drawerStructure));
         record(await toggle.isVisible(), 'Mobile menu toggle is not visible at ' + width + 'px.');
         if (await toggle.isVisible()) {
           await toggle.click();
