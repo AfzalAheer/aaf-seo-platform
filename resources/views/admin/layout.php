@@ -27,6 +27,12 @@ $layoutHasPermission = static function (string $permission) use ($layoutPermissi
     return isset($layoutPermissions[$permission]) || isset($layoutPermissions['admin.*']);
 };
 
+$navPermissions = [
+    '/admin#analytics' => 'analytics.view',
+    '/admin/diagnostics' => 'diagnostics.view',
+    '/admin/backups' => 'backups.view',
+];
+
 $menuItems = [
     [
         'type' => 'link',
@@ -35,6 +41,14 @@ $menuItems = [
         'href' => '/admin',
         'icon' => 'dashboard',
         'permission' => 'dashboard.view',
+    ],
+    [
+        'type' => 'link',
+        'key' => 'analytics',
+        'label' => 'Analytics overview',
+        'href' => '/admin#analytics',
+        'icon' => 'chart',
+        'permission' => 'analytics.view',
     ],
     [
         'type' => 'accordion',
@@ -309,7 +323,7 @@ $renderNavIcon = static function (string $name): string {
             --danger-soft: #fee2e2;
             --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
             --sidebar-width: 250px;
-            --sidebar-collapsed-width: 64px;
+            --sidebar-collapsed-width: 76px;
             --header-height: 54px;
         }
         [data-theme="dark"] {
@@ -376,7 +390,7 @@ $renderNavIcon = static function (string $name): string {
             grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
             transition: grid-template-columns .2s ease;
         }
-        .app-shell.sidebar-collapsed { grid-template-columns: var(--sidebar-collapsed-width) minmax(0, 1fr); }
+        .app-shell.sidebar-collapsed { grid-template-columns: 76px minmax(0,1fr); }
 
         /* AtoZ Charcoal Sidebar */
         .sidebar {
@@ -700,7 +714,7 @@ $renderNavIcon = static function (string $name): string {
         <nav class="sidebar-nav">
             <?php foreach ($menuItems as $item): ?>
                 <?php if ($item['type'] === 'link'): ?>
-                    <?php if ($layoutHasPermission($item['permission'])): ?>
+                    <?php if ($layoutHasPermission($navPermissions[$item['href']] ?? $item['permission'])): ?>
                         <a class="nav-link <?= $active === $item['key'] ? 'active' : '' ?>" href="<?= htmlspecialchars($item['href'], ENT_QUOTES, 'UTF-8') ?>" title="<?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?>">
                             <span class="nav-icon"><?= $renderNavIcon($item['icon']) ?></span>
                             <span class="nav-label"><?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?></span>
