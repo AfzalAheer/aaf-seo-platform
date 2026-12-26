@@ -976,10 +976,17 @@ html[dir="rtl"] .header-actions {
     z-index: 90;
     width: min(86vw, 340px);
     height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
     display: grid;
     align-content: start;
     gap: 4px;
-    padding: 84px 18px 24px;
+    padding: 84px 18px calc(24px + env(safe-area-inset-bottom));
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
     background: var(--color-surface);
     border-inline-end: 1px solid var(--color-border);
     box-shadow: var(--shadow-lg);
