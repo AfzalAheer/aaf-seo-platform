@@ -142,8 +142,14 @@ const { chromium } = require('playwright');
     // Authenticated Super Admin workflow against the real MySQL-backed app.
     {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-      await page.goto(baseURL + '/admin/login', { waitUntil: 'networkidle' });
-      await page.locator('input[name="email"]').fill(adminEmail);
+      const adminLoginResponse = await page.goto(baseURL + '/admin/login', { waitUntil: 'domcontentloaded' });
+      const adminLoginHtml = await page.locator('body').innerText().catch(() => '(no response body)');
+      record(!!adminLoginResponse && adminLoginResponse.status() === 200,
+        'Admin login page returned HTTP ' + (adminLoginResponse ? adminLoginResponse.status() : 'no response')
+          + ' at ' + page.url() + '; body=' + adminLoginHtml.slice(0, 500));
+      record(await page.locator('form[action="/auth/admin-login"]').count() === 1,
+        'Dedicated administrator login form is missing at ' + page.url() + '; body=' + adminLoginHtml.slice(0, 500));
+      await page.locator('#email').fill(adminEmail);
       await page.locator('#password').fill(adminPassword);
       await page.getByRole('button', { name: 'Sign in to Admin' }).click();
       await page.waitForURL('**/admin', { timeout: 15000 });
