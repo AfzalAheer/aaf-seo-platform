@@ -120,8 +120,23 @@ const { chromium } = require('playwright');
           await toggle.click();
           const rtlDrawer = await page.locator('#primary-nav').evaluate(el => {
             const rect = el.getBoundingClientRect();
-            return { left: rect.left, right: rect.right, width: rect.width };
+            const style = getComputedStyle(el);
+            return {
+              left: rect.left,
+              right: rect.right,
+              width: rect.width,
+              cssLeft: style.left,
+              cssRight: style.right,
+              transform: style.transform,
+              open: el.classList.contains('open'),
+              dir: document.documentElement.dir,
+              rtlPreference: document.documentElement.dataset.rtl
+            };
           });
+          record(rtlDrawer.open && rtlDrawer.dir === 'rtl' && rtlDrawer.rtlPreference === 'true',
+            'RTL drawer test did not reach the expected open RTL state at ' + width + 'px: ' + JSON.stringify(rtlDrawer));
+          record(rtlDrawer.cssLeft === 'auto' && rtlDrawer.cssRight === '0px',
+            'RTL drawer computed physical offsets are incorrect at ' + width + 'px: ' + JSON.stringify(rtlDrawer));
           record(Math.abs(rtlDrawer.right - width) <= 1 && Math.abs(rtlDrawer.left - (width - rtlDrawer.width)) <= 1,
             'RTL mobile navigation drawer is not anchored to the physical right edge at ' + width + 'px: ' + JSON.stringify(rtlDrawer));
           await page.locator('#primary-nav a').first().click();
