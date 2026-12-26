@@ -74,3 +74,14 @@ For a fresh vendor database, import the updated `schema.sql`. Existing deploymen
 ### Important implementation status
 
 This feature branch introduces the offline entitlement verifier, publisher CLI, and additive schema foundation. The API routing for direct `SXT-` keys, activation/deactivation/transfer operations, installer owner-token submission, and admin mode badges must be completed and tested before this architecture is considered production-ready. Do not deploy this branch as a complete dual-channel licensing release until those items and CI are green.
+
+
+### Issuing direct SeoXTools customer licenses
+
+Run the following only on the protected vendor host after applying the dual-channel schema migration. The generated plaintext key is displayed once; only its HMAC is stored:
+
+```sh
+php vendor-service/bin/issue-seoxtools-license.php --max-domains=3 --buyer="Customer reference"
+```
+
+The buyer enters the resulting `SXT-...` key in the AAF installer. The API checks the key hash, active/revoked status, and `plan_max_domains`. Vendor administrators can deactivate a domain binding with `POST /v1/admin/licenses/deactivate` (Bearer vendor admin token; JSON fields `license_id` and `domain`). The transfer route uses the same audited deactivation operation; the customer then activates the new domain.
