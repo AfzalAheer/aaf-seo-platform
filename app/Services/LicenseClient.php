@@ -146,7 +146,7 @@ final class LicenseClient
         $context = stream_context_create([
             'http' => [
                 'method' => 'POST',
-                'header' => "Content-Type: application/json\\r\\nAccept: application/json\\r\\n",
+                'header' => "Content-Type: application/json\r\nAccept: application/json\r\n",
                 'content' => $payload,
                 'timeout' => max(3, min(15, $this->timeoutSeconds)),
                 'ignore_errors' => true,
