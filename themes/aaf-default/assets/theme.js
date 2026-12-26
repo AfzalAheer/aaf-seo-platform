@@ -80,9 +80,11 @@
   const primaryNav = document.querySelector(".primary-nav");
   const drawerOverlay = document.querySelector(".drawer-overlay");
 
-  function closeDrawer() {
+  function closeDrawer(restoreFocus) {
     if (primaryNav) {
       primaryNav.classList.remove("open");
+      primaryNav.inert = window.innerWidth <= 800;
+      primaryNav.setAttribute("aria-hidden", window.innerWidth <= 800 ? "true" : "false");
     }
     if (drawerOverlay) {
       drawerOverlay.classList.remove("open");
@@ -90,12 +92,15 @@
     if (menuToggle) {
       menuToggle.setAttribute("aria-expanded", "false");
       menuToggle.setAttribute("aria-label", "Open navigation");
+      if (restoreFocus) menuToggle.focus();
     }
     document.body.classList.remove("drawer-open");
   }
 
   function openDrawer() {
     if (primaryNav) {
+      primaryNav.inert = false;
+      primaryNav.setAttribute("aria-hidden", "false");
       primaryNav.classList.add("open");
     }
     if (drawerOverlay) {
@@ -106,6 +111,7 @@
       menuToggle.setAttribute("aria-label", "Close navigation");
     }
     document.body.classList.add("drawer-open");
+    primaryNav?.querySelector("a")?.focus();
   }
 
   if (menuToggle && primaryNav) {
@@ -130,14 +136,18 @@
 
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape") {
-      closeDrawer();
+      const drawerWasOpen = menuToggle?.getAttribute("aria-expanded") === "true";
+      closeDrawer(drawerWasOpen);
       closeSearchResults();
     }
   });
 
   window.addEventListener("resize", function () {
     if (window.innerWidth > 800) {
-      closeDrawer();
+      closeDrawer(false);
+    } else if (menuToggle?.getAttribute("aria-expanded") !== "true" && primaryNav) {
+      primaryNav.inert = true;
+      primaryNav.setAttribute("aria-hidden", "true");
     }
   });
 
