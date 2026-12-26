@@ -118,7 +118,7 @@ final class PostInstallBootVerifier
         // not a JSON health payload or an empty response.
         $homepageIsRenderedHtml = preg_match('/<!doctype\\s+html/i', $homepageBody) === 1
             && preg_match('/<html\\b/i', $homepageBody) === 1
-            && preg_match('/<main\\b[^>]*id=["\\']main["\\']/i', $homepageBody) === 1
+            && preg_match("~<main\\b[^>]*id=[\"']main[\"']~i", $homepageBody) === 1
             && preg_match('/<h1\\b/i', $homepageBody) === 1;
         $homepageBodyIsHealthy = $homepageIsRenderedHtml
             && !$hasFatalOutput($homepageBody);
