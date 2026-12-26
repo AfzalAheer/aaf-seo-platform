@@ -43,6 +43,7 @@ if (!is_string($secretKey) || strlen($secretKey) !== SODIUM_CRYPTO_SIGN_SECRETKE
 $now = time();
 $claims = [
     'type' => 'owner',
+    'product_id' => getenv('AAF_PRODUCT_ID') ?: 'aaf-seo-platform',
     'holder' => 'AfzalAheer',
     'domain' => $domain,
     'issued_at' => $now,
