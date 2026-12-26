@@ -179,28 +179,7 @@ final class LicenseClient
 
     public static function validateStoredToken(string $token, string $signature, string $publicKeyBase64, string $installationId, string $domain): bool
     {
-        if (!function_exists('sodium_crypto_sign_verify_detached') || $token === '' || $signature === '') {
-            return false;
-        }
-        $publicKey = base64_decode($publicKeyBase64, true);
-        $signatureBytes = self::decodeBase64Url($signature);
-        $claimsJson = self::decodeBase64Url($token);
-        if ($publicKey === false || strlen($publicKey) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES
-            || $signatureBytes === false || strlen($signatureBytes) !== SODIUM_CRYPTO_SIGN_BYTES
-            || $claimsJson === false
-            || !sodium_crypto_sign_verify_detached($signatureBytes, $token, $publicKey)
-        ) {
-            return false;
-        }
-        $claims = json_decode($claimsJson, true);
-        return is_array($claims)
-            && ($claims['status'] ?? '') === 'valid'
-            && ($claims['product_id'] ?? '') === self::PRODUCT_ID
-            && hash_equals($installationId, (string) ($claims['installation_id'] ?? ''))
-            && hash_equals(strtolower($domain), strtolower((string) ($claims['domain'] ?? '')))
-            && !empty($claims['license_id'])
-            && (int) ($claims['iat'] ?? 0) <= time() + 300
-            && (int) ($claims['exp'] ?? 0) > time();
+        return EntitlementVerifier::verify($token, $signature, $publicKeyBase64, $domain, $installationId) !== null;
     }
 
     private static function decodeBase64Url(string $value): string|false
