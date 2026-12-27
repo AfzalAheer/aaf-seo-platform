@@ -2439,6 +2439,31 @@ $check(
         && str_contains($adminLayoutSource, '/admin/visitors')
 );
 
+
+$userPreferenceSource = (string) file_get_contents($root . '/app/Services/UserPreferenceRepository.php');
+$userSettingsControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/UserSettingsController.php');
+$userSettingsViewSource = (string) file_get_contents($root . '/resources/views/admin/user-settings.php');
+$userPreferencesMigrationSource = (string) file_get_contents($root . '/database/migrations/024_create_user_preferences.php');
+$userSettingsPermissionSource = (string) file_get_contents($root . '/core/Security/AdminPermissionMap.php');
+$userPreferencePdo = new PDO('sqlite::memory:');
+$userPreferencePdo->exec('CREATE TABLE user_preferences (user_id INTEGER, preference_key TEXT, preference_value TEXT)');
+$userPreferencePdo->exec("INSERT INTO user_preferences VALUES (7, 'theme_mode', 'dark'), (7, 'timezone', 'Asia/Karachi')");
+$userPreferences = (new App\Services\UserPreferenceRepository())->getForUser($userPreferencePdo, 7);
+$check(
+    'User preference administration persists only allowlisted display and notification preferences',
+    ($userPreferences['theme_mode'] ?? '') === 'dark'
+        && ($userPreferences['timezone'] ?? '') === 'Asia/Karachi'
+        && str_contains($userSettingsControllerSource, 'verifyCsrf')
+        && str_contains($userSettingsControllerSource, 'DateTimeZone::listIdentifiers')
+        && str_contains($userSettingsPermissionSource, 'users.preferences.manage')
+        && str_contains($userSettingsViewSource, 'theme_mode')
+        && str_contains($userSettingsViewSource, 'email_notifications')
+        && str_contains($userPreferencesMigrationSource, 'CREATE TABLE user_preferences')
+        && !str_contains($userSettingsViewSource, 'name="password"')
+        && str_contains($adminRoutesSource, 'UserSettingsController')
+        && str_contains($adminLayoutSource, '/admin/user-settings')
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";

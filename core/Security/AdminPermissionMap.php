@@ -16,6 +16,8 @@ final class AdminPermissionMap
         'GET /admin/analytics' => 'analytics.view',
         'GET /admin/reports' => 'analytics.view',
         'GET /admin/visitors' => 'analytics.view',
+        'GET /admin/user-settings' => 'users.preferences.view',
+        'POST /admin/user-settings/save' => 'users.preferences.manage',
         'GET /admin/reports/export' => 'analytics.export',
         'GET /admin/analytics/live' => 'analytics.view',
         'GET /analytics/export.json' => 'analytics.view',

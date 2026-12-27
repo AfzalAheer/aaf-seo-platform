@@ -65,7 +65,7 @@ A mapping is not proof of complete behavioral parity. Each partial/planned item 
 | `site-ads.php` | `AdsController`, `/admin/ads` | Implemented | Ad placement management. |
 | `sitemap-build.php` | `SitemapBuildService`, `SeoController::sitemap()` | Implemented | Dynamic sitemap includes active tools, routable categories and published posts; excludes disabled/maintenance content and writes atomically. |
 | `sitemap.php` | `SeoController`, `/admin/seo` | Implemented | Admin can regenerate and inspect sitemap timestamp/count; production requires HTTPS and target symlinks are rejected. |
-| `user-settings.php` | `UsersController` and account settings | Partial | Admin user-management exists; per-user preference administration needs review. |
+| `user-settings.php` | `UserSettingsController`, `/admin/user-settings` | Implemented | Per-user theme, active locale, timezone, email-notification and compact-layout preferences are validated and persisted; credentials and authentication secrets are excluded. |
 | `visitors-log.php` | `AnalyticsService`, `DatabaseAnalyticsService` | Implemented | Aggregate/recent public activity only; no raw-IP visitor surveillance. |
 | `who-online.php` | `DatabaseAnalyticsService`, live analytics endpoint | Implemented | Online estimate is distinct daily HMAC visitors active in the last five minutes. |
 
