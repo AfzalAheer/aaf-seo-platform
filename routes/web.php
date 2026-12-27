@@ -19,6 +19,16 @@ $router->get('/assets/app.js', static function () use ($basePath): Response {
     return (new Response())->header('Content-Type', 'application/javascript')->body((string) @file_get_contents($basePath . '/public/assets/app.js'));
 });
 
+$router->get('/api/locale', static function (Request $request) use ($container): Response {
+    $locale = trim((string) $request->query('locale', 'en'));
+    $pdo = $container->get(\\AAF\\Database\\Connection::class)->getPdo();
+    $catalog = new \\App\\Services\\LocalizationCatalog($pdo, $locale);
+    return (new Response())->header('Cache-Control', 'public, max-age=60')->json([
+        'locale' => $locale,
+        'messages' => $catalog->all(),
+    ]);
+});
+
 $router->get('/', static function (Request $request) use ($config, $security): Response {
     return (new Response())->json(['name' => $config->get('app.name'), 'status' => 'ok', 'csrf_token' => $security->csrfToken()]);
 });

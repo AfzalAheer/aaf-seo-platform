@@ -2216,6 +2216,31 @@ $check(
         && str_contains($publicEntrySource, 'IpDenylist')
 );
 
+
+$localizationControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/LocalizationController.php');
+$localizationViewSource = (string) file_get_contents($root . '/resources/views/admin/localization.php');
+$localizationMigrationSource = (string) file_get_contents($root . '/database/migrations/018_create_localization_catalog.php');
+$localizationServiceSource = (string) file_get_contents($root . '/app/Services/LocalizationCatalog.php');
+$localizationPdo = new PDO('sqlite::memory:');
+$localizationPdo->exec('CREATE TABLE locales (id INTEGER PRIMARY KEY, locale_code TEXT, is_active INTEGER, is_default INTEGER)');
+$localizationPdo->exec('CREATE TABLE locale_strings (locale_id INTEGER, message_key TEXT, translation TEXT)');
+$localizationPdo->exec("INSERT INTO locales VALUES (1, 'en', 1, 1), (2, 'ur', 1, 0)");
+$localizationPdo->exec("INSERT INTO locale_strings VALUES (1, 'home.title', 'Home'), (1, 'home.subtitle', 'Welcome'), (2, 'home.title', 'Ghar')");
+$catalog = new App\\Services\\LocalizationCatalog($localizationPdo, 'ur');
+$check(
+    'Language catalog supports validated locale editing and runtime default fallback',
+    $catalog->get('home.title') === 'Ghar'
+        && $catalog->get('home.subtitle') === 'Welcome'
+        && str_contains($localizationControllerSource, 'verifyCsrf')
+        && str_contains($localizationControllerSource, 'ON DUPLICATE KEY UPDATE')
+        && str_contains($localizationViewSource, '/admin/localization/string/save')
+        && str_contains($localizationMigrationSource, 'CREATE TABLE locale_strings')
+        && str_contains($localizationServiceSource, 'is_default = 1')
+        && str_contains($adminRoutesSource, 'LocalizationController')
+        && str_contains($adminLayoutSource, '/admin/localization')
+        && str_contains($webRoutesSource, '/api/locale')
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";

@@ -43,7 +43,7 @@ A mapping is not proof of complete behavioral parity. Each partial/planned item 
 | `google-custom-search-api.php` | SEO/integration settings | Planned | No dedicated Google Custom Search configuration workflow confirmed. |
 | `index.php` | `public/index.php`, `routes/admin.php`, admin middleware | Shared entry point | AAF uses explicit front-controller routing, not a legacy controller dispatcher. |
 | `interface.php` | `ThemeController`, `/admin/themes` | Implemented | Theme and branding management. |
-| `language-editor.php` | Localization module | Planned | No language-pack editor or translation catalog UI confirmed. |
+| `language-editor.php` | `LocalizationController`, `/admin/localization` | Implemented | Database-backed locale and translation editor with runtime catalog service, public read-only locale endpoint, CSRF, RBAC and audit. |
 | `license-change.php` | `LicenseController`, `/admin/license` | Implemented | License and signed update workflows. |
 | `links.php` | `SeoController`, `/admin/seo` | Partial | SEO settings/redirect capabilities exist; audit every legacy link-management action. |
 | `login.php` | `AuthController`, admin authentication routes | Implemented | AAF authentication is centralized and uses modern password/session controls. |
