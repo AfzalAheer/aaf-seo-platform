@@ -326,7 +326,7 @@ $router->post('/ads.txt', static function (Request $request) use ($basePath): Re
     return (new Response())->json(['status' => 'saved']);
 });
 $router->get('/sitemap.xml', static function () use ($container): Response {
-    $base = \\App\\Services\\SiteUrlPolicy::canonicalBaseUrl(
+    $base = \App\Services\SiteUrlPolicy::canonicalBaseUrl(
         (string) (getenv('APP_URL') ?: 'http://localhost'),
         is_array($GLOBALS['AAF_SITE_SETTINGS'] ?? null) ? $GLOBALS['AAF_SITE_SETTINGS'] : [],
         (string) (getenv('APP_ENV') ?: 'local')
@@ -366,7 +366,7 @@ $router->get('/sitemap.xml', static function () use ($container): Response {
     }
 });
 $router->get('/sitemap-index.xml', static function (): Response {
-    $base = \\App\\Services\\SiteUrlPolicy::canonicalBaseUrl(
+    $base = \App\Services\SiteUrlPolicy::canonicalBaseUrl(
         (string) (getenv('APP_URL') ?: 'http://localhost'),
         is_array($GLOBALS['AAF_SITE_SETTINGS'] ?? null) ? $GLOBALS['AAF_SITE_SETTINGS'] : [],
         (string) (getenv('APP_ENV') ?: 'local')
