@@ -162,6 +162,18 @@ const { chromium } = require('playwright');
       } else {
         record(await page.locator('#primary-nav').isVisible(), 'Desktop primary navigation is not visible.');
         const darkToggle = page.locator('[data-theme-action="dark"]');
+        const navActionOverlap = await page.evaluate(() => {
+          const nav = document.querySelector('#primary-nav');
+          const action = document.querySelector('[data-theme-action="dark"]');
+          if (!nav || !action || getComputedStyle(action).display === 'none') return false;
+          const links = [...nav.querySelectorAll('a')];
+          if (!links.length) return false;
+          const last = links[links.length - 1].getBoundingClientRect();
+          const button = action.getBoundingClientRect();
+          return last.right > button.left - 8 && last.left < button.right
+            && last.bottom > button.top && last.top < button.bottom;
+        });
+        record(!navActionOverlap, 'Desktop navigation overlaps the header action controls at ' + width + 'px.');
         if (await darkToggle.isVisible()) {
           await darkToggle.click();
           record(await page.locator('html').getAttribute('data-theme') === 'dark', 'Dark mode did not activate.');
