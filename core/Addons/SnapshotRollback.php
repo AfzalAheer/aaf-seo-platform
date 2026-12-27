@@ -3,7 +3,7 @@
 /**
  * SnapshotRollback.php — independent AAF implementation.
  *
- * Reference study: AtoZ SEO Tools v4's legacy add-on installer/cleanup flow.
+ * Reference study: the reference SEO Tools v4 package's legacy add-on installer/cleanup flow.
  * AAF does not copy that implementation; it uses staged snapshots and
  * same-filesystem atomic renames to reduce data-loss risk during recovery.
  */

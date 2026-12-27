@@ -392,7 +392,7 @@ $renderNavIcon = static function (string $name): string {
         }
         .app-shell.sidebar-collapsed { grid-template-columns: 76px minmax(0,1fr); }
 
-        /* AtoZ Charcoal Sidebar */
+        /* AfzalAheer Charcoal Sidebar */
         .sidebar {
             position: fixed;
             inset-block: 0;

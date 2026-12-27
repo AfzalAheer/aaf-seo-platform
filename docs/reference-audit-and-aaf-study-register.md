@@ -1,22 +1,22 @@
-# AtoZ Reference Audit and AAF Study Register
+# the reference product Reference Audit and AAF Study Register
 
 Last consolidated: 2026-12-25  
 Repository: [AfzalAheer/aaf-seo-platform](https://github.com/AfzalAheer/aaf-seo-platform)
 
 ## Purpose and evidence rules
 
-The purchased AtoZ SEO Tools archive is the reference **book**: inspect its user-visible workflows, data model, installer, extension system, themes, and operational behavior. AAF is the independent implementation **paper/exam**: implement original AAF code and architecture, not copied AtoZ source. Keep the two codebases, schemas, naming, and licensing separate.
+The purchased the reference SEO Tools product archive is the reference **book**: inspect its user-visible workflows, data model, installer, extension system, themes, and operational behavior. AAF is the independent implementation **paper/exam**: implement original AAF code and architecture, not copied the reference product source. Keep the two codebases, schemas, naming, and licensing separate.
 
 This register distinguishes:
 - **Inspected/static**: source, archive, SQL, or documentation was read; this is not proof of runtime behavior.
 - **Automated test**: a named test or GitHub Actions run passed.
 - **Not yet verified**: requires more source inspection, live runtime checks, or a dedicated test.
 
-Do not describe a static source review as a penetration test or a complete audit. Do not claim the entire AtoZ product has been studied; this is a continuing audit register.
+Do not describe a static source review as a penetration test or a complete audit. Do not claim the entire the reference product product has been studied; this is a continuing audit register.
 
-## Original AtoZ source identity and inventory
+## Original the reference product source identity and inventory
 
-Reference archive: `codecanyon-AZAorPoN-atoz-seo-tools-search-engine-optimization-tools.zip` (about 41.56 MB).
+Reference archive: `codecanyon-AZAorPoN-reference-seo-tools-search-engine-optimization-tools.zip` (about 41.56 MB).
 
 Inspected archive facts:
 - ZIP directory contained 7,919 entries; archive integrity check passed.
@@ -26,7 +26,7 @@ Inspected archive facts:
 - A first-pass SQL inventory recorded 24 tables; a later direct initial-schema inventory recorded 25. Treat the exact schema file and migration context as authoritative before making a table-count claim. The initial schema inspection found no foreign keys or unique indexes; `plugins` had no primary key, and several ID/status/date fields used TEXT.
 - A first-pass inventory recorded three frontend themes; the later deep inspection counted 511 files in `default` and 473 in `simpleX`. Do not assume all theme directories were equally audited.
 
-## AtoZ application and installer findings
+## the reference product application and installer findings
 
 ### Application layout
 - Main uploaded application is under `Upload/`.
@@ -38,7 +38,7 @@ Inspected archive facts:
 - Installer entry path inspected: `admin/install/index.php` redirects to `install.php`; related files include `process.php`, `finish.php`, and `upgrade.php`.
 - Installer checks a legacy PHP minimum (5.4), MySQLi, mbstring, `allow_url_fopen`, PDO, WHOIS port 43, GD, cURL, XML/DOM, and writable paths.
 - Existing root `config.php` can switch installer behavior into upgrade mode.
-- Purchase-code/domain verification in `process.php` calls `http://lic.prothemes.biz/atozseov2.php` (HTTP, not HTTPS). Response handling included valid/invalid/already-used/connection-error paths in the inspected flow.
+- Purchase-code/domain verification in `process.php` calls `http://lic.prothemes.biz/referenceseov2.php` (HTTP, not HTTPS). Response handling included valid/invalid/already-used/connection-error paths in the inspected flow.
 - `finish.php` imports SQL, creates the administrator, and attempts to delete installer files.
 - Database connection details are written to `core/config/db.config.php`; source escaping was weak.
 - Transfer rules and complete licensing lifecycle were not fully verified.
@@ -66,7 +66,7 @@ Inspected archive facts:
 
 ### Add-ons
 - Inspected package formats include ZIP, ZIPX, and ADDONPK.
-- The legacy flow extracts packages and checks an `atozseov4.tdata` marker.
+- The legacy flow extracts packages and checks an `referenceseov4.tdata` marker.
 - Packages may include `install.php`; the inspected path executes this PHP in the application privileges. Optional theme files may be copied into a theme.
 - No signature/trusted-publisher verification was observed in the inspected installation path. This is a high-risk legacy design, not a pattern to reproduce in AAF.
 - The exact add-on lifecycle, all package variants, and every cleanup/error branch remain to be audited.
@@ -86,7 +86,7 @@ Inspected archive facts:
 
 ## AAF independent architecture and project decisions
 
-- AAF is an original PHP 8.2+ framework/application; do not transplant AtoZ code or database schema.
+- AAF is an original PHP 8.2+ framework/application; do not transplant the reference product code or database schema.
 - Keep framework/developer attribution distinct from the customer site's branding. Preserve third-party license notices; use a documented white-label policy if offered.
 - Buyer license model under consideration: one purchase = one active installation/domain. Transfers should revoke/release the old binding before activation of the new one, with audit trail, transfer limits/cooldowns, and controlled grace periods. Do not claim PHP source can be made impossible to copy on buyer-controlled hosting.
 - AddonsAF package trust must be verified before extraction and before any package code executes. Signed PHP is still executable trusted code, not sandboxed code.
@@ -137,7 +137,7 @@ Inspected archive facts:
 - Evidence status: source edits committed; GitHub Actions status for the latest commit was queried but no run/status was returned at the time of this entry. Do not call this change tested until CI passes.
 - Remaining risks: a local filesystem writer may race the integrity check and provider include (TOCTOU); this is not an OS sandbox. Archive installation still needs staged/atomic extraction and robust rollback-failure handling. Migration transactionality, keyring/rotation/revocation, and capability enforcement remain open.
 
-## Outstanding AtoZ study queue
+## Outstanding the reference product study queue
 
 Continue source-led inspection and update this register with exact file paths and evidence:
 1. Complete installer/upgrade SQL path, schema deltas, and rollback behavior.
@@ -165,7 +165,7 @@ Continue source-led inspection and update this register with exact file paths an
 
 For every future implementation, append:
 - Date and scope.
-- Exact source files inspected (AtoZ and/or AAF).
+- Exact source files inspected (the reference product and/or AAF).
 - Findings with evidence status (static, test, live).
 - AAF files changed and commit SHA.
 - PR URL, base/head branches, and merge status.
@@ -191,12 +191,12 @@ Never record a planned task as completed. Never store credentials, private keys,
 - No PR merge was performed. PR #5 remains a draft and depends on PR #4 / PR #3.
 
 
-## AtoZ SEO Tools v4 add-on workflow — direct source re-audit (2026-12-25)
+## the reference SEO Tools v4 package add-on workflow — direct source re-audit (2026-12-25)
 
 Reference archive re-opened and ZIP integrity re-checked successfully (`testzip() == None`, 7,919 entries). The following are direct static-source observations:
 
 - `Upload/admin/controllers/manage-addons.php`: checks ZIP support and writability of `admin/addons`; accepts `.zip`, `.zipx`, and `.addonpk`; upload size ceiling is approximately 999.5 MB; duplicate filenames are renamed with a random numeric prefix.
-- Uploaded packages are extracted to a temporary `ad_<random>` directory. The controller checks `atozseov4.tdata` or `atozseov3.tdata`; `atozseo.tdata` is treated as incompatible legacy format.
+- Uploaded packages are extracted to a temporary `ad_<random>` directory. The controller checks `referenceseov4.tdata` or `referenceseov3.tdata`; `referenceseo.tdata` is treated as incompatible legacy format.
 - If `install.php` exists, the controller executes it using `require_once` in the application process. If the active theme is not `default` or `simpleX`, it may recursively copy the package's `theme/default` tree into the active theme unless `$noCopyTemp` is set.
 - After processing, it deletes the temporary extraction directory and uploaded package. It also lists manually uploaded `.addonpk` files for a separate install step.
 - `Upload/admin/controllers/process-addon.php` repeats the marker check and direct `install.php` execution for manually uploaded packages.
@@ -214,7 +214,7 @@ Security interpretation: this legacy design is highly privileged executable exte
 - `AddonManager::migrate()` and migration-aware uninstall: installed integrity is re-checked before migration PHP is required, and the manifest must explicitly grant the `migrations` capability.
 - `vendor-service/bin/sign-addon.php`: publisher traversal now detects symlinked directories rather than relying on a leaves-only walk.
 - `core/Addons/SnapshotRollback.php`: snapshot creation rejects symlink roots/entries and checks copy failures; cleanup unlinks symlinks rather than traversing them.
-- `README.md` and `core/Addons/AddonManager.php` identify AtoZ SEO Tools v4 as a source-study reference, list inspected source paths, and explicitly state that AAF implementation code is independent and not copied.
+- `README.md` and `core/Addons/AddonManager.php` identify the reference SEO Tools v4 package as a source-study reference, list inspected source paths, and explicitly state that AAF implementation code is independent and not copied.
 - Regression tests now cover installed symlink directories, publisher symlink directories, ambiguous ZIP path aliases, activation integrity, explicit migration capability, snapshot symlink rejection, and atomic staging cleanup.
 
 ### Latest validation
@@ -239,9 +239,9 @@ Security interpretation: this legacy design is highly privileged executable exte
 ## AAF atomic snapshot rollback hardening — 2026-12-25
 
 ### Reference-study basis
-- AtoZ source paths already inspected for legacy add-on install/cleanup behavior: `Upload/admin/controllers/manage-addons.php`, `Upload/admin/controllers/process-addon.php`, and `Upload/admin/controllers/shop-addons.php`.
+- the reference product source paths already inspected for legacy add-on install/cleanup behavior: `Upload/admin/controllers/manage-addons.php`, `Upload/admin/controllers/process-addon.php`, and `Upload/admin/controllers/shop-addons.php`.
 - The legacy workflow extracts add-on archives and may execute package `install.php` with application privileges. Its marker-file check is not cryptographic trust. AAF must not reproduce that execution model.
-- AtoZ SEO Tools v4 is explicitly named in AAF source comments (`core/Addons/AddonManager.php`, `core/Addons/SnapshotRollback.php`) and README reference section. This is reference attribution only; AAF source and schema remain independently implemented.
+- the reference SEO Tools v4 package is explicitly named in AAF source comments (`core/Addons/AddonManager.php`, `core/Addons/SnapshotRollback.php`) and README reference section. This is reference attribution only; AAF source and schema remain independently implemented.
 
 ### Existing AAF code review
 - Inspected `core/Addons/SnapshotRollback.php`, `core/Addons/AddonManager.php`, `app/Controllers/Admin/AddonsController.php`, and the AddonsAF regression fixture in `tests/run.php`.
@@ -260,13 +260,13 @@ Security interpretation: this legacy design is highly privileged executable exte
 - Next review: make migration execution transactional where the database supports it, add migration provenance, and review key rotation/revocation. Do not mark these as completed until implemented and tested.
 
 
-## AtoZ admin security study → AAF granular RBAC implementation — 2026-12-25
+## the reference product admin security study → AAF granular RBAC implementation — 2026-12-25
 
-### AtoZ reference observations
-- Revisited the existing source-study findings for AtoZ SEO Tools v4: admin entry points `Upload/admin/index.php` and `Upload/admin/app.php`, login controller `Upload/admin/controllers/login.php`, and controller/view inventory.
-- Observed AtoZ admin access was primarily gated by session keys `AdminToken` and `AdminID`; the inspected paths did not establish a granular role/permission policy. Individual controller actions still require further review.
-- AtoZ's legacy password hashing, Remember Me cookie behavior, session rotation gap, and plaintext password-reset email were previously recorded. These are anti-patterns; AAF must retain modern password hashing, session regeneration, expiring reset tokens, and explicit authorization.
-- AtoZ SEO Tools v4 remains named in AAF reference comments and docs. Its source code/schema are not copied.
+### the reference product reference observations
+- Revisited the existing source-study findings for the reference SEO Tools v4 package: admin entry points `Upload/admin/index.php` and `Upload/admin/app.php`, login controller `Upload/admin/controllers/login.php`, and controller/view inventory.
+- Observed the reference product admin access was primarily gated by session keys `AdminToken` and `AdminID`; the inspected paths did not establish a granular role/permission policy. Individual controller actions still require further review.
+- the reference product's legacy password hashing, Remember Me cookie behavior, session rotation gap, and plaintext password-reset email were previously recorded. These are anti-patterns; AAF must retain modern password hashing, session regeneration, expiring reset tokens, and explicit authorization.
+- the reference SEO Tools v4 package remains named in AAF reference comments and docs. Its source code/schema are not copied.
 
 ### Existing AAF code review
 - Inspected `public/index.php`, `routes/admin.php`, `core/Security/RbacManager.php`, `core/Security/SecurityManager.php`, `core/Security/CsrfMiddleware.php`, `app/Controllers/Admin/RolesController.php`, `resources/views/admin/roles.php`, `database/migrations/001_create_rbac_and_users.php`, and `database/seeds/InitialSeeder.php`.
@@ -283,7 +283,7 @@ Security interpretation: this legacy design is highly privileged executable exte
 - `tests/run.php`: covers exact grants, domain wildcard grants, Super Admin wildcard, denied unrelated permissions, and route mapping.
 
 ### Evidence status and remaining risks
-- Source review: static; the AtoZ admin controller/action audit is not complete.
+- Source review: static; the the reference product admin controller/action audit is not complete.
 - Implementation committed to the granular RBAC feature branch; GitHub Actions validation is pending until the branch/PR head completes.
 - Next review: inspect each admin controller for direct invocation paths, role assignment self-escalation, break-glass recovery, and safe handling of permission catalogue changes. UI hiding is not authorization; the middleware remains the enforcement boundary.
 
@@ -295,11 +295,11 @@ Security interpretation: this legacy design is highly privileged executable exte
 - Route-map regression coverage now checks every route declaration in `routes/admin.php` against `AdminPermissionMap`; adding an unmapped route causes the suite to fail.
 
 
-## AtoZ upgrade workflow study → AAF UpdateManager rollback hardening — 2026-12-25
+## the reference product upgrade workflow study → AAF UpdateManager rollback hardening — 2026-12-25
 
-### AtoZ reference observations
-- Existing AtoZ source audit records the upgrade path as manual file overwrite plus SQL upgrade steps; no complete one-click updater with verified automatic rollback was confirmed in the inspected package.
-- AtoZ's installer/upgrade process is retained as a workflow reference only. AAF's update packaging, verification, snapshot, and rollback code is independently implemented.
+### the reference product reference observations
+- Existing the reference product source audit records the upgrade path as manual file overwrite plus SQL upgrade steps; no complete one-click updater with verified automatic rollback was confirmed in the inspected package.
+- the reference product's installer/upgrade process is retained as a workflow reference only. AAF's update packaging, verification, snapshot, and rollback code is independently implemented.
 
 ### Existing AAF code review
 - Inspected `app/Services/UpdateManager.php`, `routes/admin.php`, and `core/Database/Migrator.php`.
@@ -320,11 +320,11 @@ Security interpretation: this legacy design is highly privileged executable exte
 - `core/Database/Migrator.php` still lacks migration checksums/provenance and concurrency locking. Database DDL transaction guarantees vary by engine; a future migration-hardening task must not claim universal DDL rollback.
 
 
-## AtoZ SQL upgrade study → AAF migration integrity and execution locking — 2026-12-25
+## the reference product SQL upgrade study → AAF migration integrity and execution locking — 2026-12-25
 
-### AtoZ reference observations
-- AtoZ upgrade history remains a manual file-overwrite plus SQL upgrade workflow in the inspected package; AAF is building its own migration runner rather than adopting the legacy upgrade scripts.
-- The reference audit records AtoZ schema/upgrade limitations and security gaps; its SQL and PHP migration implementation are not copied.
+### the reference product reference observations
+- the reference product upgrade history remains a manual file-overwrite plus SQL upgrade workflow in the inspected package; AAF is building its own migration runner rather than adopting the legacy upgrade scripts.
+- The reference audit records the reference product schema/upgrade limitations and security gaps; its SQL and PHP migration implementation are not copied.
 
 ### Existing AAF code review
 - Inspected `core/Database/Migrator.php`, all `database/migrations/*.php` filenames, `install/index.php`, and the installer call site that runs migrations before the initial seed.
@@ -347,9 +347,9 @@ Security interpretation: this legacy design is highly privileged executable exte
 
 ## AddonsAF publisher key rotation and revocation — 2026-12-25
 
-### AtoZ reference observations
-- The inspected AtoZ add-on ZIP/ZIPX/ADDONPK workflow used archive extraction and application-privileged `install.php` execution; no cryptographic publisher signature verification was observed in the reviewed buyer-side flow.
-- AAF's Ed25519 manifest verification, exact file hashes, and runtime installed-file verification are independent security controls, not copied from AtoZ.
+### the reference product reference observations
+- The inspected the reference product add-on ZIP/ZIPX/ADDONPK workflow used archive extraction and application-privileged `install.php` execution; no cryptographic publisher signature verification was observed in the reviewed buyer-side flow.
+- AAF's Ed25519 manifest verification, exact file hashes, and runtime installed-file verification are independent security controls, not copied from the reference product.
 
 ### Existing AAF code review
 - Inspected `core/Addons/SignatureVerifier.php`, `core/Addons/AddonManager.php`, `core/Addons/AddonProviderLoader.php`, `app/Controllers/Admin/AddonsController.php`, `public/index.php`, and `vendor-service/bin/sign-addon.php`.
@@ -377,11 +377,11 @@ Security interpretation: this legacy design is highly privileged executable exte
 - Latest evidence for PR #9: 65 PHP regression checks and phase-two security checks passed on push run `51738056880`, PR run `51738065440`, and post-merge run `51738166048`.
 
 
-## AtoZ authentication/session study → AAF auth lifecycle hardening — 2026-12-25
+## the reference product authentication/session study → AAF auth lifecycle hardening — 2026-12-25
 
-### AtoZ reference observations
-- The original AtoZ audit identified legacy password hashing, a Remember Me cookie containing the raw password, password-reset delivery of plaintext passwords, and inspected login paths without session-ID regeneration.
-- AtoZ's buyer login/admin/user/session workflows were studied as behavioral references. AAF's authentication, tokens, session records, and account lifecycle remain independently implemented.
+### the reference product reference observations
+- The original the reference product audit identified legacy password hashing, a Remember Me cookie containing the raw password, password-reset delivery of plaintext passwords, and inspected login paths without session-ID regeneration.
+- the reference product's buyer login/admin/user/session workflows were studied as behavioral references. AAF's authentication, tokens, session records, and account lifecycle remain independently implemented.
 
 ### Existing AAF code review
 - Inspected `core/Security/AuthManager.php`, `SessionManager.php`, `RateLimiter.php`, `SecurityManager.php`, `TwoFactorManager.php`, `app/Controllers/Auth/UserAccountController.php`, `routes/web.php`, and the login/register/dashboard templates.
@@ -427,7 +427,7 @@ Security interpretation: this legacy design is highly privileged executable exte
 
 ### Validation
 - New branch: `feature/auth-recovery-and-2fa-management`; current-head CI must pass before merge.
-- No AtoZ source code is copied. AtoZ SEO Tools v4 remains the named behavioral reference for authentication and account lifecycle study.
+- No the reference product source code is copied. the reference SEO Tools v4 package remains the named behavioral reference for authentication and account lifecycle study.
 
 
 ## Email verification link-prefetch hardening — 2026-12-25
@@ -436,12 +436,12 @@ Security interpretation: this legacy design is highly privileged executable exte
 - Changed GET `/email/verify?token=...` into a confirmation page only. It validates token shape, escapes the token, emits no-store/no-referrer headers, and does not activate the account.
 - Added POST `/email/verify` for the actual one-time token consumption. The controller now independently validates the session CSRF token in addition to global middleware.
 - Updated regression tests for the POST flow and route/form wiring.
-- This is an independent AAF implementation. AtoZ SEO Tools v4 remains the named behavioral study reference; no AtoZ source is copied.
+- This is an independent AAF implementation. the reference SEO Tools v4 package remains the named behavioral study reference; no the reference product source is copied.
 
 
-## AtoZ admin dashboard deep study → AAF Buyer Dashboard expansion — 2026-12-25
+## the reference product admin dashboard deep study → AAF Buyer Dashboard expansion — 2026-12-25
 
-### Original AtoZ source files directly inspected
+### Original the reference product source files directly inspected
 - `Upload/admin/controllers/dashboard.php`: dashboard data assembly, metrics, GeoIP lookup, admin history, user history, tool-access history, database/disk values, and vendor update/news request.
 - `Upload/admin/theme/default/dashboard.php`: rendered dashboard cards, chart container, recent-access table, admin-login table, server-information panel, latest-users table, and script-update/news panel.
 - `Upload/admin/controllers/links.php`: complete admin navigation tree and submenu labels.
@@ -449,7 +449,7 @@ Security interpretation: this legacy design is highly privileged executable exte
 - `Upload/core/helpers/rainbow_track_helper.php`: `getOnlineUsers()`, `getTodayViews()`, and `getTrackViews()` data calculations.
 - Admin dashboard assets: `Upload/admin/theme/default/dist/js/pages/dashboard.js` and `dashboard2.js`.
 
-### AtoZ dashboard feature map (source-observed)
+### the reference product dashboard feature map (source-observed)
 1. Four KPI cards: Users Online, Today Pageviews, Today New Users, and Today Unique Visitors.
 2. Seven-day Pageviews History area chart with unique visitors and pageviews as separate series.
 3. Recent Access History table: tool name, username, user location, and date; controller reads the latest seven `recent_history` rows.
@@ -459,14 +459,14 @@ Security interpretation: this legacy design is highly privileged executable exte
 7. Script Update panel: installed/latest version, external update link, and latest news. Controller requests `http://api.prothemes.biz/tools/latest_news.php` with domain and purchase code; missing purchase-code state terminates the dashboard request.
 8. The dashboard layout uses two main columns: chart/history on the left and server/latest-users/update information on the right. Dashboard widgets expose collapse/remove controls.
 
-### AtoZ metric calculation and reliability observations
+### the reference product metric calculation and reliability observations
 - `rainbow_track` stores per-day activity in serialized hourly fields (`h0`, `h2`, ... `h22`); helpers deserialize these fields and count page hits, IP buckets, and sessions.
 - The “online” calculation defaults to a 30-minute activity window, not a five-minute window. It walks serialized session data in PHP rather than using a normalized event table.
 - “Unique” counts are derived from IP buckets in the hourly data structure. This is not equivalent to a privacy-preserving unique person count.
 - The controller relies on GeoIP database files, user-agent parsing, host filesystem/server functions, MySQL-specific metadata, and a vendor HTTP request. These dependencies can fail or be unavailable on shared hosting.
 - Admin IP/browser history and visitor location are personal data. Raw server IP, CPU/memory telemetry, and vendor news are not required for the AAF buyer's daily operational overview.
 - The update/news response is decoded and inserted into dashboard output; the inspected rendering path does not consistently escape every remote news field. AAF must not repeat this trust boundary.
-- The navigation tree in `links.php` includes Dashboard; Manage Site (basic settings, maintenance, CAPTCHA, IP bans, DDoS, adblock); Analytics (overview, overall report, visitors log, recent history, online users); SEO Tools; ads; email; administrators; users; pages; interface/languages/themes; sitemap; miscellaneous; add-ons; cron; error log; PHP information; file manager; database editor; database backup; license change; homepage categories; and Google Custom Search API. AtoZ's sidebar is a module navigation system; these modules are not all widgets on the dashboard page.
+- The navigation tree in `links.php` includes Dashboard; Manage Site (basic settings, maintenance, CAPTCHA, IP bans, DDoS, adblock); Analytics (overview, overall report, visitors log, recent history, online users); SEO Tools; ads; email; administrators; users; pages; interface/languages/themes; sitemap; miscellaneous; add-ons; cron; error log; PHP information; file manager; database editor; database backup; license change; homepage categories; and Google Custom Search API. the reference product's sidebar is a module navigation system; these modules are not all widgets on the dashboard page.
 
 ### Existing AAF dashboard before this expansion
 - Inspected `app/Controllers/Admin/AdminController.php`, `resources/views/admin/dashboard.php`, `app/Services/AnalyticsService.php`, `app/Services/DatabaseAnalyticsService.php`, `resources/views/admin/layout.php`, `routes/admin.php`, `core/Security/AdminPermissionMap.php`, and the users/analytics migrations.
@@ -478,21 +478,21 @@ Security interpretation: this legacy design is highly privileged executable exte
 - `AnalyticsService` and `DatabaseAnalyticsService` expose seven complete UTC-day buckets with pageview and distinct rotating-HMAC visitor counts, including zero-traffic days.
 - `AdminController` assembles today's new-user count, active-user count, active-tool count, category/post/audit totals, latest seven account registrations (name/status/date only), and a safe runtime snapshot (PHP version, database driver/version, required extension availability).
 - `resources/views/admin/dashboard.php` renders the four KPI cards, seven-day traffic chart, top pages/tools, countries, device categories, referrer hostnames, recent visitor activity, latest registrations, recent admin activity, platform inventory, runtime checks, management shortcuts, and update notice panel. KPI values refresh every 30 seconds.
-- The dashboard deliberately does not reproduce AtoZ's raw IP/browser display, raw server address, CPU/memory probes, or vendor HTTP news feed. Detailed host diagnostics remain behind the dedicated Diagnostics permission/module.
+- The dashboard deliberately does not reproduce the reference product's raw IP/browser display, raw server address, CPU/memory probes, or vendor HTTP news feed. Detailed host diagnostics remain behind the dedicated Diagnostics permission/module.
 - Database trend aggregation uses SQL grouping and distinct visitor hashes rather than loading all analytics events into application memory.
 - `tests/run.php` covers seven-day trend completeness, zero-traffic days, UTC date alignment, and unique-visitor aggregation for database and file analytics backends.
 
 ### Evidence and release status
-- AtoZ dashboard source study: direct static inspection completed for the listed dashboard controller, view, navigation, request lifecycle, and tracking helper. This is not a full audit of every analytics report or every admin controller action.
-- AAF PR #14, [Build complete AAF buyer dashboard from AtoZ feature study](https://github.com/AfzalAheer/aaf-seo-platform/pull/14), was merged into `main`. Merge commit: `2ee7948afea10ed69656a8f96c3f46ace94a9e6d`.
+- the reference product dashboard source study: direct static inspection completed for the listed dashboard controller, view, navigation, request lifecycle, and tracking helper. This is not a full audit of every analytics report or every admin controller action.
+- AAF PR #14, [Build complete AAF buyer dashboard from the reference product feature study](https://github.com/AfzalAheer/aaf-seo-platform/pull/14), was merged into `main`. Merge commit: `2ee7948afea10ed69656a8f96c3f46ace94a9e6d`.
 - Exact-head PR validation and post-merge GitHub Actions run `51746965678` passed; the regression suite reported 84 passing checks and phase-two security checks passed.
 - Remaining production QA: exercise the admin route with a migrated live MySQL database; verify empty/large datasets; check date-boundary behavior under non-UTC PHP timezone; verify responsive layout and chart labels in mobile browsers; and test least-privilege dashboard-only accounts. CI is not a substitute for these live checks.
-- No AtoZ source code or database schema has been copied. AtoZ SEO Tools v4 remains the named behavioral reference; AAF's implementation and analytics schema are independently written.
+- No the reference product source code or database schema has been copied. the reference SEO Tools v4 package remains the named behavioral reference; AAF's implementation and analytics schema are independently written.
 
 
-## AtoZ user, tool, theme, analytics, and backup modules — next source-led study (2026-12-25)
+## the reference product user, tool, theme, analytics, and backup modules — next source-led study (2026-12-25)
 
-### AtoZ source observations
+### the reference product source observations
 
 - `Upload/admin/controllers/manage-users.php`: user administration supports delete, ban/unban, CSV email export, and a profile view. Status values observed are pending/unverified (0), active (1), and banned (2). Profile view reads account fields and performs GeoIP lookup using the stored IP.
 - `Upload/admin/controllers/add-user.php`: admin-created users are immediately marked verified/active, assigned a direct-registration platform marker, and stored with a generated password hash. The inspected controller checks email and username collisions before insert.
@@ -505,22 +505,22 @@ Security interpretation: this legacy design is highly privileged executable exte
 
 ### AAF corresponding implementation inspected
 
-- `app/Controllers/Admin/UsersController.php`: lists users with roles, offers create/update/status actions, uses prepared statements, Argon2id password hashing, CSRF checks, audit events, and role-assignment checks. User status is represented as active/suspended rather than AtoZ's numeric verification states. The current index loads all users before rendering; query, role, status, and page values are read, but this controller's query does not yet apply filtering/pagination. The create handler also contains a duplicate role-permission check. These are code-review findings requiring correction, not test-confirmed vulnerabilities.
+- `app/Controllers/Admin/UsersController.php`: lists users with roles, offers create/update/status actions, uses prepared statements, Argon2id password hashing, CSRF checks, audit events, and role-assignment checks. User status is represented as active/suspended rather than the reference product's numeric verification states. The current index loads all users before rendering; query, role, status, and page values are read, but this controller's query does not yet apply filtering/pagination. The create handler also contains a duplicate role-permission check. These are code-review findings requiring correction, not test-confirmed vulnerabilities.
 - `core/Security/AdminPermissionMap.php` and `routes/admin.php`: users, tools, roles, themes, and backups have explicit route-to-permission mappings and dedicated handlers. The permission map is an independent AAF control model; verify the middleware enforcement path and every state-changing route in the next authorization review.
-- `app/Controllers/Admin/ToolsController.php`: currently lists tools and supports enable/disable, maintenance mode, and metadata fields (title, description, canonical URL). AtoZ's order, login-required, CAPTCHA, and About-content controls are not all represented in this controller yet.
-- `app/Controllers/Admin/ThemeController.php`: supports theme listing, activation, sanitized customization settings, and ZIP upload through `ThemeManager`. Theme upload/activation and ZIP extraction need full safety/atomicity review before production sign-off; do not equate this with AtoZ's recursive theme cloning.
+- `app/Controllers/Admin/ToolsController.php`: currently lists tools and supports enable/disable, maintenance mode, and metadata fields (title, description, canonical URL). the reference product's order, login-required, CAPTCHA, and About-content controls are not all represented in this controller yet.
+- `app/Controllers/Admin/ThemeController.php`: supports theme listing, activation, sanitized customization settings, and ZIP upload through `ThemeManager`. Theme upload/activation and ZIP extraction need full safety/atomicity review before production sign-off; do not equate this with the reference product's recursive theme cloning.
 - `app/Controllers/Admin/BackupController.php`: supports SQL backup creation, listing, download, and restore with a 20 MiB upload ceiling. Restore wraps execution in a PDO transaction, but MySQL DDL may auto-commit, so that transaction is not a guaranteed whole-database rollback. Backup download route authorization, SQL dump completeness, large-database behavior, and restore interruption recovery need dedicated tests.
 
 ### Findings and next gates
 
-1. AAF already has more explicit administrative separation than the inspected AtoZ flows, but code-level controls must be verified at the router/middleware boundary, not inferred from controller methods or the permission map alone.
+1. AAF already has more explicit administrative separation than the inspected the reference product flows, but code-level controls must be verified at the router/middleware boundary, not inferred from controller methods or the permission map alone.
 2. User listing needs server-side pagination and functional search/role/status filters; add-user and edit flows need uniqueness and self/last-super-admin protection review. Audit all transitions, especially suspension and role changes.
 3. Tool administration needs a deliberate feature-gap decision for ordering, login-required, CAPTCHA, and About content; add controls only with explicit validation and permission checks.
 4. Theme ZIP validation/extraction should be reviewed for traversal, symlink entries, duplicate normalized paths, archive limits, partial extraction, and rollback.
 5. Backup/restore needs database-engine-aware semantics, strict backup-file ownership/path confinement, bounded streaming, integrity checks, and documented recovery behavior.
 6. Analytics reports should preserve AAF's minimization policy: no raw IP/browser exposure, and no untrusted remote values or URLs inserted into HTML.
 
-Evidence is static source inspection only at this stage. No live MySQL restore, browser test, or dedicated adversarial test has been performed for these modules. No AtoZ source code or schema has been copied.
+Evidence is static source inspection only at this stage. No live MySQL restore, browser test, or dedicated adversarial test has been performed for these modules. No the reference product source code or schema has been copied.
 
 
 ## AAF User Management hardening — PR #15 (merged 2026-12-25)

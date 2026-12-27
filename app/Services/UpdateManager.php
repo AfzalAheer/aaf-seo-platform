@@ -10,8 +10,8 @@ use RuntimeException;
  * Stages update snapshots and restores them without deleting the live tree
  * before a complete replacement is ready.
  *
- * AtoZ SEO Tools v4's legacy upgrade workflow was studied as a reference.
- * AAF uses independent snapshot/rollback code and does not copy AtoZ source.
+ * The legacy SEO Tools v4 upgrade workflow was studied as a functional reference.
+ * AAF uses its own independent snapshot and rollback implementation.
  */
 final class UpdateManager
 {

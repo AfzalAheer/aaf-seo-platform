@@ -15,11 +15,11 @@ use ZipArchive;
 /**
  * AddonManager class implementation.
  *
- * Reference study: AtoZ SEO Tools v4's add-on workflow was inspected in
+ * Reference study: the reference SEO Tools v4 package's add-on workflow was inspected in
  * Upload/admin/controllers/manage-addons.php and process-addon.php. That
  * implementation extracts ZIP/ZIPX/ADDONPK packages and executes install.php
  * with application privileges. AAF deliberately uses signed manifests,
- * constrained metadata, and the ServiceProvider contract instead; no AtoZ
+ * constrained metadata, and the ServiceProvider contract instead; no the reference product
  * implementation code is copied into this framework.
  */
 final class AddonManager

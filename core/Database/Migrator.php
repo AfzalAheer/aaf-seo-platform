@@ -11,8 +11,8 @@ use Throwable;
 /**
  * Applies trusted application migrations with checksums and serialized runs.
  *
- * AtoZ SEO Tools v4's manual SQL upgrade process was studied as a reference.
- * AAF maintains its own migration format and records; no AtoZ migration code
+ * the reference SEO Tools v4 package's manual SQL upgrade process was studied as a reference.
+ * AAF maintains its own migration format and records; no the reference product migration code
  * or schema is copied.
  */
 final class Migrator
