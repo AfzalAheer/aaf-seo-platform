@@ -68,7 +68,7 @@ final class AdminPermissionMap
         'POST /admin/themes/activate' => 'themes.manage',
         'POST /admin/themes/customize' => 'themes.manage',
         'POST /admin/themes/upload' => 'themes.manage',
-        'GET /admin/addons' => 'addons.view',
+        'GET /admin/addons' => 'addons.view',\n        'GET /admin/marketplace' => 'addons.marketplace.view',
         'POST /admin/addons/upload' => 'addons.install',
         'POST /admin/addons/inspect' => 'addons.install',
         'POST /admin/addons/install' => 'addons.install',
