@@ -151,7 +151,46 @@ Lock state
 
 </section>
 
-
+<section class="panel" style="margin-top:16px">
+    <header class="panel-header">
+        <h2>Operational controls</h2>
+        <span class="status">Restricted actions</span>
+    </header>
+    <div class="panel-body grid-2">
+        <article>
+            <h3>Maintenance mode</h3>
+            <p>Temporarily place the public application into maintenance mode.</p>
+            <div class="page-actions">
+                <form method="post" action="/admin/maintenance">
+                    <input type="hidden" name="_csrf" value="<?= $csrf ?>">
+                    <input type="hidden" name="enabled" value="1">
+                    <button class="button" type="submit" <?= !empty($maintenance) ? 'disabled' : '' ?>>Enable maintenance</button>
+                </form>
+                <form method="post" action="/admin/maintenance">
+                    <input type="hidden" name="_csrf" value="<?= $csrf ?>">
+                    <input type="hidden" name="enabled" value="0">
+                    <button class="button" type="submit" <?= empty($maintenance) ? 'disabled' : '' ?>>Disable maintenance</button>
+                </form>
+            </div>
+        </article>
+        <article>
+            <h3>Recovery mode</h3>
+            <p>Enable the restricted recovery state for controlled maintenance operations.</p>
+            <div class="page-actions">
+                <form method="post" action="/admin/recovery">
+                    <input type="hidden" name="_csrf" value="<?= $csrf ?>">
+                    <input type="hidden" name="enabled" value="1">
+                    <button class="button" type="submit" <?= !empty($recovery) ? 'disabled' : '' ?>>Enable recovery</button>
+                </form>
+                <form method="post" action="/admin/recovery">
+                    <input type="hidden" name="_csrf" value="<?= $csrf ?>">
+                    <input type="hidden" name="enabled" value="0">
+                    <button class="button" type="submit" <?= empty($recovery) ? 'disabled' : '' ?>>Disable recovery</button>
+                </form>
+            </div>
+        </article>
+    </div>
+</section>
 
 <section class="grid-2">
 
