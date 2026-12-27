@@ -59,7 +59,7 @@ final class SmtpMailer
                 $subject = (string) $template['subject'];
                 $body = (string) $template['body_text'];
             }
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             // Preserve account flows before the template migration is applied.
         }
 

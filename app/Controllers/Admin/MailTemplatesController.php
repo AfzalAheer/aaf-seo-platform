@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\\Controllers\\Admin;
+namespace App\Controllers\Admin;
 
-use AAF\\Http\\Request;
-use AAF\\Http\\Response;
+use AAF\Http\Request;
+use AAF\Http\Response;
 
 final class MailTemplatesController extends AdminControllerBase
 {
@@ -22,7 +22,7 @@ final class MailTemplatesController extends AdminControllerBase
         $templates = $this->pdo->query(
             'SELECT template_key, name, subject, body_text, is_active, updated_at
              FROM mail_templates ORDER BY name ASC'
-        )->fetchAll(\\PDO::FETCH_ASSOC);
+        )->fetchAll(\PDO::FETCH_ASSOC);
         $csrf = htmlspecialchars($this->security?->csrfToken() ?? '', ENT_QUOTES, 'UTF-8');
         ob_start();
         include dirname(__DIR__, 3) . '/resources/views/admin/mail-templates.php';
@@ -42,12 +42,12 @@ final class MailTemplatesController extends AdminControllerBase
 
         if (!preg_match('/^[a-z][a-z0-9_]{2,63}$/', $key)
             || $subject === '' || strlen($subject) > 180
-            || preg_match('/[\\r\\n]/', $subject)
+            || preg_match('/[\r\n]/', $subject)
             || $body === '' || strlen($body) > 12000) {
             return (new Response())->status(422)->json(['error' => 'Check the template key, subject, and body length.']);
         }
 
-        preg_match_all('/\\{\\{[a-z_]+\\}\\}/', $subject . "\\n" . $body, $matches);
+        preg_match_all('/\{\{[a-z_]+\}\}/', $subject . "\n" . $body, $matches);
         foreach ($matches[0] as $token) {
             if (!in_array($token, self::ALLOWED_TOKENS, true)) {
                 return (new Response())->status(422)->json(['error' => 'The template contains an unsupported variable.']);

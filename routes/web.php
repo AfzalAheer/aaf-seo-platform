@@ -21,8 +21,8 @@ $router->get('/assets/app.js', static function () use ($basePath): Response {
 
 $router->get('/api/locale', static function (Request $request) use ($container): Response {
     $locale = trim((string) $request->query('locale', 'en'));
-    $pdo = $container->get(\\AAF\\Database\\Connection::class)->getPdo();
-    $catalog = new \\App\\Services\\LocalizationCatalog($pdo, $locale);
+    $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+    $catalog = new \App\Services\LocalizationCatalog($pdo, $locale);
     return (new Response())->header('Cache-Control', 'public, max-age=60')->json([
         'locale' => $locale,
         'messages' => $catalog->all(),

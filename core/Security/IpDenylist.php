@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AAF\\Security;
+namespace AAF\Security;
 
 use PDO;
 

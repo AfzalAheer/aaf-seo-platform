@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace App\\Controllers\\Admin;
+namespace App\Controllers\Admin;
 
-use AAF\\Http\\Request;
-use AAF\\Http\\Response;
+use AAF\Http\Request;
+use AAF\Http\Response;
 
 final class LocalizationController extends AdminControllerBase
 {
     public function index(Request $request): Response
     {
-        $locales = $this->pdo->query('SELECT id, locale_code, name, is_default, is_active, updated_at FROM locales ORDER BY is_default DESC, name ASC')->fetchAll(\\PDO::FETCH_ASSOC);
+        $locales = $this->pdo->query('SELECT id, locale_code, name, is_default, is_active, updated_at FROM locales ORDER BY is_default DESC, name ASC')->fetchAll(\PDO::FETCH_ASSOC);
         $localeId = filter_var($request->query('locale_id', null), FILTER_VALIDATE_INT);
         if (!$localeId || !in_array((int) $localeId, array_map(static fn(array $row): int => (int) $row['id'], $locales), true)) {
             $localeId = (int) ($locales[0]['id'] ?? 0);
@@ -20,7 +20,7 @@ final class LocalizationController extends AdminControllerBase
         if ($localeId > 0) {
             $statement = $this->pdo->prepare('SELECT id, message_key, translation, updated_at FROM locale_strings WHERE locale_id = ? ORDER BY message_key ASC');
             $statement->execute([(int) $localeId]);
-            $strings = $statement->fetchAll(\\PDO::FETCH_ASSOC);
+            $strings = $statement->fetchAll(\PDO::FETCH_ASSOC);
         }
         $csrf = htmlspecialchars($this->security?->csrfToken() ?? '', ENT_QUOTES, 'UTF-8');
         ob_start();

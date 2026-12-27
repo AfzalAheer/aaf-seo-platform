@@ -148,9 +148,9 @@ $pipeline->use(static function (Request $request, callable $next) use ($containe
         return $next($request);
     }
     try {
-        $pdo = $container->get(\\AAF\\Database\\Connection::class)->getPdo();
+        $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
         $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
-        $denied = (new \\AAF\\Security\\IpDenylist())->isDenied(
+        $denied = (new \AAF\Security\IpDenylist())->isDenied(
             $pdo,
             (string) (getenv('APP_KEY') ?: ''),
             $ip

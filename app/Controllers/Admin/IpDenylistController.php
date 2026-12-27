@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\\Controllers\\Admin;
+namespace App\Controllers\Admin;
 
-use AAF\\Http\\Request;
-use AAF\\Http\\Response;
+use AAF\Http\Request;
+use AAF\Http\Response;
 use DateTimeImmutable;
 use PDOException;
 
@@ -16,7 +16,7 @@ final class IpDenylistController extends AdminControllerBase
         $entries = $this->pdo->query(
             'SELECT id, label, reason, expires_at, created_at
              FROM ip_denylist ORDER BY created_at DESC, id DESC'
-        )->fetchAll(\\PDO::FETCH_ASSOC);
+        )->fetchAll(\PDO::FETCH_ASSOC);
         $csrf = htmlspecialchars($this->security?->csrfToken() ?? '', ENT_QUOTES, 'UTF-8');
         ob_start();
         include dirname(__DIR__, 3) . '/resources/views/admin/ip-denylist.php';
@@ -52,8 +52,8 @@ final class IpDenylistController extends AdminControllerBase
                 if ($expiry->getTimestamp() <= time()) {
                     return (new Response())->status(422)->json(['error' => 'Expiry must be in the future.']);
                 }
-                $expiresAt = $expiry->setTimezone(new \\DateTimeZone('UTC'))->format('Y-m-d H:i:s');
-            } catch (\\Throwable) {
+                $expiresAt = $expiry->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+            } catch (\Throwable) {
                 return (new Response())->status(422)->json(['error' => 'Expiry date is invalid.']);
             }
         }
