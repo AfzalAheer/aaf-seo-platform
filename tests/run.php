@@ -917,8 +917,11 @@ $siteSettingsInsert->execute(['site', 'google_analytics_id', 'G-ABCD123456']);
 $loadedSiteSettings = App\Services\SiteSettingsRepository::read($siteSettingsDb);
 $GLOBALS['AAF_SITE_SETTINGS'] = $loadedSiteSettings;
 $originalAppUrl = getenv('APP_URL');
+$originalAppEnv = getenv('APP_ENV');
 $originalLayoutServer = $_SERVER;
 putenv('APP_URL=https://seoxtools.com');
+putenv('APP_ENV=production');
+$_SERVER['REMOTE_ADDR'] = '203.0.113.50';
 $_SERVER['REQUEST_URI'] = '/';
 $_SERVER['AAF_CSP_NONCE'] = 'test-csp-nonce';
 require_once $root . '/themes/aaf-default/templates/layout.php';
@@ -941,6 +944,7 @@ $check(
 );
 $_SERVER = $originalLayoutServer;
 $originalAppUrl === false ? putenv('APP_URL') : putenv('APP_URL=' . $originalAppUrl);
+$originalAppEnv === false ? putenv('APP_ENV') : putenv('APP_ENV=' . $originalAppEnv);
 
 $originalServerForUrlMiddleware = $_SERVER;
 $originalTrustedProxies = getenv('AAF_TRUSTED_PROXIES');
