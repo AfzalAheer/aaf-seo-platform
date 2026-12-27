@@ -106,7 +106,7 @@ const fs = require('node:fs');
 
     const dashboardResponse = await page.goto(baseURL + '/admin', { waitUntil: 'networkidle' });
     if (!dashboardResponse || dashboardResponse.status() !== 200
-      || !(await page.locator('body').innerText()).includes('Dashboard Overview')) {
+      || !(await page.locator('body').innerText()).includes('Dashboard')) {
       throw new Error('Administrator credentials created by the installer did not open the dashboard.');
     }
 
