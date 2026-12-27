@@ -60,7 +60,6 @@ $menuItems = [
             ['key' => 'seo', 'label' => 'SEO & Sitemap Settings', 'href' => '/admin/seo', 'permission' => 'seo.view'],
         ],
     ],
-    ['type' => 'link', 'key' => 'settings', 'label' => 'Integrations & API Settings', 'href' => '/admin/settings', 'icon' => 'search', 'permission' => 'settings.view'],
     ['type' => 'link', 'key' => 'ads', 'label' => 'Advertisements', 'href' => '/admin/ads', 'icon' => 'megaphone', 'permission' => 'ads.view'],
     [
         'type' => 'accordion', 'key' => 'email-setup', 'label' => 'Email Setup', 'icon' => 'mail',
@@ -79,7 +78,6 @@ $menuItems = [
         'type' => 'accordion', 'key' => 'pages-group', 'label' => 'Pages', 'icon' => 'edit',
         'children' => [
             ['key' => 'blog', 'label' => 'Pages & Blog CMS', 'href' => '/admin/blog', 'permission' => 'blog.view'],
-            ['key' => 'seo', 'label' => 'URL Redirects', 'href' => '/admin/seo', 'permission' => 'seo.view'],
         ],
     ],
     [
@@ -88,14 +86,11 @@ $menuItems = [
             ['key' => 'themes', 'label' => 'Themes & Branding', 'href' => '/admin/themes', 'permission' => 'themes.view'],
         ],
     ],
-    ['type' => 'link', 'key' => 'categories', 'label' => 'Homepage Categories', 'href' => '/admin/categories', 'icon' => 'folder', 'permission' => 'categories.view'],
     [
         'type' => 'accordion', 'key' => 'misc-group', 'label' => 'Miscellaneous', 'icon' => 'sliders',
         'children' => [
             ['key' => 'cache', 'label' => 'Cache Management', 'href' => '/admin/cache', 'permission' => 'cache.view'],
-            ['key' => 'audit', 'label' => 'Admin Activity Audit', 'href' => '/admin/audit', 'permission' => 'audit.view'],
             ['key' => 'logs', 'label' => 'Error Log Viewer', 'href' => '/admin/logs', 'permission' => 'logs.view'],
-            ['key' => 'diagnostics', 'label' => 'PHP & Server Diagnostics', 'href' => '/admin/diagnostics', 'permission' => 'diagnostics.view'],
         ],
     ],
     ['type' => 'link', 'key' => 'addons', 'label' => 'Addons', 'href' => '/admin/addons', 'icon' => 'puzzle', 'permission' => 'addons.view'],
