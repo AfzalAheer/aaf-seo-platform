@@ -880,8 +880,8 @@ $siteSettingsInsert->execute(['site', 'description', 'Configured homepage descri
 $siteSettingsInsert->execute(['site', 'force_https', '1']);
 $siteSettingsInsert->execute(['site', 'force_www', '1']);
 $siteSettingsInsert->execute(['site', 'social_links', json_encode(['facebook' => 'https://facebook.com/example', 'x' => 'javascript:alert(1)'], JSON_THROW_ON_ERROR)]);
-$loadedSiteSettings = App\\Services\\SiteSettingsRepository::read($siteSettingsDb);
-$loadedSocialLinks = App\\Services\\SiteSettingsRepository::socialLinks($loadedSiteSettings);
+$loadedSiteSettings = App\Services\SiteSettingsRepository::read($siteSettingsDb);
+$loadedSocialLinks = App\Services\SiteSettingsRepository::socialLinks($loadedSiteSettings);
 $check(
     'Public settings repository reads persisted values and filters social URLs to approved HTTPS profiles',
     ($loadedSiteSettings['title'] ?? '') === 'Configured homepage title'
@@ -900,24 +900,24 @@ $_SERVER = array_merge($_SERVER, [
     'REQUEST_URI' => '/tools?q=middleware',
     'REQUEST_METHOD' => 'GET',
 ]);
-$urlMiddleware = new App\\Services\\SiteUrlMiddleware($siteSettingsDb, 'https://seoxtools.com', 'production');
-$urlRequest = new AAF\\Http\\Request($_SERVER, [], [], [], []);
+$urlMiddleware = new App\Services\SiteUrlMiddleware($siteSettingsDb, 'https://seoxtools.com', 'production');
+$urlRequest = new AAF\Http\Request($_SERVER, [], [], [], []);
 $nextWasCalled = false;
-$urlResponse = $urlMiddleware($urlRequest, static function (AAF\\Http\\Request $request) use (&$nextWasCalled): AAF\\Http\\Response {
+$urlResponse = $urlMiddleware($urlRequest, static function (AAF\Http\Request $request) use (&$nextWasCalled): AAF\Http\Response {
     $nextWasCalled = true;
-    return (new AAF\\Http\\Response())->body('next');
+    return (new AAF\Http\Response())->body('next');
 });
 $check('Canonical URL middleware returns a permanent redirect before public route execution', $urlResponse->statusCode() === 301 && $urlResponse->bodyContent() === '' && $nextWasCalled === false);
 $_SERVER['REQUEST_METHOD'] = 'POST';
-$postUrlRequest = new AAF\\Http\\Request($_SERVER, [], [], [], []);
-$postUrlResponse = $urlMiddleware($postUrlRequest, static fn(AAF\\Http\\Request $request): AAF\\Http\\Response => (new AAF\\Http\\Response())->body('next'));
+$postUrlRequest = new AAF\Http\Request($_SERVER, [], [], [], []);
+$postUrlResponse = $urlMiddleware($postUrlRequest, static fn(AAF\Http\Request $request): AAF\Http\Response => (new AAF\Http\Response())->body('next'));
 $check('Canonical URL middleware uses method-preserving redirects for POST requests', $postUrlResponse->statusCode() === 308);
 $_SERVER['HTTP_HOST'] = 'www.seoxtools.com';
 $_SERVER['HTTPS'] = 'on';
 $_SERVER['SERVER_PORT'] = 443;
 $_SERVER['REQUEST_METHOD'] = 'GET';
-$canonicalUrlRequest = new AAF\\Http\\Request($_SERVER, [], [], [], []);
-$canonicalUrlResponse = $urlMiddleware($canonicalUrlRequest, static fn(AAF\\Http\\Request $request): AAF\\Http\\Response => (new AAF\\Http\\Response())->body('canonical'));
+$canonicalUrlRequest = new AAF\Http\Request($_SERVER, [], [], [], []);
+$canonicalUrlResponse = $urlMiddleware($canonicalUrlRequest, static fn(AAF\Http\Request $request): AAF\Http\Response => (new AAF\Http\Response())->body('canonical'));
 $check('Canonical URL middleware passes through requests already on the configured canonical URL', $canonicalUrlResponse->statusCode() === 200 && $canonicalUrlResponse->bodyContent() === 'canonical');
 $_SERVER = $originalServerForUrlMiddleware;
 $originalTrustedProxies === false ? putenv('AAF_TRUSTED_PROXIES') : putenv('AAF_TRUSTED_PROXIES=' . $originalTrustedProxies);
