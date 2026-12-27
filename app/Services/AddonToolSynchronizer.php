@@ -51,6 +51,9 @@ final class AddonToolSynchronizer
                     || !$verifier->verifyInstalledDirectory($directory, $this->trustedKeys)) {
                     throw new \RuntimeException('Add-on identity or signature verification failed.');
                 }
+                if (!in_array('tools', (array) ($manifest['permissions'] ?? []), true)) {
+                    continue;
+                }
                 $activeSlugs[] = $addonSlug;
                 foreach (($manifest['tools'] ?? []) as $tool) {
                     if (!is_array($tool)) {
@@ -80,6 +83,15 @@ final class AddonToolSynchronizer
                     $categoryId = (int) $categoryQuery->fetchColumn();
                     if ($categoryId < 1) {
                         throw new \RuntimeException('Unable to resolve the declared add-on tool category.');
+                    }
+
+                    $existing = $this->pdo->prepare('SELECT addon_slug,addon_tool_key FROM tools WHERE slug=? LIMIT 1');
+                    $existing->execute([(string) $tool['slug']]);
+                    $existingSource = $existing->fetch(PDO::FETCH_ASSOC);
+                    if (is_array($existingSource)
+                        && ((string) ($existingSource['addon_slug'] ?? '') !== $addonSlug
+                            || (string) ($existingSource['addon_tool_key'] ?? '') !== (string) $tool['slug'])) {
+                        throw new \\RuntimeException('Tool slug is already owned by another tool or add-on: ' . $tool['slug']);
                     }
 
                     $save = $this->pdo->prepare(
