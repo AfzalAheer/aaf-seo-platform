@@ -15,6 +15,7 @@ use App\Controllers\Admin\CategoriesController;
 use App\Controllers\Admin\DiagnosticsController;
 use App\Controllers\Admin\LicenseController;
 use App\Controllers\Admin\LogsController;
+use App\Controllers\Admin\OperationsController;
 use App\Controllers\Admin\RolesController;
 use App\Controllers\Admin\SeoController;
 use App\Controllers\Admin\SettingsController;
