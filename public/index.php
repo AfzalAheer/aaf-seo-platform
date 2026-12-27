@@ -73,6 +73,14 @@ $pipeline->use(new \App\Services\SiteUrlMiddleware(
     (string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')),
     (string) (getenv('APP_ENV') ?: 'production')
 ));
+try {
+    $GLOBALS['AAF_SITE_SETTINGS'] = \\App\\Services\\SiteSettingsRepository::read(
+        $container->get(\\AAF\\Database\\Connection::class)->getPdo()
+    );
+} catch (Throwable $exception) {
+    $GLOBALS['AAF_SITE_SETTINGS'] = [];
+    error_log('[AAF site settings bootstrap] ' . $exception->getMessage());
+}
 $addonLoadReport = (new AddonProviderLoader(
     $basePath . '/addons',
     $container,
