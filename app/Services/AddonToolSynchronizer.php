@@ -80,9 +80,8 @@ final class AddonToolSynchronizer
                     $categoryName = (string) ($tool['category_name'] ?? 'Add-on Tools');
                     $categoryIcon = (string) ($tool['category_icon'] ?? 'puzzle');
                     $category = $this->pdo->prepare(
-                        'INSERT INTO tool_categories (slug,name,icon,sort_order,is_active)
-                         VALUES (?,?,?,900,1)
-                         ON DUPLICATE KEY UPDATE name=VALUES(name), icon=VALUES(icon), is_active=1'
+                        'INSERT IGNORE INTO tool_categories (slug,name,icon,sort_order,is_active)
+                         VALUES (?,?,?,900,1)'
                     );
                     $category->execute([$categorySlug, $categoryName, $categoryIcon]);
                     $categoryQuery = $this->pdo->prepare('SELECT id FROM tool_categories WHERE slug=? LIMIT 1');
@@ -106,10 +105,7 @@ final class AddonToolSynchronizer
                          (category_id,slug,name,class_name,addon_slug,addon_tool_key,sort_order,icon,is_active,access_level,meta_title,meta_description,meta_keywords)
                          VALUES (?,?,?,?,?,?,900,?,1,?,?,?,?)
                          ON DUPLICATE KEY UPDATE
-                           category_id=VALUES(category_id),
-                           name=VALUES(name),
                            class_name=VALUES(class_name),
-                           icon=VALUES(icon),
                            addon_slug=VALUES(addon_slug),
                            addon_tool_key=VALUES(addon_tool_key)'
                     );
