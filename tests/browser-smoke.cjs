@@ -168,10 +168,12 @@ const { chromium } = require('playwright');
           if (!nav || !action || getComputedStyle(action).display === 'none') return false;
           const links = [...nav.querySelectorAll('a')];
           if (!links.length) return false;
-          const last = links[links.length - 1].getBoundingClientRect();
           const button = action.getBoundingClientRect();
-          return last.right > button.left - 8 && last.left < button.right
-            && last.bottom > button.top && last.top < button.bottom;
+          return links.some(link => {
+            const rect = link.getBoundingClientRect();
+            return rect.right > button.left - 8 && rect.left < button.right
+              && rect.bottom > button.top && rect.top < button.bottom;
+          });
         });
         record(!navActionOverlap, 'Desktop navigation overlaps the header action controls at ' + width + 'px.');
         if (await darkToggle.isVisible()) {
