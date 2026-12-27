@@ -820,6 +820,7 @@ $frontControllerSource = (string) file_get_contents($root . '/public/index.php')
 $check(
     'Public homepage loads saved settings and renders dynamic SEO, social, analytics and site identity values',
     str_contains($publicRoutesSource, 'SiteSettingsRepository::read')
+        && substr_count($publicRoutesSource, 'SiteUrlPolicy::canonicalBaseUrl') === 2
         && str_contains($publicHomeSource, "['description']")
         && str_contains($publicHomeSource, "['keywords']")
         && str_contains($publicHomeSource, 'SiteSettingsRepository::socialLinks')
