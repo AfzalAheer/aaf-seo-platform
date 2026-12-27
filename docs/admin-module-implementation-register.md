@@ -12,8 +12,8 @@ The purchased reference package contains 50 PHP files under `Upload/admin/contro
 | Status | Count |
 |---|---:|
 | Implemented | 48 |
-| Partial | 0 |
-| Planned | 1 |
+| Partial | 1 |
+| Planned | 0 |
 | Shared entry point | 1 |
 | **Total** | **50** |
 
