@@ -142,7 +142,7 @@ $siteTitle = trim((string) ($siteSettings['title'] ?? '')) ?: (string) ($title ?
 $siteDescription = trim((string) ($siteSettings['description'] ?? ''))
     ?: $siteName . ' offers accessible online SEO, text, developer, image, and calculator tools.';
 $siteKeywords = trim((string) ($siteSettings['keywords'] ?? ''));
-$socialLinks = \\App\\Services\\SiteSettingsRepository::socialLinks(is_array($siteSettings ?? null) ? $siteSettings : []);
+$socialLinks = \App\Services\SiteSettingsRepository::socialLinks(is_array($siteSettings ?? null) ? $siteSettings : []);
 $schema = [
     '@context' => 'https://schema.org',
     '@type' => 'WebApplication',
