@@ -32,11 +32,36 @@ if (!function_exists('aaf_base_url')) {
  */
 function aaf_default_layout(string $title, string $content, string $description = '', array $schema = [], array $meta = []): string
 {
-    $titleText = htmlspecialchars($title, ENT_QUOTES, 'UTF-8');
-    $descriptionText = htmlspecialchars($description, ENT_QUOTES, 'UTF-8');
+    $siteName = trim((string) ($meta['site_name'] ?? '')) ?: 'AAF Platform';
+    $titleText = htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $siteNameText = htmlspecialchars($siteName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $descriptionText = htmlspecialchars($description, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $csrfToken = htmlspecialchars((string) ($_SESSION['_aaf_csrf'] ?? ''), ENT_QUOTES, 'UTF-8');
     $year = date('Y');
     $baseUrl = rtrim(aaf_base_url(), '/');
+    $copyright = trim((string) ($meta['copyright'] ?? ''));
+    $copyrightText = htmlspecialchars($copyright !== '' ? $copyright : '© ' . $year . ' ' . $siteName . '. Built for accessible productivity.', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $contactEmail = trim((string) ($meta['email'] ?? ''));
+    $contactEmailHtml = filter_var($contactEmail, FILTER_VALIDATE_EMAIL) !== false
+        ? '<p><a href="mailto:' . htmlspecialchars($contactEmail, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">' . htmlspecialchars($contactEmail, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</a></p>'
+        : '';
+    $socialLinks = is_array($meta['social_links'] ?? null) ? $meta['social_links'] : [];
+    $socialLabels = ['facebook' => 'Facebook', 'x' => 'X', 'instagram' => 'Instagram', 'youtube' => 'YouTube', 'linkedin' => 'LinkedIn', 'github' => 'GitHub'];
+    $socialLinksHtml = '';
+    $socialSchema = [];
+    foreach ($socialLabels as $network => $label) {
+        $url = trim((string) ($socialLinks[$network] ?? ''));
+        if ($url !== '' && filter_var($url, FILTER_VALIDATE_URL) !== false
+            && strtolower((string) parse_url($url, PHP_URL_SCHEME)) === 'https') {
+            $safeUrl = htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $socialLinksHtml .= '<a href="' . $safeUrl . '" rel="me noopener noreferrer" target="_blank">' . $label . '</a>';
+            $socialSchema[] = $url;
+        }
+    }
+    $analyticsId = trim((string) ($meta['google_analytics_id'] ?? ''));
+    $analyticsMarkup = preg_match('/^(G-[A-Z0-9]{4,20}|GT-[A-Z0-9]{4,20}|UA-[0-9]{4,}-[0-9]+)$/i', $analyticsId) === 1
+        ? '<script async src="https://www.googletagmanager.com/gtag/js?id=' . rawurlencode($analyticsId) . '"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config",' . json_encode($analyticsId, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ');</script>'
+        : '';
 
     // Build clean canonical URL for current page
     $reqPath = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
@@ -59,13 +84,17 @@ function aaf_default_layout(string $title, string $content, string $description 
     $ogDescription = $descriptionText;
 
     $schemaJson = $schema === [] ? '' : '<script type="application/ld+json">' . json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';
-    $orgSchema = json_encode([
+    $organization = [
         '@context' => 'https://schema.org',
         '@type' => 'Organization',
-        'name' => 'AAF Platform',
+        'name' => $siteName,
         'url' => $baseUrl . '/',
         'logo' => $baseUrl . '/themes/aaf-default/assets/logo.svg',
-    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    ];
+    if ($socialSchema !== []) {
+        $organization['sameAs'] = $socialSchema;
+    }
+    $orgSchema = json_encode($organization, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
     // Automatically prefix all root-relative href="/..." and action="/..." inside $content with $baseUrl
     $content = preg_replace_callback(
@@ -82,12 +111,18 @@ function aaf_default_layout(string $title, string $content, string $description 
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="$csrfToken">
   <meta name="description" content="$descriptionText">\n  $keywordsTag\n  <meta property="og:title" content="$ogTitle">\n  <meta property="og:description" content="$ogDescription">\n  <meta property="og:url" content="$canonicalUrl">
+  <meta property="og:site_name" content="$siteNameText">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="$ogTitle">
+  <meta name="twitter:description" content="$ogDescription">
   <meta name="theme-color" content="#166534">
-  <title>$titleText · AAF Platform</title>
+  <title>$titleText · $siteNameText</title>
   <link rel="canonical" href="$canonicalUrl">
   <link rel="stylesheet" href="$baseUrl/themes/aaf-default/assets/theme.css">
   <script type="application/ld+json">$orgSchema</script>
   $schemaJson
+  $analyticsMarkup
   <script src="$baseUrl/themes/aaf-default/assets/theme.js" defer></script>
 </head>
 <body>
@@ -96,7 +131,7 @@ function aaf_default_layout(string $title, string $content, string $description 
     <div class="container header-inner">
       <a class="brand" href="$baseUrl/" aria-label="AAF Platform home">
         <span class="brand-mark" aria-hidden="true">A</span>
-        <span>AAF Platform</span>
+        <span>$siteNameText</span>
       </a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation">☰</button>
       <div class="header-actions">
@@ -139,8 +174,9 @@ function aaf_default_layout(string $title, string $content, string $description 
     <div class="container">
       <div class="footer-grid">
         <section>
-          <strong>AAF Platform</strong>
+          <strong>$siteNameText</strong>
           <p>Fast, private, accessible online utilities for modern teams.</p>
+          $contactEmailHtml
         </section>
         <nav aria-label="Product navigation">
           <strong>Product</strong>
@@ -156,7 +192,8 @@ function aaf_default_layout(string $title, string $content, string $description 
           <p><a href="$baseUrl/contact">Contact</a></p>
         </nav>
       </div>
-      <div class="footer-bottom">&copy; $year AAF Platform. Built for accessible productivity.</div>
+      <nav class="footer-social-links" aria-label="Social media">$socialLinksHtml</nav>
+      <div class="footer-bottom">$copyrightText</div>
     </div>
   </footer>
   <div class="toast-stack" aria-live="polite"></div>
