@@ -6,9 +6,7 @@ namespace AAF\Security;
 
 /**
  * Maps each administrative route to its least-privilege permission.
- *
- * the reference SEO Tools v4 package's admin area was session-gated in the inspected source;
- * AAF keeps its own explicit permission model rather than copying that flow.
+ * Authentication, authorization, and route policy are enforced by this application.
  */
 final class AdminPermissionMap
 {
