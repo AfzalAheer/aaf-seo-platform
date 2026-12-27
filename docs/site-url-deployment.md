@@ -8,7 +8,7 @@ The Basic Site Settings page stores the HTTPS and www preferences in the `site` 
 2. Confirm DNS resolves for the apex domain and, when using www, the www hostname.
 3. Install a valid TLS certificate for every hostname that may receive traffic. A redirect cannot repair a missing or invalid certificate.
 4. If TLS terminates at a reverse proxy or load balancer, configure `AAF_TRUSTED_PROXIES` as a comma-separated list of exact proxy IP addresses. The application trusts `X-Forwarded-Proto: https` only when `REMOTE_ADDR` exactly matches one of those addresses. Configure the proxy to preserve the public `Host` header; `X-Forwarded-Host` is not trusted. Wildcards and CIDR ranges are not supported; do not list public client IPs.
-5. Keep the application environment set to `production` on the live deployment. Local, testing and development environments bypass automatic canonical redirects when accessed through loopback.
+5. Keep the application environment set to `production` on the live deployment. Local, testing and development environments always bypass automatic canonical redirects, including when a development site is reached over a LAN.
 
 ## Deployment verification
 
