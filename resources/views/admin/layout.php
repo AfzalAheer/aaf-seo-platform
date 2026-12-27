@@ -39,7 +39,8 @@ $menuItems = [
     [
         'type' => 'accordion', 'key' => 'manage-site', 'label' => 'Manage Site', 'icon' => 'settings',
         'children' => [
-            ['key' => 'settings', 'label' => 'Basic Settings', 'href' => '/admin/settings', 'permission' => 'settings.view'],
+            ['key' => 'basic-settings', 'label' => 'Basic Settings', 'href' => '/admin/basic-settings', 'permission' => 'settings.view'],
+            ['key' => 'settings', 'label' => 'Settings Registry', 'href' => '/admin/settings', 'permission' => 'settings.view'],
             ['key' => 'diagnostics', 'label' => 'Maintenance & System Health', 'href' => '/admin/diagnostics', 'permission' => 'diagnostics.view'],
             ['key' => 'adblock-diagnostics', 'label' => 'Ad Delivery Diagnostics', 'href' => '/admin/adblock-diagnostics', 'permission' => 'diagnostics.view'],
             ['key' => 'ip-denylist', 'label' => 'IP Access Rules', 'href' => '/admin/ip-access', 'permission' => 'security.ip.view'],
