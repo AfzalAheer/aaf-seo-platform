@@ -1810,6 +1810,16 @@ $check('Tool catalogue automatically synchronizes activated signed add-on declar
 $check('Add-on tool ownership is tracked in an additive migration', str_contains((string) file_get_contents($root . '/database/migrations/028_register_addon_tools.php'), 'addon_slug')
     && str_contains((string) file_get_contents($root . '/database/migrations/028_register_addon_tools.php'), 'addon_tool_key'));
 
+
+$toolHelpHtml = App\Services\ToolContentSanitizer::sanitize('<h2>How it works</h2><p>Helpful <strong>details</strong>.</p><script>alert(1)</script><a href="javascript:alert(1)">unsafe</a><a href="https://example.com">safe link</a>');
+$check('Tool About content preserves semantic HTML while stripping scripts and unsafe links', str_contains($toolHelpHtml, '<h2>How it works</h2>')
+    && str_contains($toolHelpHtml, '<strong>details</strong>')
+    && !str_contains($toolHelpHtml, '<script')
+    && !str_contains($toolHelpHtml, 'javascript:'));
+$toolPublicTemplateSource = (string) file_get_contents($root . '/themes/aaf-default/templates/tool.php');
+$check('Public tool pages render sanitized About HTML rather than flattening it to plain text', str_contains($toolPublicTemplateSource, 'ToolContentSanitizer::sanitize')
+    && !str_contains($toolPublicTemplateSource, 'strip_tags((string) ($record'));
+
 $addonToolFixture = new class extends App\Tools\Contracts\AbstractTool {
     public function __construct() { parent::__construct('fixture-addon-tool', 'Fixture Add-on Tool'); }
     public function inputSchema(): array { return []; }
