@@ -2062,6 +2062,23 @@ $check(
         && str_contains($adminLayoutSource, "setMobileNavigation(false)")
 );
 
+$dashboardAnalyticsActionsSource = (string) file_get_contents($root . '/resources/views/admin/dashboard.php');
+$check(
+    'Dashboard analytics exposes manual refresh, pause/resume and timestamped live status controls',
+    str_contains($dashboardAnalyticsActionsSource, 'id="analyticsRefresh"')
+        && str_contains($dashboardAnalyticsActionsSource, 'id="analyticsPause"')
+        && str_contains($dashboardAnalyticsActionsSource, 'id="analyticsRefreshStatus"')
+        && str_contains($dashboardAnalyticsActionsSource, 'AbortController')
+        && str_contains($dashboardAnalyticsActionsSource, 'setInterval(() => refresh(), 30000)')
+);
+$check(
+    'Dashboard pageview history exports the displayed UTC chart series as CSV',
+    str_contains($dashboardAnalyticsActionsSource, 'id="analyticsExportCsv"')
+        && str_contains($dashboardAnalyticsActionsSource, 'data-chart-date')
+        && str_contains($dashboardAnalyticsActionsSource, 'aaf-pageviews-history.csv')
+        && str_contains($dashboardAnalyticsActionsSource, 'URL.revokeObjectURL')
+);
+
 $check(
     'Admin sidebar and topbar navigation links are hidden without their route permissions',
     str_contains($adminLayoutSource, 'layoutHasPermission($navPermissions')
