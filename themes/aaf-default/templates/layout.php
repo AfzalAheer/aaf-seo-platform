@@ -85,8 +85,9 @@ function aaf_default_layout(string $title, string $content, string $description 
         }
     }
     $analyticsId = trim((string) ($meta['google_analytics_id'] ?? ''));
+    $analyticsNonce = htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $analyticsMarkup = preg_match('/^(G-[A-Z0-9]{4,20}|GT-[A-Z0-9]{4,20}|UA-[0-9]{4,}-[0-9]+)$/i', $analyticsId) === 1
-        ? '<script async src="https://www.googletagmanager.com/gtag/js?id=' . rawurlencode($analyticsId) . '"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config",' . json_encode($analyticsId, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ');</script>'
+        ? '<script async src="https://www.googletagmanager.com/gtag/js?id=' . rawurlencode($analyticsId) . '"></script><script nonce="' . $analyticsNonce . '">window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config",' . json_encode($analyticsId, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ');</script>'
         : '';
 
     // Build clean canonical URL for current page
