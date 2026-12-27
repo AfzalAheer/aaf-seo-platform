@@ -27,239 +27,76 @@ $layoutHasPermission = static function (string $permission) use ($layoutPermissi
     return isset($layoutPermissions[$permission]) || isset($layoutPermissions['admin.*']);
 };
 
-$navPermissions = [
-    '/admin#analytics' => 'analytics.view',
-    '/admin/diagnostics' => 'diagnostics.view',
-    '/admin/backups' => 'backups.view',
-];
+$currentAdminPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/admin'), PHP_URL_PATH) ?: '/admin';
+$navPathIsActive = static function (string $href) use ($currentAdminPath): bool {
+    return (parse_url($href, PHP_URL_PATH) ?: '/') === $currentAdminPath;
+};
+
+$navPermissions = [];
 
 $menuItems = [
+    ['type' => 'link', 'key' => 'dashboard', 'label' => 'Dashboard', 'href' => '/admin', 'icon' => 'dashboard', 'permission' => 'dashboard.view'],
     [
-        'type' => 'link',
-        'key' => 'dashboard',
-        'label' => 'Dashboard',
-        'href' => '/admin',
-        'icon' => 'dashboard',
-        'permission' => 'dashboard.view',
-    ],
-    [
-        'type' => 'link',
-        'key' => 'analytics',
-        'label' => 'Analytics overview',
-        'href' => '/admin#analytics',
-        'icon' => 'chart',
-        'permission' => 'analytics.view',
-    ],
-    [
-        'type' => 'accordion',
-        'key' => 'manage-site',
-        'label' => 'Manage Site',
-        'icon' => 'settings',
-        'active_keys' => ['settings', 'diagnostics', 'tools', 'audit', 'ads'],
+        'type' => 'accordion', 'key' => 'manage-site', 'label' => 'Manage Site', 'icon' => 'settings',
         'children' => [
             ['key' => 'settings', 'label' => 'Basic Settings', 'href' => '/admin/settings', 'permission' => 'settings.view'],
-            ['key' => 'diagnostics', 'label' => 'Maintenance', 'href' => '/admin/diagnostics', 'permission' => 'diagnostics.view'],
-            ['key' => 'tools', 'label' => 'Captcha Protection', 'href' => '/admin/tools', 'permission' => 'tools.view'],
-            ['key' => 'audit', 'label' => 'Ban IP Address', 'href' => '/admin/audit', 'permission' => 'audit.view'],
-            ['key' => 'diagnostics', 'label' => 'DDoS Protection', 'href' => '/admin/diagnostics', 'permission' => 'diagnostics.view'],
-            ['key' => 'ads', 'label' => 'Adblock Detection', 'href' => '/admin/ads', 'permission' => 'ads.view'],
+            ['key' => 'diagnostics', 'label' => 'Maintenance & System Health', 'href' => '/admin/diagnostics', 'permission' => 'diagnostics.view'],
+            ['key' => 'audit', 'label' => 'Security & Admin Audit', 'href' => '/admin/audit', 'permission' => 'audit.view'],
         ],
     ],
     [
-        'type' => 'accordion',
-        'key' => 'analytics-group',
-        'label' => 'Analytics',
-        'icon' => 'chart',
-        'active_keys' => ['analytics'],
+        'type' => 'accordion', 'key' => 'analytics-group', 'label' => 'Analytics', 'icon' => 'chart',
         'children' => [
-            ['key' => 'analytics', 'label' => 'Overview', 'href' => '/admin/analytics', 'permission' => 'analytics.view'],
-            ['key' => 'analytics', 'label' => 'Overall Report', 'href' => '/admin/analytics#analytics', 'permission' => 'analytics.view'],
-            ['key' => 'analytics', 'label' => 'Visitors Log', 'href' => '/admin/analytics#recent-access', 'permission' => 'analytics.view'],
-            ['key' => 'analytics', 'label' => 'Recent History', 'href' => '/admin/analytics#recent-access', 'permission' => 'analytics.view'],
-            ['key' => 'analytics', 'label' => "Who's Online", 'href' => '/admin/analytics#live-stats', 'permission' => 'analytics.view'],
+            ['key' => 'analytics', 'label' => 'Dashboard Overview', 'href' => '/admin#analytics', 'permission' => 'analytics.view'],
+            ['key' => 'analytics', 'label' => 'Full Analytics Report', 'href' => '/admin/analytics', 'permission' => 'analytics.view'],
+            ['key' => 'analytics', 'label' => 'Recent Access History', 'href' => '/admin/analytics#recent-access', 'permission' => 'analytics.view'],
+            ['key' => 'analytics', 'label' => 'Live Visitors & Traffic', 'href' => '/admin/analytics#live-stats', 'permission' => 'analytics.view'],
         ],
     ],
     [
-        'type' => 'accordion',
-        'key' => 'seo-tools',
-        'label' => 'SEO Tools',
-        'icon' => 'box',
-        'active_keys' => ['tools', 'seo'],
+        'type' => 'accordion', 'key' => 'seo-tools', 'label' => 'SEO Tools', 'icon' => 'box',
         'children' => [
             ['key' => 'tools', 'label' => 'Manage Tools', 'href' => '/admin/tools', 'permission' => 'tools.view'],
-            ['key' => 'seo', 'label' => 'Additional Option', 'href' => '/admin/seo', 'permission' => 'seo.view'],
+            ['key' => 'categories', 'label' => 'Tool Categories', 'href' => '/admin/categories', 'permission' => 'categories.view'],
+            ['key' => 'seo', 'label' => 'SEO & Sitemap Settings', 'href' => '/admin/seo', 'permission' => 'seo.view'],
         ],
     ],
+    ['type' => 'link', 'key' => 'ads', 'label' => 'Advertisements', 'href' => '/admin/ads', 'icon' => 'megaphone', 'permission' => 'ads.view'],
     [
-        'type' => 'link',
-        'key' => 'google-search',
-        'label' => 'Google Custom Search API',
-        'href' => '/admin/settings#google-search',
-        'icon' => 'search',
-        'permission' => 'settings.view',
-    ],
-    [
-        'type' => 'link',
-        'key' => 'ai-models',
-        'label' => 'AI Models',
-        'href' => '/admin/settings#ai-models',
-        'icon' => 'cpu',
-        'permission' => 'settings.view',
-    ],
-    [
-        'type' => 'link',
-        'key' => 'ads',
-        'label' => 'Advertisements',
-        'href' => '/admin/ads',
-        'icon' => 'megaphone',
-        'permission' => 'ads.view',
-    ],
-    [
-        'type' => 'accordion',
-        'key' => 'email-setup',
-        'label' => 'Email Setup',
-        'icon' => 'mail',
-        'active_keys' => ['smtp'],
+        'type' => 'accordion', 'key' => 'email-setup', 'label' => 'Email Setup', 'icon' => 'mail',
         'children' => [
-            ['key' => 'smtp', 'label' => 'Send Email', 'href' => '/admin/smtp', 'permission' => 'smtp.view'],
-            ['key' => 'smtp', 'label' => 'Email Templates', 'href' => '/admin/smtp#templates', 'permission' => 'smtp.view'],
-            ['key' => 'smtp', 'label' => 'Mail Settings', 'href' => '/admin/smtp', 'permission' => 'smtp.view'],
+            ['key' => 'smtp', 'label' => 'Mail Server & SMTP', 'href' => '/admin/smtp', 'permission' => 'smtp.view'],
         ],
     ],
+    ['type' => 'link', 'key' => 'roles', 'label' => 'Administrators & Roles', 'href' => '/admin/roles', 'icon' => 'shield', 'permission' => 'roles.view'],
     [
-        'type' => 'link',
-        'key' => 'roles',
-        'label' => 'Administrators',
-        'href' => '/admin/roles',
-        'icon' => 'shield',
-        'permission' => 'roles.view',
-    ],
-    [
-        'type' => 'accordion',
-        'key' => 'users-group',
-        'label' => 'Users',
-        'icon' => 'users',
-        'active_keys' => ['users'],
+        'type' => 'accordion', 'key' => 'users-group', 'label' => 'Users', 'icon' => 'users',
         'children' => [
-            ['key' => 'users', 'label' => 'Add User', 'href' => '/admin/users#create', 'permission' => 'users.view'],
             ['key' => 'users', 'label' => 'Manage Users', 'href' => '/admin/users', 'permission' => 'users.view'],
-            ['key' => 'users', 'label' => 'Settings', 'href' => '/admin/users#settings', 'permission' => 'users.view'],
         ],
     ],
     [
-        'type' => 'accordion',
-        'key' => 'pages-group',
-        'label' => 'Pages',
-        'icon' => 'edit',
-        'active_keys' => ['blog', 'seo'],
+        'type' => 'accordion', 'key' => 'pages-group', 'label' => 'Pages', 'icon' => 'edit',
         'children' => [
-            ['key' => 'blog', 'label' => 'Create a Page', 'href' => '/admin/blog#create', 'permission' => 'blog.view'],
-            ['key' => 'seo', 'label' => 'Create a Link', 'href' => '/admin/seo#redirects', 'permission' => 'seo.view'],
-            ['key' => 'blog', 'label' => 'Manage Pages', 'href' => '/admin/blog', 'permission' => 'blog.view'],
+            ['key' => 'blog', 'label' => 'Pages & Blog CMS', 'href' => '/admin/blog', 'permission' => 'blog.view'],
         ],
     ],
     [
-        'type' => 'accordion',
-        'key' => 'interface-group',
-        'label' => 'Interface',
-        'icon' => 'palette',
-        'active_keys' => ['themes'],
+        'type' => 'accordion', 'key' => 'interface-group', 'label' => 'Interface', 'icon' => 'palette',
         'children' => [
-            ['key' => 'themes', 'label' => 'Themes', 'href' => '/admin/themes', 'permission' => 'themes.view'],
-            ['key' => 'themes', 'label' => 'Navigation & Branding', 'href' => '/admin/themes#customize', 'permission' => 'themes.view'],
+            ['key' => 'themes', 'label' => 'Themes & Branding', 'href' => '/admin/themes', 'permission' => 'themes.view'],
         ],
     ],
     [
-        'type' => 'link',
-        'key' => 'seo',
-        'label' => 'Sitemap',
-        'href' => '/admin/seo',
-        'icon' => 'map',
-        'permission' => 'seo.view',
-    ],
-    [
-        'type' => 'link',
-        'key' => 'categories',
-        'label' => 'Homepage Categories',
-        'href' => '/admin/categories',
-        'icon' => 'folder',
-        'permission' => 'categories.view',
-    ],
-    [
-        'type' => 'accordion',
-        'key' => 'misc-group',
-        'label' => 'Miscellaneous',
-        'icon' => 'sliders',
-        'active_keys' => ['cache', 'audit'],
+        'type' => 'accordion', 'key' => 'misc-group', 'label' => 'Miscellaneous', 'icon' => 'sliders',
         'children' => [
             ['key' => 'cache', 'label' => 'Cache Management', 'href' => '/admin/cache', 'permission' => 'cache.view'],
-            ['key' => 'audit', 'label' => 'Admin Activity Audit', 'href' => '/admin/audit', 'permission' => 'audit.view'],
+            ['key' => 'logs', 'label' => 'Error Log Viewer', 'href' => '/admin/logs', 'permission' => 'logs.view'],
         ],
     ],
-    [
-        'type' => 'link',
-        'key' => 'addons',
-        'label' => 'Addons',
-        'href' => '/admin/addons',
-        'icon' => 'puzzle',
-        'permission' => 'addons.view',
-    ],
-    [
-        'type' => 'link',
-        'key' => 'cron-job',
-        'label' => 'Cron Job',
-        'href' => '/admin/diagnostics',
-        'icon' => 'clock',
-        'permission' => 'diagnostics.view',
-    ],
-    [
-        'type' => 'link',
-        'key' => 'logs',
-        'label' => 'Error Log Viewer',
-        'href' => '/admin/logs',
-        'icon' => 'file',
-        'permission' => 'logs.view',
-    ],
-    [
-        'type' => 'link',
-        'key' => 'diagnostics',
-        'label' => 'PHP Information',
-        'href' => '/admin/diagnostics',
-        'icon' => 'activity',
-        'permission' => 'diagnostics.view',
-    ],
-    [
-        'type' => 'link',
-        'key' => 'file-manager',
-        'label' => 'File Manager',
-        'href' => '/admin/themes',
-        'icon' => 'folder-open',
-        'permission' => 'themes.view',
-    ],
-    [
-        'type' => 'link',
-        'key' => 'db-editor',
-        'label' => 'Database Editor',
-        'href' => '/admin/backups',
-        'icon' => 'database',
-        'permission' => 'backups.view',
-    ],
-    [
-        'type' => 'link',
-        'key' => 'backup',
-        'label' => 'Database Backup',
-        'href' => '/admin/backups',
-        'icon' => 'archive',
-        'permission' => 'backups.view',
-    ],
-    [
-        'type' => 'link',
-        'key' => 'license',
-        'label' => 'License & Updates',
-        'href' => '/admin/license',
-        'icon' => 'key',
-        'permission' => 'license.view',
-    ],
+    ['type' => 'link', 'key' => 'addons', 'label' => 'Addons', 'href' => '/admin/addons', 'icon' => 'puzzle', 'permission' => 'addons.view'],
+    ['type' => 'link', 'key' => 'backup', 'label' => 'Database Backup & Restore', 'href' => '/admin/backups', 'icon' => 'archive', 'permission' => 'backups.view'],
+    ['type' => 'link', 'key' => 'license', 'label' => 'License & Updates', 'href' => '/admin/license', 'icon' => 'key', 'permission' => 'license.view'],
 ];
 
 $renderNavIcon = static function (string $name): string {
@@ -301,8 +138,8 @@ $renderNavIcon = static function (string $name): string {
     <title><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?> · AAF Admin</title>
     <style nonce="<?= $cspNonce ?>">
         :root {
-            --brand: #3c8dbc;
-            --brand-hover: #367fa9;
+            --brand: #10b981;
+            --brand-hover: #059669;
             --bg: #ecf0f5;
             --surface: #ffffff;
             --surface-2: #f9fafc;
@@ -311,11 +148,11 @@ $renderNavIcon = static function (string $name): string {
             --border: #d2d6de;
             --border-light: #e5e7eb;
             --sidebar: #222d32;
-            --sidebar-header: #367fa9;
+            --sidebar-header: #047857;
             --sidebar-active: #1e282c;
             --sidebar-sub: #2c3b41;
             --sidebar-text: #b8c7ce;
-            --success: #00a65a;
+            --success: #059669;
             --success-soft: #dcfce7;
             --warning: #f39c12;
             --warning-soft: #fef3c7;
@@ -327,8 +164,8 @@ $renderNavIcon = static function (string $name): string {
             --header-height: 54px;
         }
         [data-theme="dark"] {
-            --brand: #3c8dbc;
-            --brand-hover: #53a2d0;
+            --brand: #34d399;
+            --brand-hover: #6ee7b7;
             --bg: #0f172a;
             --surface: #1e293b;
             --surface-2: #162032;
@@ -337,7 +174,7 @@ $renderNavIcon = static function (string $name): string {
             --border: #334155;
             --border-light: #293548;
             --sidebar: #111827;
-            --sidebar-header: #1e3a5f;
+            --sidebar-header: #064e3b;
             --sidebar-active: #1f2937;
             --sidebar-sub: #182230;
             --sidebar-text: #cbd5e1;
@@ -354,11 +191,11 @@ $renderNavIcon = static function (string $name): string {
             overflow-x: clip;
             background: var(--bg);
             color: var(--text);
-            font: 14px/1.5 "Source Sans 3", "Helvetica Neue", Helvetica, Arial, sans-serif;
+            font: 14px/1.55 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         }
         a { color: inherit; }
         button, input, select, textarea { font: inherit; }
-        button, .button { border: 0; border-radius: 3px; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+        button, .button { border: 0; border-radius: 8px; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
         .button, button.primary {
             background: var(--brand);
             color: #ffffff;
@@ -495,7 +332,7 @@ $renderNavIcon = static function (string $name): string {
         .nav-link.active, .nav-accordion.open > .nav-accordion-btn {
             background: var(--sidebar-active);
             color: #ffffff;
-            border-inline-start-color: var(--brand);
+            border-inline-start-color: var(--brand); box-shadow: inset 3px 0 0 rgba(16,185,129,.12);
         }
         .nav-icon { width: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .nav-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -517,7 +354,7 @@ $renderNavIcon = static function (string $name): string {
             text-decoration: none;
             font-size: 13px;
         }
-        .nav-sublink:hover, .nav-sublink.active { color: #ffffff; }
+        .nav-sublink:hover, .nav-sublink.active { color: #ffffff; background: rgba(16,185,129,.10); }
 
         /* Sticky Sky-Blue Topbar */
         .main-region { grid-column: 2; min-width: 0; display: flex; flex-direction: column; min-height: 100vh; }
@@ -606,13 +443,13 @@ $renderNavIcon = static function (string $name): string {
         .page-header h1 { margin: 0; font-size: 23px; font-weight: 600; line-height: 1.2; }
         .page-header p { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; }
         .page-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-        .card, .panel { background: var(--surface); border: 1px solid var(--border-light); border-top: 3px solid var(--brand); border-radius: 3px; box-shadow: var(--shadow); }
+        .card, .panel { background: var(--surface); border: 1px solid var(--border-light); border-top: 3px solid var(--brand); border-radius: 12px; box-shadow: var(--shadow); }
         .card { padding: 16px; }
         .panel { overflow: hidden; }
         .panel-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border-light); }
         .panel-header h2, .panel-header h3 { margin: 0; font-size: 15px; font-weight: 600; }
         .panel-subtitle { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
-        .panel-tag { font-size: 11px; font-weight: 700; color: #ffffff; background: var(--brand); border-radius: 3px; padding: 2px 8px; white-space: nowrap; }
+        .panel-tag { font-size: 11px; font-weight: 700; color: #ffffff; background: var(--brand); border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
         .panel-body { padding: 16px; }
         .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
         .kpi { position: relative; min-height: 110px; }
@@ -623,7 +460,7 @@ $renderNavIcon = static function (string $name): string {
         .toolbar { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; padding: 14px 16px; border-bottom: 1px solid var(--border-light); }
         .toolbar .search-field { flex: 1 1 240px; }
         label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 13px; }
-        input, select, textarea { width: 100%; min-height: 36px; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 3px; padding: 7px 10px; }
+        input, select, textarea { width: 100%; min-height: 36px; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; padding: 7px 10px; }
         textarea { min-height: 110px; resize: vertical; }
         .field { margin-bottom: 14px; }
         .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -715,7 +552,7 @@ $renderNavIcon = static function (string $name): string {
             <?php foreach ($menuItems as $item): ?>
                 <?php if ($item['type'] === 'link'): ?>
                     <?php if ($layoutHasPermission($navPermissions[$item['href']] ?? $item['permission'])): ?>
-                        <a class="nav-link <?= $active === $item['key'] ? 'active' : '' ?>" href="<?= htmlspecialchars($item['href'], ENT_QUOTES, 'UTF-8') ?>" title="<?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?>">
+                        <a class="nav-link <?= ($active === $item['key'] || $navPathIsActive($item['href'])) ? 'active' : '' ?>" href="<?= htmlspecialchars($item['href'], ENT_QUOTES, 'UTF-8') ?>" title="<?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?>">
                             <span class="nav-icon"><?= $renderNavIcon($item['icon']) ?></span>
                             <span class="nav-label"><?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?></span>
                         </a>
@@ -729,7 +566,7 @@ $renderNavIcon = static function (string $name): string {
                     if ($visibleChildren === []) {
                         continue;
                     }
-                    $isOpen = in_array($active, $item['active_keys'], true);
+                    $isOpen = in_array($active, array_column($visibleChildren, 'key'), true) || count(array_filter($visibleChildren, fn (array $child): bool => $navPathIsActive($child['href']))) > 0;
                     ?>
                     <div class="nav-accordion <?= $isOpen ? 'open' : '' ?>">
                         <button type="button" class="nav-accordion-btn" data-nav-accordion aria-expanded="<?= $isOpen ? 'true' : 'false' ?>" title="<?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?>">
@@ -739,7 +576,7 @@ $renderNavIcon = static function (string $name): string {
                         </button>
                         <div class="nav-submenu">
                             <?php foreach ($visibleChildren as $child): ?>
-                                <a class="nav-sublink <?= $active === $child['key'] ? 'active' : '' ?>" href="<?= htmlspecialchars($child['href'], ENT_QUOTES, 'UTF-8') ?>">
+                                <a class="nav-sublink <?= ($active === $child['key'] || $navPathIsActive($child['href'])) ? 'active' : '' ?>" href="<?= htmlspecialchars($child['href'], ENT_QUOTES, 'UTF-8') ?>">
                                     <span aria-hidden="true">&#9675;</span>
                                     <span><?= htmlspecialchars($child['label'], ENT_QUOTES, 'UTF-8') ?></span>
                                 </a>
