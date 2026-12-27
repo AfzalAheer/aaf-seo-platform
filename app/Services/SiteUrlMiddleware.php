@@ -41,7 +41,7 @@ final class SiteUrlMiddleware
         return (new Response())
             ->status($status)
             ->header('Location', $target)
-            ->header('Cache-Control', 'public, max-age=3600')
+            ->header('Cache-Control', 'no-store')
             ->header('Content-Length', '0')
             ->body('');
     }
