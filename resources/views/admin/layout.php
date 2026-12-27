@@ -62,7 +62,7 @@ $menuItems = [
     [
         'type' => 'accordion', 'key' => 'seo-tools', 'label' => 'SEO Tools', 'icon' => 'box',
         'children' => [
-            ['key' => 'tools', 'label' => 'Manage Tools', 'href' => '/admin/tools', 'permission' => 'tools.view'],
+            ['key' => 'tools', 'label' => 'Tools Management', 'href' => '/admin/tools', 'permission' => 'tools.view'],
             ['key' => 'categories', 'label' => 'Tool Categories', 'href' => '/admin/categories', 'permission' => 'categories.view'],
             ['key' => 'seo', 'label' => 'SEO & Sitemap Settings', 'href' => '/admin/seo', 'permission' => 'seo.view'],
             ['key' => 'google-search', 'label' => 'Google Custom Search', 'href' => '/admin/google-search', 'permission' => 'google_search.view'],
