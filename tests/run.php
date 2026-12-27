@@ -797,7 +797,7 @@ $check(
         && str_contains($basicSettingsControllerSource, 'verifyCsrf')
         && str_contains($basicSettingsControllerSource, 'ON DUPLICATE KEY UPDATE')
         && str_contains($basicSettingsControllerSource, 'FILTER_VALIDATE_EMAIL')
-        && str_contains($basicSettingsControllerSource, "parse_url($url, PHP_URL_SCHEME)")
+        && str_contains($basicSettingsControllerSource, 'parse_url($url, PHP_URL_SCHEME)')
         && str_contains($basicSettingsViewSource, 'site[google_analytics_id]')
         && str_contains($basicSettingsViewSource, 'site[social][facebook]')
         && str_contains($dashboardViewSource, 'href="/admin/basic-settings"')
