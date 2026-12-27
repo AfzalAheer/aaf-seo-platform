@@ -15,6 +15,7 @@ final class AdminPermissionMap
         'GET /admin' => 'dashboard.view',
         'GET /admin/analytics' => 'analytics.view',
         'GET /admin/reports' => 'analytics.view',
+        'GET /admin/visitors' => 'analytics.view',
         'GET /admin/reports/export' => 'analytics.export',
         'GET /admin/analytics/live' => 'analytics.view',
         'GET /analytics/export.json' => 'analytics.view',

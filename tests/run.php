@@ -2417,6 +2417,28 @@ $check(
         && !str_contains($auditViewSource, 'ip_address')
 );
 
+
+$visitorServiceSource = (string) file_get_contents($root . '/app/Services/VisitorInsightsService.php');
+$visitorControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/VisitorInsightsController.php');
+$visitorViewSource = (string) file_get_contents($root . '/resources/views/admin/visitors.php');
+$visitorPdo = new PDO('sqlite::memory:');
+$visitorPdo->exec('CREATE TABLE analytics_events (id INTEGER PRIMARY KEY, created_at TEXT, path TEXT, tool_slug TEXT, country_code TEXT, device_type TEXT, visitor_hash TEXT, referrer_host TEXT)');
+$visitorPdo->prepare('INSERT INTO analytics_events VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute([1, gmdate('Y-m-d H:i:s', time() - 60), '/', null, 'PK', 'mobile', 'hash-1', null]);
+$visitorPdo->prepare('INSERT INTO analytics_events VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute([2, gmdate('Y-m-d H:i:s', time() - 360), '/tools/meta-tag-generator', 'meta-tag-generator', 'PK', 'desktop', 'hash-1', 'example.com']);
+$visitorSummary = (new App\Services\VisitorInsightsService($visitorPdo))->summary();
+$check(
+    'Visitor insights show aggregate active counts and omit visitor identifiers',
+    $visitorSummary['active_visitors'] === 1
+        && $visitorSummary['events_last_24h'] === 2
+        && count($visitorSummary['recent_events']) === 2
+        && !array_key_exists('visitor_hash', $visitorSummary['recent_events'][0])
+        && !str_contains($visitorServiceSource, 'ip_address')
+        && !str_contains($visitorViewSource, 'visitor_hash')
+        && str_contains($visitorControllerSource, 'VisitorInsightsService')
+        && str_contains($adminRoutesSource, 'VisitorInsightsController')
+        && str_contains($adminLayoutSource, '/admin/visitors')
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
