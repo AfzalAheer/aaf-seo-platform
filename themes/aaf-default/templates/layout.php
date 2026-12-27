@@ -32,6 +32,18 @@ if (!function_exists('aaf_base_url')) {
  */
 function aaf_default_layout(string $title, string $content, string $description = '', array $schema = [], array $meta = []): string
 {
+    $globalSettings = is_array($GLOBALS['AAF_SITE_SETTINGS'] ?? null) ? $GLOBALS['AAF_SITE_SETTINGS'] : [];
+    $globalMeta = [
+        'site_name' => (string) ($globalSettings['site_name'] ?? ''),
+        'email' => (string) ($globalSettings['email'] ?? ''),
+        'copyright' => (string) ($globalSettings['copyright'] ?? ''),
+        'keywords' => (string) ($globalSettings['keywords'] ?? ''),
+        'google_analytics_id' => (string) ($globalSettings['google_analytics_id'] ?? ''),
+        'force_https' => (string) ($globalSettings['force_https'] ?? '0'),
+        'force_www' => (string) ($globalSettings['force_www'] ?? '0'),
+        'social_links' => \App\Services\SiteSettingsRepository::socialLinks($globalSettings),
+    ];
+    $meta = array_merge($globalMeta, $meta);
     $siteName = trim((string) ($meta['site_name'] ?? '')) ?: 'AAF Platform';
     $titleText = htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $siteNameText = htmlspecialchars($siteName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
