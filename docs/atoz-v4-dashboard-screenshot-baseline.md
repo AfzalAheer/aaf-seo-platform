@@ -1,16 +1,16 @@
-# AtoZ SEO Tools v4 — Dashboard Screenshot Baseline
+# the reference SEO Tools v4 package — Dashboard Screenshot Baseline
 
-**Purpose:** Preserve the user's three AtoZ v4 admin screenshots as a durable visual and functional reference for AAF's Admin Dashboard & Navigation Parity milestone.
+**Purpose:** Preserve the user's three the reference product v4 admin screenshots as a durable visual and functional reference for AAF's Admin Dashboard & Navigation Parity milestone.
 **Repository:** `AfzalAheer/aaf-seo-platform`
-**Reference specification:** [atoz-admin-panel-parity-spec.md](./atoz-admin-panel-parity-spec.md)
-**Reference version:** The user's local AtoZ SEO Tools v4 installation, shown at `localhost:8000/admin/`.
+**Reference specification:** [reference-admin-panel-parity-spec.md](./reference-admin-panel-parity-spec.md)
+**Reference version:** The user's local the reference SEO Tools v4 package installation, shown at `localhost:8000/admin/`.
 **Evidence boundary:** This document records what is visible in the three screenshots and combines it with the existing source-archive study. The screenshot files themselves were supplied in chat; they are not embedded in this commit. Do not claim a screenshot asset is stored in Git unless it is separately added.
 
 ## 1. Screenshots captured
 
 The user supplied three mobile-browser screenshots:
 
-1. **Admin login:** AtoZ SEO Tools v4 branding, centered Admin Section panel, email and password fields, Remember Me, Sign In, and Forgot Password.
+1. **Admin login:** the reference SEO Tools v4 package branding, centered Admin Section panel, email and password fields, Remember Me, Sign In, and Forgot Password.
 2. **Dashboard upper section:** Top navigation bar and admin identity, left sidebar, four colored KPI cards, Pageviews History chart, Recent Access History, and beginning of Admin Login History.
 3. **Dashboard lower section:** Continuation of Admin Login History, Server Information, Latest New Users, Script Update, Latest News, and footer/version information.
 
@@ -27,7 +27,7 @@ The screenshots show the legacy desktop-style admin layout rendered in a mobile 
 - [ ] Responsive layout and keyboard/screen-reader accessibility.
 - [ ] Product branding configurable for the installation.
 
-The screenshot confirms the visible AtoZ controls only; it does not establish the security behavior of the underlying login implementation. AAF must follow its own authentication/session architecture.
+The screenshot confirms the visible the reference product controls only; it does not establish the security behavior of the underlying login implementation. AAF must follow its own authentication/session architecture.
 
 ## 3. Dashboard widgets confirmed visually
 
@@ -56,7 +56,7 @@ The screenshot confirms the visible AtoZ controls only; it does not establish th
 - Panel collapse/close controls are visible in the legacy UI. AAF may implement accessible collapse controls, but must not make critical status content disappear by default or persist a broken hidden state.
 - The screenshot contains example values and dates. They are not production requirements or seed data; AAF must display real values and honest empty/unavailable states.
 
-## 4. AtoZ sidebar inventory to use as navigation baseline
+## 4. the reference product sidebar inventory to use as navigation baseline
 
 ### Main Navigation
 
@@ -108,7 +108,7 @@ The screenshot confirms the visible AtoZ controls only; it does not establish th
 - Database Backup
 - License Change
 
-**Provenance note:** The AI Models entry is visible in the user's local screenshot/navigation evidence but was not found in the supplied original AtoZ archive source scan. Treat it as a user-observed customization or build discrepancy, not as a verified feature of that exact archive.
+**Provenance note:** The AI Models entry is visible in the user's local screenshot/navigation evidence but was not found in the supplied original the reference product archive source scan. Treat it as a user-observed customization or build discrepancy, not as a verified feature of that exact archive.
 
 ## 5. AAF parity status — baseline, not a completion claim
 
@@ -146,7 +146,7 @@ The following is the previously inspected PR #18 feature-branch assessment. Re-c
 
 ## 6. Design and responsive requirements for AAF
 
-- Build a modern, professional SaaS-style admin UI; do not copy AtoZ's legacy Bootstrap-era appearance.
+- Build a modern, professional SaaS-style admin UI; do not copy the reference product's legacy Bootstrap-era appearance.
 - Desktop: clear top bar, collapsible sidebar, readable content width, consistent dashboard panel hierarchy.
 - Mobile: sidebar becomes an accessible drawer; no fixed desktop-width content or horizontal page overflow.
 - KPI cards stack or use a responsive grid with readable values and labels.
@@ -197,4 +197,4 @@ A menu label or static card is not evidence of completion. Mark each module comp
 - Continue on feature branches and pull requests; do not modify `main` directly.
 - Do not merge PR #18 or any later PR without the user's explicit authorization.
 - Keep this document synchronized with actual code and test evidence; record dates/commit SHAs when status changes.
-- Existing broader specification: [AtoZ Admin Panel Parity Specification](./atoz-admin-panel-parity-spec.md).
+- Existing broader specification: [the reference product Admin Panel Parity Specification](./reference-admin-panel-parity-spec.md).
