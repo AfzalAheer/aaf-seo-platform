@@ -158,4 +158,6 @@ echo aaf_default_layout($siteTitle, $content, $siteDescription, $schema, [
     'email' => (string) ($siteSettings['email'] ?? ''),
     'copyright' => (string) ($siteSettings['copyright'] ?? ''),
     'google_analytics_id' => (string) ($siteSettings['google_analytics_id'] ?? ''),
+    'force_https' => (string) ($siteSettings['force_https'] ?? '0'),
+    'force_www' => (string) ($siteSettings['force_www'] ?? '0'),
 ]);
