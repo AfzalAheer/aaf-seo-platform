@@ -20,6 +20,7 @@ use App\Controllers\Admin\LocalizationController;
 use App\Controllers\Admin\MailTemplatesController;
 use App\Controllers\Admin\OperationsController;
 use App\Controllers\Admin\RolesController;
+use App\Controllers\Admin\SchedulerController;
 use App\Controllers\Admin\SeoController;
 use App\Controllers\Admin\SettingsController;
 use App\Controllers\Admin\SmtpController;
@@ -112,6 +113,7 @@ $router->post('/admin/blog/tag/delete', static fn(): Response => (new BlogCmsCon
 $router->get('/admin/diagnostics', static fn(): Response => (new DiagnosticsController($connection, $security))->index(Request::fromGlobals()));
 $router->get('/admin/ip-access', static fn(): Response => (new IpDenylistController($connection, $security))->index(Request::fromGlobals()));
 $router->get('/admin/localization', static fn(): Response => (new LocalizationController($connection, $security))->index(Request::fromGlobals()));
+$router->get('/admin/scheduler', static fn(): Response => (new SchedulerController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/localization/locale/save', static fn(): Response => (new LocalizationController($connection, $security))->saveLocale(Request::fromGlobals()));
 $router->post('/admin/localization/string/save', static fn(): Response => (new LocalizationController($connection, $security))->saveString(Request::fromGlobals()));
 $router->post('/admin/localization/string/remove', static fn(): Response => (new LocalizationController($connection, $security))->removeString(Request::fromGlobals()));

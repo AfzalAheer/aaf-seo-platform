@@ -33,7 +33,7 @@ A mapping is not proof of complete behavioral parity. Each partial/planned item 
 | `builder/simplex-theme.php` | Theme builder module | Planned | Same as above. |
 | `captcha-protection.php` | `ToolsController` / security configuration | Partial | Tool-level captcha controls exist; centralized protection settings need parity review. |
 | `category.php` | `CategoriesController`, `/admin/categories` | Implemented | AAF tool-category management. |
-| `cron-job.php` | Diagnostics / scheduler operations | Planned | Add a verifiable scheduler heartbeat and safe task status; do not expose arbitrary command execution. |
+| `cron-job.php` | `SchedulerController`, `/admin/scheduler` and CLI heartbeat | Partial | Scheduler heartbeat, queue counts and bounded run history are implemented; queued-job execution and task scheduling remain separate work. |
 | `dashboard.php` | `AdminController::dashboard()`, dashboard view | Implemented | Premium dashboard, KPIs, 7-day chart, recent activity, users, server snapshot, signed release status and login history are in the dashboard implementation branch. |
 | `database-backup.php` | `BackupController`, `/admin/backups` | Implemented | AAF backup/restore workflow. |
 | `ddos-protection.php` | Core rate limiting/security middleware + diagnostics | Partial | Request throttling exists in the platform; admin policy/telemetry controls need review. |

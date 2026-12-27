@@ -79,6 +79,7 @@ final class AdminPermissionMap
         'GET /admin/diagnostics' => 'diagnostics.view',
         'GET /admin/ip-access' => 'security.ip.view',
         'GET /admin/localization' => 'localization.view',
+        'GET /admin/scheduler' => 'scheduler.view',
         'POST /admin/localization/locale/save' => 'localization.manage',
         'POST /admin/localization/string/save' => 'localization.manage',
         'POST /admin/localization/string/remove' => 'localization.manage',

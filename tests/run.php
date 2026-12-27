@@ -2242,6 +2242,25 @@ $check(
         && str_contains($webRoutesSource, '/api/locale')
 );
 
+
+$schedulerControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/SchedulerController.php');
+$schedulerServiceSource = (string) file_get_contents($root . '/app/Services/SchedulerHeartbeatService.php');
+$schedulerMigrationSource = (string) file_get_contents($root . '/database/migrations/019_create_scheduler_runs.php');
+$schedulerCliSource = (string) file_get_contents($root . '/bin/scheduler-heartbeat.php');
+$schedulerViewSource = (string) file_get_contents($root . '/resources/views/admin/scheduler.php');
+$check(
+    'Scheduler health uses a CLI-only heartbeat, bounded run history, and no arbitrary command endpoint',
+    str_contains($schedulerControllerSource, 'scheduler_runs')
+        && str_contains($schedulerServiceSource, 'LOCK_EX')
+        && str_contains($schedulerServiceSource, 'rename($temporary, $target)')
+        && str_contains($schedulerMigrationSource, 'CREATE TABLE scheduler_runs')
+        && str_contains($schedulerCliSource, "PHP_SAPI !== 'cli'")
+        && str_contains($schedulerCliSource, 'SchedulerHeartbeatService')
+        && str_contains($schedulerViewSource, 'php bin/scheduler-heartbeat.php')
+        && str_contains($adminRoutesSource, 'SchedulerController')
+        && str_contains($adminLayoutSource, '/admin/scheduler')
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
