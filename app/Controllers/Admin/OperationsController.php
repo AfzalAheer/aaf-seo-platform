@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\\Controllers\\Admin;
+namespace App\Controllers\Admin;
 
-use AAF\\Http\\Request;
-use AAF\\Http\\Response;
+use AAF\Http\Request;
+use AAF\Http\Response;
 
 /**
  * Owns privileged operational state changes exposed by the diagnostics area.
@@ -47,7 +47,7 @@ final class OperationsController extends AdminControllerBase
 
         if ($enabled) {
             $temporary = $target . '.' . bin2hex(random_bytes(8)) . '.tmp';
-            $written = @file_put_contents($temporary, gmdate(DATE_ATOM) . "\\n", LOCK_EX);
+            $written = @file_put_contents($temporary, gmdate(DATE_ATOM) . "\n", LOCK_EX);
             if ($written === false || !@chmod($temporary, 0600) || !@rename($temporary, $target)) {
                 if (is_file($temporary) && !is_link($temporary)) {
                     @unlink($temporary);
