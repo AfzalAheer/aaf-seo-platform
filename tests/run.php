@@ -764,6 +764,7 @@ $check('Admin middleware fails closed for unmapped routes', str_contains($adminB
 $miscControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/MiscellaneousController.php');
 $ajaxControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AdminAjaxController.php');
 $adblockControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AdblockDiagnosticsController.php');
+$adblockViewSource = (string) file_get_contents($root . '/resources/views/admin/adblock-detection.php');
 $permissionMapSource = (string) file_get_contents($root . '/core/Security/AdminPermissionMap.php');
 $check(
     'Administrative utilities expose explicit, least-privilege JSON endpoints and a working operations overview',
@@ -779,7 +780,7 @@ $check(
 $check(
     'Ad delivery diagnostics are browser-local and do not transmit or persist visitor detection data',
     AAF\Security\AdminPermissionMap::resolve('GET', '/admin/adblock-diagnostics') === 'diagnostics.view'
-        && str_contains($adblockControllerSource, 'getComputedStyle')
+        && str_contains($adblockViewSource, 'getComputedStyle')
         && !str_contains($adblockControllerSource, 'fetch(')
         && !str_contains($adblockControllerSource, 'localStorage')
         && !str_contains($adblockControllerSource, 'sessionStorage')
@@ -799,7 +800,7 @@ $check(
         && str_contains($basicSettingsControllerSource, 'FILTER_VALIDATE_EMAIL')
         && str_contains($basicSettingsControllerSource, 'parse_url($url, PHP_URL_SCHEME)')
         && str_contains($basicSettingsViewSource, 'site[google_analytics_id]')
-        && str_contains($basicSettingsViewSource, 'site[social][facebook]')
+        && str_contains($basicSettingsViewSource, 'site[social][')
         && str_contains($dashboardViewSource, 'href="/admin/basic-settings"')
 );
 $check(
@@ -820,7 +821,7 @@ $check(
     str_contains($publicRoutesSource, 'SiteSettingsRepository::read')
         && str_contains($publicHomeSource, "['description']")
         && str_contains($publicHomeSource, "['keywords']")
-        && str_contains($publicHomeSource, "['social_links']")
+        && str_contains($publicHomeSource, 'SiteSettingsRepository::socialLinks')
         && str_contains($publicLayoutSource, 'og:site_name')
         && str_contains($publicLayoutSource, 'twitter:description')
         && str_contains($publicLayoutSource, '$socialLinksHtml')
