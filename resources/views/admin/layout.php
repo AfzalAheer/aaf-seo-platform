@@ -89,6 +89,7 @@ $menuItems = [
         'type' => 'accordion', 'key' => 'interface-group', 'label' => 'Interface', 'icon' => 'palette',
         'children' => [
             ['key' => 'themes', 'label' => 'Themes & Branding', 'href' => '/admin/themes', 'permission' => 'themes.view'],
+            ['key' => 'theme-builder', 'label' => 'Homepage Builder', 'href' => '/admin/themes/builder', 'permission' => 'themes.builder.view'],
         ],
     ],
     [

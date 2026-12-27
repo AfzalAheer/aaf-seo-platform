@@ -2278,6 +2278,38 @@ $check(
         && str_contains($adminLayoutSource, '/admin/send-email')
 );
 
+
+$themeBuilderSource = (string) file_get_contents($root . '/app/Services/ThemeContentBuilder.php');
+$themeBuilderControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/ThemeBuilderController.php');
+$themeBuilderViewSource = (string) file_get_contents($root . '/resources/views/admin/theme-builder.php');
+$themeBuilderMigrationSource = (string) file_get_contents($root . '/database/migrations/021_add_theme_builder_permissions.php');
+$themeDefaultHomeSource = (string) file_get_contents($root . '/themes/aaf-default/templates/home.php');
+$themeProHomeSource = (string) file_get_contents($root . '/themes/aaf-pro-grid/templates/home.php');
+$themeBuilder = new App\Services\ThemeContentBuilder();
+$themeSections = $themeBuilder->sanitize([['type' => 'notice', 'title' => '<strong>Plain heading</strong>', 'body' => 'Safe text']]);
+$themeHtml = $themeBuilder->render($themeSections);
+$unsafeCtaRejected = false;
+try {
+    $themeBuilder->sanitize([['type' => 'call_to_action', 'title' => 'Unsafe', 'cta_label' => 'Open', 'cta_url' => 'javascript:alert(1)']]);
+} catch (InvalidArgumentException) {
+    $unsafeCtaRejected = true;
+}
+$check(
+    'Theme builder validates a bounded plain-text schema and renders escaped sections',
+    ($themeSections[0]['title'] ?? '') === 'Plain heading'
+        && !str_contains($themeHtml, '<script')
+        && str_contains($themeHtml, '<h2>Plain heading</h2>')
+        && $unsafeCtaRejected
+        && str_contains($themeBuilderSource, 'array_is_list')
+        && str_contains($themeBuilderControllerSource, 'verifyCsrf')
+        && str_contains($themeBuilderViewSource, 'sections_json')
+        && str_contains($themeBuilderMigrationSource, 'themes.builder.manage')
+        && str_contains($themeDefaultHomeSource, 'ThemeContentBuilder')
+        && str_contains($themeProHomeSource, 'ThemeContentBuilder')
+        && str_contains($adminRoutesSource, 'ThemeBuilderController')
+        && str_contains($adminLayoutSource, '/admin/themes/builder')
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";

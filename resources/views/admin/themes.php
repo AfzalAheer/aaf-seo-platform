@@ -1,3 +1,5 @@
+<section class="panel"><div class="panel-body"><a class="button secondary" href="/admin/themes/builder">Open safe homepage builder</a></div></section>
+
 <section class="panel">
 
   <h2>

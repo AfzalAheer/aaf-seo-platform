@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers\Admin;
+
+use AAF\Http\Request;
+use AAF\Http\Response;
+use AAF\Theme\ThemeManager;
+use App\Services\ThemeContentBuilder;
+use RuntimeException;
+use Throwable;
+
+final class ThemeBuilderController extends AdminControllerBase
+{
+    private function basePath(): string
+    {
+        return dirname(__DIR__, 3);
+    }
+
+    public function index(Request $request): Response
+    {
+        $settingsFile = $this->basePath() . '/storage/theme-settings.json';
+        $settings = is_file($settingsFile) ? json_decode((string) file_get_contents($settingsFile), true) : [];
+        $settings = is_array($settings) ? $settings : [];
+        $sections = (new ThemeContentBuilder())->sanitize($settings['sections'] ?? []);
+        $sectionsJson = json_encode($sections, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $csrf = htmlspecialchars($this->security?->csrfToken() ?? '', ENT_QUOTES, 'UTF-8');
+        ob_start();
+        include $this->basePath() . '/resources/views/admin/theme-builder.php';
+        return $this->html('Theme Builder', 'theme-builder', (string) ob_get_clean());
+    }
+
+    public function save(Request $request): Response
+    {
+        if ($this->security === null || !$this->verifyCsrf($this->security, $request->input('_csrf', ''))) {
+            return $this->forbidden();
+        }
+        $raw = (string) $request->input('sections_json', '[]');
+        if (strlen($raw) > 30000) {
+            return (new Response())->status(422)->json(['error' => 'Theme sections exceed the allowed size.']);
+        }
+
+        try {
+            $decoded = json_decode($raw, true, 32, JSON_THROW_ON_ERROR);
+            $sections = (new ThemeContentBuilder())->sanitize($decoded);
+        } catch (Throwable $exception) {
+            return (new Response())->status(422)->json(['error' => 'Invalid theme section data: ' . $exception->getMessage()]);
+        }
+
+        $basePath = $this->basePath();
+        $storage = $basePath . '/storage';
+        $target = $storage . '/theme-settings.json';
+        if (is_link($storage) || is_link($target)) {
+            throw new RuntimeException('Theme settings storage path is not safe.');
+        }
+        $existing = is_file($target) ? json_decode((string) file_get_contents($target), true) : [];
+        $existing = is_array($existing) ? $existing : [];
+        $manager = new ThemeManager($basePath . '/themes', $storage . '/theme-backups');
+        $settings = $manager->sanitizeSettings(array_merge($existing, ['sections' => $sections]));
+        $temporary = $target . '.' . bin2hex(random_bytes(8)) . '.tmp';
+        $json = json_encode($settings, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        if (@file_put_contents($temporary, $json . "\n", LOCK_EX) === false
+            || !@chmod($temporary, 0600)
+            || !@rename($temporary, $target)) {
+            if (is_file($temporary) && !is_link($temporary)) @unlink($temporary);
+            return (new Response())->status(503)->json(['error' => 'Unable to save theme sections.']);
+        }
+        $this->audit('save_sections', 'theme');
+        return (new Response())->header('Location', '/admin/themes/builder?saved=1')->status(302)->body('');
+    }
+}

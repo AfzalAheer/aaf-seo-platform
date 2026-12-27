@@ -26,6 +26,7 @@ use App\Controllers\Admin\SeoController;
 use App\Controllers\Admin\SettingsController;
 use App\Controllers\Admin\SmtpController;
 use App\Controllers\Admin\ThemeController;
+use App\Controllers\Admin\ThemeBuilderController;
 use App\Controllers\Admin\ToolsController;
 use App\Controllers\Admin\UsersController;
 
@@ -83,6 +84,8 @@ $router->get('/admin/backup/download', static fn(): Response => (new BackupContr
 
 // Themes & Addons
 $router->get('/admin/themes', static fn(): Response => (new ThemeController($connection, $security))->index(Request::fromGlobals()));
+$router->get('/admin/themes/builder', static fn(): Response => (new ThemeBuilderController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/themes/builder/save', static fn(): Response => (new ThemeBuilderController($connection, $security))->save(Request::fromGlobals()));
 $router->post('/admin/themes/activate', static fn(): Response => (new ThemeController($connection, $security))->activate(Request::fromGlobals()));
 $router->post('/admin/themes/customize', static fn(): Response => (new ThemeController($connection, $security))->customize(Request::fromGlobals()));
 $router->post('/admin/themes/upload', static fn(): Response => (new ThemeController($connection, $security))->upload(Request::fromGlobals()));

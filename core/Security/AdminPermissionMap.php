@@ -52,6 +52,8 @@ final class AdminPermissionMap
         'POST /admin/backup/restore' => 'backups.restore',
         'GET /admin/backup/download' => 'backups.download',
         'GET /admin/themes' => 'themes.view',
+        'GET /admin/themes/builder' => 'themes.builder.view',
+        'POST /admin/themes/builder/save' => 'themes.builder.manage',
         'POST /admin/themes/activate' => 'themes.manage',
         'POST /admin/themes/customize' => 'themes.manage',
         'POST /admin/themes/upload' => 'themes.manage',

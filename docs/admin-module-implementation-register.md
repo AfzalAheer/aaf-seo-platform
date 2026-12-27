@@ -26,8 +26,8 @@ A mapping is not proof of complete behavioral parity. Each partial/planned item 
 | `analytics-overview.php` | `AdminController`, `AnalyticsService`, `DatabaseAnalyticsService` | Implemented | Dashboard and analytics routes use privacy-minimized events. |
 | `ban-ip-address.php` | `IpDenylistController`, `/admin/ip-access` | Implemented | Exact IPv4/IPv6 rules use keyed HMAC fingerprints, optional expiry, CSRF, RBAC, audit and public-route enforcement; raw IPs are not stored or displayed. |
 | `basic-settings.php` | `SettingsController`, `/admin/settings` | Implemented | Existing settings module. |
-| `builder.php` | `ThemeController`, `/admin/themes` | Partial | Theme management exists; visual theme-builder parity needs a dedicated review. |
-| `builder/default-extended.php` | Theme builder module | Planned | AAF must define a safe editable theme schema rather than execute arbitrary builder PHP. |
+| `builder.php` | `ThemeBuilderController`, `/admin/themes/builder` | Implemented | Safe schema-driven homepage section editor with bounded text fields, URL validation, escaping, atomic persistence, RBAC and audit. |
+| `builder/default-extended.php` | Safe theme section schema | Partial | The shared schema builder replaces executable PHP customization; named legacy layout variants still need dedicated acceptance coverage. |
 | `builder/default-theme.php` | Theme builder module | Planned | Same as above. |
 | `builder/index.php` | Theme builder module | Planned | Same as above. |
 | `builder/simplex-theme.php` | Theme builder module | Planned | Same as above. |

@@ -67,14 +67,16 @@ final class ThemeController extends AdminControllerBase
     public function customize(Request $request): Response
     {
         if (!$this->verifyCsrf($this->security, $request->input('_csrf', ''))) return $this->forbidden();
-        $settings = [
+        $settingsFile = $this->basePath() . '/storage/theme-settings.json';
+        $existing = is_file($settingsFile) ? json_decode((string) file_get_contents($settingsFile), true) : [];
+        $settings = array_merge(is_array($existing) ? $existing : [], [
             'brand_color' => (string) $request->input('brand_color', '#185abd'),
             'logo' => (string) $request->input('logo', ''),
             'custom_css' => (string) $request->input('custom_css', ''),
             'custom_js' => (string) $request->input('custom_js', ''),
-        ];
+        ]);
         $manager = new ThemeManager($this->basePath() . '/themes', $this->basePath() . '/storage/theme-backups');
-        file_put_contents($this->basePath() . '/storage/theme-settings.json', json_encode($manager->sanitizeSettings($settings), JSON_PRETTY_PRINT));
+        file_put_contents($settingsFile, json_encode($manager->sanitizeSettings($settings), JSON_PRETTY_PRINT));
         $this->audit('customize', 'theme');
         return (new Response())->header('Location', '/admin/themes')->status(302)->body('');
     }
