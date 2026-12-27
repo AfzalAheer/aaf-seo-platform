@@ -42,6 +42,8 @@ final class AdminPermissionMap
         'POST /admin/categories/delete' => 'categories.manage',
         'GET /admin/settings' => 'settings.view',
         'POST /admin/settings/save' => 'settings.manage',
+        'GET /admin/basic-settings' => 'settings.view',
+        'POST /admin/basic-settings/save' => 'settings.manage',
         'GET /admin/smtp' => 'smtp.view',
         'POST /admin/smtp/save' => 'smtp.manage',
         'POST /admin/smtp/test' => 'smtp.manage',
