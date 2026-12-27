@@ -786,6 +786,28 @@ $check(
         && str_contains($permissionMapSource, "'GET /admin/adblock-diagnostics' => 'diagnostics.view'")
 );
 
+$basicSettingsControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/BasicSettingsController.php');
+$basicSettingsViewSource = (string) file_get_contents($root . '/resources/views/admin/basic-settings.php');
+$dashboardViewSource = (string) file_get_contents($root . '/resources/views/admin/dashboard.php');
+$check(
+    'Basic site settings are dashboard-linked, permission-mapped, CSRF-protected and stored by a dedicated settings group',
+    AAF\\Security\\AdminPermissionMap::resolve('GET', '/admin/basic-settings') === 'settings.view'
+        && AAF\\Security\\AdminPermissionMap::resolve('POST', '/admin/basic-settings/save') === 'settings.manage'
+        && str_contains($basicSettingsControllerSource, "private const GROUP = 'site'")
+        && str_contains($basicSettingsControllerSource, 'verifyCsrf')
+        && str_contains($basicSettingsControllerSource, 'ON DUPLICATE KEY UPDATE')
+        && str_contains($basicSettingsControllerSource, 'FILTER_VALIDATE_EMAIL')
+        && str_contains($basicSettingsControllerSource, "parse_url($url, PHP_URL_SCHEME)")
+        && str_contains($basicSettingsViewSource, 'site[google_analytics_id]')
+        && str_contains($basicSettingsViewSource, 'site[social][facebook]')
+        && str_contains($dashboardViewSource, 'href="/admin/basic-settings"')
+);
+$check(
+    'Basic settings reject arbitrary analytics scripts and keep HTTPS/www options as non-enforced preferences until middleware integration',
+    str_contains($basicSettingsControllerSource, 'not a script or HTML snippet')
+        && str_contains($basicSettingsViewSource, 'Redirect enforcement must be connected')
+);
+
 $usersControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/UsersController.php');
 $usersViewSource = (string) file_get_contents($root . '/resources/views/admin/users.php');
 $check(
