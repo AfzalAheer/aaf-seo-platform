@@ -1693,11 +1693,15 @@ $check(
 @unlink($retentionFile);
 
 $frontControllerSource = (string) file_get_contents($root . '/public/index.php');
+$trackingHelperSource = (string) file_get_contents($root . '/core/helpers/afzalaheer_track_helper.php');
 $check(
-    'File analytics fallback receives the same trusted country and referrer context as database analytics',
-    substr_count($frontControllerSource, "'trusted_cloudflare_country'") >= 2
-        && substr_count($frontControllerSource, "'country_code'") >= 2
-        && substr_count($frontControllerSource, "'referrer'") >= 2
+    'Tracking helper forwards trusted country and referrer context unchanged to database and file analytics',
+    str_contains($frontControllerSource, 'AfzalAheerTrackHelper::record(')
+        && substr_count($frontControllerSource, "'trusted_cloudflare_country'") === 1
+        && substr_count($frontControllerSource, "'country_code'") === 1
+        && substr_count($frontControllerSource, "'referrer'") === 1
+        && str_contains($trackingHelperSource, '->record($path, $context)')
+        && str_contains($trackingHelperSource, "array_replace($context, ['app_key' => $appKey])")
 );
 
 $adminDashboardControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AdminController.php');
