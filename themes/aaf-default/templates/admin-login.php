@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 $csrf = htmlspecialchars((string) ($_SESSION['_aaf_csrf'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $error = htmlspecialchars((string) ($_SESSION['_flash_error'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$cspNonce = htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 unset($_SESSION['_flash_error']);
 ?>
 <!doctype html>
@@ -238,7 +239,7 @@ unset($_SESSION['_flash_error']);
       </div>
     </section>
   </main>
-  <script>
+  <script nonce="<?= $cspNonce ?>">
     (() => {
       const password = document.getElementById('password');
       const toggle = document.getElementById('toggle-password');
