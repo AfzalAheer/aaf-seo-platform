@@ -5,6 +5,7 @@ declare(strict_types=1);
 use AAF\Http\Request;
 use AAF\Http\Response;
 use App\Controllers\Admin\AddonsController;
+use App\Controllers\Admin\MarketplaceController;
 use App\Controllers\Admin\AdminAjaxController;
 use App\Controllers\Admin\AdblockDiagnosticsController;
 use App\Controllers\Admin\MiscellaneousController;
