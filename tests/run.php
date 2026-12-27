@@ -1701,7 +1701,7 @@ $check(
         && substr_count($frontControllerSource, "'country_code'") === 1
         && substr_count($frontControllerSource, "'referrer'") === 1
         && str_contains($trackingHelperSource, '->record($path, $context)')
-        && str_contains($trackingHelperSource, "array_replace($context, ['app_key' => $appKey])")
+        && str_contains($trackingHelperSource, 'array_replace($context, [\'app_key\' => $appKey])')
 );
 
 $adminDashboardControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AdminController.php');
