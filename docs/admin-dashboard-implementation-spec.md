@@ -1,10 +1,10 @@
 # AAF Admin Dashboard — Implementation Specification
 
-**Status:** Specification prepared from the purchased AtoZ SEO Tools archive and the current AAF `main` implementation.  
-**Reference product:** AtoZ SEO Tools v4 supplied archive (`ATOZ-SEO-TOOLS-ORIGNAL.zip`).  
+**Status:** Specification prepared from the purchased the reference SEO Tools product archive and the current AAF `main` implementation.  
+**Reference product:** the reference SEO Tools v4 package supplied archive (`REFERENCE-SEO-TOOLS-ORIGNAL.zip`).  
 **Target:** AAF Admin Dashboard.  
 **Implementation milestone:** Dashboard completion (planned as a separate implementation PR after this specification is reviewed).  
-**Evidence boundary:** The AtoZ ZIP was integrity-checked and the listed source files were read directly. AAF controller, view, analytics services, route registration, migration inventory and tests were inspected on `main`. This document is not a claim of live/staging runtime verification.
+**Evidence boundary:** The the reference product ZIP was integrity-checked and the listed source files were read directly. AAF controller, view, analytics services, route registration, migration inventory and tests were inspected on `main`. This document is not a claim of live/staging runtime verification.
 
 ## 1. Goals and non-goals
 
@@ -12,13 +12,13 @@
 
 1. Deliver a useful, data-backed admin overview, not a static visual imitation.
 2. Preserve the AAF privacy-first analytics model and signed-update trust model.
-3. Cover the functional dashboard concepts observed in AtoZ: four headline metrics, seven-day traffic history, recent public tool activity, admin sign-in history, server health, latest users, update status and release news.
+3. Cover the functional dashboard concepts observed in the reference product: four headline metrics, seven-day traffic history, recent public tool activity, admin sign-in history, server health, latest users, update status and release news.
 4. Give every panel explicit data definitions, access rules, empty/error states and automated acceptance tests.
 5. Keep the dashboard responsive, accessible and performant on desktop and mobile.
 
 ### Non-goals
 
-- Do not copy AtoZ's raw-IP visitor tracking, serialized hourly tracking blobs, unsafe output rendering, or external unsigned news request.
+- Do not copy the reference product's raw-IP visitor tracking, serialized hourly tracking blobs, unsafe output rendering, or external unsigned news request.
 - Do not expose raw IP addresses, full user-agent strings, filesystem paths, server IPs, secrets, or unrestricted PHP diagnostics on the dashboard.
 - Do not create an unrestricted visitor surveillance screen.
 - Do not implement update installation or arbitrary release-note HTML inside the dashboard. The dashboard may link to the existing signed update review flow.
@@ -26,14 +26,14 @@
 
 ## 2. Source evidence
 
-### AtoZ source files inspected
+### the reference product source files inspected
 
 - `Upload/admin/controllers/dashboard.php`
 - `Upload/admin/theme/default/dashboard.php`
 - `Upload/core/helpers/rainbow_track_helper.php`
-- `Upload/admin/install/atozseoinstall.sql`
+- `Upload/admin/install/referenceseoinstall.sql`
 
-### AtoZ data behavior confirmed
+### the reference product data behavior confirmed
 
 | Panel | Source behavior |
 |---|---|
@@ -84,14 +84,14 @@ These are reference semantics only. AAF must not import these legacy storage des
 
 ### Baseline status
 
-| AtoZ concept | AAF baseline | Required outcome |
+| the reference product concept | AAF baseline | Required outcome |
 |---|---|---|
 | Users Online | Present; distinct visitor hashes active in a 5-minute window | Keep the AAF definition, label it clearly, test boundary conditions |
 | Today Pageviews | Present | Keep public GET event definition and UTC day |
 | Today New Users | Present | Keep UTC registration definition |
 | Today Unique Visitors | Present; daily HMAC visitor hashes | Keep privacy-preserving estimate and explain it |
 | Pageviews History | Partial; pageviews rendered, unique series not plotted | Render pageviews and unique visitors together |
-| Recent Access History | Partial; privacy-safe recent public events, not AtoZ's legacy user/IP table | Improve columns and label it recent public activity |
+| Recent Access History | Partial; privacy-safe recent public events, not the reference product's legacy user/IP table | Improve columns and label it recent public activity |
 | Admin Login History | No dedicated panel confirmed | Add a dedicated authentication event stream |
 | Server Information | Partial; PHP/database/extension details | Add safe, capability-aware operational metrics |
 | Latest New Users | Present; name/status/UTC registration | Keep useful account fields; do not invent GeoIP country |
@@ -312,7 +312,7 @@ The dashboard milestone is not complete until all applicable criteria pass:
 - The existing authentication controller/service names and event boundaries must be rechecked immediately before implementation; this specification intentionally does not guess their paths.
 - Release news should initially be sourced from repository release notes or verified update metadata. A separate remote news service is not required for dashboard parity.
 - Any country field on the latest-user panel is intentionally omitted unless AAF later introduces an explicit, privacy-reviewed country attribution captured at registration.
-- The dashboard's “online” metric intentionally remains a five-minute distinct visitor estimate rather than copying AtoZ's thirty-minute session count.
+- The dashboard's “online” metric intentionally remains a five-minute distinct visitor estimate rather than copying the reference product's thirty-minute session count.
 
 ## 11. Project workflow
 
