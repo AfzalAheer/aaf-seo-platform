@@ -24,7 +24,7 @@ A mapping is not proof of complete behavioral parity. Each partial/planned item 
 | `admin-accs.php` | `RolesController`, `/admin/roles` | Implemented | AAF uses explicit roles and granular permissions. |
 | `ajax.php` | Feature-specific controller routes | Partial | AAF should not recreate a catch-all AJAX endpoint; each action belongs to its owning controller with CSRF and permission checks. |
 | `analytics-overview.php` | `AdminController`, `AnalyticsService`, `DatabaseAnalyticsService` | Implemented | Dashboard and analytics routes use privacy-minimized events. |
-| `ban-ip-address.php` | Security/diagnostics module | Planned | No admin IP-ban management workflow confirmed. |
+| `ban-ip-address.php` | `IpDenylistController`, `/admin/ip-access` | Implemented | Exact IPv4/IPv6 rules use keyed HMAC fingerprints, optional expiry, CSRF, RBAC, audit and public-route enforcement; raw IPs are not stored or displayed. |
 | `basic-settings.php` | `SettingsController`, `/admin/settings` | Implemented | Existing settings module. |
 | `builder.php` | `ThemeController`, `/admin/themes` | Partial | Theme management exists; visual theme-builder parity needs a dedicated review. |
 | `builder/default-extended.php` | Theme builder module | Planned | AAF must define a safe editable theme schema rather than execute arbitrary builder PHP. |

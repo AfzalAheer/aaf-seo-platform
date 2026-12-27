@@ -14,6 +14,7 @@ use App\Controllers\Admin\CacheController;
 use App\Controllers\Admin\CategoriesController;
 use App\Controllers\Admin\DiagnosticsController;
 use App\Controllers\Admin\LicenseController;
+use App\Controllers\Admin\IpDenylistController;
 use App\Controllers\Admin\LogsController;
 use App\Controllers\Admin\MailTemplatesController;
 use App\Controllers\Admin\OperationsController;
@@ -108,6 +109,9 @@ $router->post('/admin/blog/tag/delete', static fn(): Response => (new BlogCmsCon
 
 // Diagnostics, Maintenance, Integrity & Snapshot Updates
 $router->get('/admin/diagnostics', static fn(): Response => (new DiagnosticsController($connection, $security))->index(Request::fromGlobals()));
+$router->get('/admin/ip-access', static fn(): Response => (new IpDenylistController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/ip-access/add', static fn(): Response => (new IpDenylistController($connection, $security))->add(Request::fromGlobals()));
+$router->post('/admin/ip-access/remove', static fn(): Response => (new IpDenylistController($connection, $security))->remove(Request::fromGlobals()));
 $router->post('/admin/maintenance', static fn(): Response => (new OperationsController($connection, $security))->maintenance(Request::fromGlobals()));
 $router->post('/admin/recovery', static fn(): Response => (new OperationsController($connection, $security))->recovery(Request::fromGlobals()));
 $router->get('/admin/integrity/build', static fn(): Response => (new Response())->json(['status' => 'Use POST /admin/integrity/build']));

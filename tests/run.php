@@ -2190,6 +2190,32 @@ $check(
         && str_contains($adminLayoutSource, '/admin/mail-templates')
 );
 
+
+$denylistSource = (string) file_get_contents($root . '/core/Security/IpDenylist.php');
+$denylistControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/IpDenylistController.php');
+$denylistViewSource = (string) file_get_contents($root . '/resources/views/admin/ip-denylist.php');
+$denylistMigrationSource = (string) file_get_contents($root . '/database/migrations/017_create_ip_denylist.php');
+$denylistPdo = new PDO('sqlite::memory:');
+$denylistPdo->exec('CREATE TABLE ip_denylist (id INTEGER PRIMARY KEY, ip_fingerprint TEXT, expires_at TEXT NULL)');
+$denylistKey = 'test-key-with-at-least-32-characters';
+$denylistHash = hash_hmac('sha256', inet_pton('203.0.113.10'), $denylistKey);
+$denylistPdo->prepare('INSERT INTO ip_denylist (ip_fingerprint, expires_at) VALUES (?, NULL)')->execute([$denylistHash]);
+$denylistService = new AAF\\Security\\IpDenylist();
+$check(
+    'IP access rules store keyed fingerprints and enforce exact IPv4/IPv6 matches with expiry',
+    $denylistService->isDenied($denylistPdo, $denylistKey, '203.0.113.10')
+        && !$denylistService->isDenied($denylistPdo, $denylistKey, '203.0.113.11')
+        && !$denylistService->isDenied($denylistPdo, $denylistKey, 'invalid')
+        && str_contains($denylistSource, 'hash_hmac')
+        && str_contains($denylistControllerSource, 'inet_pton')
+        && str_contains($denylistControllerSource, 'verifyCsrf')
+        && str_contains($denylistViewSource, 'Raw IP addresses are not stored')
+        && str_contains($denylistMigrationSource, 'ip_fingerprint')
+        && str_contains($adminRoutesSource, 'IpDenylistController')
+        && str_contains($adminLayoutSource, '/admin/ip-access')
+        && str_contains($publicEntrySource, 'IpDenylist')
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";

@@ -142,6 +142,33 @@ if ($redirect !== null) {
     }
 }
 
+$pipeline->use(static function (Request $request, callable $next) use ($container): Response {
+    // Keep administrator access available so an accidental deny rule can be reversed.
+    if (str_starts_with($request->path(), '/admin')) {
+        return $next($request);
+    }
+    try {
+        $pdo = $container->get(\\AAF\\Database\\Connection::class)->getPdo();
+        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+        $denied = (new \\AAF\\Security\\IpDenylist())->isDenied(
+            $pdo,
+            (string) (getenv('APP_KEY') ?: ''),
+            $ip
+        );
+        if ($denied) {
+            return (new Response())
+                ->status(403)
+                ->header('Cache-Control', 'no-store')
+                ->header('Content-Type', 'text/plain; charset=utf-8')
+                ->body('Access to this service is restricted.');
+        }
+    } catch (Throwable $exception) {
+        // A missing optional table on an older deployment must not lock out all visitors.
+        error_log('[AAF IP access rules] ' . $exception->getMessage());
+    }
+    return $next($request);
+});
+
 $pipeline->use(static function (Request $request, callable $next) use ($basePath): Response {
     // Operational locks affect public traffic only. Administrators retain access
     // to the control panel so they can diagnose and reverse the lock.
