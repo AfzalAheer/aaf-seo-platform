@@ -84,8 +84,7 @@ jobs:
         run: |
           cat > .env <<'EOF'
           APP_NAME="AAF CI"
-          APP_ENV=local
-          AAF_LOCAL_INSTALL_MODE=true
+          APP_ENV=testing
           APP_DEBUG=true
           APP_URL=http://127.0.0.1:8080
           APP_KEY=aaf-ci-test-key-not-for-production
@@ -101,7 +100,7 @@ jobs:
         run: php tests/post-install-boot-integration.php
       - name: Start AAF test server
         run: |
-          APP_ENV=local AAF_LOCAL_INSTALL_MODE=true php -S 127.0.0.1:8080 -t . tests/php-server-router.php > /tmp/aaf-php-server.log 2>&1 &
+          php -S 127.0.0.1:8080 -t . tests/php-server-router.php > /tmp/aaf-php-server.log 2>&1 &
           echo $! > /tmp/aaf-php-server.pid
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:8080/login > /dev/null; then
@@ -113,6 +112,24 @@ jobs:
           exit 1
       - name: Test responsive public pages and navigation
         run: node tests/browser-smoke.cjs
+      - name: Stop the preinstalled CI application server
+        run: kill "$(cat /tmp/aaf-php-server.pid)"
+      - name: Prepare a genuinely fresh application directory
+        run: |
+          mv .env /tmp/aaf-ci-browser.env
+          if [ -f .installation_status ]; then mv .installation_status /tmp/aaf-ci-installation-status; fi
+      - name: Start a clean installer-only application server
+        run: |
+          env -u DB_HOST -u DB_PORT -u DB_DATABASE -u DB_USERNAME -u DB_PASSWORD -u APP_KEY -u APP_URL APP_ENV=local AAF_LOCAL_INSTALL_MODE=true php -S 127.0.0.1:8080 -t . tests/php-server-router.php > /tmp/aaf-installer-server.log 2>&1 &
+          echo $! > /tmp/aaf-installer-server.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8080/install > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/aaf-installer-server.log
+          exit 1
       - name: Create isolated fresh-install database
         run: mysql -h 127.0.0.1 -uroot -paaf_ci_root_password -e "CREATE DATABASE aaf_installer_ci CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
       - name: Run complete fresh-install browser verification on an isolated database
@@ -127,7 +144,9 @@ jobs:
         run: node tests/installer-e2e.cjs
       - name: Print PHP server diagnostics on failure
         if: failure()
-        run: cat /tmp/aaf-php-server.log
+        run: |
+          cat /tmp/aaf-php-server.log
+          cat /tmp/aaf-installer-server.log
 
   mariadb-migrations:
     name: MariaDB 10.11 migration integration
