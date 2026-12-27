@@ -71,7 +71,7 @@ $pipeline = $container->get(MiddlewarePipeline::class);
 $pipeline->use(new \App\Services\SiteUrlMiddleware(
     $container->get(\AAF\Database\Connection::class)->getPdo(),
     (string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')),
-    (string) (getenv('APP_ENV') ?: 'production')
+    (string) $config->get('app.env', 'local')
 ));
 try {
     $GLOBALS['AAF_SITE_SETTINGS'] = \App\Services\SiteSettingsRepository::read(
