@@ -11,8 +11,10 @@ use AAF\Security\AuthManager;
 use AAF\Security\IpGuard;
 use AAF\Security\RateLimiter;
 use AAF\Security\SessionManager;
+use AAF\Security\SecurityPolicy;
 use AAF\Security\TwoFactorManager;
 use App\Services\AdminLoginHistoryService;
+use App\Services\FeatureFlagService;
 use PDO;
 use Throwable;
 
@@ -64,7 +66,7 @@ final class AuthController
 
         $authMethod = 'password';
         if ((int) ($user['two_factor_enabled'] ?? 0) === 1) {
-            if (!$this->rateLimiter->allow('login-2fa:' . (int) $user['id'] . ':' . $ip, 5, 900)) {
+            if (!$this->rateLimiter->allow('login-2fa:' . (int) $user['id'] . ':' . $ip, (new SecurityPolicy())->getInt($this->connection->getPdo(), 'two_factor_attempts'), 900)) {
                 $this->logLogin((int) $user['id'], $email, $ip, false, 'mfa_failure');
                 return $this->loginError('Too many verification attempts. Try again later.', $loginPath);
             }
@@ -112,8 +114,11 @@ final class AuthController
         if (!$this->hasValidCsrfToken($request)) {
             return (new Response())->json(['error' => 'CSRF token validation failed'], 419);
         }
+        if (!(new FeatureFlagService())->isEnabled($this->connection->getPdo(), 'user_registration')) {
+            return (new Response())->status(403)->json(['error' => 'Public registration is currently disabled.']);
+        }
         $ip = $this->clientIp();
-        if (!$this->ipGuard->allowed($ip) || !$this->rateLimiter->allow('register:' . $ip, 5, 3600)) {
+        if (!$this->ipGuard->allowed($ip) || !$this->rateLimiter->allow('register:' . $ip, (new SecurityPolicy())->getInt($this->connection->getPdo(), 'registration_per_hour'), 3600)) {
             return $this->registerError('Account creation is temporarily unavailable. Try again later.');
         }
 

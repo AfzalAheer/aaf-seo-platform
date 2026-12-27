@@ -110,6 +110,7 @@ function aaf_default_layout(string $title, string $content, string $description 
     <div class="drawer-overlay" aria-hidden="true"></div>
     <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation" aria-hidden="true">
       <a href="$baseUrl/tools">Tools</a>
+      <a href="$baseUrl/search">Search</a>
       <a href="$baseUrl/category/seo">Categories</a>
       <a href="$baseUrl/blog">Blog</a>
       <a href="$baseUrl/dashboard">Dashboard</a>
@@ -144,6 +145,7 @@ function aaf_default_layout(string $title, string $content, string $description 
         <nav aria-label="Product navigation">
           <strong>Product</strong>
           <p><a href="$baseUrl/tools">All tools</a></p>
+          <p><a href="$baseUrl/search">Site search</a></p>
           <p><a href="$baseUrl/category/seo">SEO tools</a></p>
           <p><a href="$baseUrl/blog">Journal</a></p>
         </nav>

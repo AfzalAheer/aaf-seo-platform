@@ -127,6 +127,16 @@ $content = <<<'HTML'
   </div>
 </section>
 HTML;
+$themeSettingsPath = dirname(__DIR__, 3) . '/storage/theme-settings.json';
+$themeSettings = is_file($themeSettingsPath) ? json_decode((string) file_get_contents($themeSettingsPath), true) : [];
+$themeSections = is_array($themeSettings) && is_array($themeSettings['sections'] ?? null) ? $themeSettings['sections'] : [];
+if ($themeSections !== []) {
+    try {
+        $content .= (new \App\Services\ThemeContentBuilder())->render($themeSections);
+    } catch (\Throwable $exception) {
+        error_log('[AAF theme builder] ' . $exception->getMessage());
+    }
+}
 $schema = [
     '@context' => 'https://schema.org',
     '@type' => 'WebApplication',

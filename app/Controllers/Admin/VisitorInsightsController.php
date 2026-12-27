@@ -1,0 +1,20 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers\Admin;
+
+use AAF\Http\Request;
+use AAF\Http\Response;
+use App\Services\VisitorInsightsService;
+
+final class VisitorInsightsController extends AdminControllerBase
+{
+    public function index(Request $request): Response
+    {
+        $insights = (new VisitorInsightsService($this->pdo))->summary();
+        ob_start();
+        include dirname(__DIR__, 3) . '/resources/views/admin/visitors.php';
+        return $this->html('Visitor Insights', 'visitors', (string) ob_get_clean());
+    }
+}

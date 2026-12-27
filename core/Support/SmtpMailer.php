@@ -11,15 +11,63 @@ final class SmtpMailer
 {
     public function sendPasswordReset(PDO $pdo, string $recipient, string $resetUrl): bool
     {
-        $body = "A password reset was requested for your account.\n\nOpen this link within 60 minutes:\n".$resetUrl."\n\nIf you did not request this, ignore this email.";
-        return $this->sendMessage($pdo, $recipient, 'Password reset request', $body);
+        [$subject, $body] = $this->renderTemplate(
+            $pdo,
+            'password_reset',
+            [
+                'app_name' => (string) (getenv('APP_NAME') ?: 'AAF Platform'),
+                'reset_url' => $resetUrl,
+                'expires_minutes' => '60',
+                'support_email' => (string) (getenv('SUPPORT_EMAIL') ?: 'support@localhost'),
+            ],
+            'Password reset request',
+            "A password reset was requested for your account.\n\nOpen this link within 60 minutes:\n" . $resetUrl . "\n\nIf you did not request this, ignore this email."
+        );
+        return $this->sendMessage($pdo, $recipient, $subject, $body);
     }
 
     public function sendEmailVerification(PDO $pdo, string $recipient, string $verificationUrl): bool
     {
-        $body = "A new AAF Platform account was created with this email address.\n\nVerify your email within 24 hours:\n"
-            . $verificationUrl . "\n\nIf you did not create this account, ignore this email.";
-        return $this->sendMessage($pdo, $recipient, 'Verify your AAF Platform email', $body);
+        [$subject, $body] = $this->renderTemplate(
+            $pdo,
+            'email_verification',
+            [
+                'app_name' => (string) (getenv('APP_NAME') ?: 'AAF Platform'),
+                'verification_url' => $verificationUrl,
+                'expires_minutes' => '1440',
+                'support_email' => (string) (getenv('SUPPORT_EMAIL') ?: 'support@localhost'),
+            ],
+            'Verify your AAF Platform email',
+            "A new account was created with this email address.\n\nVerify your email within 24 hours:\n"
+                . $verificationUrl . "\n\nIf you did not create this account, ignore this email."
+        );
+        return $this->sendMessage($pdo, $recipient, $subject, $body);
+    }
+
+    /** @param array<string,string> $variables @return array{string,string} */
+    private function renderTemplate(PDO $pdo, string $key, array $variables, string $fallbackSubject, string $fallbackBody): array
+    {
+        $subject = $fallbackSubject;
+        $body = $fallbackBody;
+        try {
+            $statement = $pdo->prepare(
+                'SELECT subject, body_text, is_active FROM mail_templates WHERE template_key = ? LIMIT 1'
+            );
+            $statement->execute([$key]);
+            $template = $statement->fetch(PDO::FETCH_ASSOC);
+            if (is_array($template) && (int) ($template['is_active'] ?? 0) === 1) {
+                $subject = (string) $template['subject'];
+                $body = (string) $template['body_text'];
+            }
+        } catch (\Throwable) {
+            // Preserve account flows before the template migration is applied.
+        }
+
+        foreach ($variables as $name => $value) {
+            $subject = str_replace('{{' . $name . '}}', $value, $subject);
+            $body = str_replace('{{' . $name . '}}', $value, $body);
+        }
+        return [$subject, $body];
     }
 
     public function sendMessage(PDO $pdo, string $recipient, string $subjectText, string $body): bool

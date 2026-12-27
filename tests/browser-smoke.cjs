@@ -69,20 +69,24 @@ const { chromium } = require('playwright');
         const toggle = page.locator('.menu-toggle');
         const drawerStructure = await page.evaluate(() => {
           const header = document.querySelector('.site-header');
+          const layer = document.querySelector('.mobile-navigation-layer');
           const overlay = document.querySelector('.drawer-overlay');
           const drawer = document.querySelector('#primary-nav');
           return {
             overlayOutsideHeader: !!header && !!overlay && !header.contains(overlay),
             drawerOutsideHeader: !!header && !!drawer && !header.contains(drawer),
             headerZ: getComputedStyle(header).zIndex,
+            layerZ: getComputedStyle(layer).zIndex,
             overlayZ: getComputedStyle(overlay).zIndex,
             drawerZ: getComputedStyle(drawer).zIndex
           };
         });
         record(drawerStructure.overlayOutsideHeader && drawerStructure.drawerOutsideHeader,
           'Mobile overlay and drawer must be outside the sticky header: ' + JSON.stringify(drawerStructure));
-        record(drawerStructure.headerZ === '50' && drawerStructure.overlayZ === '60' && drawerStructure.drawerZ === '70',
-          'Mobile navigation z-index hierarchy is incorrect: ' + JSON.stringify(drawerStructure));
+        record(drawerStructure.headerZ === '50' && drawerStructure.overlayZ === '60'
+          && drawerStructure.layerZ === '70' && drawerStructure.drawerZ === '70'
+          && Number(drawerStructure.layerZ) > Number(drawerStructure.overlayZ),
+          'Mobile navigation stacking contexts must keep the drawer layer above its overlay: ' + JSON.stringify(drawerStructure));
         record(await toggle.isVisible(), 'Mobile menu toggle is not visible at ' + width + 'px.');
         if (await toggle.isVisible()) {
           await toggle.click();
@@ -158,6 +162,20 @@ const { chromium } = require('playwright');
       } else {
         record(await page.locator('#primary-nav').isVisible(), 'Desktop primary navigation is not visible.');
         const darkToggle = page.locator('[data-theme-action="dark"]');
+        const navActionOverlap = await page.evaluate(() => {
+          const nav = document.querySelector('#primary-nav');
+          const action = document.querySelector('[data-theme-action="dark"]');
+          if (!nav || !action || getComputedStyle(action).display === 'none') return false;
+          const links = [...nav.querySelectorAll('a')];
+          if (!links.length) return false;
+          const button = action.getBoundingClientRect();
+          return links.some(link => {
+            const rect = link.getBoundingClientRect();
+            return rect.right > button.left - 8 && rect.left < button.right
+              && rect.bottom > button.top && rect.top < button.bottom;
+          });
+        });
+        record(!navActionOverlap, 'Desktop navigation overlaps the header action controls at ' + width + 'px.');
         if (await darkToggle.isVisible()) {
           await darkToggle.click();
           record(await page.locator('html').getAttribute('data-theme') === 'dark', 'Dark mode did not activate.');

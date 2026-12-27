@@ -5,6 +5,7 @@ declare(strict_types=1);
 use AAF\Http\Request;
 use AAF\Http\Response;
 use App\Controllers\Admin\AddonsController;
+use App\Controllers\Admin\AdminMailController;
 use App\Controllers\Admin\AdminController;
 use App\Controllers\Admin\AdsController;
 use App\Controllers\Admin\AuditController;
@@ -14,12 +15,24 @@ use App\Controllers\Admin\CacheController;
 use App\Controllers\Admin\CategoriesController;
 use App\Controllers\Admin\DiagnosticsController;
 use App\Controllers\Admin\LicenseController;
+use App\Controllers\Admin\IpDenylistController;
 use App\Controllers\Admin\LogsController;
+use App\Controllers\Admin\GoogleSearchController;
+use App\Controllers\Admin\LocalizationController;
+use App\Controllers\Admin\MailTemplatesController;
+use App\Controllers\Admin\OperationsController;
 use App\Controllers\Admin\RolesController;
+use App\Controllers\Admin\ReportsController;
+use App\Controllers\Admin\VisitorInsightsController;
+use App\Controllers\Admin\UserSettingsController;
+use App\Controllers\Admin\FeatureFlagsController;
+use App\Controllers\Admin\SchedulerController;
+use App\Controllers\Admin\SecurityPolicyController;
 use App\Controllers\Admin\SeoController;
 use App\Controllers\Admin\SettingsController;
 use App\Controllers\Admin\SmtpController;
 use App\Controllers\Admin\ThemeController;
+use App\Controllers\Admin\ThemeBuilderController;
 use App\Controllers\Admin\ToolsController;
 use App\Controllers\Admin\UsersController;
 
@@ -29,6 +42,13 @@ $security = $container->get(\AAF\Security\SecurityManager::class);
 // Control Center Overview & Live Analytics
 $router->get('/admin', static fn(): Response => (new AdminController($connection, $security))->dashboard(Request::fromGlobals()));
 $router->get('/admin/analytics', static fn(): Response => (new AdminController($connection, $security))->dashboard(Request::fromGlobals()));
+$router->get('/admin/reports', static fn(): Response => (new ReportsController($connection, $security))->index(Request::fromGlobals()));
+$router->get('/admin/visitors', static fn(): Response => (new VisitorInsightsController($connection, $security))->index(Request::fromGlobals()));
+$router->get('/admin/user-settings', static fn(): Response => (new UserSettingsController($connection, $security))->index(Request::fromGlobals()));
+$router->get('/admin/features', static fn(): Response => (new FeatureFlagsController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/features/save', static fn(): Response => (new FeatureFlagsController($connection, $security))->save(Request::fromGlobals()));
+$router->post('/admin/user-settings/save', static fn(): Response => (new UserSettingsController($connection, $security))->save(Request::fromGlobals()));
+$router->get('/admin/reports/export', static fn(): Response => (new ReportsController($connection, $security))->export(Request::fromGlobals()));
 $router->get('/admin/analytics/live', static fn(): Response => (new AdminController($connection, $security))->liveAnalytics(Request::fromGlobals()));
 
 // License & Signed Updates
@@ -59,11 +79,18 @@ $router->post('/admin/settings/save', static fn(): Response => (new SettingsCont
 $router->get('/admin/smtp', static fn(): Response => (new SmtpController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/smtp/save', static fn(): Response => (new SmtpController($connection, $security))->save(Request::fromGlobals()));
 $router->post('/admin/smtp/test', static fn(): Response => (new SmtpController($connection, $security))->test(Request::fromGlobals()));
+$router->get('/admin/mail-templates', static fn(): Response => (new MailTemplatesController($connection, $security))->index(Request::fromGlobals()));
+$router->get('/admin/send-email', static fn(): Response => (new AdminMailController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/send-email/send', static fn(): Response => (new AdminMailController($connection, $security))->send(Request::fromGlobals()));
+$router->post('/admin/mail-templates/save', static fn(): Response => (new MailTemplatesController($connection, $security))->save(Request::fromGlobals()));
 $router->get('/admin/cache', static fn(): Response => (new CacheController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/cache/clear', static fn(): Response => (new CacheController($connection, $security))->clear(Request::fromGlobals()));
 
 // Logs, Audit & Backups
 $router->get('/admin/logs', static fn(): Response => (new LogsController($connection, $security))->index(Request::fromGlobals()));
+$router->get('/admin/google-search', static fn(): Response => (new GoogleSearchController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/google-search/save', static fn(): Response => (new GoogleSearchController($connection, $security))->save(Request::fromGlobals()));
+$router->post('/admin/google-search/test', static fn(): Response => (new GoogleSearchController($connection, $security))->test(Request::fromGlobals()));
 $router->get('/admin/audit', static fn(): Response => (new AuditController($connection, $security))->index(Request::fromGlobals()));
 $router->get('/admin/backup', static fn(): Response => (new BackupController($connection, $security))->index(Request::fromGlobals()));
 $router->get('/admin/backups', static fn(): Response => (new BackupController($connection, $security))->index(Request::fromGlobals()));
@@ -73,6 +100,9 @@ $router->get('/admin/backup/download', static fn(): Response => (new BackupContr
 
 // Themes & Addons
 $router->get('/admin/themes', static fn(): Response => (new ThemeController($connection, $security))->index(Request::fromGlobals()));
+$router->get('/admin/themes/builder', static fn(): Response => (new ThemeBuilderController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/themes/builder/save', static fn(): Response => (new ThemeBuilderController($connection, $security))->save(Request::fromGlobals()));
+$router->post('/admin/themes/builder/preset', static fn(): Response => (new ThemeBuilderController($connection, $security))->applyPreset(Request::fromGlobals()));
 $router->post('/admin/themes/activate', static fn(): Response => (new ThemeController($connection, $security))->activate(Request::fromGlobals()));
 $router->post('/admin/themes/customize', static fn(): Response => (new ThemeController($connection, $security))->customize(Request::fromGlobals()));
 $router->post('/admin/themes/upload', static fn(): Response => (new ThemeController($connection, $security))->upload(Request::fromGlobals()));
@@ -104,18 +134,19 @@ $router->post('/admin/blog/tag/delete', static fn(): Response => (new BlogCmsCon
 
 // Diagnostics, Maintenance, Integrity & Snapshot Updates
 $router->get('/admin/diagnostics', static fn(): Response => (new DiagnosticsController($connection, $security))->index(Request::fromGlobals()));
-$router->post('/admin/maintenance', static function (Request $request) use ($basePath): Response {
-    $enabled = filter_var($request->input('enabled', false), FILTER_VALIDATE_BOOLEAN);
-    $file = $basePath . '/storage/maintenance.lock';
-    $enabled ? file_put_contents($file, gmdate(DATE_ATOM)) : (is_file($file) ? unlink($file) : null);
-    return (new Response())->json(['maintenance' => $enabled]);
-});
-$router->post('/admin/recovery', static function (Request $request) use ($basePath): Response {
-    $enabled = filter_var($request->input('enabled', false), FILTER_VALIDATE_BOOLEAN);
-    $file = $basePath . '/storage/recovery.lock';
-    $enabled ? file_put_contents($file, gmdate(DATE_ATOM)) : (is_file($file) ? unlink($file) : null);
-    return (new Response())->json(['recovery' => $enabled]);
-});
+$router->get('/admin/ip-access', static fn(): Response => (new IpDenylistController($connection, $security))->index(Request::fromGlobals()));
+$router->get('/admin/localization', static fn(): Response => (new LocalizationController($connection, $security))->index(Request::fromGlobals()));
+$router->get('/admin/scheduler', static fn(): Response => (new SchedulerController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/scheduler/tasks/save', static fn(): Response => (new SchedulerController($connection, $security))->saveTask(Request::fromGlobals()));
+$router->get('/admin/security/policies', static fn(): Response => (new SecurityPolicyController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/security/policies/save', static fn(): Response => (new SecurityPolicyController($connection, $security))->save(Request::fromGlobals()));
+$router->post('/admin/localization/locale/save', static fn(): Response => (new LocalizationController($connection, $security))->saveLocale(Request::fromGlobals()));
+$router->post('/admin/localization/string/save', static fn(): Response => (new LocalizationController($connection, $security))->saveString(Request::fromGlobals()));
+$router->post('/admin/localization/string/remove', static fn(): Response => (new LocalizationController($connection, $security))->removeString(Request::fromGlobals()));
+$router->post('/admin/ip-access/add', static fn(): Response => (new IpDenylistController($connection, $security))->add(Request::fromGlobals()));
+$router->post('/admin/ip-access/remove', static fn(): Response => (new IpDenylistController($connection, $security))->remove(Request::fromGlobals()));
+$router->post('/admin/maintenance', static fn(): Response => (new OperationsController($connection, $security))->maintenance(Request::fromGlobals()));
+$router->post('/admin/recovery', static fn(): Response => (new OperationsController($connection, $security))->recovery(Request::fromGlobals()));
 $router->get('/admin/integrity/build', static fn(): Response => (new Response())->json(['status' => 'Use POST /admin/integrity/build']));
 $router->post('/admin/integrity/build', static function () use ($basePath): Response {
     $files = (new \AAF\Diagnostics\FileIntegrityMonitor())->build($basePath, $basePath . '/storage/integrity.json');

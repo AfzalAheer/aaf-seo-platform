@@ -41,6 +41,8 @@ $menuItems = [
         'children' => [
             ['key' => 'settings', 'label' => 'Basic Settings', 'href' => '/admin/settings', 'permission' => 'settings.view'],
             ['key' => 'diagnostics', 'label' => 'Maintenance & System Health', 'href' => '/admin/diagnostics', 'permission' => 'diagnostics.view'],
+            ['key' => 'ip-denylist', 'label' => 'IP Access Rules', 'href' => '/admin/ip-access', 'permission' => 'security.ip.view'],
+            ['key' => 'localization', 'label' => 'Language Catalog', 'href' => '/admin/localization', 'permission' => 'localization.view'],
             ['key' => 'audit', 'label' => 'Security & Admin Audit', 'href' => '/admin/audit', 'permission' => 'audit.view'],
         ],
     ],
@@ -48,6 +50,8 @@ $menuItems = [
         'type' => 'accordion', 'key' => 'analytics-group', 'label' => 'Analytics', 'icon' => 'chart',
         'children' => [
             ['key' => 'analytics', 'label' => 'Dashboard Overview', 'href' => '/admin#analytics', 'permission' => 'analytics.view'],
+            ['key' => 'reports', 'label' => 'Analytics Reports', 'href' => '/admin/reports', 'permission' => 'analytics.view'],
+            ['key' => 'visitors', 'label' => 'Visitor Insights', 'href' => '/admin/visitors', 'permission' => 'analytics.view'],
             ['key' => 'analytics', 'label' => 'Full Analytics Report', 'href' => '/admin/analytics', 'permission' => 'analytics.view'],
             ['key' => 'analytics', 'label' => 'Recent Access History', 'href' => '/admin/analytics#recent-access', 'permission' => 'analytics.view'],
             ['key' => 'analytics', 'label' => 'Live Visitors & Traffic', 'href' => '/admin/analytics#live-stats', 'permission' => 'analytics.view'],
@@ -59,6 +63,7 @@ $menuItems = [
             ['key' => 'tools', 'label' => 'Manage Tools', 'href' => '/admin/tools', 'permission' => 'tools.view'],
             ['key' => 'categories', 'label' => 'Tool Categories', 'href' => '/admin/categories', 'permission' => 'categories.view'],
             ['key' => 'seo', 'label' => 'SEO & Sitemap Settings', 'href' => '/admin/seo', 'permission' => 'seo.view'],
+            ['key' => 'google-search', 'label' => 'Google Custom Search', 'href' => '/admin/google-search', 'permission' => 'google_search.view'],
         ],
     ],
     ['type' => 'link', 'key' => 'ads', 'label' => 'Advertisements', 'href' => '/admin/ads', 'icon' => 'megaphone', 'permission' => 'ads.view'],
@@ -66,6 +71,8 @@ $menuItems = [
         'type' => 'accordion', 'key' => 'email-setup', 'label' => 'Email Setup', 'icon' => 'mail',
         'children' => [
             ['key' => 'smtp', 'label' => 'Mail Server & SMTP', 'href' => '/admin/smtp', 'permission' => 'smtp.view'],
+            ['key' => 'mail-templates', 'label' => 'Mail Templates', 'href' => '/admin/mail-templates', 'permission' => 'mail.templates.view'],
+            ['key' => 'send-email', 'label' => 'Send Email', 'href' => '/admin/send-email', 'permission' => 'mail.send'],
         ],
     ],
     ['type' => 'link', 'key' => 'roles', 'label' => 'Administrators & Roles', 'href' => '/admin/roles', 'icon' => 'shield', 'permission' => 'roles.view'],
@@ -73,6 +80,8 @@ $menuItems = [
         'type' => 'accordion', 'key' => 'users-group', 'label' => 'Users', 'icon' => 'users',
         'children' => [
             ['key' => 'users', 'label' => 'Manage Users', 'href' => '/admin/users', 'permission' => 'users.view'],
+            ['key' => 'user-settings', 'label' => 'User Preferences', 'href' => '/admin/user-settings', 'permission' => 'users.preferences.view'],
+            ['key' => 'features', 'label' => 'Feature Controls', 'href' => '/admin/features', 'permission' => 'features.view'],
         ],
     ],
     [
@@ -85,6 +94,7 @@ $menuItems = [
         'type' => 'accordion', 'key' => 'interface-group', 'label' => 'Interface', 'icon' => 'palette',
         'children' => [
             ['key' => 'themes', 'label' => 'Themes & Branding', 'href' => '/admin/themes', 'permission' => 'themes.view'],
+            ['key' => 'theme-builder', 'label' => 'Homepage Builder', 'href' => '/admin/themes/builder', 'permission' => 'themes.builder.view'],
         ],
     ],
     [
@@ -92,6 +102,8 @@ $menuItems = [
         'children' => [
             ['key' => 'cache', 'label' => 'Cache Management', 'href' => '/admin/cache', 'permission' => 'cache.view'],
             ['key' => 'logs', 'label' => 'Error Log Viewer', 'href' => '/admin/logs', 'permission' => 'logs.view'],
+            ['key' => 'scheduler', 'label' => 'Scheduled Tasks', 'href' => '/admin/scheduler', 'permission' => 'scheduler.view'],
+            ['key' => 'security-policies', 'label' => 'Security & Rate Limits', 'href' => '/admin/security/policies', 'permission' => 'security.policy.view'],
         ],
     ],
     ['type' => 'link', 'key' => 'addons', 'label' => 'Addons', 'href' => '/admin/addons', 'icon' => 'puzzle', 'permission' => 'addons.view'],

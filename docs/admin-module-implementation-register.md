@@ -1,14 +1,25 @@
-# AtoZ Admin Controller → AAF Feature Parity Map
+# Admin Module Implementation Register
 
 Date: 2026-12-27
 
 ## Purpose and implementation rule
 
-The purchased AtoZ archive contains 50 PHP files under `Upload/admin/controllers/` (46 at the directory root, including `builder.php`, plus four files under `builder/`). AAF is an independent framework with a different routing, service, permission and view architecture. Therefore, these files are **not copied or recreated as empty one-to-one PHP shells**. Their user-visible capabilities are mapped into AAF's modular controllers, services, routes, migrations and views.
+The purchased reference package contains 50 PHP files under `Upload/admin/controllers/` (46 at the directory root, including `builder.php`, plus four files under `builder/`). AAF is an independent framework with a different routing, service, permission and view architecture. Therefore, these files are **not copied or recreated as empty one-to-one PHP shells**. Their user-visible capabilities are mapped into AAF's modular controllers, services, routes, migrations and views.
+
+
+## Current inventory status
+
+| Status | Count |
+|---|---:|
+| Implemented | 45 |
+| Partial | 2 |
+| Planned | 2 |
+| Shared entry point | 1 |
+| **Total** | **50** |
 
 This register distinguishes:
 - **Implemented** — a corresponding AAF route/controller/service and view exist in the inspected repository.
-- **Partial** — related functionality exists, but the AtoZ capability is not fully represented or requires a dedicated workflow.
+- **Partial** — related functionality exists, but the module capability is not fully represented or requires a dedicated workflow.
 - **Planned** — no equivalent feature was confirmed in the inspected AAF tree.
 - **Shared entry point** — framework bootstrap/router infrastructure, not a standalone feature page.
 
@@ -16,56 +27,56 @@ A mapping is not proof of complete behavioral parity. Each partial/planned item 
 
 ## Controller mapping
 
-| AtoZ source file | AAF destination / closest module | Status | Notes |
+| Reference module | AAF destination / closest module | Status | Notes |
 |---|---|---|---|
 | `adblock-detection.php` | `DiagnosticsController`, admin diagnostics | Planned | Add privacy-safe ad-block detection only if a real operational need is confirmed; do not fingerprint visitors. |
 | `add-user.php` | `UsersController`, `/admin/users` | Implemented | User creation belongs in the unified user-management workflow. |
-| `additional-option.php` | `SettingsController` | Partial | General settings exist; inventory each legacy option before adding settings. |
+| `additional-option.php` | `FeatureFlagsController`, `/admin/features` | Implemented | Allowlisted registration, guest-tool and premium-tool controls are persisted and enforced in server-side flows. |
 | `admin-accs.php` | `RolesController`, `/admin/roles` | Implemented | AAF uses explicit roles and granular permissions. |
 | `ajax.php` | Feature-specific controller routes | Partial | AAF should not recreate a catch-all AJAX endpoint; each action belongs to its owning controller with CSRF and permission checks. |
 | `analytics-overview.php` | `AdminController`, `AnalyticsService`, `DatabaseAnalyticsService` | Implemented | Dashboard and analytics routes use privacy-minimized events. |
-| `ban-ip-address.php` | Security/diagnostics module | Planned | No admin IP-ban management workflow confirmed. |
+| `ban-ip-address.php` | `IpDenylistController`, `/admin/ip-access` | Implemented | Exact IPv4/IPv6 rules use keyed HMAC fingerprints, optional expiry, CSRF, RBAC, audit and public-route enforcement; raw IPs are not stored or displayed. |
 | `basic-settings.php` | `SettingsController`, `/admin/settings` | Implemented | Existing settings module. |
-| `builder.php` | `ThemeController`, `/admin/themes` | Partial | Theme management exists; visual theme-builder parity needs a dedicated review. |
-| `builder/default-extended.php` | Theme builder module | Planned | AAF must define a safe editable theme schema rather than execute arbitrary builder PHP. |
-| `builder/default-theme.php` | Theme builder module | Planned | Same as above. |
-| `builder/index.php` | Theme builder module | Planned | Same as above. |
-| `builder/simplex-theme.php` | Theme builder module | Planned | Same as above. |
-| `captcha-protection.php` | `ToolsController` / security configuration | Partial | Tool-level captcha controls exist; centralized protection settings need parity review. |
+| `builder.php` | `ThemeBuilderController`, `/admin/themes/builder` | Implemented | Safe schema-driven homepage section editor with bounded text fields, URL validation, escaping, atomic persistence, RBAC and audit. |
+| `builder/default-extended.php` | `ThemePresetRegistry::extended` | Implemented | Extended homepage preset provides additional content sections without executable template code. |
+| `builder/default-theme.php` | `ThemePresetRegistry::default` | Implemented | Default Studio homepage preset is schema-validated and applied atomically. |
+| `builder/index.php` | `ThemeBuilderController`, `/admin/themes/builder` | Implemented | The schema-based builder entry page supports bounded content editing and safe preset application. |
+| `builder/simplex-theme.php` | `ThemePresetRegistry::simplex` | Implemented | Simplex Minimal preset provides a compact, safe homepage section set. |
+| `captcha-protection.php` | `ToolsController` / Cloudflare Turnstile | Implemented | Per-tool Turnstile enforcement, server-side Siteverify, hostname validation and environment-only secrets are covered by integration tests. |
 | `category.php` | `CategoriesController`, `/admin/categories` | Implemented | AAF tool-category management. |
-| `cron-job.php` | Diagnostics / scheduler operations | Planned | Add a verifiable scheduler heartbeat and safe task status; do not expose arbitrary command execution. |
+| `cron-job.php` | `SchedulerController`, `ScheduledTaskRunner`, `CronScheduler`, CLI runner | Implemented | Admin-configurable UTC schedules run sitemap rebuild, 30-day token cleanup and seven-day cache cleanup through a CLI-only, flock-guarded allowlist with run history. |
 | `dashboard.php` | `AdminController::dashboard()`, dashboard view | Implemented | Premium dashboard, KPIs, 7-day chart, recent activity, users, server snapshot, signed release status and login history are in the dashboard implementation branch. |
 | `database-backup.php` | `BackupController`, `/admin/backups` | Implemented | AAF backup/restore workflow. |
-| `ddos-protection.php` | Core rate limiting/security middleware + diagnostics | Partial | Request throttling exists in the platform; admin policy/telemetry controls need review. |
+| `ddos-protection.php` | `SecurityPolicyController`, `/admin/security/policies` | Implemented | Bounded DB-backed limits now drive login, registration, password-reset and two-factor throttles; this remains application-level protection, not CDN/WAF mitigation. |
 | `edit-tools.php` | `ToolsController`, `/admin/tools` | Implemented | Tool editing is consolidated into tool management. |
 | `error-log-viewer.php` | `LogsController`, `/admin/logs` | Implemented | AAF log viewer. |
-| `error.php` | Shared error handling and `DiagnosticsController` | Partial | Centralized error handling exists; admin-facing error catalogue parity is not confirmed. |
-| `google-custom-search-api.php` | SEO/integration settings | Planned | No dedicated Google Custom Search configuration workflow confirmed. |
+| `error.php` | centralized error handling, `DiagnosticsController`, redacted `LogsController` | Implemented | Centralized error responses, diagnostics and bounded/redacted log review provide the safe admin error workflow. |
+| `google-custom-search-api.php` | `GoogleSearchController`, `SearchController`, encrypted settings and public search | Implemented | Admin-managed encrypted API credentials, verified HTTPS connection test, rate-limited public search and cached/sanitized results are implemented. |
 | `index.php` | `public/index.php`, `routes/admin.php`, admin middleware | Shared entry point | AAF uses explicit front-controller routing, not a legacy controller dispatcher. |
 | `interface.php` | `ThemeController`, `/admin/themes` | Implemented | Theme and branding management. |
-| `language-editor.php` | Localization module | Planned | No language-pack editor or translation catalog UI confirmed. |
+| `language-editor.php` | `LocalizationController`, `/admin/localization` | Implemented | Database-backed locale and translation editor with runtime catalog service, public read-only locale endpoint, CSRF, RBAC and audit. |
 | `license-change.php` | `LicenseController`, `/admin/license` | Implemented | License and signed update workflows. |
-| `links.php` | `SeoController`, `/admin/seo` | Partial | SEO settings/redirect capabilities exist; audit every legacy link-management action. |
+| `links.php` | `SeoController`, `/admin/seo` | Implemented | Redirect create/update/delete workflows are permission-gated, validated and audited. |
 | `login.php` | `AuthController`, admin authentication routes | Implemented | AAF authentication is centralized and uses modern password/session controls. |
 | `mail-settings.php` | `SmtpController`, `/admin/smtp` | Implemented | SMTP configuration. |
-| `mail-templates.php` | Mail template management module | Planned | SMTP transport exists; editable template catalog was not confirmed. |
-| `maintenance.php` | `DiagnosticsController` and maintenance operations | Partial | Diagnostics exist; maintenance-mode controls need explicit parity review. |
+| `mail-templates.php` | `MailTemplatesController`, `/admin/mail-templates` | Implemented | Database-backed plain-text templates are used by verification and password-reset email flows; CSRF, allowlisted placeholders, RBAC and audit are enforced. |
+| `maintenance.php` | `OperationsController`, maintenance middleware and diagnostics | Implemented | Lock toggles are CSRF/RBAC protected; public traffic receives 503 while admin access remains available for recovery. |
 | `manage-addons.php` | `AddonsController`, `/admin/addons` | Implemented | AAF add-on management. |
 | `manage-pages.php` | `BlogCmsController`, `/admin/blog` | Implemented | Pages/blog CMS consolidated in one module. |
 | `manage-themes.php` | `ThemeController`, `/admin/themes` | Implemented | Theme management. |
 | `manage-tools.php` | `ToolsController`, `/admin/tools` | Implemented | Tool catalogue and configuration. |
 | `manage-users.php` | `UsersController`, `/admin/users` | Implemented | User management. |
 | `miscellaneous.php` | Settings, diagnostics and cache modules | Partial | Legacy miscellaneous options need individual inventory; no catch-all page should be created. |
-| `overall-report.php` | `AdminController`, `AnalyticsService`, `DatabaseAnalyticsService` | Partial | Dashboard analytics exist; broader report/export parity needs separate acceptance tests. |
-| `php-info-viewer.php` | `DiagnosticsController`, `AdminServerHealthService` | Partial | AAF intentionally exposes a redacted capability-aware summary, not raw phpinfo output. |
+| `overall-report.php` | `ReportsController`, `/admin/reports` | Implemented | UTC date-range reports and 10,000-row CSV exports use privacy-safe aggregate fields, bounded filters and analytics.export RBAC. |
+| `php-info-viewer.php` | `DiagnosticsController`, `AdminServerHealthService` | Implemented | Safe capability-aware health summary is available; raw phpinfo, secrets, server paths and environment values are intentionally excluded. |
 | `process-addon.php` | `AddonsController`, AddonManager services | Implemented | AAF uses manifest validation, signatures, capability declarations and rollback. |
 | `recent-history.php` | `DatabaseAnalyticsService`, recent public activity panel | Implemented | Uses privacy-minimized analytics events rather than legacy raw visitor identifiers. |
-| `send-email.php` | SMTP/mail service | Partial | SMTP settings/test delivery exist; a permissioned admin broadcast workflow needs separate review. |
+| `send-email.php` | `AdminMailController`, `/admin/send-email` | Implemented | Permissioned single-recipient plain-text sending with CSRF, per-admin rate limit, SMTP delivery and privacy-minimized audit; bulk broadcast is intentionally excluded. |
 | `shop-addons.php` | Add-on marketplace module | Planned | Local add-on management exists; marketplace discovery/purchase is not confirmed. |
 | `site-ads.php` | `AdsController`, `/admin/ads` | Implemented | Ad placement management. |
-| `sitemap-build.php` | `SeoController`, sitemap generation service | Partial | SEO/sitemap settings exist; verify generation, scheduling and result visibility. |
-| `sitemap.php` | `SeoController`, `/admin/seo` | Partial | Sitemap configuration exists; full legacy workflow parity requires test coverage. |
-| `user-settings.php` | `UsersController` and account settings | Partial | Admin user-management exists; per-user preference administration needs review. |
+| `sitemap-build.php` | `SitemapBuildService`, `SeoController::sitemap()` | Implemented | Dynamic sitemap includes active tools, routable categories and published posts; excludes disabled/maintenance content and writes atomically. |
+| `sitemap.php` | `SeoController`, `/admin/seo` | Implemented | Admin can regenerate and inspect sitemap timestamp/count; production requires HTTPS and target symlinks are rejected. |
+| `user-settings.php` | `UserSettingsController`, `/admin/user-settings` | Implemented | Per-user theme, active locale, timezone, email-notification and compact-layout preferences are validated and persisted; credentials and authentication secrets are excluded. |
 | `visitors-log.php` | `AnalyticsService`, `DatabaseAnalyticsService` | Implemented | Aggregate/recent public activity only; no raw-IP visitor surveillance. |
 | `who-online.php` | `DatabaseAnalyticsService`, live analytics endpoint | Implemented | Online estimate is distinct daily HMAC visitors active in the last five minutes. |
 
@@ -95,7 +106,7 @@ The dashboard CI run last inspected: `52097028999`, conclusion `success`. This i
 
 ## Non-negotiable AAF design constraints
 
-- Do not copy proprietary AtoZ source code, vendor branding, legacy database tables or unsafe behaviors.
+- Do not copy proprietary  source code, vendor branding, legacy database tables or unsafe behaviors.
 - Keep authentication, CSRF, RBAC, audit events, validation and persistence in AAF's existing architecture.
 - Never expose raw IP addresses, raw user-agent strings, passwords, OTPs, tokens, cookies, server paths or phpinfo output in dashboard UI.
 - Dashboard GET requests must remain read-only; cleanup and maintenance mutations require separately authorized POST/CLI paths.

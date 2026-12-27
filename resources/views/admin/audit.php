@@ -44,8 +44,7 @@ Action</th>
 Entity</th>
 <th>
 Entity ID</th>
-<th>
-IP address</th>
+
 </tr>
 </thead>
 <tbody>
@@ -62,13 +61,11 @@ IP address</th>
 <?= htmlspecialchars((string)$event['entity_type'],ENT_QUOTES,'UTF-8') ?></td>
 <td>
 <?= htmlspecialchars((string)($event['entity_id'] ?? '—'),ENT_QUOTES,'UTF-8') ?></td>
-<td>
-<?= htmlspecialchars((string)($event['ip_address'] ?? '—'),ENT_QUOTES,'UTF-8') ?></td>
 </tr>
 
 <?php endforeach; ?>
 <?php if(empty($audit)): ?><tr>
-<td colspan="6">
+<td colspan="5">
 No audit events match the selected filters.</td>
 </tr>
 <?php endif; ?>
@@ -76,12 +73,13 @@ No audit events match the selected filters.</td>
 </table>
 </div>
 
+<p><?= (int)($total ?? 0) ?> events · Page <?= (int)($page ?? 1) ?> of <?= (int)($pages ?? 1) ?></p>
 <nav class="pagination">
-<a href="?page=<?= max(1,(int)($page ?? 1)-1) ?>">
+<a href="<?= htmlspecialchars((string)($previousUrl ?? "?page=1"),ENT_QUOTES,"UTF-8") ?>">
 &lsaquo;</a>
 <span class="current">
 <?= (int)($page ?? 1) ?></span>
-<a href="?page=<?= (int)($page ?? 1)+1 ?>">
+<a href="<?= htmlspecialchars((string)($nextUrl ?? "?page=1"),ENT_QUOTES,"UTF-8") ?>">
 &rsaquo;</a>
 </nav>
 
