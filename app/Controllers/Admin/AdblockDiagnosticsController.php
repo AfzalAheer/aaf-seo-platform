@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\\Controllers\\Admin;
+namespace App\Controllers\Admin;
 
-use AAF\\Http\\Request;
-use AAF\\Http\\Response;
+use AAF\Http\Request;
+use AAF\Http\Response;
 
 final class AdblockDiagnosticsController extends AdminControllerBase
 {
