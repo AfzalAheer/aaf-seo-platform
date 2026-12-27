@@ -100,7 +100,7 @@ jobs:
         run: php tests/post-install-boot-integration.php
       - name: Start AAF test server
         run: |
-          php -S 127.0.0.1:8080 -t . tests/php-server-router.php > /tmp/aaf-php-server.log 2>&1 &
+          APP_ENV=local AAF_LOCAL_INSTALL_MODE=true php -S 127.0.0.1:8080 -t . tests/php-server-router.php > /tmp/aaf-php-server.log 2>&1 &
           echo $! > /tmp/aaf-php-server.pid
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:8080/login > /dev/null; then
@@ -112,6 +112,16 @@ jobs:
           exit 1
       - name: Test responsive public pages and navigation
         run: node tests/browser-smoke.cjs
+      - name: Run complete fresh-install browser verification on an isolated database
+        env:
+          AAF_INSTALLER_CI_DB: aaf_installer_ci
+          AAF_INSTALLER_CI_DB_HOST: 127.0.0.1
+          AAF_INSTALLER_CI_DB_PORT: 3306
+          AAF_INSTALLER_CI_DB_USER: root
+          AAF_INSTALLER_CI_DB_PASSWORD: aaf_ci_root_password
+          AAF_INSTALLER_CI_ADMIN_EMAIL: fresh-install-admin@aaf.invalid
+          AAF_INSTALLER_CI_ADMIN_PASSWORD: AAF-Fresh-Install-Password-2026
+        run: node tests/installer-e2e.cjs
       - name: Print PHP server diagnostics on failure
         if: failure()
         run: cat /tmp/aaf-php-server.log
