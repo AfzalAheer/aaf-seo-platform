@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\\Services;
+namespace App\Services;
 
-use AAF\\Http\\Request;
-use AAF\\Http\\Response;
+use AAF\Http\Request;
+use AAF\Http\Response;
 use PDO;
 
 final class SiteUrlMiddleware
@@ -26,7 +26,7 @@ final class SiteUrlMiddleware
         try {
             $settings = SiteSettingsRepository::read($this->pdo);
             $target = SiteUrlPolicy::redirectLocation($settings, $_SERVER, $this->appUrl, $this->environment);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             error_log('[AAF canonical URL middleware] ' . $exception->getMessage());
             return $next($request);
         }
