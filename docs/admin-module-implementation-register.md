@@ -60,7 +60,7 @@ A mapping is not proof of complete behavioral parity. Each partial/planned item 
 | `php-info-viewer.php` | `DiagnosticsController`, `AdminServerHealthService` | Partial | AAF intentionally exposes a redacted capability-aware summary, not raw phpinfo output. |
 | `process-addon.php` | `AddonsController`, AddonManager services | Implemented | AAF uses manifest validation, signatures, capability declarations and rollback. |
 | `recent-history.php` | `DatabaseAnalyticsService`, recent public activity panel | Implemented | Uses privacy-minimized analytics events rather than legacy raw visitor identifiers. |
-| `send-email.php` | SMTP/mail service | Partial | SMTP settings/test delivery exist; a permissioned admin broadcast workflow needs separate review. |
+| `send-email.php` | `AdminMailController`, `/admin/send-email` | Implemented | Permissioned single-recipient plain-text sending with CSRF, per-admin rate limit, SMTP delivery and privacy-minimized audit; bulk broadcast is intentionally excluded. |
 | `shop-addons.php` | Add-on marketplace module | Planned | Local add-on management exists; marketplace discovery/purchase is not confirmed. |
 | `site-ads.php` | `AdsController`, `/admin/ads` | Implemented | Ad placement management. |
 | `sitemap-build.php` | `SeoController`, sitemap generation service | Partial | SEO/sitemap settings exist; verify generation, scheduling and result visibility. |

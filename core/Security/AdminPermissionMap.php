@@ -40,6 +40,8 @@ final class AdminPermissionMap
         'POST /admin/smtp/test' => 'smtp.manage',
         'GET /admin/mail-templates' => 'mail.templates.view',
         'POST /admin/mail-templates/save' => 'mail.templates.manage',
+        'GET /admin/send-email' => 'mail.send',
+        'POST /admin/send-email/send' => 'mail.send',
         'GET /admin/cache' => 'cache.view',
         'POST /admin/cache/clear' => 'cache.manage',
         'GET /admin/logs' => 'logs.view',

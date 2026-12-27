@@ -5,6 +5,7 @@ declare(strict_types=1);
 use AAF\Http\Request;
 use AAF\Http\Response;
 use App\Controllers\Admin\AddonsController;
+use App\Controllers\Admin\AdminMailController;
 use App\Controllers\Admin\AdminController;
 use App\Controllers\Admin\AdsController;
 use App\Controllers\Admin\AuditController;
@@ -65,6 +66,8 @@ $router->get('/admin/smtp', static fn(): Response => (new SmtpController($connec
 $router->post('/admin/smtp/save', static fn(): Response => (new SmtpController($connection, $security))->save(Request::fromGlobals()));
 $router->post('/admin/smtp/test', static fn(): Response => (new SmtpController($connection, $security))->test(Request::fromGlobals()));
 $router->get('/admin/mail-templates', static fn(): Response => (new MailTemplatesController($connection, $security))->index(Request::fromGlobals()));
+$router->get('/admin/send-email', static fn(): Response => (new AdminMailController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/send-email/send', static fn(): Response => (new AdminMailController($connection, $security))->send(Request::fromGlobals()));
 $router->post('/admin/mail-templates/save', static fn(): Response => (new MailTemplatesController($connection, $security))->save(Request::fromGlobals()));
 $router->get('/admin/cache', static fn(): Response => (new CacheController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/cache/clear', static fn(): Response => (new CacheController($connection, $security))->clear(Request::fromGlobals()));

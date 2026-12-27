@@ -2261,6 +2261,23 @@ $check(
         && str_contains($adminLayoutSource, '/admin/scheduler')
 );
 
+
+$adminMailControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AdminMailController.php');
+$adminMailViewSource = (string) file_get_contents($root . '/resources/views/admin/send-email.php');
+$adminMailMigrationSource = (string) file_get_contents($root . '/database/migrations/020_add_admin_mail_permission.php');
+$check(
+    'Administrative email is a CSRF-protected, permission-gated, rate-limited single-recipient workflow',
+    str_contains($adminMailControllerSource, 'verifyCsrf')
+        && str_contains($adminMailControllerSource, 'RateLimiter')
+        && str_contains($adminMailControllerSource, 'FILTER_VALIDATE_EMAIL')
+        && str_contains($adminMailControllerSource, 'sendMessage')
+        && str_contains($adminMailControllerSource, 'admin-mail-send:')
+        && str_contains($adminMailViewSource, 'one recipient')
+        && str_contains($adminMailMigrationSource, 'mail.send')
+        && str_contains($adminRoutesSource, 'AdminMailController')
+        && str_contains($adminLayoutSource, '/admin/send-email')
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";

@@ -69,6 +69,7 @@ $menuItems = [
         'children' => [
             ['key' => 'smtp', 'label' => 'Mail Server & SMTP', 'href' => '/admin/smtp', 'permission' => 'smtp.view'],
             ['key' => 'mail-templates', 'label' => 'Mail Templates', 'href' => '/admin/mail-templates', 'permission' => 'mail.templates.view'],
+            ['key' => 'send-email', 'label' => 'Send Email', 'href' => '/admin/send-email', 'permission' => 'mail.send'],
         ],
     ],
     ['type' => 'link', 'key' => 'roles', 'label' => 'Administrators & Roles', 'href' => '/admin/roles', 'icon' => 'shield', 'permission' => 'roles.view'],
