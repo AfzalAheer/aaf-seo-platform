@@ -122,7 +122,7 @@ try {
         $status = (int) $redirectRow['status_code'];
         // Public redirects are intentionally restricted to same-site paths.
         if (str_starts_with($target, '/') && !str_starts_with($target, '//')
-            && !str_contains($target, "\") && !preg_match('/[\r\n]/', $target)
+            && !str_contains($target, "\\") && !preg_match('/[\r\n]/', $target)
             && in_array($status, [301, 302, 307, 308], true)) {
             $pdo->prepare('UPDATE redirects SET hits = hits + 1 WHERE id = ?')->execute([(int) $redirectRow['id']]);
             $redirect = ['target' => $target, 'status' => $status];
