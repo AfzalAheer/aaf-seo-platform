@@ -2310,6 +2310,32 @@ $check(
         && str_contains($adminLayoutSource, '/admin/themes/builder')
 );
 
+
+$securityPolicySource = (string) file_get_contents($root . '/core/Security/SecurityPolicy.php');
+$securityPolicyControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/SecurityPolicyController.php');
+$securityPolicyViewSource = (string) file_get_contents($root . '/resources/views/admin/security-policies.php');
+$securityPolicyMigrationSource = (string) file_get_contents($root . '/database/migrations/022_create_security_policies.php');
+$authManagerSource = (string) file_get_contents($root . '/core/Security/AuthManager.php');
+$authControllerSource = (string) file_get_contents($root . '/app/Controllers/Auth/AuthController.php');
+$securityPolicyPdo = new PDO('sqlite::memory:');
+$securityPolicyPdo->exec('CREATE TABLE security_policies (policy_key TEXT PRIMARY KEY, policy_value INTEGER)');
+$securityPolicyPdo->exec("INSERT INTO security_policies VALUES ('login_ip_attempts', 999)");
+$securityPolicy = new AAF\Security\SecurityPolicy();
+$check(
+    'Admin security policy values are bounded and applied to authentication throttles',
+    $securityPolicy->getInt($securityPolicyPdo, 'login_ip_attempts') === 100
+        && $securityPolicy->getInt($securityPolicyPdo, 'two_factor_attempts') === 5
+        && str_contains($securityPolicyControllerSource, 'verifyCsrf')
+        && str_contains($securityPolicyControllerSource, 'SecurityPolicy::DEFINITIONS')
+        && str_contains($securityPolicyViewSource, '/admin/security/policies/save')
+        && str_contains($securityPolicyMigrationSource, 'CREATE TABLE security_policies')
+        && str_contains($authManagerSource, 'login_email_ip_attempts')
+        && str_contains($authControllerSource, 'registration_per_hour')
+        && str_contains($webRoutesSource, 'password_reset_per_hour')
+        && str_contains($adminRoutesSource, 'SecurityPolicyController')
+        && str_contains($adminLayoutSource, '/admin/security/policies')
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";

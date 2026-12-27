@@ -22,6 +22,7 @@ use App\Controllers\Admin\MailTemplatesController;
 use App\Controllers\Admin\OperationsController;
 use App\Controllers\Admin\RolesController;
 use App\Controllers\Admin\SchedulerController;
+use App\Controllers\Admin\SecurityPolicyController;
 use App\Controllers\Admin\SeoController;
 use App\Controllers\Admin\SettingsController;
 use App\Controllers\Admin\SmtpController;
@@ -120,6 +121,8 @@ $router->get('/admin/diagnostics', static fn(): Response => (new DiagnosticsCont
 $router->get('/admin/ip-access', static fn(): Response => (new IpDenylistController($connection, $security))->index(Request::fromGlobals()));
 $router->get('/admin/localization', static fn(): Response => (new LocalizationController($connection, $security))->index(Request::fromGlobals()));
 $router->get('/admin/scheduler', static fn(): Response => (new SchedulerController($connection, $security))->index(Request::fromGlobals()));
+$router->get('/admin/security/policies', static fn(): Response => (new SecurityPolicyController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/security/policies/save', static fn(): Response => (new SecurityPolicyController($connection, $security))->save(Request::fromGlobals()));
 $router->post('/admin/localization/locale/save', static fn(): Response => (new LocalizationController($connection, $security))->saveLocale(Request::fromGlobals()));
 $router->post('/admin/localization/string/save', static fn(): Response => (new LocalizationController($connection, $security))->saveString(Request::fromGlobals()));
 $router->post('/admin/localization/string/remove', static fn(): Response => (new LocalizationController($connection, $security))->removeString(Request::fromGlobals()));

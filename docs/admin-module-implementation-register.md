@@ -31,12 +31,12 @@ A mapping is not proof of complete behavioral parity. Each partial/planned item 
 | `builder/default-theme.php` | Theme builder module | Planned | Same as above. |
 | `builder/index.php` | Theme builder module | Planned | Same as above. |
 | `builder/simplex-theme.php` | Theme builder module | Planned | Same as above. |
-| `captcha-protection.php` | `ToolsController` / security configuration | Partial | Tool-level captcha controls exist; centralized protection settings need parity review. |
+| `captcha-protection.php` | `ToolsController` / Cloudflare Turnstile | Implemented | Per-tool Turnstile enforcement, server-side Siteverify, hostname validation and environment-only secrets are covered by integration tests. |
 | `category.php` | `CategoriesController`, `/admin/categories` | Implemented | AAF tool-category management. |
 | `cron-job.php` | `SchedulerController`, `/admin/scheduler` and CLI heartbeat | Partial | Scheduler heartbeat, queue counts and bounded run history are implemented; queued-job execution and task scheduling remain separate work. |
 | `dashboard.php` | `AdminController::dashboard()`, dashboard view | Implemented | Premium dashboard, KPIs, 7-day chart, recent activity, users, server snapshot, signed release status and login history are in the dashboard implementation branch. |
 | `database-backup.php` | `BackupController`, `/admin/backups` | Implemented | AAF backup/restore workflow. |
-| `ddos-protection.php` | Core rate limiting/security middleware + diagnostics | Partial | Request throttling exists in the platform; admin policy/telemetry controls need review. |
+| `ddos-protection.php` | `SecurityPolicyController`, `/admin/security/policies` | Implemented | Bounded DB-backed limits now drive login, registration, password-reset and two-factor throttles; this remains application-level protection, not CDN/WAF mitigation. |
 | `edit-tools.php` | `ToolsController`, `/admin/tools` | Implemented | Tool editing is consolidated into tool management. |
 | `error-log-viewer.php` | `LogsController`, `/admin/logs` | Implemented | AAF log viewer. |
 | `error.php` | Shared error handling and `DiagnosticsController` | Partial | Centralized error handling exists; admin-facing error catalogue parity is not confirmed. |

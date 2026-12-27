@@ -98,6 +98,7 @@ $menuItems = [
             ['key' => 'cache', 'label' => 'Cache Management', 'href' => '/admin/cache', 'permission' => 'cache.view'],
             ['key' => 'logs', 'label' => 'Error Log Viewer', 'href' => '/admin/logs', 'permission' => 'logs.view'],
             ['key' => 'scheduler', 'label' => 'Scheduled Tasks', 'href' => '/admin/scheduler', 'permission' => 'scheduler.view'],
+            ['key' => 'security-policies', 'label' => 'Security & Rate Limits', 'href' => '/admin/security/policies', 'permission' => 'security.policy.view'],
         ],
     ],
     ['type' => 'link', 'key' => 'addons', 'label' => 'Addons', 'href' => '/admin/addons', 'icon' => 'puzzle', 'permission' => 'addons.view'],

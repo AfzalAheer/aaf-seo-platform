@@ -23,7 +23,12 @@ final class ThemeBuilderController extends AdminControllerBase
         $settingsFile = $this->basePath() . '/storage/theme-settings.json';
         $settings = is_file($settingsFile) ? json_decode((string) file_get_contents($settingsFile), true) : [];
         $settings = is_array($settings) ? $settings : [];
-        $sections = (new ThemeContentBuilder())->sanitize($settings['sections'] ?? []);
+        try {
+            $sections = (new ThemeContentBuilder())->sanitize($settings['sections'] ?? []);
+        } catch (Throwable $exception) {
+            error_log('[AAF theme builder] Invalid saved section data: ' . $exception->getMessage());
+            $sections = [];
+        }
         $sectionsJson = json_encode($sections, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         $csrf = htmlspecialchars($this->security?->csrfToken() ?? '', ENT_QUOTES, 'UTF-8');
         ob_start();
