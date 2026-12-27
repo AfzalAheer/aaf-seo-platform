@@ -2056,10 +2056,36 @@ $check(
         && !str_contains($adminLayoutSource, "main-region').style.gridColumn")
 );
 $check(
+    'Admin search navigates only to rendered permission-visible sidebar sections',
+    str_contains($adminLayoutSource, "document.querySelectorAll('.sidebar a[href]')")
+        && str_contains($adminLayoutSource, 'window.location.assign(target.href)')
+        && str_contains($adminLayoutSource, 'window.location.hash = target.hash')
+        && str_contains($adminLayoutSource, 'No accessible admin section matches')
+        && !str_contains($adminLayoutSource, "toast('Searching administration: ' + term)")
+);
+
+$check(
     'Admin mobile navigation exposes expanded state and supports Escape to close',
     str_contains($adminLayoutSource, "setAttribute('aria-expanded'")
         && str_contains($adminLayoutSource, "event.key === 'Escape'")
         && str_contains($adminLayoutSource, "setMobileNavigation(false)")
+);
+
+$dashboardAnalyticsActionsSource = (string) file_get_contents($root . '/resources/views/admin/dashboard.php');
+$check(
+    'Dashboard analytics exposes manual refresh, pause/resume and timestamped live status controls',
+    str_contains($dashboardAnalyticsActionsSource, 'id="analyticsRefresh"')
+        && str_contains($dashboardAnalyticsActionsSource, 'id="analyticsPause"')
+        && str_contains($dashboardAnalyticsActionsSource, 'id="analyticsRefreshStatus"')
+        && str_contains($dashboardAnalyticsActionsSource, 'AbortController')
+        && str_contains($dashboardAnalyticsActionsSource, 'setInterval(() => refresh(), 30000)')
+);
+$check(
+    'Dashboard pageview history exports the displayed UTC chart series as CSV',
+    str_contains($dashboardAnalyticsActionsSource, 'id="analyticsExportCsv"')
+        && str_contains($dashboardAnalyticsActionsSource, 'data-chart-date')
+        && str_contains($dashboardAnalyticsActionsSource, 'aaf-pageviews-history.csv')
+        && str_contains($dashboardAnalyticsActionsSource, 'URL.revokeObjectURL')
 );
 
 $check(
@@ -2072,6 +2098,19 @@ $check(
         && str_contains($dashboardViewSource, 'id="analytics"')
 );
 
+
+$check(
+    'Admin dashboard renders the premium workspace heading and responsive action area',
+    str_contains($dashboardViewSource, 'class="page-header dashboard-page-header"')
+        && str_contains($dashboardViewSource, 'AAF CONTROL CENTER')
+        && str_contains($dashboardViewSource, 'dashboard-subtitle')
+        && str_contains($dashboardViewSource, 'Create backup')
+);
+$check(
+    'Admin dashboard section search navigates to same-page anchors without a full reload',
+    str_contains($adminLayoutSource, 'window.location.hash = target.hash')
+        && str_contains($adminLayoutSource, "document.querySelector(target.hash)?.scrollIntoView")
+);
 
 $adminLoginTemplateSource = (string) file_get_contents($root . '/themes/aaf-default/templates/admin-login.php');
 $check(
@@ -2091,6 +2130,7 @@ $check(
         && str_contains($adminLoginTemplateSource, 'name="code"')
         && str_contains($adminLoginTemplateSource, 'prefers-reduced-motion')
 );
+
 
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
