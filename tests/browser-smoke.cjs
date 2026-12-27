@@ -242,7 +242,7 @@ const { chromium } = require('playwright');
       const adminSearch = page.locator('#adminSearch');
       await adminSearch.fill('Analytics');
       await adminSearch.press('Enter');
-      await page.waitForFunction(() => window.location.hash === '#analytics', { timeout: 10000 });
+      await page.waitForFunction(() => window.location.hash === '#analytics', undefined, { timeout: 10000 });
       const analyticsNav = page.locator('.sidebar a[href="/admin#analytics"]');
       record(await analyticsNav.isVisible(), 'Analytics sidebar link is missing for the Super Admin.');
       await analyticsNav.click();
@@ -263,7 +263,7 @@ const { chromium } = require('playwright');
       await page.waitForFunction(() => {
         const status = document.querySelector('#analyticsRefreshStatus');
         return !!status && !status.textContent.includes('Refreshing live metrics');
-      }, { timeout: 10000 });
+      }, undefined, { timeout: 10000 });
       if (await page.locator('.afzalaheer-chart-dot').count() > 0) {
         const [analyticsDownload] = await Promise.all([
           page.waitForEvent('download', { timeout: 10000 }),
