@@ -7,6 +7,8 @@
 </div>
 <section class="panel">
  <div class="panel-body">
+  <?php if (($addonSyncReport['registered'] ?? 0) > 0): ?><p class="status active"><?= (int)$addonSyncReport['registered'] ?> add-on tool declaration(s) synchronized automatically.</p><?php endif; ?>
+  <?php if (!empty($addonSyncReport['errors'])): ?><p class="status suspended">Some add-on tools could not be synchronized. Review the application log for details.</p><?php endif; ?>
   <div class="tools-summary"><span><?= (int)$total ?> registered tools</span><span><?= (int)array_sum(array_map(static fn($t)=>(int)$t['is_active'],$tools)) ?> enabled on this page</span><span>25 tools per page</span></div>
   <form class="tools-toolbar" method="get" action="/admin/tools" style="margin:18px 0">
    <div class="field"><label for="toolQuery">Search</label><input id="toolQuery" name="q" type="search" value="<?= htmlspecialchars($query,ENT_QUOTES,'UTF-8') ?>" placeholder="Tool name, slug or implementation"></div>
