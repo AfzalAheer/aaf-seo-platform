@@ -11,9 +11,9 @@ The purchased reference package contains 50 PHP files under `Upload/admin/contro
 
 | Status | Count |
 |---|---:|
-| Implemented | 45 |
-| Partial | 2 |
-| Planned | 2 |
+| Implemented | 48 |
+| Partial | 0 |
+| Planned | 1 |
 | Shared entry point | 1 |
 | **Total** | **50** |
 
@@ -23,17 +23,17 @@ This register distinguishes:
 - **Planned** — no equivalent feature was confirmed in the inspected AAF tree.
 - **Shared entry point** — framework bootstrap/router infrastructure, not a standalone feature page.
 
-A mapping is not proof of complete behavioral parity. Each partial/planned item needs its own implementation and tests before being marked complete.
+A mapping is not proof of complete behavioral parity. Every implemented module still requires ongoing regression coverage. The marketplace integration remains intentionally planned because its external trust and commerce provider is not configured.
 
 ## Controller mapping
 
 | Reference module | AAF destination / closest module | Status | Notes |
 |---|---|---|---|
-| `adblock-detection.php` | `DiagnosticsController`, admin diagnostics | Planned | Add privacy-safe ad-block detection only if a real operational need is confirmed; do not fingerprint visitors. |
+| `adblock-detection.php` | `AdblockDiagnosticsController`, `/admin/adblock-diagnostics` | Implemented | A local browser-only bait-element check runs only when an administrator opens the diagnostics page; it sends and stores no detection result and does not inspect public visitors. |
 | `add-user.php` | `UsersController`, `/admin/users` | Implemented | User creation belongs in the unified user-management workflow. |
 | `additional-option.php` | `FeatureFlagsController`, `/admin/features` | Implemented | Allowlisted registration, guest-tool and premium-tool controls are persisted and enforced in server-side flows. |
 | `admin-accs.php` | `RolesController`, `/admin/roles` | Implemented | AAF uses explicit roles and granular permissions. |
-| `ajax.php` | Feature-specific controller routes | Partial | AAF should not recreate a catch-all AJAX endpoint; each action belongs to its owning controller with CSRF and permission checks. |
+| `ajax.php` | `AdminAjaxController`, `/admin/ajax/health`, `/admin/ajax/cache`, `/admin/ajax/scheduler` | Implemented | Explicit read-only JSON status endpoints use dedicated least-privilege permissions, no-store responses, bounded filesystem inspection and no generic dispatcher. |
 | `analytics-overview.php` | `AdminController`, `AnalyticsService`, `DatabaseAnalyticsService` | Implemented | Dashboard and analytics routes use privacy-minimized events. |
 | `ban-ip-address.php` | `IpDenylistController`, `/admin/ip-access` | Implemented | Exact IPv4/IPv6 rules use keyed HMAC fingerprints, optional expiry, CSRF, RBAC, audit and public-route enforcement; raw IPs are not stored or displayed. |
 | `basic-settings.php` | `SettingsController`, `/admin/settings` | Implemented | Existing settings module. |
@@ -66,13 +66,13 @@ A mapping is not proof of complete behavioral parity. Each partial/planned item 
 | `manage-themes.php` | `ThemeController`, `/admin/themes` | Implemented | Theme management. |
 | `manage-tools.php` | `ToolsController`, `/admin/tools` | Implemented | Tool catalogue and configuration. |
 | `manage-users.php` | `UsersController`, `/admin/users` | Implemented | User management. |
-| `miscellaneous.php` | Settings, diagnostics and cache modules | Partial | Legacy miscellaneous options need individual inventory; no catch-all page should be created. |
+| `miscellaneous.php` | `MiscellaneousController`, `/admin/miscellaneous` | Implemented | Functional operations overview reports bounded cache usage, enabled scheduled tasks and maintenance/recovery state, and links to the owning settings, diagnostics, logs, scheduler and backup workflows. No catch-all settings mutation page is created. |
 | `overall-report.php` | `ReportsController`, `/admin/reports` | Implemented | UTC date-range reports and 10,000-row CSV exports use privacy-safe aggregate fields, bounded filters and analytics.export RBAC. |
 | `php-info-viewer.php` | `DiagnosticsController`, `AdminServerHealthService` | Implemented | Safe capability-aware health summary is available; raw phpinfo, secrets, server paths and environment values are intentionally excluded. |
 | `process-addon.php` | `AddonsController`, AddonManager services | Implemented | AAF uses manifest validation, signatures, capability declarations and rollback. |
 | `recent-history.php` | `DatabaseAnalyticsService`, recent public activity panel | Implemented | Uses privacy-minimized analytics events rather than legacy raw visitor identifiers. |
 | `send-email.php` | `AdminMailController`, `/admin/send-email` | Implemented | Permissioned single-recipient plain-text sending with CSRF, per-admin rate limit, SMTP delivery and privacy-minimized audit; bulk broadcast is intentionally excluded. |
-| `shop-addons.php` | Add-on marketplace module | Planned | Local add-on management exists; marketplace discovery/purchase is not confirmed. |
+| `shop-addons.php` | Add-on marketplace integration | Planned | Local signed-package installation, inspection, activation, licensing and rollback exist. A real marketplace cannot be implemented safely until an official catalog/feed endpoint, signing trust root, package distribution contract and purchase/licensing API are supplied; the UI will not fabricate products or accept arbitrary remote package URLs. |
 | `site-ads.php` | `AdsController`, `/admin/ads` | Implemented | Ad placement management. |
 | `sitemap-build.php` | `SitemapBuildService`, `SeoController::sitemap()` | Implemented | Dynamic sitemap includes active tools, routable categories and published posts; excludes disabled/maintenance content and writes atomically. |
 | `sitemap.php` | `SeoController`, `/admin/seo` | Implemented | Admin can regenerate and inspect sitemap timestamp/count; production requires HTTPS and target symlinks are rejected. |
