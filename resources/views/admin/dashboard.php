@@ -342,6 +342,96 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         .small-box, .dashboard-quick-link { transition: none; }
         .small-box:hover, .dashboard-quick-link:hover { transform: none; }
     }
+    .dashboard-page-header {
+        align-items: center;
+        gap: 22px;
+        margin-bottom: 22px;
+        padding: 24px 26px;
+        border: 1px solid var(--border-light, var(--border));
+        border-radius: 18px;
+        background: linear-gradient(115deg, var(--surface) 0%, var(--surface-2) 100%);
+        box-shadow: 0 10px 28px rgba(15, 23, 42, .045);
+    }
+    .dashboard-heading { min-width: 0; }
+    .dashboard-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+        color: #087b55;
+        font-size: 10px;
+        font-weight: 850;
+        letter-spacing: .15em;
+    }
+    .dashboard-eyebrow span { color: var(--muted); opacity: .7; }
+    .dashboard-page-header .afzalaheer-page-title { align-items: center; gap: 12px; }
+    .dashboard-page-header .afzalaheer-page-title h1 {
+        color: var(--text);
+        font-size: clamp(25px, 3vw, 31px);
+        font-weight: 800;
+        letter-spacing: -.045em;
+    }
+    .dashboard-page-header .afzalaheer-page-title small {
+        padding: 4px 9px;
+        border: 1px solid rgba(8, 123, 85, .16);
+        border-radius: 999px;
+        background: rgba(8, 123, 85, .07);
+        color: #087b55;
+        font-size: 10px;
+        font-weight: 750;
+    }
+    .dashboard-subtitle {
+        max-width: 650px;
+        margin: 8px 0 9px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.65;
+    }
+    .dashboard-page-header .afzalaheer-breadcrumb { margin-top: 0; font-size: 11px; }
+    .dashboard-page-header .page-actions { flex-wrap: wrap; gap: 9px; }
+    .dashboard-page-header .page-actions .button { min-height: 39px; border-radius: 10px; padding: 9px 13px; font-size: 12px; }
+    .afzalaheer-kpi-grid { gap: 16px; margin-bottom: 22px; }
+    .small-box {
+        min-height: 148px;
+        border-radius: 16px;
+        border-color: rgba(16, 185, 129, .22);
+        box-shadow: 0 9px 26px rgba(6, 95, 70, .09);
+    }
+    .small-box .inner { padding: 20px 20px 13px; }
+    .small-box .icon-watermark { top: 14px; inset-inline-end: 16px; color: rgba(255,255,255,.17); }
+    .small-box .small-box-sub { font-size: 11px; font-weight: 550; }
+    .small-box-footer {
+        justify-content: flex-start;
+        padding-inline: 20px;
+        border-top: 1px solid rgba(255,255,255,.13);
+        font-size: 11px;
+    }
+    .afzalaheer-box { border-radius: 16px; }
+    .afzalaheer-box-header { min-height: 58px; }
+    .afzalaheer-box-title { gap: 10px; }
+    .afzalaheer-box-title > svg { color: #0b9467; }
+    .afzalaheer-box-title h2 { font-size: 15px; font-weight: 750; }
+    .panel-tag { border-radius: 999px; padding: 5px 9px; font-size: 10px; font-weight: 750; }
+    .afzalaheer-box-body { padding: 20px; }
+    .afzalaheer-box-footer { border-radius: 0 0 16px 16px; }
+    @media (max-width: 700px) {
+        .dashboard-page-header { align-items: flex-start; flex-direction: column; padding: 20px; }
+        .dashboard-page-header .page-actions { width: 100%; }
+        .dashboard-page-header .page-actions .button { flex: 1 1 auto; }
+        .afzalaheer-box-header { align-items: flex-start; flex-direction: column; }
+        .afzalaheer-box-tools { width: 100%; flex-wrap: wrap; }
+    }
+    [data-theme="dark"] .dashboard-page-header {
+        border-color: var(--border);
+        background: linear-gradient(115deg, var(--surface) 0%, var(--surface-2) 100%);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, .12);
+    }
+    [data-theme="dark"] .dashboard-eyebrow,
+    [data-theme="dark"] .dashboard-page-header .afzalaheer-page-title small { color: #6ee7b7; }
+    [data-theme="dark"] .dashboard-page-header .afzalaheer-page-title small {
+        border-color: rgba(110, 231, 183, .2);
+        background: rgba(16, 185, 129, .12);
+    }
 </style>
 
 <?php if (is_array($updateNotice) && !empty($updateNotice['available'])): ?>
@@ -359,21 +449,23 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
 </section>
 <?php endif; ?>
 
-<div class="page-header">
-    <div>
+<div class="page-header dashboard-page-header">
+    <div class="dashboard-heading">
+        <span class="dashboard-eyebrow">AAF CONTROL CENTER <span aria-hidden="true">/</span> OVERVIEW</span>
         <div class="afzalaheer-page-title">
             <h1>Dashboard</h1>
-            <small>Control panel</small>
+            <small>Workspace overview</small>
         </div>
-        <div class="afzalaheer-breadcrumb" style="margin-top:4px">
+        <p class="dashboard-subtitle">A clear view of your website performance, audience activity and platform operations.</p>
+        <div class="afzalaheer-breadcrumb">
             <a href="/admin">Home</a>
             <span aria-hidden="true">&rsaquo;</span>
             <span>Dashboard</span>
         </div>
     </div>
     <div class="page-actions">
-        <?php if (!empty($canViewAudit)): ?><a class="button secondary" href="/admin/audit">Audit trail</a><?php endif; ?>
-        <?php if (!empty($canViewBackups)): ?><a class="button" href="/admin/backups">Database Backup</a><?php endif; ?>
+        <?php if (!empty($canViewAudit)): ?><a class="button secondary" href="/admin/audit">View audit trail</a><?php endif; ?>
+        <?php if (!empty($canViewBackups)): ?><a class="button" href="/admin/backups">Create backup</a><?php endif; ?>
     </div>
 </div>
 
