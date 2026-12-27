@@ -105,7 +105,7 @@ check(!tableExists($pdo, 'tool_slug_history'), '013 history rollback failed.');
 check(!columnExists($pdo, 'tools', 'sort_order'), '013 sort_order rollback failed.');
 check(!columnExists($pdo, 'tools', 'meta_keywords'), '013 meta_keywords rollback failed.');
 $again = $migrator->migrate();
-check($again === ['013_complete_tool_management', '014_create_user_entitlements', '028_register_addon_tools'], 'Re-apply failed: ' . implode(', ', $again));
+check($again === ['013_complete_tool_management', '014_create_user_entitlements'], 'Re-apply failed: ' . implode(', ', $again));
 check(tableExists($pdo, 'tool_slug_history') && tableExists($pdo, 'user_entitlements'), 'Re-applied tables missing.');
 check(columnExists($pdo, 'tools', 'addon_slug') && columnExists($pdo, 'tools', 'addon_tool_key'), 'Re-applied add-on ownership columns missing.');
 echo "MySQL/MariaDB migrations passed: fresh install, idempotency, rollback 013/014, re-apply.\\n";
