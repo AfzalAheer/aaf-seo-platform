@@ -830,9 +830,18 @@ $check(
 $check(
     'Canonical URL middleware is registered before application middleware and uses persisted site preferences',
     str_contains($frontControllerSource, 'new \\App\\Services\\SiteUrlMiddleware')
+        && str_contains($frontControllerSource, 'AAF_SITE_SETTINGS')
         && str_contains($siteUrlMiddlewareSource, 'SiteSettingsRepository::read')
         && str_contains($siteUrlMiddlewareSource, 'SiteUrlPolicy::redirectLocation')
         && str_contains($siteUrlMiddlewareSource, '308')
+);
+$securityConfigSource = (string) file_get_contents($root . '/config/security.php');
+$check(
+    'Site identity and analytics settings are applied across public layouts with CSP-compatible analytics resources',
+    str_contains($publicLayoutSource, 'array_merge($globalMeta, $meta)')
+        && str_contains($publicLayoutSource, 'nonce="')
+        && str_contains($securityConfigSource, 'www.googletagmanager.com')
+        && str_contains($securityConfigSource, '*.google-analytics.com')
 );
 $canonicalSettings = ['force_https' => '1', 'force_www' => '1'];
 $canonicalRedirect = App\Services\SiteUrlPolicy::redirectLocation(
