@@ -29,12 +29,11 @@ final class SiteUrlPolicy
             return null;
         }
 
-        $remoteAddress = (string) ($server['REMOTE_ADDR'] ?? '');
-        $isLoopbackHost = in_array($configuredHost, ['localhost', '127.0.0.1', '::1'], true);
-        if (in_array(strtolower($environment), ['local', 'testing', 'development'], true)
-            && ($isLoopbackHost || $remoteAddress === '127.0.0.1' || $remoteAddress === '::1')) {
+        if (in_array(strtolower($environment), ['local', 'testing', 'development'], true)) {
             return null;
         }
+
+        $remoteAddress = (string) ($server['REMOTE_ADDR'] ?? '');
 
         $baseHost = preg_replace('/^www\./i', '', $configuredHost) ?? $configuredHost;
         $canonicalHost = $forceWww ? 'www.' . $baseHost : $baseHost;
