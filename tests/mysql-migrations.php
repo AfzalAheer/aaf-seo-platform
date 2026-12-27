@@ -21,7 +21,7 @@ function columnExists(PDO $pdo, string $table, string $column): bool {
     $s->execute([$table, $column]); return (int) $s->fetchColumn() === 1;
 }
 $ran = $migrator->migrate();
-check(count($ran) === 15, 'Expected 15 fresh migrations, got ' . count($ran));
+check(count($ran) === 20, 'Expected 20 fresh migrations, got ' . count($ran));
 check($migrator->migrate() === [], 'Migrate must be idempotent.');
 check(columnExists($pdo, 'tools', 'sort_order'), 'tools.sort_order missing.');
 check(columnExists($pdo, 'tools', 'meta_keywords'), 'tools.meta_keywords missing.');
@@ -31,6 +31,40 @@ $authPermission = $pdo->prepare('SELECT COUNT(*) FROM permissions WHERE slug = ?
 $authPermission->execute(['auth.audit.view']);
 check((int) $authPermission->fetchColumn() === 1, 'auth.audit.view permission missing.');
 check(tableExists($pdo, 'admin_auth_events'), 'admin_auth_events missing.');
+
+check(tableExists($pdo, 'mail_templates'), 'mail_templates missing.');
+check(tableExists($pdo, 'ip_denylist'), 'ip_denylist missing.');
+check(tableExists($pdo, 'locales') && tableExists($pdo, 'locale_strings'), 'Localization tables missing.');
+check(tableExists($pdo, 'scheduler_runs'), 'scheduler_runs missing.');
+foreach (['mail.templates.view', 'mail.templates.manage', 'security.ip.view', 'security.ip.manage', 'localization.view', 'localization.manage', 'scheduler.view', 'mail.send'] as $slug) {
+    $authPermission->execute([$slug]);
+    check((int) $authPermission->fetchColumn() === 1, $slug . ' permission missing.');
+}
+
+foreach ([
+    '020_add_admin_mail_permission',
+    '019_create_scheduler_runs',
+    '018_create_localization_catalog',
+    '017_create_ip_denylist',
+    '016_create_mail_templates',
+] as $migrationName) {
+    $migration = require $root . '/database/migrations/' . $migrationName . '.php';
+    ($migration['down'])($pdo);
+    $pdo->prepare('DELETE FROM migrations WHERE id = ?')->execute([$migrationName]);
+}
+check(!tableExists($pdo, 'scheduler_runs'), '019 rollback failed.');
+check(!tableExists($pdo, 'locales') && !tableExists($pdo, 'locale_strings'), '018 rollback failed.');
+check(!tableExists($pdo, 'ip_denylist'), '017 rollback failed.');
+check(!tableExists($pdo, 'mail_templates'), '016 rollback failed.');
+$reappliedNew = $migrator->migrate();
+check($reappliedNew === [
+    '016_create_mail_templates',
+    '017_create_ip_denylist',
+    '018_create_localization_catalog',
+    '019_create_scheduler_runs',
+    '020_add_admin_mail_permission',
+], 'New admin module migration re-apply failed: ' . implode(', ', $reappliedNew));
+
 $m15 = require $root . '/database/migrations/015_add_admin_auth_history_permission.php';
 ($m15['down'])($pdo);
 $pdo->prepare('DELETE FROM migrations WHERE id = ?')->execute(['015_add_admin_auth_history_permission']);
