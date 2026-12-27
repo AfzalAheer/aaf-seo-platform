@@ -25,6 +25,7 @@ check(count($ran) === 28, 'Expected 28 fresh migrations, got ' . count($ran));
 check($migrator->migrate() === [], 'Migrate must be idempotent.');
 check(columnExists($pdo, 'tools', 'sort_order'), 'tools.sort_order missing.');
 check(columnExists($pdo, 'tools', 'meta_keywords'), 'tools.meta_keywords missing.');
+check(columnExists($pdo, 'tools', 'addon_slug') && columnExists($pdo, 'tools', 'addon_tool_key'), 'Add-on tool ownership columns missing.');
 check(tableExists($pdo, 'tool_slug_history'), 'tool_slug_history missing.');
 check(tableExists($pdo, 'user_entitlements'), 'user_entitlements missing.');
 $authPermission = $pdo->prepare('SELECT COUNT(*) FROM permissions WHERE slug = ?');
@@ -42,6 +43,7 @@ foreach (['mail.templates.view', 'mail.templates.manage', 'security.ip.view', 's
 }
 
 foreach ([
+    '028_register_addon_tools',
     '027_create_scheduled_tasks',
     '026_create_google_search_settings',
     '025_add_feature_flag_permissions',
@@ -77,7 +79,10 @@ check($reappliedNew === [
     '025_add_feature_flag_permissions',
     '026_create_google_search_settings',
     '027_create_scheduled_tasks',
+    '028_register_addon_tools',
 ], 'New admin module migration re-apply failed: ' . implode(', ', $reappliedNew));
+
+check(columnExists($pdo, 'tools', 'addon_slug') && columnExists($pdo, 'tools', 'addon_tool_key'), '028 re-apply columns missing.');
 
 $m15 = require $root . '/database/migrations/015_add_admin_auth_history_permission.php';
 ($m15['down'])($pdo);
@@ -100,6 +105,7 @@ check(!tableExists($pdo, 'tool_slug_history'), '013 history rollback failed.');
 check(!columnExists($pdo, 'tools', 'sort_order'), '013 sort_order rollback failed.');
 check(!columnExists($pdo, 'tools', 'meta_keywords'), '013 meta_keywords rollback failed.');
 $again = $migrator->migrate();
-check($again === ['013_complete_tool_management', '014_create_user_entitlements'], 'Re-apply failed: ' . implode(', ', $again));
+check($again === ['013_complete_tool_management', '014_create_user_entitlements', '028_register_addon_tools'], 'Re-apply failed: ' . implode(', ', $again));
 check(tableExists($pdo, 'tool_slug_history') && tableExists($pdo, 'user_entitlements'), 'Re-applied tables missing.');
+check(columnExists($pdo, 'tools', 'addon_slug') && columnExists($pdo, 'tools', 'addon_tool_key'), 'Re-applied add-on ownership columns missing.');
 echo "MySQL/MariaDB migrations passed: fresh install, idempotency, rollback 013/014, re-apply.\\n";
