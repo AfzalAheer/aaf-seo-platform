@@ -84,7 +84,8 @@ jobs:
         run: |
           cat > .env <<'EOF'
           APP_NAME="AAF CI"
-          APP_ENV=testing
+          APP_ENV=local
+          AAF_LOCAL_INSTALL_MODE=true
           APP_DEBUG=true
           APP_URL=http://127.0.0.1:8080
           APP_KEY=aaf-ci-test-key-not-for-production
