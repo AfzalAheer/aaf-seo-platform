@@ -164,7 +164,7 @@ $renderNavIcon = static function (string $name): string {
         }
         [data-theme="dark"] {
             --brand: #34d399;
-            --brand-hover: #53a2d0;
+            --brand-hover: #6ee7b7;
             --bg: #0f172a;
             --surface: #1e293b;
             --surface-2: #162032;
@@ -173,7 +173,7 @@ $renderNavIcon = static function (string $name): string {
             --border: #334155;
             --border-light: #293548;
             --sidebar: #111827;
-            --sidebar-header: #1e3a5f;
+            --sidebar-header: #064e3b;
             --sidebar-active: #1f2937;
             --sidebar-sub: #182230;
             --sidebar-text: #cbd5e1;
@@ -190,11 +190,11 @@ $renderNavIcon = static function (string $name): string {
             overflow-x: clip;
             background: var(--bg);
             color: var(--text);
-            font: 14px/1.5 "Source Sans 3", "Helvetica Neue", Helvetica, Arial, sans-serif;
+            font: 14px/1.55 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         }
         a { color: inherit; }
         button, input, select, textarea { font: inherit; }
-        button, .button { border: 0; border-radius: 3px; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+        button, .button { border: 0; border-radius: 8px; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
         .button, button.primary {
             background: var(--brand);
             color: #ffffff;
@@ -331,7 +331,7 @@ $renderNavIcon = static function (string $name): string {
         .nav-link.active, .nav-accordion.open > .nav-accordion-btn {
             background: var(--sidebar-active);
             color: #ffffff;
-            border-inline-start-color: var(--brand);
+            border-inline-start-color: var(--brand); box-shadow: inset 3px 0 0 rgba(16,185,129,.12);
         }
         .nav-icon { width: 18px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .nav-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -353,7 +353,7 @@ $renderNavIcon = static function (string $name): string {
             text-decoration: none;
             font-size: 13px;
         }
-        .nav-sublink:hover, .nav-sublink.active { color: #ffffff; }
+        .nav-sublink:hover, .nav-sublink.active { color: #ffffff; background: rgba(16,185,129,.10); }
 
         /* Sticky Sky-Blue Topbar */
         .main-region { grid-column: 2; min-width: 0; display: flex; flex-direction: column; min-height: 100vh; }
@@ -442,13 +442,13 @@ $renderNavIcon = static function (string $name): string {
         .page-header h1 { margin: 0; font-size: 23px; font-weight: 600; line-height: 1.2; }
         .page-header p { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; }
         .page-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-        .card, .panel { background: var(--surface); border: 1px solid var(--border-light); border-top: 3px solid var(--brand); border-radius: 3px; box-shadow: var(--shadow); }
+        .card, .panel { background: var(--surface); border: 1px solid var(--border-light); border-top: 3px solid var(--brand); border-radius: 12px; box-shadow: var(--shadow); }
         .card { padding: 16px; }
         .panel { overflow: hidden; }
         .panel-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border-light); }
         .panel-header h2, .panel-header h3 { margin: 0; font-size: 15px; font-weight: 600; }
         .panel-subtitle { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
-        .panel-tag { font-size: 11px; font-weight: 700; color: #ffffff; background: var(--brand); border-radius: 3px; padding: 2px 8px; white-space: nowrap; }
+        .panel-tag { font-size: 11px; font-weight: 700; color: #ffffff; background: var(--brand); border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
         .panel-body { padding: 16px; }
         .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
         .kpi { position: relative; min-height: 110px; }
@@ -459,7 +459,7 @@ $renderNavIcon = static function (string $name): string {
         .toolbar { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; padding: 14px 16px; border-bottom: 1px solid var(--border-light); }
         .toolbar .search-field { flex: 1 1 240px; }
         label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 13px; }
-        input, select, textarea { width: 100%; min-height: 36px; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 3px; padding: 7px 10px; }
+        input, select, textarea { width: 100%; min-height: 36px; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; padding: 7px 10px; }
         textarea { min-height: 110px; resize: vertical; }
         .field { margin-bottom: 14px; }
         .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
