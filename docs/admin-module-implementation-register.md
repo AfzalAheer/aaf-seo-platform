@@ -45,11 +45,11 @@ A mapping is not proof of complete behavioral parity. Each partial/planned item 
 | `interface.php` | `ThemeController`, `/admin/themes` | Implemented | Theme and branding management. |
 | `language-editor.php` | `LocalizationController`, `/admin/localization` | Implemented | Database-backed locale and translation editor with runtime catalog service, public read-only locale endpoint, CSRF, RBAC and audit. |
 | `license-change.php` | `LicenseController`, `/admin/license` | Implemented | License and signed update workflows. |
-| `links.php` | `SeoController`, `/admin/seo` | Partial | SEO settings/redirect capabilities exist; audit every legacy link-management action. |
+| `links.php` | `SeoController`, `/admin/seo` | Implemented | Redirect create/update/delete workflows are permission-gated, validated and audited. |
 | `login.php` | `AuthController`, admin authentication routes | Implemented | AAF authentication is centralized and uses modern password/session controls. |
 | `mail-settings.php` | `SmtpController`, `/admin/smtp` | Implemented | SMTP configuration. |
 | `mail-templates.php` | `MailTemplatesController`, `/admin/mail-templates` | Implemented | Database-backed plain-text templates are used by verification and password-reset email flows; CSRF, allowlisted placeholders, RBAC and audit are enforced. |
-| `maintenance.php` | `DiagnosticsController` and maintenance operations | Partial | Diagnostics exist; maintenance-mode controls need explicit parity review. |
+| `maintenance.php` | `OperationsController`, maintenance middleware and diagnostics | Implemented | Lock toggles are CSRF/RBAC protected; public traffic receives 503 while admin access remains available for recovery. |
 | `manage-addons.php` | `AddonsController`, `/admin/addons` | Implemented | AAF add-on management. |
 | `manage-pages.php` | `BlogCmsController`, `/admin/blog` | Implemented | Pages/blog CMS consolidated in one module. |
 | `manage-themes.php` | `ThemeController`, `/admin/themes` | Implemented | Theme management. |
@@ -57,7 +57,7 @@ A mapping is not proof of complete behavioral parity. Each partial/planned item 
 | `manage-users.php` | `UsersController`, `/admin/users` | Implemented | User management. |
 | `miscellaneous.php` | Settings, diagnostics and cache modules | Partial | Legacy miscellaneous options need individual inventory; no catch-all page should be created. |
 | `overall-report.php` | `ReportsController`, `/admin/reports` | Implemented | UTC date-range reports and 10,000-row CSV exports use privacy-safe aggregate fields, bounded filters and analytics.export RBAC. |
-| `php-info-viewer.php` | `DiagnosticsController`, `AdminServerHealthService` | Partial | AAF intentionally exposes a redacted capability-aware summary, not raw phpinfo output. |
+| `php-info-viewer.php` | `DiagnosticsController`, `AdminServerHealthService` | Implemented | Safe capability-aware health summary is available; raw phpinfo, secrets, server paths and environment values are intentionally excluded. |
 | `process-addon.php` | `AddonsController`, AddonManager services | Implemented | AAF uses manifest validation, signatures, capability declarations and rollback. |
 | `recent-history.php` | `DatabaseAnalyticsService`, recent public activity panel | Implemented | Uses privacy-minimized analytics events rather than legacy raw visitor identifiers. |
 | `send-email.php` | `AdminMailController`, `/admin/send-email` | Implemented | Permissioned single-recipient plain-text sending with CSRF, per-admin rate limit, SMTP delivery and privacy-minimized audit; bulk broadcast is intentionally excluded. |
