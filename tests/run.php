@@ -2072,6 +2072,26 @@ $check(
         && str_contains($dashboardViewSource, 'id="analytics"')
 );
 
+
+$adminLoginTemplateSource = (string) file_get_contents($root . '/themes/aaf-default/templates/admin-login.php');
+$check(
+    'Admin login page uses the premium responsive split-panel layout and accessible form labels',
+    str_contains($adminLoginTemplateSource, 'class="login-frame"')
+        && str_contains($adminLoginTemplateSource, 'class="story-panel"')
+        && str_contains($adminLoginTemplateSource, 'class="form-panel"')
+        && str_contains($adminLoginTemplateSource, 'for="email"')
+        && str_contains($adminLoginTemplateSource, 'for="password"')
+        && str_contains($adminLoginTemplateSource, 'name="_csrf"')
+        && str_contains($adminLoginTemplateSource, 'action="/auth/admin-login"')
+);
+$check(
+    'Admin login page provides accessible password reveal and optional authenticator code',
+    str_contains($adminLoginTemplateSource, 'id="toggle-password"')
+        && str_contains($adminLoginTemplateSource, 'aria-pressed="false"')
+        && str_contains($adminLoginTemplateSource, 'name="code"')
+        && str_contains($adminLoginTemplateSource, 'prefers-reduced-motion')
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
