@@ -53,7 +53,7 @@ $escape = static fn (mixed $value): string => htmlspecialchars((string) $value, 
         <div class="panel-body grid-2">
             <label><input type="checkbox" name="site[force_https]" value="1" <?= $settings['force_https'] === '1' ? 'checked' : '' ?>> Prefer HTTPS</label>
             <label><input type="checkbox" name="site[force_www]" value="1" <?= $settings['force_www'] === '1' ? 'checked' : '' ?>> Prefer www hostname</label>
-            <p class="muted" style="grid-column:1/-1">These are saved preferences. Redirect enforcement must be connected to the trusted request/URL middleware and verified with the deployment's TLS and domain configuration before these switches can change live traffic.</p>
+            <p class="muted" style="grid-column:1/-1">When enabled, the application redirects public requests to the canonical HTTPS/www host from APP_URL. Production must have a valid TLS certificate and the correct canonical APP_URL; forwarded HTTPS is trusted only from IPs listed in AAF_TRUSTED_PROXIES.</p>
         </div>
     </section>
 
