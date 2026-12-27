@@ -112,6 +112,8 @@ jobs:
           exit 1
       - name: Test responsive public pages and navigation
         run: node tests/browser-smoke.cjs
+      - name: Create isolated fresh-install database
+        run: mysql -h 127.0.0.1 -uroot -paaf_ci_root_password -e "CREATE DATABASE aaf_installer_ci CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
       - name: Run complete fresh-install browser verification on an isolated database
         env:
           AAF_INSTALLER_CI_DB: aaf_installer_ci
