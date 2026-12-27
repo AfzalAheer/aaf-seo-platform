@@ -289,6 +289,149 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
     @media (max-width: 600px) {
         .afzalaheer-kpi-grid, .dashboard-stat-grid, .dashboard-quick-grid { grid-template-columns: 1fr; }
     }
+
+    /* Premium SaaS dashboard refinement */
+    .afzalaheer-kpi-grid { gap: 14px; }
+    .small-box {
+        min-height: 136px;
+        border: 1px solid rgba(16,185,129,.24);
+        border-radius: 14px;
+        background: linear-gradient(135deg, #047857 0%, #059669 58%, #10b981 100%);
+        box-shadow: 0 8px 24px rgba(6,95,70,.10);
+        transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .small-box:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(6,95,70,.16); }
+    .small-box.bg-aqua { background: linear-gradient(135deg, #065f46, #059669); }
+    .small-box.bg-green { background: linear-gradient(135deg, #047857, #10b981); }
+    .small-box.bg-yellow { background: linear-gradient(135deg, #0f766e, #14b8a6); }
+    .small-box.bg-red { background: linear-gradient(135deg, #166534, #16a34a); }
+    .small-box .inner { padding: 18px 18px 12px; }
+    .small-box h3 { font-size: clamp(28px, 3vw, 36px); letter-spacing: -.035em; }
+    .small-box p { font-size: 13px; font-weight: 650; letter-spacing: .01em; }
+    .small-box-footer { background: rgba(2,44,34,.16); padding: 8px 12px; }
+    .afzalaheer-box {
+        border: 1px solid var(--border-light, var(--border));
+        border-top: 1px solid var(--border-light, var(--border));
+        border-radius: 14px;
+        box-shadow: 0 6px 22px rgba(15,23,42,.045);
+        margin-bottom: 20px;
+    }
+    .afzalaheer-box.box-success,
+    .afzalaheer-box.box-info,
+    .afzalaheer-box.box-warning,
+    .afzalaheer-box.box-danger { border-top-color: var(--border-light, var(--border)); }
+    .afzalaheer-box-header { padding: 15px 18px; }
+    .afzalaheer-box-body { padding: 18px; }
+    .afzalaheer-box-footer { padding: 12px 18px; }
+    .afzalaheer-box-title h2 { font-size: 15px; letter-spacing: -.01em; }
+    .dashboard-stat,
+    .dashboard-quick-link { border-radius: 10px; }
+    .dashboard-quick-link { padding: 13px; transition: border-color .18s ease, background .18s ease, transform .18s ease; }
+    .dashboard-quick-link:hover { transform: translateY(-1px); background: var(--surface); }
+    .afzalaheer-badge { border-radius: 999px; }
+    .afzalaheer-badge.green { background: #059669; }
+    .afzalaheer-badge.aqua { background: #0f766e; }
+    .afzalaheer-badge.yellow { background: #a16207; }
+    .afzalaheer-badge.red { background: #b91c1c; }
+    .afzalaheer-chart-legend i { background: #059669; border-radius: 999px; }
+    .afzalaheer-chart-legend i.unique { background: #0f766e; }
+    .afzalaheer-chart-tooltip { border-radius: 9px; }
+    #analyticsRefreshStatus { font-size: 11px; }
+    #analyticsRefresh:disabled { opacity: .6; cursor: wait; }
+    @media (prefers-reduced-motion: reduce) {
+        .small-box, .dashboard-quick-link { transition: none; }
+        .small-box:hover, .dashboard-quick-link:hover { transform: none; }
+    }
+    .dashboard-page-header {
+        align-items: center;
+        gap: 22px;
+        margin-bottom: 22px;
+        padding: 24px 26px;
+        border: 1px solid var(--border-light, var(--border));
+        border-radius: 18px;
+        background: linear-gradient(115deg, var(--surface) 0%, var(--surface-2) 100%);
+        box-shadow: 0 10px 28px rgba(15, 23, 42, .045);
+    }
+    .dashboard-heading { min-width: 0; }
+    .dashboard-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+        color: #087b55;
+        font-size: 10px;
+        font-weight: 850;
+        letter-spacing: .15em;
+    }
+    .dashboard-eyebrow span { color: var(--muted); opacity: .7; }
+    .dashboard-page-header .afzalaheer-page-title { align-items: center; gap: 12px; }
+    .dashboard-page-header .afzalaheer-page-title h1 {
+        color: var(--text);
+        font-size: clamp(25px, 3vw, 31px);
+        font-weight: 800;
+        letter-spacing: -.045em;
+    }
+    .dashboard-page-header .afzalaheer-page-title small {
+        padding: 4px 9px;
+        border: 1px solid rgba(8, 123, 85, .16);
+        border-radius: 999px;
+        background: rgba(8, 123, 85, .07);
+        color: #087b55;
+        font-size: 10px;
+        font-weight: 750;
+    }
+    .dashboard-subtitle {
+        max-width: 650px;
+        margin: 8px 0 9px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.65;
+    }
+    .dashboard-page-header .afzalaheer-breadcrumb { margin-top: 0; font-size: 11px; }
+    .dashboard-page-header .page-actions { flex-wrap: wrap; gap: 9px; }
+    .dashboard-page-header .page-actions .button { min-height: 39px; border-radius: 10px; padding: 9px 13px; font-size: 12px; }
+    .afzalaheer-kpi-grid { gap: 16px; margin-bottom: 22px; }
+    .small-box {
+        min-height: 148px;
+        border-radius: 16px;
+        border-color: rgba(16, 185, 129, .22);
+        box-shadow: 0 9px 26px rgba(6, 95, 70, .09);
+    }
+    .small-box .inner { padding: 20px 20px 13px; }
+    .small-box .icon-watermark { top: 14px; inset-inline-end: 16px; color: rgba(255,255,255,.17); }
+    .small-box .small-box-sub { font-size: 11px; font-weight: 550; }
+    .small-box-footer {
+        justify-content: flex-start;
+        padding-inline: 20px;
+        border-top: 1px solid rgba(255,255,255,.13);
+        font-size: 11px;
+    }
+    .afzalaheer-box { border-radius: 16px; }
+    .afzalaheer-box-header { min-height: 58px; }
+    .afzalaheer-box-title { gap: 10px; }
+    .afzalaheer-box-title > svg { color: #0b9467; }
+    .afzalaheer-box-title h2 { font-size: 15px; font-weight: 750; }
+    .panel-tag { border-radius: 999px; padding: 5px 9px; font-size: 10px; font-weight: 750; }
+    .afzalaheer-box-body { padding: 20px; }
+    .afzalaheer-box-footer { border-radius: 0 0 16px 16px; }
+    @media (max-width: 700px) {
+        .dashboard-page-header { align-items: flex-start; flex-direction: column; padding: 20px; }
+        .dashboard-page-header .page-actions { width: 100%; }
+        .dashboard-page-header .page-actions .button { flex: 1 1 auto; }
+        .afzalaheer-box-header { align-items: flex-start; flex-direction: column; }
+        .afzalaheer-box-tools { width: 100%; flex-wrap: wrap; }
+    }
+    [data-theme="dark"] .dashboard-page-header {
+        border-color: var(--border);
+        background: linear-gradient(115deg, var(--surface) 0%, var(--surface-2) 100%);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, .12);
+    }
+    [data-theme="dark"] .dashboard-eyebrow,
+    [data-theme="dark"] .dashboard-page-header .afzalaheer-page-title small { color: #6ee7b7; }
+    [data-theme="dark"] .dashboard-page-header .afzalaheer-page-title small {
+        border-color: rgba(110, 231, 183, .2);
+        background: rgba(16, 185, 129, .12);
+    }
 </style>
 
 <?php if (is_array($updateNotice) && !empty($updateNotice['available'])): ?>
@@ -306,21 +449,23 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
 </section>
 <?php endif; ?>
 
-<div class="page-header">
-    <div>
+<div class="page-header dashboard-page-header">
+    <div class="dashboard-heading">
+        <span class="dashboard-eyebrow">AAF CONTROL CENTER <span aria-hidden="true">/</span> OVERVIEW</span>
         <div class="afzalaheer-page-title">
             <h1>Dashboard</h1>
-            <small>Control panel</small>
+            <small>Workspace overview</small>
         </div>
-        <div class="afzalaheer-breadcrumb" style="margin-top:4px">
+        <p class="dashboard-subtitle">A clear view of your website performance, audience activity and platform operations.</p>
+        <div class="afzalaheer-breadcrumb">
             <a href="/admin">Home</a>
             <span aria-hidden="true">&rsaquo;</span>
             <span>Dashboard</span>
         </div>
     </div>
     <div class="page-actions">
-        <?php if (!empty($canViewAudit)): ?><a class="button secondary" href="/admin/audit">Audit trail</a><?php endif; ?>
-        <?php if (!empty($canViewBackups)): ?><a class="button" href="/admin/backups">Database Backup</a><?php endif; ?>
+        <?php if (!empty($canViewAudit)): ?><a class="button secondary" href="/admin/audit">View audit trail</a><?php endif; ?>
+        <?php if (!empty($canViewBackups)): ?><a class="button" href="/admin/backups">Create backup</a><?php endif; ?>
     </div>
 </div>
 
@@ -391,6 +536,10 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         </div>
         <div class="afzalaheer-box-tools">
             <span class="panel-tag">Last 7 UTC Days</span>
+            <button type="button" class="button secondary" id="analyticsExportCsv" style="min-height:30px;font-size:12px">Export CSV</button>
+            <button type="button" class="button secondary" id="analyticsRefresh" style="min-height:30px;font-size:12px">Refresh live metrics</button>
+            <button type="button" class="button secondary" id="analyticsPause" style="min-height:30px;font-size:12px" aria-pressed="false">Pause live</button>
+            <span id="analyticsRefreshStatus" class="muted-copy" role="status" aria-live="polite">Auto-refresh every 30 seconds</span>
             <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
         </div>
     </header>
@@ -865,10 +1014,32 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
 <script nonce="<?= $cspNonce ?>">
 (() => {
   const number = value => new Intl.NumberFormat().format(Number(value || 0));
+  const status = document.getElementById('analyticsRefreshStatus');
+  const refreshButton = document.getElementById('analyticsRefresh');
+  const pauseButton = document.getElementById('analyticsPause');
+  let paused = false;
+  let refreshing = false;
+  let timer = null;
+
+  const schedule = () => {
+    if (timer !== null) window.clearInterval(timer);
+    timer = paused ? null : window.setInterval(() => refresh(), 30000);
+  };
+
   const refresh = async () => {
+    if (refreshing || document.visibilityState === 'hidden') return;
+    refreshing = true;
+    if (refreshButton) refreshButton.disabled = true;
+    if (status) status.textContent = 'Refreshing live metrics…';
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 8000);
     try {
-      const response = await fetch('/admin/analytics/live', {credentials:'same-origin', headers:{'Accept':'application/json'}});
-      if (!response.ok) return;
+      const response = await fetch('/admin/analytics/live', {
+        credentials: 'same-origin',
+        headers: {'Accept': 'application/json'},
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error('Analytics endpoint returned ' + response.status);
       const data = await response.json();
       const online = document.getElementById('liveOnline');
       const views = document.getElementById('livePageviews');
@@ -876,9 +1047,52 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
       if (online) online.textContent = number(data.online);
       if (views) views.textContent = number(data.pageviews_today);
       if (unique) unique.textContent = number(data.unique_visitors_today);
-    } catch (_) {}
+      if (status) status.textContent = 'Updated ' + new Intl.DateTimeFormat(undefined, {hour:'2-digit', minute:'2-digit', second:'2-digit'}).format(new Date());
+    } catch (error) {
+      if (status) status.textContent = error && error.name === 'AbortError' ? 'Refresh timed out' : 'Live metrics temporarily unavailable';
+    } finally {
+      window.clearTimeout(timeout);
+      refreshing = false;
+      if (refreshButton) refreshButton.disabled = false;
+    }
   };
-  window.setInterval(refresh, 30000);
+
+  refreshButton?.addEventListener('click', refresh);
+  pauseButton?.addEventListener('click', () => {
+    paused = !paused;
+    pauseButton.setAttribute('aria-pressed', paused ? 'true' : 'false');
+    pauseButton.textContent = paused ? 'Resume live' : 'Pause live';
+    if (status) status.textContent = paused ? 'Auto-refresh paused' : 'Auto-refresh every 30 seconds';
+    schedule();
+  });
+
+  document.getElementById('analyticsExportCsv')?.addEventListener('click', () => {
+    const points = Array.from(document.querySelectorAll('.afzalaheer-chart-dot'));
+    if (!points.length) {
+      if (status) status.textContent = 'No chart history is available to export';
+      return;
+    }
+    const quote = value => '"' + String(value ?? '').replace(/"/g, '""') + '"';
+    const rows = [['Date (UTC)', 'Pageviews', 'Unique visitors']];
+    points.forEach(point => rows.push([
+      point.getAttribute('data-chart-date') || '',
+      Number(point.getAttribute('data-chart-views') || 0),
+      Number(point.getAttribute('data-chart-unique') || 0)
+    ]));
+    const csv = '\uFEFF' + rows.map(row => row.map(quote).join(',')).join('\r\n');
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'aaf-pageviews-history.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (status) status.textContent = 'CSV export prepared';
+  });
+
+  schedule();
 })();
 </script>
 <?php endif; ?>

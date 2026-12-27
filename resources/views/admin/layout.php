@@ -714,11 +714,30 @@ function toast(message) {
     setTimeout(() => item.remove(), 4000);
 }
 document.querySelectorAll('[data-admin-print]').forEach(button => button.addEventListener('click', () => window.print()));
-document.getElementById('adminSearch').addEventListener('keydown', event => {
-    if (event.key === 'Enter') {
-        const term = event.currentTarget.value.trim();
-        if (term) toast('Searching administration: ' + term);
+const adminSearch = document.getElementById('adminSearch');
+adminSearch?.addEventListener('keydown', event => {
+    if (event.key !== 'Enter') return;
+    const term = event.currentTarget.value.trim().toLocaleLowerCase();
+    if (!term) return;
+    // Search only links rendered for this administrator's granted permissions.
+    const links = Array.from(document.querySelectorAll('.sidebar a[href]'));
+    const matches = links.filter(link => link.textContent.trim().toLocaleLowerCase().includes(term));
+    if (matches.length > 0) {
+        const target = new URL(matches[0].getAttribute('href'), window.location.href);
+        // Keep same-page section navigation in the current document. This is
+        // immediate, avoids a needless full reload, and makes the destination
+        // available to keyboard and assistive-technology users.
+        if (target.origin === window.location.origin
+            && target.pathname === window.location.pathname
+            && target.hash) {
+            window.location.hash = target.hash;
+            document.querySelector(target.hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            return;
+        }
+        window.location.assign(target.href);
+        return;
     }
+    toast('No accessible admin section matches: ' + event.currentTarget.value.trim());
 });
 </script>
 </body>
