@@ -2143,6 +2143,21 @@ $check(
         && str_contains($adminParityMapSource, 'Shared entry point')
 );
 
+
+$operationsControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/OperationsController.php');
+$adminRoutesSource = (string) file_get_contents($root . '/routes/admin.php');
+$diagnosticsViewSource = (string) file_get_contents($root . '/resources/views/admin/diagnostics.php');
+$check(
+    'Operational controls use a dedicated controller with CSRF validation, atomic state writes, and audit events',
+    str_contains($operationsControllerSource, 'verifyCsrf')
+        && str_contains($operationsControllerSource, 'LOCK_EX')
+        && str_contains($operationsControllerSource, 'rename($temporary, $target)')
+        && str_contains($operationsControllerSource, '$this->audit')
+        && str_contains($adminRoutesSource, 'OperationsController')
+        && str_contains($diagnosticsViewSource, 'Enable maintenance')
+        && str_contains($diagnosticsViewSource, 'Enable recovery')
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
