@@ -1797,7 +1797,7 @@ $check('Tools Management has a dedicated full-page editor and view', str_contain
     && str_contains($toolRoutesSource, "'/admin/tools/edit'")
     && str_contains($toolPermissionMapSource, "'GET /admin/tools/edit' => 'tools.view'"));
 $check('Tools Management is linked from the admin dashboard and sidebar', str_contains($dashboardSource, 'href="/admin/tools">Tools Management')
-    && str_contains((string) file_get_contents($root . '/resources/views/admin/layout.php'), 'href' . " => '/admin/tools'"));
+    && str_contains((string) file_get_contents($root . '/resources/views/admin/layout.php'), "'href' => '/admin/tools'"));
 $check('Tool editor persists category, visibility, access, CAPTCHA and SEO content', str_contains($toolsAdminSource, 'category_id=?,name=?,slug=?')
     && str_contains($toolEditViewSource, 'name="access_level"')
     && str_contains($toolEditViewSource, 'name="captcha_enabled"')
