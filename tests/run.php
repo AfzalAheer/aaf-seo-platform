@@ -2618,7 +2618,7 @@ $check(
         && $formattedGoogleResults['items'][0]['title'] === 'Safe title'
         && $formattedGoogleResults['items'][0]['snippet'] === 'Safe snippet'
         && str_contains($publicSearchControllerSource, 'public-google-search:')
-        && str_contains($publicSearchControllerSource, 'storage/cache')
+        && str_contains($publicSearchControllerSource, 'cachePath')
         && str_contains($publicSearchViewSource, 'htmlspecialchars')
         && str_contains($searchRouteSource, "get('/search'")
 );
