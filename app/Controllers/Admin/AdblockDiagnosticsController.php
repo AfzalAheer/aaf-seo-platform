@@ -2,22 +2,84 @@
 
 declare(strict_types=1);
 
-namespace App\Controllers\Admin;
+namespace App\\Controllers\\Admin;
 
-use AAF\Http\Request;
-use AAF\Http\Response;
+use AAF\\Http\\Request;
+use AAF\\Http\\Response;
 
 final class AdblockDiagnosticsController extends AdminControllerBase
 {
+    private function root(): string
+    {
+        return dirname(__DIR__, 3);
+    }
+
+    /** @return array{enabled:bool,notice:string} */
+    private function settings(): array
+    {
+        $defaults = [
+            'enabled' => false,
+            'notice' => 'Please consider allowing ads on this website. Advertising helps keep our tools available.',
+        ];
+        $path = $this->root() . '/storage/adblock-settings.json';
+        if (!is_file($path) || !is_readable($path)) {
+            return $defaults;
+        }
+        $decoded = json_decode((string) file_get_contents($path), true);
+        if (!is_array($decoded)) {
+            return $defaults;
+        }
+        return [
+            'enabled' => ($decoded['enabled'] ?? false) === true,
+            'notice' => is_string($decoded['notice'] ?? null)
+                ? mb_substr($decoded['notice'], 0, 500)
+                : $defaults['notice'],
+        ];
+    }
+
     public function index(Request $request): Response
     {
-        $nonce = htmlspecialchars((string)($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES, 'UTF-8');
-        $content = '<section class="page-header"><div><h1>Ad delivery diagnostics</h1><p>Tests whether this administrator browser hides a local ad-test element. This check runs only on this page.</p></div></section>'
-            . '<section class="panel"><div class="panel-body"><p id="adblock-result" role="status" aria-live="polite">Checking this browser…</p>'
-            . '<p>This diagnostic does not send a result to the server, create a visitor profile, store identifiers, or track public visitors.</p>'
-            . '<p><a href="/admin/ads">Open advertisement placements</a></p></div></section>'
-            . '<div class="ad-unit ad-banner adsbox" aria-hidden="true" style="position:absolute;left:-10000px;top:-10000px;width:10px;height:10px">ad</div>'
-            . '<script nonce="' . $nonce . '">(function(){var node=document.querySelector(".adsbox");var blocked=!node||node.offsetHeight===0||node.offsetWidth===0||getComputedStyle(node).display==="none"||getComputedStyle(node).visibility==="hidden";var target=document.getElementById("adblock-result");target.textContent=blocked?"A content blocker may be hiding ad elements in this browser.":"The local ad-test element is visible; no blocker was detected by this simple check.";})();</script>';
-        return $this->html('Ad Delivery Diagnostics', 'adblock-diagnostics', $content);
+        $settings = $this->settings();
+        $token = $this->security?->csrfToken() ?? '';
+        ob_start();
+        include $this->root() . '/resources/views/admin/adblock-detection.php';
+        return $this->html('Adblock Detection', 'adblock-diagnostics', (string) ob_get_clean());
+    }
+
+    public function save(Request $request): Response
+    {
+        if ($this->security === null || !$this->verifyCsrf($this->security, $request->input('_csrf', ''))) {
+            return $this->forbidden();
+        }
+
+        $notice = trim((string) $request->input('notice', ''));
+        if ($notice === '' || mb_strlen($notice) > 500) {
+            return (new Response())->status(422)->body('Notice must contain between 1 and 500 characters.');
+        }
+
+        $settings = [
+            'enabled' => (string) $request->input('enabled', '') === '1',
+            'notice' => $notice,
+        ];
+        $directory = $this->root() . '/storage';
+        if (!is_dir($directory) || !is_writable($directory)) {
+            return (new Response())->status(500)->body('Settings storage is not writable.');
+        }
+
+        $target = $directory . '/adblock-settings.json';
+        $temporary = tempnam($directory, '.adblock-');
+        if ($temporary === false) {
+            return (new Response())->status(500)->body('Unable to prepare settings file.');
+        }
+        $json = json_encode($settings, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        $written = $json !== false && file_put_contents($temporary, $json . PHP_EOL, LOCK_EX) !== false;
+        if (!$written || !rename($temporary, $target)) {
+            @unlink($temporary);
+            return (new Response())->status(500)->body('Unable to save adblock settings.');
+        }
+
+        @chmod($target, 0640);
+        $this->audit('update', 'adblock_settings');
+        return (new Response())->header('Location', '/admin/adblock-diagnostics')->status(302)->body('');
     }
 }
