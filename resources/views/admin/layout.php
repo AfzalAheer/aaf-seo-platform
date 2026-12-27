@@ -565,7 +565,7 @@ $renderNavIcon = static function (string $name): string {
                     if ($visibleChildren === []) {
                         continue;
                     }
-                    $isOpen = in_array($active, array_column($visibleChildren, 'key'), true) || count(array_filter($visibleChildren, static fn (array $child): bool => $navPathIsActive($child['href']))) > 0;
+                    $isOpen = in_array($active, array_column($visibleChildren, 'key'), true) || count(array_filter($visibleChildren, fn (array $child): bool => $navPathIsActive($child['href']))) > 0;
                     ?>
                     <div class="nav-accordion <?= $isOpen ? 'open' : '' ?>">
                         <button type="button" class="nav-accordion-btn" data-nav-accordion aria-expanded="<?= $isOpen ? 'true' : 'false' ?>" title="<?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?>">
