@@ -859,13 +859,13 @@ $alreadyCanonical = App\Services\SiteUrlPolicy::redirectLocation(
 );
 $check('Canonical URL policy upgrades HTTP and normalizes the hostname while preserving path and query', $canonicalRedirect === 'https://www.seoxtools.com/tools?q=seo');
 $check('Canonical URL policy does not redirect an already canonical HTTPS request', $alreadyCanonical === null);
-$apexCanonicalRedirect = App\\Services\\SiteUrlPolicy::redirectLocation(
+$apexCanonicalRedirect = App\Services\SiteUrlPolicy::redirectLocation(
     ['force_https' => '1', 'force_www' => '0'],
     ['HTTP_HOST' => 'www.seoxtools.com', 'HTTPS' => 'on', 'SERVER_PORT' => 443, 'REMOTE_ADDR' => '203.0.113.10', 'REQUEST_URI' => '/about'],
     'https://www.seoxtools.com',
     'production'
 );
-$disabledCanonicalRedirect = App\\Services\\SiteUrlPolicy::redirectLocation(
+$disabledCanonicalRedirect = App\Services\SiteUrlPolicy::redirectLocation(
     ['force_https' => '0', 'force_www' => '0'],
     ['HTTP_HOST' => 'www.seoxtools.com', 'HTTPS' => 'off', 'SERVER_PORT' => 80, 'REMOTE_ADDR' => '203.0.113.10', 'REQUEST_URI' => '/'],
     'https://seoxtools.com',
