@@ -767,10 +767,10 @@ $adblockControllerSource = (string) file_get_contents($root . '/app/Controllers/
 $permissionMapSource = (string) file_get_contents($root . '/core/Security/AdminPermissionMap.php');
 $check(
     'Administrative utilities expose explicit, least-privilege JSON endpoints and a working operations overview',
-    AAF\\Security\\AdminPermissionMap::resolve('GET', '/admin/miscellaneous') === 'diagnostics.view'
-        && AAF\\Security\\AdminPermissionMap::resolve('GET', '/admin/ajax/health') === 'diagnostics.view'
-        && AAF\\Security\\AdminPermissionMap::resolve('GET', '/admin/ajax/cache') === 'cache.view'
-        && AAF\\Security\\AdminPermissionMap::resolve('GET', '/admin/ajax/scheduler') === 'scheduler.view'
+    AAF\Security\AdminPermissionMap::resolve('GET', '/admin/miscellaneous') === 'diagnostics.view'
+        && AAF\Security\AdminPermissionMap::resolve('GET', '/admin/ajax/health') === 'diagnostics.view'
+        && AAF\Security\AdminPermissionMap::resolve('GET', '/admin/ajax/cache') === 'cache.view'
+        && AAF\Security\AdminPermissionMap::resolve('GET', '/admin/ajax/scheduler') === 'scheduler.view'
         && str_contains($miscControllerSource, 'scheduled_tasks')
         && str_contains($miscControllerSource, '/admin/cache')
         && str_contains($ajaxControllerSource, 'SELECT 1')
@@ -778,7 +778,7 @@ $check(
 );
 $check(
     'Ad delivery diagnostics are browser-local and do not transmit or persist visitor detection data',
-    AAF\\Security\\AdminPermissionMap::resolve('GET', '/admin/adblock-diagnostics') === 'diagnostics.view'
+    AAF\Security\AdminPermissionMap::resolve('GET', '/admin/adblock-diagnostics') === 'diagnostics.view'
         && str_contains($adblockControllerSource, 'getComputedStyle')
         && !str_contains($adblockControllerSource, 'fetch(')
         && !str_contains($adblockControllerSource, 'localStorage')
