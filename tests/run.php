@@ -803,10 +803,73 @@ $check(
         && str_contains($dashboardViewSource, 'href="/admin/basic-settings"')
 );
 $check(
-    'Basic settings reject arbitrary analytics scripts and keep HTTPS/www options as non-enforced preferences until middleware integration',
+    'Basic settings reject arbitrary analytics scripts and explain live canonical URL enforcement',
     str_contains($basicSettingsControllerSource, 'not a script or HTML snippet')
-        && str_contains($basicSettingsViewSource, 'Redirect enforcement must be connected')
+        && str_contains($basicSettingsViewSource, 'redirects public requests to the canonical HTTPS/www host')
 );
+
+$siteSettingsRepositorySource = (string) file_get_contents($root . '/app/Services/SiteSettingsRepository.php');
+$siteUrlPolicySource = (string) file_get_contents($root . '/app/Services/SiteUrlPolicy.php');
+$siteUrlMiddlewareSource = (string) file_get_contents($root . '/app/Services/SiteUrlMiddleware.php');
+$publicLayoutSource = (string) file_get_contents($root . '/themes/aaf-default/templates/layout.php');
+$publicHomeSource = (string) file_get_contents($root . '/themes/aaf-default/templates/home.php');
+$publicRoutesSource = (string) file_get_contents($root . '/routes/web.php');
+$frontControllerSource = (string) file_get_contents($root . '/public/index.php');
+$check(
+    'Public homepage loads saved settings and renders dynamic SEO, social, analytics and site identity values',
+    str_contains($publicRoutesSource, 'SiteSettingsRepository::read')
+        && str_contains($publicHomeSource, "['description']")
+        && str_contains($publicHomeSource, "['keywords']")
+        && str_contains($publicHomeSource, "['social_links']")
+        && str_contains($publicLayoutSource, 'og:site_name')
+        && str_contains($publicLayoutSource, 'twitter:description')
+        && str_contains($publicLayoutSource, '$socialLinksHtml')
+        && str_contains($publicLayoutSource, '$analyticsMarkup')
+        && str_contains($publicLayoutSource, '$copyrightText')
+);
+$check(
+    'Canonical URL middleware is registered before application middleware and uses persisted site preferences',
+    str_contains($frontControllerSource, 'new \\App\\Services\\SiteUrlMiddleware')
+        && str_contains($siteUrlMiddlewareSource, 'SiteSettingsRepository::read')
+        && str_contains($siteUrlMiddlewareSource, 'SiteUrlPolicy::redirectLocation')
+        && str_contains($siteUrlMiddlewareSource, '308')
+);
+$canonicalSettings = ['force_https' => '1', 'force_www' => '1'];
+$canonicalRedirect = App\\Services\\SiteUrlPolicy::redirectLocation(
+    $canonicalSettings,
+    ['HTTP_HOST' => 'seoxtools.com', 'HTTPS' => 'off', 'SERVER_PORT' => 80, 'REMOTE_ADDR' => '203.0.113.10', 'REQUEST_URI' => '/tools?q=seo'],
+    'https://seoxtools.com',
+    'production'
+);
+$alreadyCanonical = App\\Services\\SiteUrlPolicy::redirectLocation(
+    $canonicalSettings,
+    ['HTTP_HOST' => 'www.seoxtools.com', 'HTTPS' => 'on', 'SERVER_PORT' => 443, 'REMOTE_ADDR' => '203.0.113.10', 'REQUEST_URI' => '/tools'],
+    'https://seoxtools.com',
+    'production'
+);
+$check('Canonical URL policy upgrades HTTP and normalizes the hostname while preserving path and query', $canonicalRedirect === 'https://www.seoxtools.com/tools?q=seo');
+$check('Canonical URL policy does not redirect an already canonical HTTPS request', $alreadyCanonical === null);
+$untrustedForwardedHttps = App\\Services\\SiteUrlPolicy::redirectLocation(
+    ['force_https' => '1', 'force_www' => '0'],
+    ['HTTP_HOST' => 'seoxtools.com', 'HTTPS' => 'off', 'SERVER_PORT' => 80, 'REMOTE_ADDR' => '203.0.113.11', 'HTTP_X_FORWARDED_PROTO' => 'https', 'REQUEST_URI' => '/'],
+    'https://seoxtools.com',
+    'production'
+);
+$check('Canonical URL policy ignores untrusted forwarded-protocol headers', $untrustedForwardedHttps === 'https://seoxtools.com/');
+$localCanonicalBypass = App\\Services\\SiteUrlPolicy::redirectLocation(
+    $canonicalSettings,
+    ['HTTP_HOST' => 'localhost:8080', 'HTTPS' => 'off', 'SERVER_PORT' => 8080, 'REMOTE_ADDR' => '127.0.0.1', 'REQUEST_URI' => '/'],
+    'http://localhost:8080',
+    'local'
+);
+$check('Canonical URL policy never forces production HTTPS/www redirects in local development', $localCanonicalBypass === null);
+$invalidHostRedirect = App\\Services\\SiteUrlPolicy::redirectLocation(
+    ['force_https' => '1', 'force_www' => '0'],
+    ['HTTP_HOST' => "seoxtools.com\\r\\nLocation: https://evil.example", 'HTTPS' => 'off', 'REMOTE_ADDR' => '203.0.113.12', 'REQUEST_URI' => '/'],
+    'https://seoxtools.com',
+    'production'
+);
+$check('Canonical URL policy rejects malformed Host headers instead of reflecting them', $invalidHostRedirect === null);
 
 $usersControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/UsersController.php');
 $usersViewSource = (string) file_get_contents($root . '/resources/views/admin/users.php');
