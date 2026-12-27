@@ -21,7 +21,8 @@ final class SiteUrlPolicy
         $parts = parse_url($baseUrl);
         $host = strtolower((string) ($parts['host'] ?? ''));
         $scheme = strtolower((string) ($parts['scheme'] ?? ''));
-        if ($host === '' || !in_array($scheme, ['http', 'https'], true)
+        if ($host === '' || in_array($host, ['localhost', '127.0.0.1', '::1'], true)
+            || !in_array($scheme, ['http', 'https'], true)
             || preg_match('/^[a-z0-9.-]+$/D', $host) !== 1) {
             return $baseUrl;
         }
@@ -55,7 +56,8 @@ final class SiteUrlPolicy
         $configured = parse_url(trim($appUrl));
         $configuredHost = strtolower((string) ($configured['host'] ?? ''));
         $configuredScheme = strtolower((string) ($configured['scheme'] ?? ''));
-        if ($configuredHost === '' || !in_array($configuredScheme, ['http', 'https'], true)
+        if ($configuredHost === '' || in_array($configuredHost, ['localhost', '127.0.0.1', '::1'], true)
+            || !in_array($configuredScheme, ['http', 'https'], true)
             || preg_match('/^[a-z0-9.-]+$/D', $configuredHost) !== 1) {
             return null;
         }
