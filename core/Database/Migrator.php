@@ -12,9 +12,6 @@ use Throwable;
  * Applies trusted application migrations with checksums and serialized runs.
  * Migration files belong to this application and are never loaded from uploaded packages.
  *
- * the reference SEO Tools v4 package's manual SQL upgrade process was studied as a reference.
- * AAF maintains its own migration format and records; no the reference product migration code
- * or schema is copied.
  */
 final class Migrator
 {
