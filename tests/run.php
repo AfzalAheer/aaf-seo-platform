@@ -2162,9 +2162,9 @@ $check(
 $publicEntrySource = (string) file_get_contents($root . '/public/index.php');
 $check(
     'Maintenance and recovery locks return 503 for public traffic while preserving administrator access',
-    str_contains($publicEntrySource, "is_file($basePath . '/storage/maintenance.lock')")
-        && str_contains($publicEntrySource, "is_file($basePath . '/storage/recovery.lock')")
-        && str_contains($publicEntrySource, "str_starts_with($request->path(), '/admin')")
+    str_contains($publicEntrySource, 'is_file($basePath . \'/storage/maintenance.lock\')')
+        && str_contains($publicEntrySource, 'is_file($basePath . \'/storage/recovery.lock\')')
+        && str_contains($publicEntrySource, 'str_starts_with($request->path(), \'/admin\')')
         && str_contains($publicEntrySource, "->status(503)")
         && str_contains($publicEntrySource, "Retry-After")
 );
