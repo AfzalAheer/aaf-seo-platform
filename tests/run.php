@@ -2517,6 +2517,37 @@ $check(
         && str_contains($logViewerSource, 'MAX_LINES')
 );
 
+
+$secretVaultSource = (string) file_get_contents($root . '/core/Security/SecretVault.php');
+$googleRepositorySource = (string) file_get_contents($root . '/app/Services/GoogleSearchSettingsRepository.php');
+$googleServiceSource = (string) file_get_contents($root . '/app/Services/GoogleCustomSearchService.php');
+$googleControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/GoogleSearchController.php');
+$googleViewSource = (string) file_get_contents($root . '/resources/views/admin/google-search.php');
+$googleMigrationSource = (string) file_get_contents($root . '/database/migrations/026_create_google_search_settings.php');
+$vault = new AAF\Security\SecretVault('unit-test-application-key-with-32-plus-characters');
+$encryptedSecret = $vault->encrypt('AIza-example-private-key');
+$decryptedSecret = $vault->decrypt($encryptedSecret);
+$googlePdo = new PDO('sqlite::memory:');
+$googlePdo->exec('CREATE TABLE google_search_settings (id INTEGER PRIMARY KEY, api_key_ciphertext TEXT, api_key_nonce TEXT, api_key_tag TEXT, search_engine_id TEXT)');
+$googleRepository = new App\Services\GoogleSearchSettingsRepository();
+$googleRepository->save($googlePdo, $encryptedSecret, 'test-engine-id:abc123');
+$storedGoogleSettings = $googleRepository->get($googlePdo);
+$check(
+    'Google Search settings are encrypted at rest and connection tests use verified HTTPS',
+    $decryptedSecret === 'AIza-example-private-key'
+        && ($storedGoogleSettings['search_engine_id'] ?? '') === 'test-engine-id:abc123'
+        && ($storedGoogleSettings['api_key_ciphertext'] ?? '') !== 'AIza-example-private-key'
+        && str_contains($secretVaultSource, 'aes-256-gcm')
+        && str_contains($googleServiceSource, 'CURLOPT_SSL_VERIFYPEER => true')
+        && str_contains($googleServiceSource, 'CURLOPT_FOLLOWLOCATION => false')
+        && str_contains($googleControllerSource, 'verifyCsrf')
+        && str_contains($googleControllerSource, 'google-search-test:')
+        && str_contains($googleViewSource, 'type="password"')
+        && str_contains($googleMigrationSource, 'CREATE TABLE google_search_settings')
+        && str_contains($adminRoutesSource, 'GoogleSearchController')
+        && str_contains($adminLayoutSource, '/admin/google-search')
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";

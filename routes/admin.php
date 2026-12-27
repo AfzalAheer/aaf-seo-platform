@@ -17,6 +17,7 @@ use App\Controllers\Admin\DiagnosticsController;
 use App\Controllers\Admin\LicenseController;
 use App\Controllers\Admin\IpDenylistController;
 use App\Controllers\Admin\LogsController;
+use App\Controllers\Admin\GoogleSearchController;
 use App\Controllers\Admin\LocalizationController;
 use App\Controllers\Admin\MailTemplatesController;
 use App\Controllers\Admin\OperationsController;
@@ -87,6 +88,9 @@ $router->post('/admin/cache/clear', static fn(): Response => (new CacheControlle
 
 // Logs, Audit & Backups
 $router->get('/admin/logs', static fn(): Response => (new LogsController($connection, $security))->index(Request::fromGlobals()));
+$router->get('/admin/google-search', static fn(): Response => (new GoogleSearchController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/google-search/save', static fn(): Response => (new GoogleSearchController($connection, $security))->save(Request::fromGlobals()));
+$router->post('/admin/google-search/test', static fn(): Response => (new GoogleSearchController($connection, $security))->test(Request::fromGlobals()));
 $router->get('/admin/audit', static fn(): Response => (new AuditController($connection, $security))->index(Request::fromGlobals()));
 $router->get('/admin/backup', static fn(): Response => (new BackupController($connection, $security))->index(Request::fromGlobals()));
 $router->get('/admin/backups', static fn(): Response => (new BackupController($connection, $security))->index(Request::fromGlobals()));
