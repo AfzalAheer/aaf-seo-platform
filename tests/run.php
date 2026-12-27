@@ -1784,6 +1784,32 @@ foreach (App\Tools\ToolRegistry::all() as $tool) {
 $check('Execution of all 32 tools', count(App\Tools\ToolRegistry::all()) === 32 && $toolFailures === [], implode('; ', $toolFailures));
 
 
+
+$toolsAdminSource = (string) file_get_contents($root . '/app/Controllers/Admin/ToolsController.php');
+$toolsManagementViewSource = (string) file_get_contents($root . '/resources/views/admin/tools-management.php');
+$toolEditViewSource = (string) file_get_contents($root . '/resources/views/admin/tool-edit.php');
+$addonToolSyncSource = (string) file_get_contents($root . '/app/Services/AddonToolSynchronizer.php');
+$toolRoutesSource = (string) file_get_contents($root . '/routes/admin.php');
+$toolPermissionMapSource = (string) file_get_contents($root . '/core/Security/AdminPermissionMap.php');
+$dashboardSource = (string) file_get_contents($root . '/resources/views/admin/dashboard.php');
+$check('Tools Management has a dedicated full-page editor and view', str_contains($toolsAdminSource, "tools-management.php")
+    && str_contains($toolsAdminSource, "tool-edit.php")
+    && str_contains($toolRoutesSource, "'/admin/tools/edit'")
+    && str_contains($toolPermissionMapSource, "'GET /admin/tools/edit' => 'tools.view'"));
+$check('Tools Management is linked from the admin dashboard and sidebar', str_contains($dashboardSource, 'href="/admin/tools">Tools Management')
+    && str_contains((string) file_get_contents($root . '/resources/views/admin/layout.php'), 'href' . " => '/admin/tools'"));
+$check('Tool editor persists category, visibility, access, CAPTCHA and SEO content', str_contains($toolsAdminSource, 'category_id=?,name=?,slug=?')
+    && str_contains($toolEditViewSource, 'name="access_level"')
+    && str_contains($toolEditViewSource, 'name="captcha_enabled"')
+    && str_contains($toolEditViewSource, 'name="meta_description"')
+    && str_contains($toolEditViewSource, 'name="long_article_html"'));
+$check('Tool catalogue automatically synchronizes activated signed add-on declarations', str_contains($toolsAdminSource, 'AddonToolSynchronizer')
+    && str_contains($toolsAdminSource, '->synchronize()')
+    && str_contains($addonToolSyncSource, 'verifyInstalledDirectory')
+    && str_contains($addonToolSyncSource, "['tools']"));
+$check('Add-on tool ownership is tracked in an additive migration', str_contains((string) file_get_contents($root . '/database/migrations/028_register_addon_tools.php'), 'addon_slug')
+    && str_contains((string) file_get_contents($root . '/database/migrations/028_register_addon_tools.php'), 'addon_tool_key'));
+
 $addonToolFixture = new class extends App\Tools\Contracts\AbstractTool {
     public function __construct() { parent::__construct('fixture-addon-tool', 'Fixture Add-on Tool'); }
     public function inputSchema(): array { return []; }
