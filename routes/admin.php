@@ -79,6 +79,8 @@ $router->post('/admin/roles/delete', static fn(): Response => (new RolesControll
 // Settings, Email / SMTP & Cache
 $router->get('/admin/settings', static fn(): Response => (new SettingsController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/settings/save', static fn(): Response => (new SettingsController($connection, $security))->save(Request::fromGlobals()));
+$router->get('/admin/basic-settings', static fn(): Response => (new BasicSettingsController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/basic-settings/save', static fn(): Response => (new BasicSettingsController($connection, $security))->save(Request::fromGlobals()));
 $router->get('/admin/smtp', static fn(): Response => (new SmtpController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/smtp/save', static fn(): Response => (new SmtpController($connection, $security))->save(Request::fromGlobals()));
 $router->post('/admin/smtp/test', static fn(): Response => (new SmtpController($connection, $security))->test(Request::fromGlobals()));
