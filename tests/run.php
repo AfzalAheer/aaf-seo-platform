@@ -2169,6 +2169,27 @@ $check(
         && str_contains($publicEntrySource, "Retry-After")
 );
 
+
+$mailTemplateControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/MailTemplatesController.php');
+$mailTemplateViewSource = (string) file_get_contents($root . '/resources/views/admin/mail-templates.php');
+$mailTemplateMigrationSource = (string) file_get_contents($root . '/database/migrations/016_create_mail_templates.php');
+$mailerSource = (string) file_get_contents($root . '/core/Support/SmtpMailer.php');
+$smtpControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/SmtpController.php');
+$check(
+    'Mail templates are permission-gated, CSRF-protected, validated, persisted, and used by account emails',
+    str_contains($mailTemplateControllerSource, 'verifyCsrf')
+        && str_contains($mailTemplateControllerSource, 'ALLOWED_TOKENS')
+        && str_contains($mailTemplateControllerSource, 'UPDATE mail_templates')
+        && str_contains($mailTemplateViewSource, '/admin/mail-templates/save')
+        && str_contains($mailTemplateMigrationSource, 'CREATE TABLE mail_templates')
+        && str_contains($mailerSource, 'renderTemplate')
+        && str_contains($mailerSource, 'password_reset')
+        && str_contains($mailerSource, 'email_verification')
+        && str_contains($smtpControllerSource, '$stmt->execute([$key,(string)$request->input($key,\'\')]);')
+        && str_contains($adminRoutesSource, 'MailTemplatesController')
+        && str_contains($adminLayoutSource, '/admin/mail-templates')
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";

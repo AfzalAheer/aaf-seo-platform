@@ -15,6 +15,7 @@ use App\Controllers\Admin\CategoriesController;
 use App\Controllers\Admin\DiagnosticsController;
 use App\Controllers\Admin\LicenseController;
 use App\Controllers\Admin\LogsController;
+use App\Controllers\Admin\MailTemplatesController;
 use App\Controllers\Admin\OperationsController;
 use App\Controllers\Admin\RolesController;
 use App\Controllers\Admin\SeoController;
@@ -60,6 +61,8 @@ $router->post('/admin/settings/save', static fn(): Response => (new SettingsCont
 $router->get('/admin/smtp', static fn(): Response => (new SmtpController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/smtp/save', static fn(): Response => (new SmtpController($connection, $security))->save(Request::fromGlobals()));
 $router->post('/admin/smtp/test', static fn(): Response => (new SmtpController($connection, $security))->test(Request::fromGlobals()));
+$router->get('/admin/mail-templates', static fn(): Response => (new MailTemplatesController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/mail-templates/save', static fn(): Response => (new MailTemplatesController($connection, $security))->save(Request::fromGlobals()));
 $router->get('/admin/cache', static fn(): Response => (new CacheController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/cache/clear', static fn(): Response => (new CacheController($connection, $security))->clear(Request::fromGlobals()));
 

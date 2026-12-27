@@ -48,7 +48,7 @@ A mapping is not proof of complete behavioral parity. Each partial/planned item 
 | `links.php` | `SeoController`, `/admin/seo` | Partial | SEO settings/redirect capabilities exist; audit every legacy link-management action. |
 | `login.php` | `AuthController`, admin authentication routes | Implemented | AAF authentication is centralized and uses modern password/session controls. |
 | `mail-settings.php` | `SmtpController`, `/admin/smtp` | Implemented | SMTP configuration. |
-| `mail-templates.php` | Mail template management module | Planned | SMTP transport exists; editable template catalog was not confirmed. |
+| `mail-templates.php` | `MailTemplatesController`, `/admin/mail-templates` | Implemented | Database-backed plain-text templates are used by verification and password-reset email flows; CSRF, allowlisted placeholders, RBAC and audit are enforced. |
 | `maintenance.php` | `DiagnosticsController` and maintenance operations | Partial | Diagnostics exist; maintenance-mode controls need explicit parity review. |
 | `manage-addons.php` | `AddonsController`, `/admin/addons` | Implemented | AAF add-on management. |
 | `manage-pages.php` | `BlogCmsController`, `/admin/blog` | Implemented | Pages/blog CMS consolidated in one module. |
