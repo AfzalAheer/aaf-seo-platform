@@ -2670,7 +2670,7 @@ $marketplaceRouteSource = (string) file_get_contents($root . '/routes/admin.php'
 $marketplacePermissionSource = (string) file_get_contents($root . '/core/Security/AdminPermissionMap.php');
 $marketplaceViewPath = sys_get_temp_dir() . '/aaf-marketplace-' . bin2hex(random_bytes(5));
 mkdir($marketplaceViewPath, 0700, true);
-$marketplaceCatalog = new App\\Services\\AddonMarketplaceCatalog($marketplaceViewPath);
+$marketplaceCatalog = new App\Services\AddonMarketplaceCatalog($marketplaceViewPath);
 $emptyMarketplace = $marketplaceCatalog->snapshot();
 file_put_contents($marketplaceViewPath . '/catalog.json', json_encode([
     'schema_version' => 1,
