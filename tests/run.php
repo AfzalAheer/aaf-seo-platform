@@ -2200,7 +2200,7 @@ $denylistPdo->exec('CREATE TABLE ip_denylist (id INTEGER PRIMARY KEY, ip_fingerp
 $denylistKey = 'test-key-with-at-least-32-characters';
 $denylistHash = hash_hmac('sha256', inet_pton('203.0.113.10'), $denylistKey);
 $denylistPdo->prepare('INSERT INTO ip_denylist (ip_fingerprint, expires_at) VALUES (?, NULL)')->execute([$denylistHash]);
-$denylistService = new AAF\\Security\\IpDenylist();
+$denylistService = new AAF\Security\IpDenylist();
 $check(
     'IP access rules store keyed fingerprints and enforce exact IPv4/IPv6 matches with expiry',
     $denylistService->isDenied($denylistPdo, $denylistKey, '203.0.113.10')
@@ -2227,7 +2227,7 @@ $localizationPdo->exec('CREATE TABLE locales (id INTEGER PRIMARY KEY, locale_cod
 $localizationPdo->exec('CREATE TABLE locale_strings (locale_id INTEGER, message_key TEXT, translation TEXT)');
 $localizationPdo->exec("INSERT INTO locales VALUES (1, 'en', 1, 1), (2, 'ur', 1, 0)");
 $localizationPdo->exec("INSERT INTO locale_strings VALUES (1, 'home.title', 'Home'), (1, 'home.subtitle', 'Welcome'), (2, 'home.title', 'Ghar')");
-$catalog = new App\\Services\\LocalizationCatalog($localizationPdo, 'ur');
+$catalog = new App\Services\LocalizationCatalog($localizationPdo, 'ur');
 $check(
     'Language catalog supports validated locale editing and runtime default fallback',
     $catalog->get('home.title') === 'Ghar'
