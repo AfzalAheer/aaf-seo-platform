@@ -157,4 +157,5 @@ echo aaf_default_layout($siteTitle, $content, $siteDescription, $schema, [
     'social_links' => $socialLinks,
     'email' => (string) ($siteSettings['email'] ?? ''),
     'copyright' => (string) ($siteSettings['copyright'] ?? ''),
+    'google_analytics_id' => (string) ($siteSettings['google_analytics_id'] ?? ''),
 ]);
