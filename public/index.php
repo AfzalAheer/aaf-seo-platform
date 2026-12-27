@@ -74,8 +74,8 @@ $pipeline->use(new \App\Services\SiteUrlMiddleware(
     (string) (getenv('APP_ENV') ?: 'production')
 ));
 try {
-    $GLOBALS['AAF_SITE_SETTINGS'] = \\App\\Services\\SiteSettingsRepository::read(
-        $container->get(\\AAF\\Database\\Connection::class)->getPdo()
+    $GLOBALS['AAF_SITE_SETTINGS'] = \App\Services\SiteSettingsRepository::read(
+        $container->get(\AAF\Database\Connection::class)->getPdo()
     );
 } catch (Throwable $exception) {
     $GLOBALS['AAF_SITE_SETTINGS'] = [];
