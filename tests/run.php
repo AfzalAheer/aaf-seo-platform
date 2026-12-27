@@ -909,6 +909,39 @@ $check(
         && !array_key_exists('x', $loadedSocialLinks)
 );
 
+$siteSettingsInsert->execute(['site', 'site_name', 'Configured Site']);
+$siteSettingsInsert->execute(['site', 'keywords', 'configured, keywords']);
+$siteSettingsInsert->execute(['site', 'email', 'contact@example.com']);
+$siteSettingsInsert->execute(['site', 'copyright', 'Configured copyright']);
+$siteSettingsInsert->execute(['site', 'google_analytics_id', 'G-ABCD123456']);
+$loadedSiteSettings = App\Services\SiteSettingsRepository::read($siteSettingsDb);
+$GLOBALS['AAF_SITE_SETTINGS'] = $loadedSiteSettings;
+$originalAppUrl = getenv('APP_URL');
+$originalLayoutServer = $_SERVER;
+putenv('APP_URL=https://seoxtools.com');
+$_SERVER['REQUEST_URI'] = '/';
+$_SERVER['AAF_CSP_NONCE'] = 'test-csp-nonce';
+require_once $root . '/themes/aaf-default/templates/layout.php';
+$renderedConfiguredHomepage = aaf_default_layout(
+    'Configured homepage title',
+    '<main>Configured content</main>',
+    'Configured homepage description',
+    ['@context' => 'https://schema.org', 'name' => 'Configured Site']
+);
+$check(
+    'Public layout renders database-backed title, SEO metadata, canonical host, social profiles and analytics',
+    str_contains($renderedConfiguredHomepage, '<title>Configured homepage title · Configured Site</title>')
+        && str_contains($renderedConfiguredHomepage, 'name="description" content="Configured homepage description"')
+        && str_contains($renderedConfiguredHomepage, 'name="keywords" content="configured, keywords"')
+        && str_contains($renderedConfiguredHomepage, 'property="og:site_name" content="Configured Site"')
+        && str_contains($renderedConfiguredHomepage, 'href="https://www.seoxtools.com/"')
+        && str_contains($renderedConfiguredHomepage, 'href="https://facebook.com/example"')
+        && str_contains($renderedConfiguredHomepage, 'G-ABCD123456')
+        && str_contains($renderedConfiguredHomepage, 'nonce="test-csp-nonce"')
+);
+$_SERVER = $originalLayoutServer;
+$originalAppUrl === false ? putenv('APP_URL') : putenv('APP_URL=' . $originalAppUrl);
+
 $originalServerForUrlMiddleware = $_SERVER;
 $originalTrustedProxies = getenv('AAF_TRUSTED_PROXIES');
 $_SERVER = array_merge($_SERVER, [
