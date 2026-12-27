@@ -797,6 +797,7 @@ $check(
         && str_contains($basicSettingsControllerSource, "private const GROUP = 'site'")
         && str_contains($basicSettingsControllerSource, 'verifyCsrf')
         && str_contains($basicSettingsControllerSource, 'ON DUPLICATE KEY UPDATE')
+        && str_contains($basicSettingsControllerSource, "Basic site settings saved successfully.")
         && str_contains($basicSettingsControllerSource, 'FILTER_VALIDATE_EMAIL')
         && str_contains($basicSettingsControllerSource, 'parse_url($url, PHP_URL_SCHEME)')
         && str_contains($basicSettingsViewSource, 'site[google_analytics_id]')
