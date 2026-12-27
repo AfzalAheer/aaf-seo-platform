@@ -893,11 +893,11 @@ $check('Canonical URL policy trusts forwarded HTTPS only from explicitly configu
 $originalTrustedProxySetting === false ? putenv('AAF_TRUSTED_PROXIES') : putenv('AAF_TRUSTED_PROXIES=' . $originalTrustedProxySetting);
 $localCanonicalBypass = App\Services\SiteUrlPolicy::redirectLocation(
     $canonicalSettings,
-    ['HTTP_HOST' => 'localhost:8080', 'HTTPS' => 'off', 'SERVER_PORT' => 8080, 'REMOTE_ADDR' => '127.0.0.1', 'REQUEST_URI' => '/'],
-    'http://localhost:8080',
+    ['HTTP_HOST' => '192.168.1.10:8080', 'HTTPS' => 'off', 'SERVER_PORT' => 8080, 'REMOTE_ADDR' => '192.168.1.25', 'REQUEST_URI' => '/'],
+    'http://192.168.1.10:8080',
     'local'
 );
-$check('Canonical URL policy never forces production HTTPS/www redirects in local development', $localCanonicalBypass === null);
+$check('Canonical URL policy bypasses redirects throughout local development, including LAN access', $localCanonicalBypass === null);
 $invalidHostRedirect = App\Services\SiteUrlPolicy::redirectLocation(
     ['force_https' => '1', 'force_www' => '0'],
     ['HTTP_HOST' => "seoxtools.com\\r\\nLocation: https://evil.example", 'HTTPS' => 'off', 'REMOTE_ADDR' => '203.0.113.12', 'REQUEST_URI' => '/'],
