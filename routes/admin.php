@@ -109,7 +109,7 @@ $router->post('/admin/themes/builder/preset', static fn(): Response => (new Them
 $router->post('/admin/themes/activate', static fn(): Response => (new ThemeController($connection, $security))->activate(Request::fromGlobals()));
 $router->post('/admin/themes/customize', static fn(): Response => (new ThemeController($connection, $security))->customize(Request::fromGlobals()));
 $router->post('/admin/themes/upload', static fn(): Response => (new ThemeController($connection, $security))->upload(Request::fromGlobals()));
-$router->get('/admin/addons', static fn(): Response => (new AddonsController($connection, $security))->index(Request::fromGlobals()));
+$router->get('/admin/addons', static fn(): Response => (new AddonsController($connection, $security))->index(Request::fromGlobals()));\n$router->get('/admin/marketplace', static fn(): Response => (new MarketplaceController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/addons/upload', static fn(): Response => (new AddonsController($connection, $security))->install(Request::fromGlobals()));
 $router->post('/admin/addons/inspect', static fn(): Response => (new AddonsController($connection, $security))->inspect(Request::fromGlobals()));
 $router->post('/admin/addons/rollback', static fn(): Response => (new AddonsController($connection, $security))->rollback(Request::fromGlobals()));
