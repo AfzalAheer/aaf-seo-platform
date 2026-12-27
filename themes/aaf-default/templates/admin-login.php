@@ -4,6 +4,9 @@ declare(strict_types=1);
 $csrf = htmlspecialchars((string) ($_SESSION['_aaf_csrf'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $error = htmlspecialchars((string) ($_SESSION['_flash_error'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $cspNonce = htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$appConfig = require dirname(__DIR__, 3) . '/config/app.php';
+$appName = htmlspecialchars((string) ($appConfig['name'] ?? 'AAF SEO Platform'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$appVersion = htmlspecialchars((string) ($appConfig['version'] ?? 'Unknown'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 unset($_SESSION['_flash_error']);
 ?>
 <!doctype html>
@@ -13,8 +16,8 @@ unset($_SESSION['_flash_error']);
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#071d18">
-  <title>Admin sign in · AAF Control Center</title>
-  <style>
+  <title>Admin sign in · <?= $appName ?></title>
+  <style nonce="<?= $cspNonce ?>">
     :root {
       color-scheme: light;
       --ink: #142a23;
@@ -168,23 +171,23 @@ unset($_SESSION['_flash_error']);
     <aside class="story-panel" aria-label="AAF Control Center">
       <a class="brand" href="/" aria-label="AAF home">
         <span class="brand-mark" aria-hidden="true">A</span>
-        <span><span class="brand-name">AAF Platform</span><span class="brand-caption">Control Center</span></span>
+        <span><span class="brand-name"><?= $appName ?></span><span class="brand-caption">ADMIN CONSOLE · v<?= $appVersion ?></span></span>
       </a>
       <div>
         <div class="story-copy">
           <span class="eyebrow">Administrator workspace</span>
           <h1>One clear view of your platform.</h1>
-          <p>Manage your tools, understand performance, and keep your site operations moving from one secure workspace.</p>
+          <p>Your platform, tools and performance — managed from one secure workspace.</p>
         </div>
         <div class="preview" aria-hidden="true">
-          <div class="preview-top"><span>Workspace activity</span><span><i class="live-dot"></i>Overview</span></div>
+          <div class="preview-top"><span>Platform overview</span><span><i class="live-dot"></i>Ready</span></div>
           <div class="preview-bars">
             <span style="height:34%"></span><span style="height:51%"></span><span style="height:43%"></span><span style="height:69%"></span><span style="height:58%"></span><span style="height:82%"></span><span style="height:72%"></span><span style="height:94%"></span><span style="height:76%"></span><span style="height:100%"></span><span style="height:87%"></span><span style="height:96%"></span>
           </div>
-          <div class="preview-foot"><span>Analytics at a glance</span><span>AAF · Admin</span></div>
+          <div class="preview-foot"><span>One workspace. Total control.</span><span>AAF v<?= $appVersion ?></span></div>
         </div>
       </div>
-      <div class="story-foot">A focused workspace for better site operations.</div>
+      <div class="story-foot">Secure access for platform administrators.</div>
     </aside>
 
     <section class="form-panel" aria-labelledby="login-title">
@@ -193,9 +196,9 @@ unset($_SESSION['_flash_error']);
           <span class="brand-mark" aria-hidden="true">A</span>
           <span><span class="brand-name">AAF Platform</span><span class="brand-caption">Control Center</span></span>
         </a>
-        <p class="form-kicker">Secure administrator access</p>
+        <p class="form-kicker">ADMINISTRATOR SIGN IN</p>
         <h2 id="login-title">Welcome back</h2>
-        <p class="form-intro">Sign in with your administrator credentials to continue.</p>
+        <p class="form-intro">Sign in to continue to your dashboard.</p>
 
         <div class="security-note">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 19 6v5c0 4.7-2.8 8-7 10-4.2-2-7-5.3-7-10V6l7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -216,26 +219,21 @@ unset($_SESSION['_flash_error']);
             <input type="email" id="email" name="email" placeholder="name@yourdomain.com" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required autofocus>
           </div>
           <div class="field">
-            <div class="field-head"><label for="password">Password</label><span class="field-hint">Keep it private</span></div>
+            <div class="field-head"><label for="password">Password</label></div>
             <div class="input-wrap">
               <input class="password-input" type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
               <button class="reveal-password" type="button" id="toggle-password" aria-controls="password" aria-pressed="false">Show</button>
             </div>
           </div>
-          <div class="field">
-            <div class="field-head"><label for="code">Authenticator code</label><span class="field-hint">Optional</span></div>
-            <input type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="32" placeholder="Enter code if 2-step verification is enabled">
-          </div>
-          <p class="totp-help">If two-step verification is enabled for your account, enter the current code from your authenticator app.</p>
           <button class="submit-button" type="submit">
             <span>Sign in to dashboard</span>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
         </form>
 
-        <div class="form-meta"><span>Authorized administrators only</span><a href="/password/reset">Forgot password?</a></div>
+        <div class="form-meta"><span></span><a href="/password/reset">Forgot password?</a></div>
         <div class="divider"></div>
-        <div class="bottom-links"><a class="back-link" href="/">← Back to website</a><span>AAF Platform · Admin Portal</span></div>
+        <div class="bottom-links"><a class="back-link" href="/">← Back to website</a><span><?= $appName ?> · v<?= $appVersion ?></span></div>
       </div>
     </section>
   </main>
