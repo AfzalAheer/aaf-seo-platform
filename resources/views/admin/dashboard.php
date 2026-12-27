@@ -89,20 +89,20 @@ $viewsAreaPath = $viewsLinePath !== '' ? "{$viewsLinePath} L {$chartPointsViews[
 $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUnique[count($chartPointsUnique) - 1]['x']} {$baseLineY} L {$chartPointsUnique[0]['x']} {$baseLineY} Z" : '';
 ?>
 <style nonce="<?= $cspNonce ?>">
-    .atoz-breadcrumb {
+    .afzalaheer-breadcrumb {
         display: flex;
         align-items: center;
         gap: 6px;
         font-size: 12px;
         color: var(--muted);
     }
-    .atoz-breadcrumb a { text-decoration: none; color: var(--brand); font-weight: 600; }
-    .atoz-page-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-    .atoz-page-title h1 { margin: 0; font-size: 23px; font-weight: 600; }
-    .atoz-page-title small { color: var(--muted); font-size: 14px; font-weight: 400; }
+    .afzalaheer-breadcrumb a { text-decoration: none; color: var(--brand); font-weight: 600; }
+    .afzalaheer-page-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .afzalaheer-page-title h1 { margin: 0; font-size: 23px; font-weight: 600; }
+    .afzalaheer-page-title small { color: var(--muted); font-size: 14px; font-weight: 400; }
 
-    /* AtoZ 4 Small-Box KPI Cards */
-    .atoz-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
+    /* AfzalAheer 4 Small-Box KPI Cards */
+    .afzalaheer-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
     .small-box {
         position: relative;
         border-radius: 3px;
@@ -154,8 +154,8 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
     }
     .small-box-footer:hover { background: rgba(0, 0, 0, 0.20); color: #ffffff; }
 
-    /* AtoZ Boxed Panels */
-    .atoz-box {
+    /* AfzalAheer Boxed Panels */
+    .afzalaheer-box {
         background: var(--surface);
         border: 1px solid var(--border-light, var(--border));
         border-top: 3px solid #3c8dbc;
@@ -164,15 +164,15 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         margin-bottom: 18px;
         overflow: hidden;
     }
-    .atoz-box.box-success { border-top-color: #00a65a; }
-    .atoz-box.box-info { border-top-color: #00c0ef; }
-    .atoz-box.box-warning { border-top-color: #f39c12; }
-    .atoz-box.box-danger { border-top-color: #dd4b39; }
-    .atoz-box.collapsed .atoz-box-body,
-    .atoz-box.collapsed .atoz-box-footer,
-    .atoz-box.collapsed .table-wrap,
-    .atoz-box.collapsed .ext-pill-row { display: none; }
-    .atoz-box-header {
+    .afzalaheer-box.box-success { border-top-color: #00a65a; }
+    .afzalaheer-box.box-info { border-top-color: #00c0ef; }
+    .afzalaheer-box.box-warning { border-top-color: #f39c12; }
+    .afzalaheer-box.box-danger { border-top-color: #dd4b39; }
+    .afzalaheer-box.collapsed .afzalaheer-box-body,
+    .afzalaheer-box.collapsed .afzalaheer-box-footer,
+    .afzalaheer-box.collapsed .table-wrap,
+    .afzalaheer-box.collapsed .ext-pill-row { display: none; }
+    .afzalaheer-box-header {
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -180,9 +180,9 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         padding: 11px 15px;
         border-bottom: 1px solid var(--border-light, var(--border));
     }
-    .atoz-box-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .atoz-box-title h2 { margin: 0; font-size: 15.5px; font-weight: 600; }
-    .atoz-box-tools { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .afzalaheer-box-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .afzalaheer-box-title h2 { margin: 0; font-size: 15.5px; font-weight: 600; }
+    .afzalaheer-box-tools { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .box-collapse-btn {
         width: 26px;
         height: 26px;
@@ -195,8 +195,8 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         font-size: 15px;
     }
     .box-collapse-btn:hover { background: var(--surface-2); color: var(--text); }
-    .atoz-box-body { padding: 15px; }
-    .atoz-box-footer {
+    .afzalaheer-box-body { padding: 15px; }
+    .afzalaheer-box-footer {
         padding: 10px 15px;
         border-top: 1px solid var(--border-light, var(--border));
         background: var(--surface-2);
@@ -210,17 +210,17 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
     }
 
     /* SVG Area Chart */
-    .atoz-chart-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 10px; font-size: 12.5px; color: var(--muted); }
-    .atoz-chart-legend span { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
-    .atoz-chart-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; background: #00c0ef; }
-    .atoz-chart-legend i.unique { background: #00a65a; }
-    .atoz-chart-stage { position: relative; width: 100%; }
-    .atoz-area-svg { width: 100%; height: auto; display: block; overflow: visible; }
-    .atoz-grid-line { stroke: var(--border-light, var(--border)); stroke-width: 1; }
-    .atoz-axis-text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
-    .atoz-chart-dot { cursor: pointer; transition: r .15s ease; }
-    .atoz-chart-dot:hover { r: 6; }
-    .atoz-chart-tooltip {
+    .afzalaheer-chart-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 10px; font-size: 12.5px; color: var(--muted); }
+    .afzalaheer-chart-legend span { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+    .afzalaheer-chart-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; background: #00c0ef; }
+    .afzalaheer-chart-legend i.unique { background: #00a65a; }
+    .afzalaheer-chart-stage { position: relative; width: 100%; }
+    .afzalaheer-area-svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .afzalaheer-grid-line { stroke: var(--border-light, var(--border)); stroke-width: 1; }
+    .afzalaheer-axis-text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+    .afzalaheer-chart-dot { cursor: pointer; transition: r .15s ease; }
+    .afzalaheer-chart-dot:hover { r: 6; }
+    .afzalaheer-chart-tooltip {
         position: absolute;
         pointer-events: none;
         display: none;
@@ -234,12 +234,12 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
         white-space: nowrap;
     }
-    .atoz-chart-tooltip.visible { display: block; }
-    .atoz-chart-table-wrap { margin-top: 14px; border-top: 1px solid var(--border-light, var(--border)); padding-top: 10px; }
-    .atoz-chart-table-wrap summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--brand); }
+    .afzalaheer-chart-tooltip.visible { display: block; }
+    .afzalaheer-chart-table-wrap { margin-top: 14px; border-top: 1px solid var(--border-light, var(--border)); padding-top: 10px; }
+    .afzalaheer-chart-table-wrap summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--brand); }
 
     /* Pills & Badges */
-    .atoz-badge {
+    .afzalaheer-badge {
         display: inline-flex;
         align-items: center;
         gap: 4px;
@@ -250,11 +250,11 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         background: #3c8dbc;
         color: #ffffff;
     }
-    .atoz-badge.green { background: #00a65a; }
-    .atoz-badge.aqua { background: #00c0ef; }
-    .atoz-badge.yellow { background: #f39c12; }
-    .atoz-badge.red { background: #dd4b39; }
-    .atoz-badge.neutral { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .afzalaheer-badge.green { background: #00a65a; }
+    .afzalaheer-badge.aqua { background: #00c0ef; }
+    .afzalaheer-badge.yellow { background: #f39c12; }
+    .afzalaheer-badge.red { background: #dd4b39; }
+    .afzalaheer-badge.neutral { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
     .tool-link { color: var(--brand); text-decoration: none; font-weight: 600; }
     .tool-link:hover { text-decoration: underline; }
 
@@ -284,10 +284,10 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
     [data-theme="dark"] .update-callout { background: rgba(0, 166, 90, 0.14); color: #a7f3d0; border-color: rgba(0, 166, 90, 0.3); }
 
     @media (max-width: 1100px) {
-        .atoz-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .afzalaheer-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 600px) {
-        .atoz-kpi-grid, .dashboard-stat-grid, .dashboard-quick-grid { grid-template-columns: 1fr; }
+        .afzalaheer-kpi-grid, .dashboard-stat-grid, .dashboard-quick-grid { grid-template-columns: 1fr; }
     }
 </style>
 
@@ -308,11 +308,11 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
 
 <div class="page-header">
     <div>
-        <div class="atoz-page-title">
+        <div class="afzalaheer-page-title">
             <h1>Dashboard</h1>
             <small>Control panel</small>
         </div>
-        <div class="atoz-breadcrumb" style="margin-top:4px">
+        <div class="afzalaheer-breadcrumb" style="margin-top:4px">
             <a href="/admin">Home</a>
             <span aria-hidden="true">&rsaquo;</span>
             <span>Dashboard</span>
@@ -325,7 +325,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
 </div>
 
 <?php if (!empty($canViewAnalytics) || !empty($canViewUsers)): ?>
-<section class="atoz-kpi-grid" id="live-stats" aria-label="Website and account metrics">
+<section class="afzalaheer-kpi-grid" id="live-stats" aria-label="Website and account metrics">
     <?php if (!empty($canViewAnalytics)): ?>
     <article class="small-box bg-aqua">
         <div class="inner">
@@ -383,32 +383,32 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
 <?php endif; ?>
 
 <?php if (!empty($canViewAnalytics)): ?>
-<section class="atoz-box box-info" id="analytics">
-    <header class="atoz-box-header">
-        <div class="atoz-box-title">
+<section class="afzalaheer-box box-info" id="analytics">
+    <header class="afzalaheer-box-header">
+        <div class="afzalaheer-box-title">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
             <h2>Pageviews History</h2>
         </div>
-        <div class="atoz-box-tools">
+        <div class="afzalaheer-box-tools">
             <span class="panel-tag">Last 7 UTC Days</span>
             <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
         </div>
     </header>
-    <div class="atoz-box-body">
+    <div class="afzalaheer-box-body">
         <?php if (!empty($dailyTrend)): ?>
             <p class="muted-copy">Seven-day comparison of daily public pageviews and unique visitors.</p>
-            <div class="atoz-chart-legend" aria-label="Chart legend">
+            <div class="afzalaheer-chart-legend" aria-label="Chart legend">
                 <span><i aria-hidden="true"></i> Pageviews</span>
                 <span><i class="unique" aria-hidden="true"></i> Unique visitors</span>
             </div>
-            <div class="atoz-chart-stage">
-                <svg class="atoz-area-svg" viewBox="0 0 <?= $svgW ?> <?= $svgH ?>" role="img" aria-label="Seven-day SVG area chart of daily public pageviews and unique visitors">
+            <div class="afzalaheer-chart-stage">
+                <svg class="afzalaheer-area-svg" viewBox="0 0 <?= $svgW ?> <?= $svgH ?>" role="img" aria-label="Seven-day SVG area chart of daily public pageviews and unique visitors">
                     <defs>
-                        <linearGradient id="atozViewsGrad" x1="0" y1="0" x2="0" y2="1">
+                        <linearGradient id="afzalaheerViewsGrad" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stop-color="#00c0ef" stop-opacity="0.38"/>
                             <stop offset="100%" stop-color="#00c0ef" stop-opacity="0.03"/>
                         </linearGradient>
-                        <linearGradient id="atozUniqueGrad" x1="0" y1="0" x2="0" y2="1">
+                        <linearGradient id="afzalaheerUniqueGrad" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stop-color="#00a65a" stop-opacity="0.32"/>
                             <stop offset="100%" stop-color="#00a65a" stop-opacity="0.03"/>
                         </linearGradient>
@@ -418,24 +418,24 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                         $gy = round($padT + (($g / 4) * $plotH), 1);
                         $gVal = (int) round($maxTrend - (($g / 4) * $maxTrend));
                         ?>
-                        <line class="atoz-grid-line" x1="<?= $padL ?>" y1="<?= $gy ?>" x2="<?= $svgW - $padR ?>" y2="<?= $gy ?>"/>
-                        <text class="atoz-axis-text" x="<?= $padL - 8 ?>" y="<?= $gy + 4 ?>" text-anchor="end"><?= number_format($gVal) ?></text>
+                        <line class="afzalaheer-grid-line" x1="<?= $padL ?>" y1="<?= $gy ?>" x2="<?= $svgW - $padR ?>" y2="<?= $gy ?>"/>
+                        <text class="afzalaheer-axis-text" x="<?= $padL - 8 ?>" y="<?= $gy + 4 ?>" text-anchor="end"><?= number_format($gVal) ?></text>
                     <?php endfor; ?>
 
                     <?php if ($viewsAreaPath !== ''): ?>
-                        <path d="<?= htmlspecialchars($viewsAreaPath, ENT_QUOTES, 'UTF-8') ?>" fill="url(#atozViewsGrad)"/>
+                        <path d="<?= htmlspecialchars($viewsAreaPath, ENT_QUOTES, 'UTF-8') ?>" fill="url(#afzalaheerViewsGrad)"/>
                         <path d="<?= htmlspecialchars($viewsLinePath, ENT_QUOTES, 'UTF-8') ?>" fill="none" stroke="#00c0ef" stroke-width="2.5" stroke-linecap="round"/>
                     <?php endif; ?>
                     <?php if ($uniqueAreaPath !== ''): ?>
-                        <path d="<?= htmlspecialchars($uniqueAreaPath, ENT_QUOTES, 'UTF-8') ?>" fill="url(#atozUniqueGrad)"/>
+                        <path d="<?= htmlspecialchars($uniqueAreaPath, ENT_QUOTES, 'UTF-8') ?>" fill="url(#afzalaheerUniqueGrad)"/>
                         <path d="<?= htmlspecialchars($uniqueLinePath, ENT_QUOTES, 'UTF-8') ?>" fill="none" stroke="#00a65a" stroke-width="2.5" stroke-linecap="round"/>
                     <?php endif; ?>
 
                     <?php foreach ($chartPointsViews as $idx => $pt): ?>
                         <?php $ptU = $chartPointsUnique[$idx]; ?>
-                        <text class="atoz-axis-text" x="<?= $pt['x'] ?>" y="<?= $svgH - 10 ?>" text-anchor="middle"><?= htmlspecialchars($pt['label'], ENT_QUOTES, 'UTF-8') ?></text>
+                        <text class="afzalaheer-axis-text" x="<?= $pt['x'] ?>" y="<?= $svgH - 10 ?>" text-anchor="middle"><?= htmlspecialchars($pt['label'], ENT_QUOTES, 'UTF-8') ?></text>
                         <circle
-                            class="atoz-chart-dot"
+                            class="afzalaheer-chart-dot"
                             cx="<?= $pt['x'] ?>"
                             cy="<?= $pt['y'] ?>"
                             r="4"
@@ -450,7 +450,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                             <title><?= htmlspecialchars($pt['date'] . ': ' . number_format($pt['val']) . ' pageviews, ' . number_format($pt['unique']) . ' unique visitors', ENT_QUOTES, 'UTF-8') ?></title>
                         </circle>
                         <circle
-                            class="atoz-chart-dot"
+                            class="afzalaheer-chart-dot"
                             cx="<?= $ptU['x'] ?>"
                             cy="<?= $ptU['y'] ?>"
                             r="4"
@@ -466,10 +466,10 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                         </circle>
                     <?php endforeach; ?>
                 </svg>
-                <div class="atoz-chart-tooltip" id="atozChartTooltip" role="status"></div>
+                <div class="afzalaheer-chart-tooltip" id="afzalaheerChartTooltip" role="status"></div>
             </div>
 
-            <details class="atoz-chart-table-wrap" open>
+            <details class="afzalaheer-chart-table-wrap" open>
                 <summary>Exact daily traffic totals (UTC)</summary>
                 <div class="table-wrap" style="margin-top:8px">
                     <table>
@@ -490,24 +490,24 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
             <p class="empty-state">Trend data is not available yet.</p>
         <?php endif; ?>
     </div>
-    <div class="atoz-box-footer">
+    <div class="afzalaheer-box-footer">
         <span>Unique visitors are estimates based on rotating, one-day HMAC session identifiers.</span>
         <span>30-day retention</span>
     </div>
 </section>
 <?php else: ?>
-<section class="atoz-box"><div class="atoz-box-body"><p class="empty-state">Analytics details are not available to your administrator role.</p></div></section>
+<section class="afzalaheer-box"><div class="afzalaheer-box-body"><p class="empty-state">Analytics details are not available to your administrator role.</p></div></section>
 <?php endif; ?>
 
 <section class="grid-2">
     <?php if (!empty($canViewAnalytics)): ?>
-    <article class="atoz-box box-success" id="recent-access">
-        <header class="atoz-box-header">
-            <div class="atoz-box-title">
+    <article class="afzalaheer-box box-success" id="recent-access">
+        <header class="afzalaheer-box-header">
+            <div class="afzalaheer-box-title">
                 <h2>Recent Access History</h2>
             </div>
-            <div class="atoz-box-tools">
-                <span class="atoz-badge green">Live</span>
+            <div class="afzalaheer-box-tools">
+                <span class="afzalaheer-badge green">Live</span>
                 <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
             </div>
         </header>
@@ -526,8 +526,8 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                     ?>
                     <tr>
                         <td><a class="tool-link" href="<?= htmlspecialchars($toolHref, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($displayTool, ENT_QUOTES, 'UTF-8') ?></a></td>
-                        <td><span class="atoz-badge neutral"><?= htmlspecialchars($username !== '' ? $username : 'Guest', ENT_QUOTES, 'UTF-8') ?></span></td>
-                        <td><span class="atoz-badge aqua"><?= htmlspecialchars($country !== '' ? $country : '—', ENT_QUOTES, 'UTF-8') ?></span></td>
+                        <td><span class="afzalaheer-badge neutral"><?= htmlspecialchars($username !== '' ? $username : 'Guest', ENT_QUOTES, 'UTF-8') ?></span></td>
+                        <td><span class="afzalaheer-badge aqua"><?= htmlspecialchars($country !== '' ? $country : '—', ENT_QUOTES, 'UTF-8') ?></span></td>
                         <td><?= htmlspecialchars((string) ($visit['created_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
                     </tr>
                 <?php endforeach; ?>
@@ -537,7 +537,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                 </tbody>
             </table>
         </div>
-        <div class="atoz-box-footer">
+        <div class="afzalaheer-box-footer">
             <span>Public page &amp; SEO tool visits</span>
             <span>Visitor IPs redacted</span>
         </div>
@@ -546,12 +546,12 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
 </section>
 <?php if (!empty($canViewAuthHistory)): ?>
 <section class="panel dashboard-recent">
-        <header class="atoz-box-header">
-            <div class="atoz-box-title">
+        <header class="afzalaheer-box-header">
+            <div class="afzalaheer-box-title">
                 <h2>Administrator login history</h2>
             </div>
-            <div class="atoz-box-tools">
-                <span class="atoz-badge yellow">Latest 9</span>
+            <div class="afzalaheer-box-tools">
+                <span class="afzalaheer-badge yellow">Latest 9</span>
                 <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
             </div>
         </header>
@@ -570,11 +570,11 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                         <td><?= htmlspecialchars((string) ($login['name'] ?? 'Administrator account'), ENT_QUOTES, 'UTF-8') ?></td>
                         <td><?= htmlspecialchars((string) ($login['created_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
                         <td>
-                            <span class="atoz-badge <?= $isFailure ? 'red' : 'green' ?>" title="<?= htmlspecialchars($eventLabel, ENT_QUOTES, 'UTF-8') ?>">
+                            <span class="afzalaheer-badge <?= $isFailure ? 'red' : 'green' ?>" title="<?= htmlspecialchars($eventLabel, ENT_QUOTES, 'UTF-8') ?>">
                                 <?= htmlspecialchars($eventLabel, ENT_QUOTES, 'UTF-8') ?><small style="display:block;margin-top:2px"><?= htmlspecialchars($methodLabel, ENT_QUOTES, 'UTF-8') ?></small>
                             </span>
                         </td>
-                        <td><span class="atoz-badge neutral"><?= htmlspecialchars((string) ($login['country'] ?? 'Protected'), ENT_QUOTES, 'UTF-8') ?></span></td>
+                        <td><span class="afzalaheer-badge neutral"><?= htmlspecialchars((string) ($login['country'] ?? 'Protected'), ENT_QUOTES, 'UTF-8') ?></span></td>
                         <td>
                             <span style="display:inline-flex;align-items:center;gap:5px">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
@@ -591,22 +591,22 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                 </tbody>
             </table>
         </div>
-        <div class="atoz-box-footer">
+        <div class="afzalaheer-box-footer">
             <span>Network addresses &amp; raw browser strings are redacted.</span>
         </div>
     </section>
     <?php endif; ?>
 <?php if (!empty($canViewAnalytics)): ?>
 <section class="grid-2" id="top-analytics">
-    <article class="atoz-box">
-        <header class="atoz-box-header">
-            <div class="atoz-box-title"><h2>Top Pages &amp; Tools Today</h2></div>
-            <div class="atoz-box-tools">
-                <span class="atoz-badge">Today</span>
+    <article class="afzalaheer-box">
+        <header class="afzalaheer-box-header">
+            <div class="afzalaheer-box-title"><h2>Top Pages &amp; Tools Today</h2></div>
+            <div class="afzalaheer-box-tools">
+                <span class="afzalaheer-badge">Today</span>
                 <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
             </div>
         </header>
-        <div class="atoz-box-body">
+        <div class="afzalaheer-box-body">
             <h3 class="mini-heading">Most visited pages</h3>
             <?php if (!empty($analytics['top_pages'])): ?>
                 <div class="rank-list" style="margin-bottom:18px">
@@ -627,15 +627,15 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         </div>
     </article>
 
-    <article class="atoz-box">
-        <header class="atoz-box-header">
-            <div class="atoz-box-title"><h2>Audience &amp; Traffic Sources</h2></div>
-            <div class="atoz-box-tools">
-                <span class="atoz-badge aqua">Today</span>
+    <article class="afzalaheer-box">
+        <header class="afzalaheer-box-header">
+            <div class="afzalaheer-box-title"><h2>Audience &amp; Traffic Sources</h2></div>
+            <div class="afzalaheer-box-tools">
+                <span class="afzalaheer-badge aqua">Today</span>
                 <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
             </div>
         </header>
-        <div class="atoz-box-body">
+        <div class="afzalaheer-box-body">
             <h3 class="mini-heading">Top countries</h3>
             <?php if (!empty($analytics['countries'])): ?>
                 <div class="country-list"><?php foreach ($analytics['countries'] as $country => $count): ?><div><span><?= htmlspecialchars((string) $country, ENT_QUOTES, 'UTF-8') ?></span><strong><?= number_format((int) $count) ?></strong></div><?php endforeach; ?></div>
@@ -655,10 +655,10 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
 
 <section class="grid-2">
     <?php if (!empty($canViewDiagnostics)): ?>
-    <article class="atoz-box box-danger">
-        <header class="atoz-box-header">
-            <div class="atoz-box-title"><h2>Runtime environment</h2></div>
-            <div class="atoz-box-tools">
+    <article class="afzalaheer-box box-danger">
+        <header class="afzalaheer-box-header">
+            <div class="afzalaheer-box-title"><h2>Runtime environment</h2></div>
+            <div class="afzalaheer-box-tools">
                 <a class="button secondary" style="min-height:28px;font-size:12px" href="/admin/diagnostics">PHP Information</a>
                 <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
             </div>
@@ -666,13 +666,13 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         <div class="table-wrap">
             <table>
                 <tbody>
-                    <tr><td>Server IP</td><td><span class="atoz-badge neutral">Redacted (Security Policy)</span></td></tr>
+                    <tr><td>Server IP</td><td><span class="afzalaheer-badge neutral">Redacted (Security Policy)</span></td></tr>
                     <tr><td>Server Disk Space</td><td><strong><?= $formatDashboardBytes($serverSnapshot['disk_total_bytes'] ?? null) ?></strong></td></tr>
                     <tr><td>Free Disk Space</td><td><strong><?= $formatDashboardBytes($serverSnapshot['disk_free_bytes'] ?? null) ?></strong></td></tr>
                     <tr><td>Disk Space used by Script</td><td><strong><?= ($serverSnapshot['storage_status'] ?? '') === 'available' ? $formatDashboardBytes($serverSnapshot['storage_bytes'] ?? null) : (($serverSnapshot['storage_status'] ?? '') === 'limit_reached' ? 'Scan limit reached' : 'Not available') ?></strong></td></tr>
                     <tr><td>Memory Used</td><td><strong><?= $formatDashboardBytes($memoryUsedBytes) ?></strong></td></tr>
                     <tr><td>Current CPU Load</td><td><strong><?= htmlspecialchars((string) $cpuLoadValue, ENT_QUOTES, 'UTF-8') ?></strong></td></tr>
-                    <tr><td>PHP Version</td><td><span class="atoz-badge green"><?= htmlspecialchars((string) ($serverSnapshot['php_version'] ?? PHP_VERSION), ENT_QUOTES, 'UTF-8') ?></span></td></tr>
+                    <tr><td>PHP Version</td><td><span class="afzalaheer-badge green"><?= htmlspecialchars((string) ($serverSnapshot['php_version'] ?? PHP_VERSION), ENT_QUOTES, 'UTF-8') ?></span></td></tr>
                     <tr><td>MySQL / MariaDB Version</td><td><strong><?= htmlspecialchars((string) ($serverSnapshot['database_version'] ?? 'Not reported'), ENT_QUOTES, 'UTF-8') ?></strong> <small style="color:var(--muted)">(<?= htmlspecialchars((string) ($serverSnapshot['database_driver'] ?? 'Unknown'), ENT_QUOTES, 'UTF-8') ?>)</small></td></tr>
                     <tr><td>Database Size</td><td><strong><?= $formatDashboardBytes($databaseSizeBytes) ?></strong></td></tr>
                     <tr><td>Storage Writable</td><td><span class="status <?= !empty($serverSnapshot['storage_writable']) ? 'active' : 'pending' ?>"><?= !empty($serverSnapshot['storage_writable']) ? 'Yes' : 'No / unavailable' ?></span></td></tr>
@@ -681,21 +681,21 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         </div>
         <div class="ext-pill-row">
             <?php foreach (($serverSnapshot['extensions'] ?? []) as $extension => $available): ?>
-                <span class="atoz-badge <?= $available ? 'green' : 'yellow' ?>"><?= htmlspecialchars((string) $extension, ENT_QUOTES, 'UTF-8') ?>: <?= $available ? 'OK' : 'Missing' ?></span>
+                <span class="afzalaheer-badge <?= $available ? 'green' : 'yellow' ?>"><?= htmlspecialchars((string) $extension, ENT_QUOTES, 'UTF-8') ?>: <?= $available ? 'OK' : 'Missing' ?></span>
             <?php endforeach; ?>
         </div>
     </article>
     <?php endif; ?>
 
-    <article class="atoz-box box-success">
-        <header class="atoz-box-header">
-            <div class="atoz-box-title"><h2>Latest New Users &amp; Platform Snapshot</h2></div>
-            <div class="atoz-box-tools">
+    <article class="afzalaheer-box box-success">
+        <header class="afzalaheer-box-header">
+            <div class="afzalaheer-box-title"><h2>Latest New Users &amp; Platform Snapshot</h2></div>
+            <div class="afzalaheer-box-tools">
                 <?php if (!empty($canViewUsers)): ?><a class="button secondary" style="min-height:28px;font-size:12px" href="/admin/users">Manage users</a><?php endif; ?>
                 <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
             </div>
         </header>
-        <div class="atoz-box-body">
+        <div class="afzalaheer-box-body">
             <?php if (!empty($canViewUsers) || !empty($canViewTools) || !empty($canViewBlog) || !empty($canViewAudit)): ?>
             <div class="dashboard-stat-grid">
                 <?php if (!empty($canViewUsers)): ?>
@@ -755,10 +755,10 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
 
 <section class="grid-2">
     <?php if (!empty($canViewAudit)): ?>
-    <article class="atoz-box">
-        <header class="atoz-box-header">
-            <div class="atoz-box-title"><h2>Recent Admin Activity</h2></div>
-            <div class="atoz-box-tools">
+    <article class="afzalaheer-box">
+        <header class="afzalaheer-box-header">
+            <div class="afzalaheer-box-title"><h2>Recent Admin Activity</h2></div>
+            <div class="afzalaheer-box-tools">
                 <a class="button secondary" style="min-height:28px;font-size:12px" href="/admin/audit">View all</a>
                 <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
             </div>
@@ -767,7 +767,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
             <table>
                 <thead><tr><th>Action</th><th>Area</th><th>Time (UTC)</th></tr></thead>
                 <tbody>
-                <?php foreach ($recentAudit as $event): ?><tr><td><?= htmlspecialchars((string) ($event['action'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td><td><span class="atoz-badge neutral"><?= htmlspecialchars((string) ($event['entity_type'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span></td><td><?= htmlspecialchars((string) ($event['created_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td></tr><?php endforeach; ?>
+                <?php foreach ($recentAudit as $event): ?><tr><td><?= htmlspecialchars((string) ($event['action'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td><td><span class="afzalaheer-badge neutral"><?= htmlspecialchars((string) ($event['entity_type'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span></td><td><?= htmlspecialchars((string) ($event['created_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td></tr><?php endforeach; ?>
                 <?php if (!empty($recentAuditError)): ?>
                     <tr><td colspan="3" class="empty-state">Recent administrative activity is temporarily unavailable.</td></tr>
                 <?php elseif (empty($recentAudit)): ?>
@@ -779,15 +779,15 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
     </article>
     <?php endif; ?>
 
-    <article class="atoz-box box-info">
-        <header class="atoz-box-header">
-            <div class="atoz-box-title"><h2>Latest release announcements</h2></div>
-            <div class="atoz-box-tools">
-                <span class="atoz-badge">Signed update feed</span>
+    <article class="afzalaheer-box box-info">
+        <header class="afzalaheer-box-header">
+            <div class="afzalaheer-box-title"><h2>Latest release announcements</h2></div>
+            <div class="afzalaheer-box-tools">
+                <span class="afzalaheer-badge">Signed update feed</span>
                 <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
             </div>
         </header>
-        <div class="atoz-box-body">
+        <div class="afzalaheer-box-body">
             <?php if (is_array($releaseAnnouncement)): ?>
                 <h3 style="margin:0 0 6px;font-size:16px"><?= htmlspecialchars('AAF ' . (string) $releaseAnnouncement['version'], ENT_QUOTES, 'UTF-8') ?></h3>
                 <p style="margin:0 0 6px;color:var(--muted);font-size:12.5px">Installed: <strong><?= htmlspecialchars((string) ($releaseAnnouncement['installed_version'] ?? 'Unknown'), ENT_QUOTES, 'UTF-8') ?></strong> · Verified latest: <strong><?= htmlspecialchars((string) $releaseAnnouncement['version'], ENT_QUOTES, 'UTF-8') ?></strong></p>
@@ -825,7 +825,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
   // Box minimize / expand toggles
   document.querySelectorAll('[data-box-collapse]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const box = btn.closest('.atoz-box');
+      const box = btn.closest('.afzalaheer-box');
       if (!box) return;
       const collapsed = box.classList.toggle('collapsed');
       btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
@@ -834,8 +834,8 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
   });
 
   // Interactive SVG area chart hover / focus tooltip
-  const tooltip = document.getElementById('atozChartTooltip');
-  const stage = tooltip?.closest('.atoz-chart-stage');
+  const tooltip = document.getElementById('afzalaheerChartTooltip');
+  const stage = tooltip?.closest('.afzalaheer-chart-stage');
   if (tooltip && stage) {
     const showTip = el => {
       const date = el.getAttribute('data-chart-date') || '';
@@ -851,7 +851,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
       tooltip.classList.add('visible');
     };
     const hideTip = () => tooltip.classList.remove('visible');
-    stage.querySelectorAll('.atoz-chart-dot').forEach(dot => {
+    stage.querySelectorAll('.afzalaheer-chart-dot').forEach(dot => {
       dot.addEventListener('mouseenter', () => showTip(dot));
       dot.addEventListener('focus', () => showTip(dot));
       dot.addEventListener('mouseleave', hideTip);
