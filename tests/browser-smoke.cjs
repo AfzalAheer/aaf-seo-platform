@@ -258,7 +258,7 @@ const { chromium } = require('playwright');
       record(await page.getByRole('heading', { name: 'Administrator login history' }).isVisible(), 'Permission-gated administrator login history panel is missing.');
       record((await page.locator('body').innerText()).includes('Successful sign-in'), 'Successful admin login was not recorded in the dashboard auth event stream.');
       const adminSearch = page.locator('#adminSearch');
-      await adminSearch.fill('Analytics');
+      await adminSearch.fill('Dashboard Overview');
       await adminSearch.press('Enter');
       await page.waitForFunction(() => window.location.hash === '#analytics', undefined, { timeout: 10000 });
       const analyticsNav = page.locator('.sidebar a[href="/admin#analytics"]');
