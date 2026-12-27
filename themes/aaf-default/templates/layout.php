@@ -50,24 +50,11 @@ function aaf_default_layout(string $title, string $content, string $description 
     $descriptionText = htmlspecialchars($description, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $csrfToken = htmlspecialchars((string) ($_SESSION['_aaf_csrf'] ?? ''), ENT_QUOTES, 'UTF-8');
     $year = date('Y');
-    $baseUrl = rtrim(aaf_base_url(), '/');
-    $baseParts = parse_url($baseUrl);
-    $runtimeEnvironment = strtolower((string) (getenv('APP_ENV') ?: ($_ENV['APP_ENV'] ?? 'local')));
-    $localRuntimeBypass = in_array($runtimeEnvironment, ['local', 'testing', 'development'], true);
-    if (!$localRuntimeBypass && is_array($baseParts) && isset($baseParts['host'])) {
-        $baseHost = strtolower((string) $baseParts['host']);
-        $baseHost = preg_replace('/^www\\./i', '', $baseHost) ?? $baseHost;
-        $canonicalHost = ($meta['force_www'] ?? '0') === '1' ? 'www.' . $baseHost : $baseHost;
-        $configuredScheme = strtolower((string) ($baseParts['scheme'] ?? 'https'));
-        $canonicalScheme = ($meta['force_https'] ?? '0') === '1'
-            ? 'https'
-            : (in_array($configuredScheme, ['http', 'https'], true) ? $configuredScheme : 'https');
-        $canonicalPort = isset($baseParts['port']) && !in_array((int) $baseParts['port'], [80, 443], true)
-            ? ':' . (int) $baseParts['port']
-            : '';
-        $canonicalPathPrefix = isset($baseParts['path']) ? rtrim((string) $baseParts['path'], '/') : '';
-        $baseUrl = $canonicalScheme . '://' . $canonicalHost . $canonicalPort . $canonicalPathPrefix;
-    }
+    $baseUrl = \App\Services\SiteUrlPolicy::canonicalBaseUrl(
+        aaf_base_url(),
+        $globalSettings,
+        (string) (getenv('APP_ENV') ?: ($_ENV['APP_ENV'] ?? 'local'))
+    );
     $copyright = trim((string) ($meta['copyright'] ?? ''));
     $copyrightText = htmlspecialchars($copyright !== '' ? $copyright : '© ' . $year . ' ' . $siteName . '. Built for accessible productivity.', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $contactEmail = trim((string) ($meta['email'] ?? ''));
