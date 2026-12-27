@@ -896,7 +896,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                 <?php if (!empty($canViewSeo)): ?><a class="dashboard-quick-link" href="/admin/seo"><strong>Sitemap &amp; SEO</strong><small>Indexing and redirects</small></a><?php endif; ?>
                 <?php if (!empty($canViewAds)): ?><a class="dashboard-quick-link" href="/admin/ads"><strong>Advertisements</strong><small>Ad slots &amp; GDPR</small></a><?php endif; ?>
                 <?php if (!empty($canViewBlog)): ?><a class="dashboard-quick-link" href="/admin/blog"><strong>Pages &amp; Blog</strong><small>Content management</small></a><?php endif; ?>
-                <?php if (!empty($canViewDiagnostics)): ?><a class="dashboard-quick-link" href="/admin/diagnostics"><strong>PHP Information</strong><small>Diagnostics &amp; health</small></a><?php endif; ?>
+                <?php if (!empty($canViewDiagnostics)): ?><a class="dashboard-quick-link" href="/admin/diagnostics"><strong>PHP Information</strong><small>Diagnostics &amp; health</small></a><a class="dashboard-quick-link" href="/admin/adblock-diagnostics"><strong>Adblock Detection</strong><small>Ad delivery browser check</small></a><?php endif; ?>
             </div>
         </div>
     </article>
