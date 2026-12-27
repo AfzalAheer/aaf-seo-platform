@@ -3,6 +3,20 @@
     <a class="button secondary" href="/">Preview homepage</a>
 </div>
 <?php if ((string)($_GET['saved'] ?? '') === '1'): ?><div class="panel-body"><p class="status active">Theme sections saved.</p></div><?php endif; ?>
+<section class="panel" style="margin-top:16px">
+    <header class="panel-header"><h2>Safe layout presets</h2><span class="status">Validated content</span></header>
+    <form method="post" action="/admin/themes/builder/preset" class="panel-body">
+        <input type="hidden" name="_csrf" value="<?= $csrf ?>">
+        <div class="field"><label for="preset">Choose a homepage preset</label><select id="preset" name="preset" required>
+            <?php foreach (($presets ?? []) as $key => $preset): ?>
+                <option value="<?= htmlspecialchars((string)$key, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars((string)$preset['label'], ENT_QUOTES, 'UTF-8') ?> — <?= htmlspecialchars((string)$preset['description'], ENT_QUOTES, 'UTF-8') ?></option>
+            <?php endforeach; ?>
+        </select></div>
+        <button class="button secondary" type="submit">Apply preset</button>
+        <p>Applying a preset replaces the current homepage section list. You can review and edit the resulting JSON below before saving changes.</p>
+    </form>
+</section>
+
 <section class="panel">
     <header class="panel-header"><h2>Homepage sections</h2><span class="status">Schema validated</span></header>
     <form method="post" action="/admin/themes/builder/save" class="panel-body">

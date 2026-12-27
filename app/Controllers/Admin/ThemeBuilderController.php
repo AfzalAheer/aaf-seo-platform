@@ -8,6 +8,7 @@ use AAF\Http\Request;
 use AAF\Http\Response;
 use AAF\Theme\ThemeManager;
 use App\Services\ThemeContentBuilder;
+use App\Services\ThemePresetRegistry;
 use RuntimeException;
 use Throwable;
 
@@ -31,6 +32,7 @@ final class ThemeBuilderController extends AdminControllerBase
         }
         $sectionsJson = json_encode($sections, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         $csrf = htmlspecialchars($this->security?->csrfToken() ?? '', ENT_QUOTES, 'UTF-8');
+        $presets = (new ThemePresetRegistry())->all();
         ob_start();
         include $this->basePath() . '/resources/views/admin/theme-builder.php';
         return $this->html('Theme Builder', 'theme-builder', (string) ob_get_clean());
@@ -74,4 +76,39 @@ final class ThemeBuilderController extends AdminControllerBase
         $this->audit('save_sections', 'theme');
         return (new Response())->header('Location', '/admin/themes/builder?saved=1')->status(302)->body('');
     }
+
+    public function applyPreset(Request $request): Response
+    {
+        if ($this->security === null || !$this->verifyCsrf($this->security, $request->input('_csrf', ''))) {
+            return $this->forbidden();
+        }
+        $presetKey = trim((string)$request->input('preset', ''));
+        try {
+            $sections = (new ThemePresetRegistry())->get($presetKey);
+        } catch (Throwable $exception) {
+            return (new Response())->status(422)->json(['error' => 'Select one of the available safe presets.']);
+        }
+
+        $basePath = $this->basePath();
+        $storage = $basePath . '/storage';
+        $target = $storage . '/theme-settings.json';
+        if (is_link($storage) || is_link($target)) {
+            throw new RuntimeException('Theme settings storage path is not safe.');
+        }
+        $existing = is_file($target) ? json_decode((string)file_get_contents($target), true) : [];
+        $existing = is_array($existing) ? $existing : [];
+        $manager = new ThemeManager($basePath . '/themes', $storage . '/theme-backups');
+        $settings = $manager->sanitizeSettings(array_merge($existing, ['sections' => $sections]));
+        $temporary = $target . '.' . bin2hex(random_bytes(8)) . '.tmp';
+        $json = json_encode($settings, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        if (@file_put_contents($temporary, $json . "\n", LOCK_EX) === false
+            || !@chmod($temporary, 0600)
+            || !@rename($temporary, $target)) {
+            if (is_file($temporary) && !is_link($temporary)) @unlink($temporary);
+            return (new Response())->status(503)->json(['error' => 'Unable to apply the selected theme preset.']);
+        }
+        $this->audit('apply_preset', 'theme');
+        return (new Response())->header('Location', '/admin/themes/builder?saved=1')->status(302)->body('');
+    }
+
 }

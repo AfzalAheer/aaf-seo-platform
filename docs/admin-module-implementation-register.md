@@ -11,9 +11,9 @@ The purchased reference package contains 50 PHP files under `Upload/admin/contro
 
 | Status | Count |
 |---|---:|
-| Implemented | 39 |
-| Partial | 5 |
-| Planned | 5 |
+| Implemented | 43 |
+| Partial | 4 |
+| Planned | 2 |
 | Shared entry point | 1 |
 | **Total** | **50** |
 
@@ -38,10 +38,10 @@ A mapping is not proof of complete behavioral parity. Each partial/planned item 
 | `ban-ip-address.php` | `IpDenylistController`, `/admin/ip-access` | Implemented | Exact IPv4/IPv6 rules use keyed HMAC fingerprints, optional expiry, CSRF, RBAC, audit and public-route enforcement; raw IPs are not stored or displayed. |
 | `basic-settings.php` | `SettingsController`, `/admin/settings` | Implemented | Existing settings module. |
 | `builder.php` | `ThemeBuilderController`, `/admin/themes/builder` | Implemented | Safe schema-driven homepage section editor with bounded text fields, URL validation, escaping, atomic persistence, RBAC and audit. |
-| `builder/default-extended.php` | Safe theme section schema | Partial | The shared schema builder replaces executable PHP customization; named legacy layout variants still need dedicated acceptance coverage. |
-| `builder/default-theme.php` | Theme builder module | Planned | Same as above. |
-| `builder/index.php` | Theme builder module | Planned | Same as above. |
-| `builder/simplex-theme.php` | Theme builder module | Planned | Same as above. |
+| `builder/default-extended.php` | `ThemePresetRegistry::extended` | Implemented | Extended homepage preset provides additional content sections without executable template code. |
+| `builder/default-theme.php` | `ThemePresetRegistry::default` | Implemented | Default Studio homepage preset is schema-validated and applied atomically. |
+| `builder/index.php` | `ThemeBuilderController`, `/admin/themes/builder` | Implemented | The schema-based builder entry page supports bounded content editing and safe preset application. |
+| `builder/simplex-theme.php` | `ThemePresetRegistry::simplex` | Implemented | Simplex Minimal preset provides a compact, safe homepage section set. |
 | `captcha-protection.php` | `ToolsController` / Cloudflare Turnstile | Implemented | Per-tool Turnstile enforcement, server-side Siteverify, hostname validation and environment-only secrets are covered by integration tests. |
 | `category.php` | `CategoriesController`, `/admin/categories` | Implemented | AAF tool-category management. |
 | `cron-job.php` | `SchedulerController`, `/admin/scheduler` and CLI heartbeat | Partial | Scheduler heartbeat, queue counts and bounded run history are implemented; queued-job execution and task scheduling remain separate work. |

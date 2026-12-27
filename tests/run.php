@@ -2576,6 +2576,29 @@ $check(
         && str_contains($adminRoutesSource, 'saveTask')
 );
 
+
+$themePresetSource = (string) file_get_contents($root . '/app/Services/ThemePresetRegistry.php');
+$themeBuilderControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/ThemeBuilderController.php');
+$themeBuilderViewSource = (string) file_get_contents($root . '/resources/views/admin/theme-builder.php');
+$themePresetRegistry = new App\Services\ThemePresetRegistry();
+$themePresetKeys = array_keys($themePresetRegistry->all());
+$themePresetSections = [];
+foreach ($themePresetKeys as $presetKey) {
+    $themePresetSections[$presetKey] = (new App\Services\ThemeContentBuilder())->sanitize($themePresetRegistry->get($presetKey));
+}
+$check(
+    'Theme builder presets are allowlisted, schema-validated and applied through CSRF-protected admin actions',
+    $themePresetKeys === ['default', 'extended', 'simplex']
+        && count($themePresetSections['default']) === 4
+        && count($themePresetSections['extended']) === 5
+        && count($themePresetSections['simplex']) === 3
+        && str_contains($themePresetSource, 'ThemeContentBuilder')
+        && str_contains($themeBuilderControllerSource, 'applyPreset')
+        && str_contains($themeBuilderControllerSource, 'verifyCsrf')
+        && str_contains($themeBuilderViewSource, '/admin/themes/builder/preset')
+        && str_contains($adminRoutesSource, 'applyPreset')
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
