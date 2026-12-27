@@ -48,7 +48,7 @@ A mapping is not proof of complete behavioral parity. Every implemented module s
 | `dashboard.php` | `AdminController::dashboard()`, dashboard view | Implemented | Premium dashboard, KPIs, 7-day chart, recent activity, users, server snapshot, signed release status and login history are in the dashboard implementation branch. |
 | `database-backup.php` | `BackupController`, `/admin/backups` | Implemented | AAF backup/restore workflow. |
 | `ddos-protection.php` | `SecurityPolicyController`, `/admin/security/policies` | Implemented | Bounded DB-backed limits now drive login, registration, password-reset and two-factor throttles; this remains application-level protection, not CDN/WAF mitigation. |
-| `edit-tools.php` | `ToolsController`, `/admin/tools` | Implemented | Tool editing is consolidated into tool management. |
+| `edit-tools.php` | `ToolsController::edit()`, `/admin/tools/edit` | Implemented | Dedicated responsive editor for tool identity, category, access, visibility, CAPTCHA, ordering, SEO metadata and safe About content. |
 | `error-log-viewer.php` | `LogsController`, `/admin/logs` | Implemented | AAF log viewer. |
 | `error.php` | centralized error handling, `DiagnosticsController`, redacted `LogsController` | Implemented | Centralized error responses, diagnostics and bounded/redacted log review provide the safe admin error workflow. |
 | `google-custom-search-api.php` | `GoogleSearchController`, `SearchController`, encrypted settings and public search | Implemented | Admin-managed encrypted API credentials, verified HTTPS connection test, rate-limited public search and cached/sanitized results are implemented. |
@@ -64,7 +64,7 @@ A mapping is not proof of complete behavioral parity. Every implemented module s
 | `manage-addons.php` | `AddonsController`, `/admin/addons` | Implemented | AAF add-on management. |
 | `manage-pages.php` | `BlogCmsController`, `/admin/blog` | Implemented | Pages/blog CMS consolidated in one module. |
 | `manage-themes.php` | `ThemeController`, `/admin/themes` | Implemented | Theme management. |
-| `manage-tools.php` | `ToolsController`, `/admin/tools` | Implemented | Tool catalogue and configuration. |
+| `manage-tools.php` | `ToolsController`, `/admin/tools` | Implemented | Searchable, filterable catalogue, bulk activation, dashboard shortcut and signed add-on tool discovery. |
 | `manage-users.php` | `UsersController`, `/admin/users` | Implemented | User management. |
 | `miscellaneous.php` | `MiscellaneousController`, `/admin/miscellaneous` | Implemented | Functional operations overview reports bounded cache usage, enabled scheduled tasks and maintenance/recovery state, and links to the owning settings, diagnostics, logs, scheduler and backup workflows. No catch-all settings mutation page is created. |
 | `overall-report.php` | `ReportsController`, `/admin/reports` | Implemented | UTC date-range reports and 10,000-row CSV exports use privacy-safe aggregate fields, bounded filters and analytics.export RBAC. |
