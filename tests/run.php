@@ -761,6 +761,31 @@ $check('Every declared admin route has an explicit permission mapping', $allAdmi
 $adminBootstrapSource = (string) file_get_contents($root . '/public/index.php');
 $check('Admin middleware fails closed for unmapped routes', str_contains($adminBootstrapSource, 'Administrative permission is not configured'));
 
+$miscControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/MiscellaneousController.php');
+$ajaxControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AdminAjaxController.php');
+$adblockControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AdblockDiagnosticsController.php');
+$permissionMapSource = (string) file_get_contents($root . '/core/Security/AdminPermissionMap.php');
+$check(
+    'Administrative utilities expose explicit, least-privilege JSON endpoints and a working operations overview',
+    AAF\\Security\\AdminPermissionMap::resolve('GET', '/admin/miscellaneous') === 'diagnostics.view'
+        && AAF\\Security\\AdminPermissionMap::resolve('GET', '/admin/ajax/health') === 'diagnostics.view'
+        && AAF\\Security\\AdminPermissionMap::resolve('GET', '/admin/ajax/cache') === 'cache.view'
+        && AAF\\Security\\AdminPermissionMap::resolve('GET', '/admin/ajax/scheduler') === 'scheduler.view'
+        && str_contains($miscControllerSource, 'scheduled_tasks')
+        && str_contains($miscControllerSource, '/admin/cache')
+        && str_contains($ajaxControllerSource, 'SELECT 1')
+        && str_contains($ajaxControllerSource, 'Cache-Control')
+);
+$check(
+    'Ad delivery diagnostics are browser-local and do not transmit or persist visitor detection data',
+    AAF\\Security\\AdminPermissionMap::resolve('GET', '/admin/adblock-diagnostics') === 'diagnostics.view'
+        && str_contains($adblockControllerSource, 'getComputedStyle')
+        && !str_contains($adblockControllerSource, 'fetch(')
+        && !str_contains($adblockControllerSource, 'localStorage')
+        && !str_contains($adblockControllerSource, 'sessionStorage')
+        && str_contains($permissionMapSource, "'GET /admin/adblock-diagnostics' => 'diagnostics.view'")
+);
+
 $usersControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/UsersController.php');
 $usersViewSource = (string) file_get_contents($root . '/resources/views/admin/users.php');
 $check(
