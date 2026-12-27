@@ -55,6 +55,7 @@ final class AddonToolSynchronizer
                     continue;
                 }
                 $activeSlugs[] = $addonSlug;
+                $declaredToolSlugs = [];
                 foreach (($manifest['tools'] ?? []) as $tool) {
                     if (!is_array($tool)) {
                         continue;
@@ -120,6 +121,19 @@ final class AddonToolSynchronizer
                         (string) ($tool['meta_keywords'] ?? ''),
                     ]);
                     $registered++;
+                    $declaredToolSlugs[] = (string) $tool['slug'];
+                }
+                if ($declaredToolSlugs === []) {
+                    $disableStale = $this->pdo->prepare('UPDATE tools SET is_active=0 WHERE addon_slug=? AND is_active=1');
+                    $disableStale->execute([$addonSlug]);
+                    $disabled += $disableStale->rowCount();
+                } else {
+                    $toolPlaceholders = implode(',', array_fill(0, count($declaredToolSlugs), '?'));
+                    $disableStale = $this->pdo->prepare(
+                        'UPDATE tools SET is_active=0 WHERE addon_slug=? AND addon_tool_key NOT IN (' . $toolPlaceholders . ') AND is_active=1'
+                    );
+                    $disableStale->execute(array_merge([$addonSlug], $declaredToolSlugs));
+                    $disabled += $disableStale->rowCount();
                 }
             } catch (Throwable $exception) {
                 $errors[$addonSlug] = $exception->getMessage();
