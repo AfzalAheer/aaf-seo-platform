@@ -23,7 +23,9 @@ final class SiteUrlPolicy
 
         $configured = parse_url(trim($appUrl));
         $configuredHost = strtolower((string) ($configured['host'] ?? ''));
-        if ($configuredHost === '' || preg_match('/^[a-z0-9.-]+$/D', $configuredHost) !== 1) {
+        $configuredScheme = strtolower((string) ($configured['scheme'] ?? ''));
+        if ($configuredHost === '' || !in_array($configuredScheme, ['http', 'https'], true)
+            || preg_match('/^[a-z0-9.-]+$/D', $configuredHost) !== 1) {
             return null;
         }
 
