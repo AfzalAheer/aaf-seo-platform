@@ -63,8 +63,8 @@ A mapping is not proof of complete behavioral parity. Each partial/planned item 
 | `send-email.php` | `AdminMailController`, `/admin/send-email` | Implemented | Permissioned single-recipient plain-text sending with CSRF, per-admin rate limit, SMTP delivery and privacy-minimized audit; bulk broadcast is intentionally excluded. |
 | `shop-addons.php` | Add-on marketplace module | Planned | Local add-on management exists; marketplace discovery/purchase is not confirmed. |
 | `site-ads.php` | `AdsController`, `/admin/ads` | Implemented | Ad placement management. |
-| `sitemap-build.php` | `SeoController`, sitemap generation service | Partial | SEO/sitemap settings exist; verify generation, scheduling and result visibility. |
-| `sitemap.php` | `SeoController`, `/admin/seo` | Partial | Sitemap configuration exists; full legacy workflow parity requires test coverage. |
+| `sitemap-build.php` | `SitemapBuildService`, `SeoController::sitemap()` | Implemented | Dynamic sitemap includes active tools, routable categories and published posts; excludes disabled/maintenance content and writes atomically. |
+| `sitemap.php` | `SeoController`, `/admin/seo` | Implemented | Admin can regenerate and inspect sitemap timestamp/count; production requires HTTPS and target symlinks are rejected. |
 | `user-settings.php` | `UsersController` and account settings | Partial | Admin user-management exists; per-user preference administration needs review. |
 | `visitors-log.php` | `AnalyticsService`, `DatabaseAnalyticsService` | Implemented | Aggregate/recent public activity only; no raw-IP visitor surveillance. |
 | `who-online.php` | `DatabaseAnalyticsService`, live analytics endpoint | Implemented | Online estimate is distinct daily HMAC visitors active in the last five minutes. |

@@ -4,7 +4,7 @@
  * app/Controllers/Admin/SeoController.php component for the AAF platform.
  */
 declare(strict_types=1); namespace App\Controllers\Admin;
-use AAF\Http\Request; use AAF\Http\Response; use App\Services\SitemapGenerator;
+use AAF\Http\Request; use AAF\Http\Response; use App\Services\SitemapBuildService;
 /**
  * SeoController class implementation.
  */
@@ -21,7 +21,7 @@ final class SeoController extends AdminControllerBase {
   * @return mixed
   */
  public function index(Request $request):Response{$robots=is_file($this->root().'/storage/robots.txt')?(string)file_get_contents($this->root().'/storage/robots.txt'):"User-agent: *\nAllow: /\n";$redirects=[];try{$redirects=$this->pdo->query('SELECT * FROM redirects ORDER BY id DESC')->fetchAll();}catch(\Throwable){}
- $token=$this->security?->csrfToken()??'';ob_start();include dirname(__DIR__,3).'/resources/views/admin/seo.php';return$this->html('SEO & Redirects','seo',(string)ob_get_clean());}
+ $sitemapFile=$this->root().'/public/sitemap.xml';$sitemapStatus=['exists'=>is_file($sitemapFile),'updated_at'=>is_file($sitemapFile)?gmdate(DATE_ATOM,(int)filemtime($sitemapFile)):'Not generated','url_count'=>is_file($sitemapFile)?substr_count((string)file_get_contents($sitemapFile),'<url>'):0];$token=$this->security?->csrfToken()??'';ob_start();include dirname(__DIR__,3).'/resources/views/admin/seo.php';return$this->html('SEO & Redirects','seo',(string)ob_get_clean());}
  /**
   * Execute the robots operation.
   *
@@ -33,7 +33,19 @@ final class SeoController extends AdminControllerBase {
   *
   * @return mixed
   */
- public function sitemap(Request $request):Response{if(!$this->verifyCsrf($this->security,$request->input('_csrf','')))return$this->forbidden();$base=rtrim((string)(getenv('APP_URL')?:'http://localhost'),'/');$xml=(new SitemapGenerator())->urls([$base.'/', $base.'/tools',$base.'/blog',$base.'/sitemap.xml']);file_put_contents($this->root().'/public/sitemap.xml',$xml);$this->audit('regenerate','sitemap');return(new Response())->header('Location','/admin/seo')->status(302)->body('');}
+ public function sitemap(Request $request):Response{
+    if(!$this->verifyCsrf($this->security,$request->input('_csrf','')))return$this->forbidden();
+    $base=(string)(getenv('APP_URL')?:'http://localhost');
+    if(strtolower((string)(getenv('APP_ENV')?:''))==='production'&&strtolower((string)parse_url($base,PHP_URL_SCHEME))!=='https')return(new Response())->status(422)->json(['error'=>'Production sitemap URLs must use HTTPS.']);
+    try{$result=(new SitemapBuildService($this->pdo,$this->root().'/storage/blog/posts.json'))->build($base);}catch(\InvalidArgumentException $exception){return(new Response())->status(422)->json(['error'=>$exception->getMessage()]);}catch(\Throwable $exception){error_log('[AAF sitemap] '.$exception->getMessage());return(new Response())->status(503)->json(['error'=>'Unable to build sitemap. Check application logs.']);}
+    $target=$this->root().'/public/sitemap.xml';
+    if(is_link($target))return(new Response())->status(503)->json(['error'=>'Sitemap target is not safe.']);
+    $temporary=$target.'.'.bin2hex(random_bytes(8)).'.tmp';
+    if(@file_put_contents($temporary,$result['xml'],LOCK_EX)===false||!@chmod($temporary,0644)||!@rename($temporary,$target)){if(is_file($temporary)&&!is_link($temporary))@unlink($temporary);return(new Response())->status(503)->json(['error'=>'Unable to write sitemap.xml.']);}
+    $this->audit('regenerate','sitemap');
+    $_SESSION['_flash_success']='Sitemap regenerated with '.(int)$result['url_count'].' URLs.';
+    return(new Response())->header('Location','/admin/seo')->status(302)->body('');
+}
  /**
   * Execute the redirectSave operation.
   *
