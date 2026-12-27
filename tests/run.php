@@ -2491,6 +2491,32 @@ $check(
         && str_contains($adminLayoutSource, '/admin/features')
 );
 
+
+$logViewerSource = (string) file_get_contents($root . '/app/Services/LogViewerService.php');
+$logControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/LogsController.php');
+$logViewSource = (string) file_get_contents($root . '/resources/views/admin/logs.php');
+$logTestRoot = sys_get_temp_dir() . '/aaf-log-viewer-' . bin2hex(random_bytes(5));
+mkdir($logTestRoot, 0700, true);
+file_put_contents($logTestRoot . '/app.log', "[ERROR] password=topsecret\n[WARNING] client=203.0.113.44\n[INFO] Authorization: Bearer token-value\n");
+$logViewer = new App\Services\LogViewerService();
+$logFiles = $logViewer->listFiles($logTestRoot);
+$logText = $logViewer->tail($logTestRoot, 'app.log');
+$filteredLog = $logViewer->tail($logTestRoot, 'app.log', '', 'ERROR');
+@unlink($logTestRoot . '/app.log');
+@rmdir($logTestRoot);
+$check(
+    'Log viewer applies bounded filtering and redacts credentials and IPv4 addresses',
+    $logFiles === ['app.log']
+        && !str_contains($logText, 'topsecret')
+        && !str_contains($logText, 'token-value')
+        && !str_contains($logText, '203.0.113.44')
+        && str_contains($logText, '[redacted-ip]')
+        && str_contains($filteredLog, '[redacted]')
+        && !str_contains($logViewSource, 'password')
+        && str_contains($logControllerSource, 'LogViewerService')
+        && str_contains($logViewerSource, 'MAX_LINES')
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
