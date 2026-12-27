@@ -220,6 +220,21 @@ const { chromium } = require('playwright');
           + ' at ' + page.url() + '; body=' + adminLoginHtml.slice(0, 500));
       record(await page.locator('form[action="/auth/admin-login"]').count() === 1,
         'Dedicated administrator login form is missing at ' + page.url() + '; body=' + adminLoginHtml.slice(0, 500));
+      record(await page.locator('.login-frame .story-panel').count() === 1
+        && await page.locator('.form-panel #login-title').innerText() === 'Welcome back',
+        'Premium administrator sign-in layout is missing its split panel or heading.');
+      record(await page.locator('label[for="email"]').count() === 1
+        && await page.locator('label[for="password"]').count() === 1
+        && await page.locator('input[name="_csrf"]').count() === 1,
+        'Administrator login form is missing accessible labels or its CSRF field.');
+      const passwordToggle = page.locator('#toggle-password');
+      await passwordToggle.click();
+      record(await page.locator('#password').getAttribute('type') === 'text'
+        && await passwordToggle.getAttribute('aria-pressed') === 'true',
+        'Administrator password visibility control did not reveal the password accessibly.');
+      await passwordToggle.click();
+      record(await page.locator('#password').getAttribute('type') === 'password',
+        'Administrator password visibility control did not conceal the password again.');
       const adminEmailField = page.locator('#email');
       if (await adminEmailField.count() !== 1 || !(await adminEmailField.isVisible().catch(() => false))) {
         const html = await page.locator('body').innerText().catch(() => '(body unavailable)');
@@ -231,7 +246,7 @@ const { chromium } = require('playwright');
       }
       await adminEmailField.fill(adminEmail);
       await page.locator('#password').fill(adminPassword);
-      await page.getByRole('button', { name: 'Sign in to Admin' }).click();
+      await page.getByRole('button', { name: 'Sign in to dashboard' }).click();
       await page.waitForURL('**/admin', { timeout: 15000 });
 
       // The dashboard must show the real sign-in event written by AuthController.
