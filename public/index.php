@@ -10,8 +10,7 @@ use AAF\Http\Response;
 use AAF\Http\Router;
 use AAF\Security\SecurityManager;
 use AAF\Support\ConfigManager;
-use App\Services\AnalyticsService;
-use App\Services\DatabaseAnalyticsService;
+use AAF\Helpers\AfzalAheerTrackHelper;
 use App\Services\RedirectManager;
 
 $basePath = dirname(__DIR__);
@@ -88,7 +87,7 @@ require $basePath . '/routes/admin.php';
 
 try {
     AfzalAheerTrackHelper::record(
-        $container->get(\\AAF\\Database\\Connection::class)->getPdo(),
+        $container->get(\AAF\Database\Connection::class)->getPdo(),
         (string) (getenv('APP_KEY') ?: ''),
         $request->path(),
         [
