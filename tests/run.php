@@ -856,6 +856,16 @@ $untrustedForwardedHttps = App\Services\SiteUrlPolicy::redirectLocation(
     'production'
 );
 $check('Canonical URL policy ignores untrusted forwarded-protocol headers', $untrustedForwardedHttps === 'https://seoxtools.com/');
+$originalTrustedProxySetting = getenv('AAF_TRUSTED_PROXIES');
+putenv('AAF_TRUSTED_PROXIES=198.51.100.20');
+$trustedForwardedHttps = App\\Services\\SiteUrlPolicy::redirectLocation(
+    ['force_https' => '1', 'force_www' => '0'],
+    ['HTTP_HOST' => 'seoxtools.com', 'HTTPS' => 'off', 'SERVER_PORT' => 80, 'REMOTE_ADDR' => '198.51.100.20', 'HTTP_X_FORWARDED_PROTO' => 'https', 'REQUEST_URI' => '/'],
+    'https://seoxtools.com',
+    'production'
+);
+$check('Canonical URL policy trusts forwarded HTTPS only from explicitly configured proxy IPs', $trustedForwardedHttps === null);
+$originalTrustedProxySetting === false ? putenv('AAF_TRUSTED_PROXIES') : putenv('AAF_TRUSTED_PROXIES=' . $originalTrustedProxySetting);
 $localCanonicalBypass = App\Services\SiteUrlPolicy::redirectLocation(
     $canonicalSettings,
     ['HTTP_HOST' => 'localhost:8080', 'HTTPS' => 'off', 'SERVER_PORT' => 8080, 'REMOTE_ADDR' => '127.0.0.1', 'REQUEST_URI' => '/'],
