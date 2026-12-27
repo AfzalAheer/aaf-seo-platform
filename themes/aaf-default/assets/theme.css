@@ -999,7 +999,7 @@ html[dir="rtl"] .header-actions {
 }
 
 @media (min-width: 801px) and (max-width: 900px) {
-  .mobile-navigation-layer .primary-nav { padding-inline-end: 300px; }
+  .mobile-navigation-layer .primary-nav { padding-inline-end: 400px; }
   /* Keep the full desktop navigation usable just above the drawer breakpoint. */
   .header-inner { gap: 12px; }
   .brand { gap: 7px; font-size: 17px; }
