@@ -58,7 +58,7 @@ final class SiteUrlPolicy
 
         $scheme = $forceHttps ? 'https' : ($isHttps ? 'https' : 'http');
         $port = '';
-        if (!$forceHttps && isset($configured['port']) && !in_array((int) $configured['port'], [80, 443], true)) {
+        if (isset($configured['port']) && !in_array((int) $configured['port'], [80, 443], true)) {
             $port = ':' . (int) $configured['port'];
         }
         $uri = (string) ($server['REQUEST_URI'] ?? '/');
