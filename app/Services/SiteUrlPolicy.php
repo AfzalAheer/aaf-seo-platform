@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\\Services;
+namespace App\Services;
 
 final class SiteUrlPolicy
 {
@@ -34,10 +34,10 @@ final class SiteUrlPolicy
             return null;
         }
 
-        $baseHost = preg_replace('/^www\\./i', '', $configuredHost) ?? $configuredHost;
+        $baseHost = preg_replace('/^www\./i', '', $configuredHost) ?? $configuredHost;
         $canonicalHost = $forceWww ? 'www.' . $baseHost : $baseHost;
         $currentHost = strtolower((string) ($server['HTTP_HOST'] ?? ''));
-        $currentHost = preg_replace('/:\\d+$/', '', $currentHost) ?? $currentHost;
+        $currentHost = preg_replace('/:\d+$/', '', $currentHost) ?? $currentHost;
         if ($currentHost === '' || preg_match('/^[a-z0-9.-]+$/D', $currentHost) !== 1) {
             return null;
         }
@@ -62,7 +62,7 @@ final class SiteUrlPolicy
             $port = ':' . (int) $configured['port'];
         }
         $uri = (string) ($server['REQUEST_URI'] ?? '/');
-        if ($uri === '' || $uri[0] !== '/' || str_starts_with($uri, '//') || preg_match('/[\\r\\n]/', $uri)) {
+        if ($uri === '' || $uri[0] !== '/' || str_starts_with($uri, '//') || preg_match('/[\r\n]/', $uri)) {
             $uri = '/';
         }
         return $scheme . '://' . $canonicalHost . $port . $uri;
