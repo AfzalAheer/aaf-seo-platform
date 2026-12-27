@@ -1784,6 +1784,52 @@ foreach (App\Tools\ToolRegistry::all() as $tool) {
 $check('Execution of all 32 tools', count(App\Tools\ToolRegistry::all()) === 32 && $toolFailures === [], implode('; ', $toolFailures));
 
 
+$addonToolFixture = new class extends App\Tools\Contracts\AbstractTool {
+    public function __construct() { parent::__construct('fixture-addon-tool', 'Fixture Add-on Tool'); }
+    public function inputSchema(): array { return []; }
+};
+App\Tools\ToolRegistry::register($addonToolFixture);
+$addonToolRegistered = false;
+foreach (App\Tools\ToolRegistry::all() as $registeredTool) {
+    if ($registeredTool->slug() === 'fixture-addon-tool' && get_class($registeredTool) === get_class($addonToolFixture)) {
+        $addonToolRegistered = true;
+        break;
+    }
+}
+App\Tools\ToolRegistry::unregister('fixture-addon-tool');
+$check('Trusted add-on providers can register and unregister tools in the runtime registry', $addonToolRegistered
+    && count(App\Tools\ToolRegistry::all()) === 32);
+$manifestWithTool = (new AAF\Addons\ManifestValidator())->validate([
+    'slug' => 'fixture-addon',
+    'name' => 'Fixture Add-on',
+    'version' => '1.0.0',
+    'entry' => 'src/Provider.php',
+    'permissions' => ['hooks', 'tools'],
+    'tools' => [[
+        'slug' => 'fixture-addon-tool',
+        'name' => 'Fixture Add-on Tool',
+        'class_name' => 'Vendor\Fixture\FixtureTool',
+        'category_slug' => 'fixture-tools',
+        'category_name' => 'Fixture Tools',
+    ]],
+]);
+$invalidAddonToolManifestRejected = false;
+try {
+    (new AAF\Addons\ManifestValidator())->validate([
+        'slug' => 'fixture-addon',
+        'name' => 'Fixture Add-on',
+        'version' => '1.0.0',
+        'entry' => 'src/Provider.php',
+        'permissions' => ['hooks'],
+        'tools' => [['slug' => '../unsafe', 'name' => 'Unsafe', 'class_name' => 'Vendor\Fixture\Unsafe']],
+    ]);
+} catch (InvalidArgumentException) {
+    $invalidAddonToolManifestRejected = true;
+}
+$check('Signed add-on manifests accept validated tool declarations with the tools capability', count($manifestWithTool['tools'] ?? []) === 1);
+$check('Add-on manifest validation rejects unsafe tool slugs', $invalidAddonToolManifestRejected);
+
+
 $keyPair = sodium_crypto_sign_keypair();
 $secretKey = sodium_crypto_sign_secretkey($keyPair);
 $publicKey = sodium_crypto_sign_publickey($keyPair);
