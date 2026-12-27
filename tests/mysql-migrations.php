@@ -21,7 +21,7 @@ function columnExists(PDO $pdo, string $table, string $column): bool {
     $s->execute([$table, $column]); return (int) $s->fetchColumn() === 1;
 }
 $ran = $migrator->migrate();
-check(count($ran) === 26, 'Expected 26 fresh migrations, got ' . count($ran));
+check(count($ran) === 27, 'Expected 27 fresh migrations, got ' . count($ran));
 check($migrator->migrate() === [], 'Migrate must be idempotent.');
 check(columnExists($pdo, 'tools', 'sort_order'), 'tools.sort_order missing.');
 check(columnExists($pdo, 'tools', 'meta_keywords'), 'tools.meta_keywords missing.');
@@ -36,12 +36,13 @@ check(tableExists($pdo, 'mail_templates'), 'mail_templates missing.');
 check(tableExists($pdo, 'ip_denylist'), 'ip_denylist missing.');
 check(tableExists($pdo, 'locales') && tableExists($pdo, 'locale_strings'), 'Localization tables missing.');
 check(tableExists($pdo, 'scheduler_runs'), 'scheduler_runs missing.');
-foreach (['mail.templates.view', 'mail.templates.manage', 'security.ip.view', 'security.ip.manage', 'localization.view', 'localization.manage', 'scheduler.view', 'mail.send', 'themes.builder.view', 'themes.builder.manage', 'security.policy.view', 'security.policy.manage', 'analytics.export', 'users.preferences.view', 'users.preferences.manage', 'features.view', 'features.manage', 'google_search.view', 'google_search.manage'] as $slug) {
+foreach (['mail.templates.view', 'mail.templates.manage', 'security.ip.view', 'security.ip.manage', 'localization.view', 'localization.manage', 'scheduler.view', 'mail.send', 'themes.builder.view', 'themes.builder.manage', 'security.policy.view', 'security.policy.manage', 'analytics.export', 'users.preferences.view', 'users.preferences.manage', 'features.view', 'features.manage', 'google_search.view', 'google_search.manage', 'scheduler.manage'] as $slug) {
     $authPermission->execute([$slug]);
     check((int) $authPermission->fetchColumn() === 1, $slug . ' permission missing.');
 }
 
 foreach ([
+    '027_create_scheduled_tasks',
     '026_create_google_search_settings',
     '025_add_feature_flag_permissions',
     '024_create_user_preferences',
@@ -75,6 +76,7 @@ check($reappliedNew === [
     '024_create_user_preferences',
     '025_add_feature_flag_permissions',
     '026_create_google_search_settings',
+    '027_create_scheduled_tasks',
 ], 'New admin module migration re-apply failed: ' . implode(', ', $reappliedNew));
 
 $m15 = require $root . '/database/migrations/015_add_admin_auth_history_permission.php';

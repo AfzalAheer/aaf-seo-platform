@@ -2548,6 +2548,34 @@ $check(
         && str_contains($adminLayoutSource, '/admin/google-search')
 );
 
+
+$scheduledCatalogSource = (string) file_get_contents($root . '/app/Services/ScheduledTaskCatalog.php');
+$scheduledRunnerSource = (string) file_get_contents($root . '/app/Services/ScheduledTaskRunner.php');
+$schedulerControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/SchedulerController.php');
+$schedulerViewSource = (string) file_get_contents($root . '/resources/views/admin/scheduler.php');
+$schedulerCliSource = (string) file_get_contents($root . '/bin/scheduler-run.php');
+$schedulerMigrationSource = (string) file_get_contents($root . '/database/migrations/027_create_scheduled_tasks.php');
+$scheduledCatalog = new App\Services\ScheduledTaskCatalog();
+$check(
+    'Scheduled tasks are allowlisted, cron-validated, CLI-only and concurrency-guarded',
+    $scheduledCatalog->isAllowed('sitemap_rebuild')
+        && $scheduledCatalog->validExpression('*/5 * * * *')
+        && $scheduledCatalog->validExpression('0 2 * * 0')
+        && !$scheduledCatalog->validExpression('61 * * * *')
+        && !$scheduledCatalog->validExpression('* * *')
+        && !$scheduledCatalog->isAllowed('run_shell_command')
+        && str_contains($scheduledRunnerSource, 'cleanup_tokens')
+        && str_contains($scheduledRunnerSource, 'cache_cleanup')
+        && str_contains($scheduledRunnerSource, 'currentMinute')
+        && str_contains($schedulerControllerSource, 'verifyCsrf')
+        && str_contains($schedulerControllerSource, 'saveTask')
+        && str_contains($schedulerViewSource, '/admin/scheduler/tasks/save')
+        && str_contains($schedulerCliSource, 'PHP_SAPI')
+        && str_contains($schedulerCliSource, 'LOCK_EX | LOCK_NB')
+        && str_contains($schedulerMigrationSource, 'CREATE TABLE scheduled_tasks')
+        && str_contains($adminRoutesSource, 'saveTask')
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";

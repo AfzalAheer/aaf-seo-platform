@@ -6,6 +6,17 @@ Date: 2026-12-27
 
 The purchased reference package contains 50 PHP files under `Upload/admin/controllers/` (46 at the directory root, including `builder.php`, plus four files under `builder/`). AAF is an independent framework with a different routing, service, permission and view architecture. Therefore, these files are **not copied or recreated as empty one-to-one PHP shells**. Their user-visible capabilities are mapped into AAF's modular controllers, services, routes, migrations and views.
 
+
+## Current inventory status
+
+| Status | Count |
+|---|---:|
+| Implemented | 39 |
+| Partial | 5 |
+| Planned | 5 |
+| Shared entry point | 1 |
+| **Total** | **50** |
+
 This register distinguishes:
 - **Implemented** — a corresponding AAF route/controller/service and view exist in the inspected repository.
 - **Partial** — related functionality exists, but the module capability is not fully represented or requires a dedicated workflow.

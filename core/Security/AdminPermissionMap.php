@@ -94,6 +94,7 @@ final class AdminPermissionMap
         'GET /admin/ip-access' => 'security.ip.view',
         'GET /admin/localization' => 'localization.view',
         'GET /admin/scheduler' => 'scheduler.view',
+        'POST /admin/scheduler/tasks/save' => 'scheduler.manage',
         'GET /admin/security/policies' => 'security.policy.view',
         'POST /admin/security/policies/save' => 'security.policy.manage',
         'POST /admin/localization/locale/save' => 'localization.manage',
