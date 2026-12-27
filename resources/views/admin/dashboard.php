@@ -391,6 +391,10 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         </div>
         <div class="afzalaheer-box-tools">
             <span class="panel-tag">Last 7 UTC Days</span>
+            <button type="button" class="button secondary" id="analyticsExportCsv" style="min-height:30px;font-size:12px">Export CSV</button>
+            <button type="button" class="button secondary" id="analyticsRefresh" style="min-height:30px;font-size:12px">Refresh live metrics</button>
+            <button type="button" class="button secondary" id="analyticsPause" style="min-height:30px;font-size:12px" aria-pressed="false">Pause live</button>
+            <span id="analyticsRefreshStatus" class="muted-copy" role="status" aria-live="polite">Auto-refresh every 30 seconds</span>
             <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
         </div>
     </header>
@@ -865,10 +869,32 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
 <script nonce="<?= $cspNonce ?>">
 (() => {
   const number = value => new Intl.NumberFormat().format(Number(value || 0));
+  const status = document.getElementById('analyticsRefreshStatus');
+  const refreshButton = document.getElementById('analyticsRefresh');
+  const pauseButton = document.getElementById('analyticsPause');
+  let paused = false;
+  let refreshing = false;
+  let timer = null;
+
+  const schedule = () => {
+    if (timer !== null) window.clearInterval(timer);
+    timer = paused ? null : window.setInterval(() => refresh(), 30000);
+  };
+
   const refresh = async () => {
+    if (refreshing || document.visibilityState === 'hidden') return;
+    refreshing = true;
+    if (refreshButton) refreshButton.disabled = true;
+    if (status) status.textContent = 'Refreshing live metrics…';
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 8000);
     try {
-      const response = await fetch('/admin/analytics/live', {credentials:'same-origin', headers:{'Accept':'application/json'}});
-      if (!response.ok) return;
+      const response = await fetch('/admin/analytics/live', {
+        credentials: 'same-origin',
+        headers: {'Accept': 'application/json'},
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error('Analytics endpoint returned ' + response.status);
       const data = await response.json();
       const online = document.getElementById('liveOnline');
       const views = document.getElementById('livePageviews');
@@ -876,9 +902,52 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
       if (online) online.textContent = number(data.online);
       if (views) views.textContent = number(data.pageviews_today);
       if (unique) unique.textContent = number(data.unique_visitors_today);
-    } catch (_) {}
+      if (status) status.textContent = 'Updated ' + new Intl.DateTimeFormat(undefined, {hour:'2-digit', minute:'2-digit', second:'2-digit'}).format(new Date());
+    } catch (error) {
+      if (status) status.textContent = error && error.name === 'AbortError' ? 'Refresh timed out' : 'Live metrics temporarily unavailable';
+    } finally {
+      window.clearTimeout(timeout);
+      refreshing = false;
+      if (refreshButton) refreshButton.disabled = false;
+    }
   };
-  window.setInterval(refresh, 30000);
+
+  refreshButton?.addEventListener('click', refresh);
+  pauseButton?.addEventListener('click', () => {
+    paused = !paused;
+    pauseButton.setAttribute('aria-pressed', paused ? 'true' : 'false');
+    pauseButton.textContent = paused ? 'Resume live' : 'Pause live';
+    if (status) status.textContent = paused ? 'Auto-refresh paused' : 'Auto-refresh every 30 seconds';
+    schedule();
+  });
+
+  document.getElementById('analyticsExportCsv')?.addEventListener('click', () => {
+    const points = Array.from(document.querySelectorAll('.afzalaheer-chart-dot'));
+    if (!points.length) {
+      if (status) status.textContent = 'No chart history is available to export';
+      return;
+    }
+    const quote = value => '"' + String(value ?? '').replace(/"/g, '""') + '"';
+    const rows = [['Date (UTC)', 'Pageviews', 'Unique visitors']];
+    points.forEach(point => rows.push([
+      point.getAttribute('data-chart-date') || '',
+      Number(point.getAttribute('data-chart-views') || 0),
+      Number(point.getAttribute('data-chart-unique') || 0)
+    ]));
+    const csv = '\uFEFF' + rows.map(row => row.map(quote).join(',')).join('\r\n');
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'aaf-pageviews-history.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (status) status.textContent = 'CSV export prepared';
+  });
+
+  schedule();
 })();
 </script>
 <?php endif; ?>
