@@ -50,6 +50,7 @@ $menuItems = [
         'type' => 'accordion', 'key' => 'analytics-group', 'label' => 'Analytics', 'icon' => 'chart',
         'children' => [
             ['key' => 'analytics', 'label' => 'Dashboard Overview', 'href' => '/admin#analytics', 'permission' => 'analytics.view'],
+            ['key' => 'reports', 'label' => 'Analytics Reports', 'href' => '/admin/reports', 'permission' => 'analytics.view'],
             ['key' => 'analytics', 'label' => 'Full Analytics Report', 'href' => '/admin/analytics', 'permission' => 'analytics.view'],
             ['key' => 'analytics', 'label' => 'Recent Access History', 'href' => '/admin/analytics#recent-access', 'permission' => 'analytics.view'],
             ['key' => 'analytics', 'label' => 'Live Visitors & Traffic', 'href' => '/admin/analytics#live-stats', 'permission' => 'analytics.view'],

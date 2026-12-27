@@ -2336,6 +2336,37 @@ $check(
         && str_contains($adminLayoutSource, '/admin/security/policies')
 );
 
+
+$analyticsReportSource = (string) file_get_contents($root . '/app/Services/AnalyticsReportService.php');
+$reportsControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/ReportsController.php');
+$reportsViewSource = (string) file_get_contents($root . '/resources/views/admin/reports.php');
+$reportsMigrationSource = (string) file_get_contents($root . '/database/migrations/023_add_analytics_export_permission.php');
+$reportPdo = new PDO('sqlite::memory:');
+$reportPdo->exec('CREATE TABLE analytics_events (id INTEGER PRIMARY KEY, created_at TEXT, path TEXT, tool_slug TEXT, country_code TEXT, device_type TEXT, visitor_hash TEXT, referrer_host TEXT)');
+$reportPdo->exec("INSERT INTO analytics_events VALUES (1, '2026-12-26 10:00:00', '/', NULL, 'PK', 'mobile', 'hash-a', 'example.com'), (2, '2026-12-27 10:00:00', '/tools/meta-tag-generator', 'meta-tag-generator', 'PK', 'desktop', 'hash-a', NULL)");
+$reportService = new App\Services\AnalyticsReportService($reportPdo);
+$reportSummary = $reportService->summary('2026-12-26', '2026-12-27');
+$reportRows = $reportService->exportRows('2026-12-26', '2026-12-27');
+$csvFormulaSafe = App\Services\AnalyticsReportService::csvCell('=SUM(A1:A2)');
+$reportRangeRejected = false;
+try { $reportService->summary('2026-01-01', '2026-04-15'); } catch (InvalidArgumentException) { $reportRangeRejected = true; }
+$check(
+    'Analytics reports provide bounded UTC aggregates and privacy-minimized CSV rows',
+    $reportSummary['views'] === 2
+        && $reportSummary['unique_visitors'] === 1
+        && count($reportSummary['top_pages']) === 2
+        && count($reportRows) === 2
+        && !array_key_exists('visitor_hash', $reportRows[0])
+        && $reportRangeRejected
+        && $csvFormulaSafe === "'=SUM(A1:A2)"
+        && str_contains($analyticsReportSource, 'LIMIT 10000')
+        && str_contains($reportsControllerSource, 'Content-Disposition')
+        && str_contains($reportsViewSource, '/admin/reports/export')
+        && str_contains($reportsMigrationSource, 'analytics.export')
+        && str_contains($adminRoutesSource, 'ReportsController')
+        && str_contains($adminLayoutSource, '/admin/reports')
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";

@@ -56,7 +56,7 @@ A mapping is not proof of complete behavioral parity. Each partial/planned item 
 | `manage-tools.php` | `ToolsController`, `/admin/tools` | Implemented | Tool catalogue and configuration. |
 | `manage-users.php` | `UsersController`, `/admin/users` | Implemented | User management. |
 | `miscellaneous.php` | Settings, diagnostics and cache modules | Partial | Legacy miscellaneous options need individual inventory; no catch-all page should be created. |
-| `overall-report.php` | `AdminController`, `AnalyticsService`, `DatabaseAnalyticsService` | Partial | Dashboard analytics exist; broader report/export parity needs separate acceptance tests. |
+| `overall-report.php` | `ReportsController`, `/admin/reports` | Implemented | UTC date-range reports and 10,000-row CSV exports use privacy-safe aggregate fields, bounded filters and analytics.export RBAC. |
 | `php-info-viewer.php` | `DiagnosticsController`, `AdminServerHealthService` | Partial | AAF intentionally exposes a redacted capability-aware summary, not raw phpinfo output. |
 | `process-addon.php` | `AddonsController`, AddonManager services | Implemented | AAF uses manifest validation, signatures, capability declarations and rollback. |
 | `recent-history.php` | `DatabaseAnalyticsService`, recent public activity panel | Implemented | Uses privacy-minimized analytics events rather than legacy raw visitor identifiers. |
