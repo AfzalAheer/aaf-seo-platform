@@ -101,7 +101,11 @@ const fs = require('node:fs');
     }
     await page.locator('#email').fill(adminEmail);
     await page.locator('#password').fill(adminPassword);
-    await page.getByRole('button', { name: 'Sign in to Admin' }).click();
+    const adminSubmit = page.locator('form[action="/auth/admin-login"] button[type="submit"]');
+    if (await adminSubmit.count() !== 1 || !(await adminSubmit.isVisible())) {
+      throw new Error('Administrator sign-in submit button is missing from the rendered form.');
+    }
+    await adminSubmit.click();
     await page.waitForURL('**/admin', { timeout: 15000 });
 
     const dashboardResponse = await page.goto(baseURL + '/admin', { waitUntil: 'networkidle' });
