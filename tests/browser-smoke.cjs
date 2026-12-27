@@ -244,6 +244,30 @@ const { chromium } = require('playwright');
       await analyticsNav.click();
       record(new URL(page.url()).hash === '#analytics', 'Analytics sidebar link did not navigate to the dashboard analytics section.');
       record(await page.locator('#analytics').isVisible(), 'Dashboard analytics anchor is not visible.');
+      const liveRefresh = page.locator('#analyticsRefresh');
+      const livePause = page.locator('#analyticsPause');
+      const analyticsExport = page.locator('#analyticsExportCsv');
+      record(await liveRefresh.isVisible() && await livePause.isVisible() && await analyticsExport.isVisible(),
+        'Premium analytics refresh, pause and CSV export controls are missing.');
+      await livePause.click();
+      record(await livePause.getAttribute('aria-pressed') === 'true' && (await livePause.innerText()).includes('Resume'),
+        'Live analytics pause control did not enter the paused state.');
+      await livePause.click();
+      record(await livePause.getAttribute('aria-pressed') === 'false' && (await livePause.innerText()).includes('Pause'),
+        'Live analytics resume control did not restore automatic refresh.');
+      await liveRefresh.click();
+      await page.waitForFunction(() => {
+        const status = document.querySelector('#analyticsRefreshStatus');
+        return !!status && !status.textContent.includes('Refreshing live metrics');
+      }, { timeout: 10000 });
+      if (await page.locator('.afzalaheer-chart-dot').count() > 0) {
+        const [analyticsDownload] = await Promise.all([
+          page.waitForEvent('download', { timeout: 10000 }),
+          analyticsExport.click()
+        ]);
+        record(analyticsDownload.suggestedFilename() === 'aaf-pageviews-history.csv',
+          'Analytics chart CSV export filename is incorrect.');
+      }
       record(await page.getByRole('heading', { name: 'Runtime environment' }).isVisible(), 'Server health panel is missing.');
       record(await page.getByRole('heading', { name: 'Latest release announcements' }).isVisible(), 'Signed release announcement panel is missing.');
       record(await page.locator('.admin-footer').innerText().then(text => text.includes('Version')), 'Admin layout version footer is missing.');
