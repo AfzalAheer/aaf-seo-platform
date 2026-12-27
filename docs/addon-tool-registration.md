@@ -49,7 +49,7 @@ The declared class must extend `App\\Tools\\Contracts\\AbstractTool`, and its `s
 - Only activated add-ons with a valid installed signature are considered.
 - The administrator's Tools Management page discovers and synchronizes declared tools automatically.
 - New tool rows receive a category automatically when the declared category does not exist.
-- Existing administrator-controlled availability, order, access, CAPTCHA and SEO edits are preserved when metadata is refreshed.
+- Manifest values provide initial defaults. Existing administrator overrides—including name, category, icon, availability, order, access, CAPTCHA and SEO fields—are preserved when the add-on is refreshed.
 - Tool slugs are globally unique. An add-on cannot claim a slug already owned by a core tool or another add-on.
 - Add-on implementation classes remain provider-owned; the admin editor manages public metadata and access settings, not executable code.
 - Deactivated add-ons have their registered tools disabled during the next catalogue synchronization. Re-enable those tools from Tools Management after reactivating the add-on if they should be public again.
