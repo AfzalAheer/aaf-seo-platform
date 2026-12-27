@@ -97,12 +97,9 @@ The dashboard CI run last inspected: `52097028999`, conclusion `success`. This i
 
 ## Next implementation queue
 
-1. Review the local dashboard visually at desktop and mobile widths; fix any rendering defects before merge.
-2. Implement planned security operations: IP denylist (if needed), maintenance controls, and a safe scheduler heartbeat page.
-3. Implement translation catalog management and mail-template management.
-4. Add a safe theme-builder data model and editor; do not execute arbitrary theme-builder PHP.
-5. Review complete analytics/report exports and per-user preference management.
-6. Add explicit feature tests and permission tests for every new workflow.
+1. Review the admin pages visually at desktop and mobile widths; automated browser coverage does not replace the user's local Android review.
+2. Complete the external add-on marketplace only after an official catalog endpoint, signing trust root, package distribution contract and purchase/licensing API are supplied.
+3. Continue regression and permission tests as new workflows are added.
 
 ## Non-negotiable AAF design constraints
 
