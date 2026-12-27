@@ -7,6 +7,7 @@ use AAF\Http\Response;
 use App\Controllers\Admin\AddonsController;
 use App\Controllers\Admin\AdminAjaxController;
 use App\Controllers\Admin\AdblockDiagnosticsController;
+use App\Controllers\Admin\BasicSettingsController;
 use App\Controllers\Admin\MiscellaneousController;
 use App\Controllers\Admin\AdminMailController;
 use App\Controllers\Admin\AdminController;
