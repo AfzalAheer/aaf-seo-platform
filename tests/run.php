@@ -2058,7 +2058,8 @@ $check(
 $check(
     'Admin search navigates only to rendered permission-visible sidebar sections',
     str_contains($adminLayoutSource, "document.querySelectorAll('.sidebar a[href]')")
-        && str_contains($adminLayoutSource, 'window.location.assign(matches[0].href)')
+        && str_contains($adminLayoutSource, 'window.location.assign(target.href)')
+        && str_contains($adminLayoutSource, 'window.location.hash = target.hash')
         && str_contains($adminLayoutSource, 'No accessible admin section matches')
         && !str_contains($adminLayoutSource, "toast('Searching administration: ' + term)")
 );
