@@ -27,7 +27,7 @@ final class ManifestValidator
         if (!is_array($permissions) || !array_is_list($permissions)) {
             throw new InvalidArgumentException('Permissions must be a list.');
         }
-        $allowed = ['hooks', 'migrations', 'settings', 'routes'];
+        $allowed = ['hooks', 'migrations', 'settings', 'routes', 'tools'];
         foreach ($permissions as $permission) {
             if (!is_string($permission) || !in_array($permission, $allowed, true)) {
                 throw new InvalidArgumentException('Unknown addon permission.');
