@@ -91,7 +91,7 @@ final class AddonToolSynchronizer
                     if (is_array($existingSource)
                         && ((string) ($existingSource['addon_slug'] ?? '') !== $addonSlug
                             || (string) ($existingSource['addon_tool_key'] ?? '') !== (string) $tool['slug'])) {
-                        throw new \\RuntimeException('Tool slug is already owned by another tool or add-on: ' . $tool['slug']);
+                        throw new \RuntimeException('Tool slug is already owned by another tool or add-on: ' . $tool['slug']);
                     }
 
                     $save = $this->pdo->prepare(
