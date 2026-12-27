@@ -15,13 +15,13 @@ final class ToolsController extends AdminControllerBase
     public function index(Request $request): Response
     {
         try {
-            $sync = new \\App\\Services\\AddonToolSynchronizer(
+            $sync = new \App\Services\AddonToolSynchronizer(
                 $this->pdo,
                 dirname(__DIR__, 3) . '/addons',
-                \\AAF\\Addons\\TrustedKeyring::fromEnvironment()
+                \AAF\Addons\TrustedKeyring::fromEnvironment()
             );
             $this->addonSyncReport = $sync->synchronize();
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $this->addonSyncReport = ['registered' => 0, 'disabled' => 0, 'errors' => ['registry' => $exception->getMessage()]];
             error_log('[AAF tools management] Add-on discovery failed: ' . $exception->getMessage());
         }
