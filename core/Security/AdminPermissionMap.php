@@ -94,6 +94,7 @@ final class AdminPermissionMap
         'GET /admin/diagnostics' => 'diagnostics.view',
         'GET /admin/miscellaneous' => 'diagnostics.view',
         'GET /admin/adblock-diagnostics' => 'diagnostics.view',
+        'POST /admin/adblock-detection/save' => 'ads.manage',
         'GET /admin/ajax/health' => 'diagnostics.view',
         'GET /admin/ajax/cache' => 'cache.view',
         'GET /admin/ajax/scheduler' => 'scheduler.view',
