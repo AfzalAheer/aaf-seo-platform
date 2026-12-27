@@ -2464,6 +2464,33 @@ $check(
         && str_contains($adminLayoutSource, '/admin/user-settings')
 );
 
+
+$featureFlagSource = (string) file_get_contents($root . '/app/Services/FeatureFlagService.php');
+$featureFlagControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/FeatureFlagsController.php');
+$featureFlagViewSource = (string) file_get_contents($root . '/resources/views/admin/feature-flags.php');
+$featureFlagMigrationSource = (string) file_get_contents($root . '/database/migrations/025_add_feature_flag_permissions.php');
+$featureAuthSource = (string) file_get_contents($root . '/app/Controllers/Auth/AuthController.php');
+$featureToolSource = (string) file_get_contents($root . '/app/Controllers/Tools/ToolController.php');
+$featurePdo = new PDO('sqlite::memory:');
+$featurePdo->exec('CREATE TABLE feature_flags (name TEXT PRIMARY KEY, enabled INTEGER)');
+$featurePdo->exec("INSERT INTO feature_flags VALUES ('user_registration', 0), ('premium_tools_enabled', 1)");
+$featureFlags = new App\Services\FeatureFlagService();
+$check(
+    'Feature flags are allowlisted and enforced by registration and tool execution',
+    !$featureFlags->isEnabled($featurePdo, 'user_registration')
+        && $featureFlags->isEnabled($featurePdo, 'guest_tool_access')
+        && $featureFlags->isEnabled($featurePdo, 'premium_tools_enabled')
+        && !$featureFlags->isEnabled($featurePdo, 'unknown_flag')
+        && str_contains($featureFlagControllerSource, 'verifyCsrf')
+        && str_contains($featureFlagViewSource, '/admin/features/save')
+        && str_contains($featureFlagMigrationSource, 'features.manage')
+        && str_contains($featureAuthSource, 'user_registration')
+        && str_contains($featureToolSource, 'guest_tool_access')
+        && str_contains($featureToolSource, 'premium_tools_enabled')
+        && str_contains($adminRoutesSource, 'FeatureFlagsController')
+        && str_contains($adminLayoutSource, '/admin/features')
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";

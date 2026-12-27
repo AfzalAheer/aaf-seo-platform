@@ -8,6 +8,7 @@ use AAF\Http\Request;
 use AAF\Http\Response;
 use App\Tools\ToolRegistry;
 use App\Services\EntitlementService;
+use App\Services\FeatureFlagService;
 use App\Services\TurnstileVerifier;
 use PDO;
 use Throwable;
@@ -73,6 +74,13 @@ final class ToolController
             return (new Response())->json(['error' => 'This tool is temporarily unavailable'], 503);
         }
         $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
+        $featureFlags = new FeatureFlagService();
+        if ($userId < 1 && $record['access_level'] === 'public' && !$featureFlags->isEnabled($this->pdo, 'guest_tool_access')) {
+            return (new Response())->json(['error' => 'Guest tool access is currently disabled'], 401);
+        }
+        if ($record['access_level'] === 'premium' && !$featureFlags->isEnabled($this->pdo, 'premium_tools_enabled')) {
+            return (new Response())->json(['error' => 'Premium tools are currently unavailable'], 503);
+        }
         if ($record['access_level'] === 'login' && $userId < 1) {
             return (new Response())->json(['error' => 'Authentication required'], 401);
         }

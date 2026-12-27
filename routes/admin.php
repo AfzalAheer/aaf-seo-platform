@@ -24,6 +24,7 @@ use App\Controllers\Admin\RolesController;
 use App\Controllers\Admin\ReportsController;
 use App\Controllers\Admin\VisitorInsightsController;
 use App\Controllers\Admin\UserSettingsController;
+use App\Controllers\Admin\FeatureFlagsController;
 use App\Controllers\Admin\SchedulerController;
 use App\Controllers\Admin\SecurityPolicyController;
 use App\Controllers\Admin\SeoController;
@@ -43,6 +44,8 @@ $router->get('/admin/analytics', static fn(): Response => (new AdminController($
 $router->get('/admin/reports', static fn(): Response => (new ReportsController($connection, $security))->index(Request::fromGlobals()));
 $router->get('/admin/visitors', static fn(): Response => (new VisitorInsightsController($connection, $security))->index(Request::fromGlobals()));
 $router->get('/admin/user-settings', static fn(): Response => (new UserSettingsController($connection, $security))->index(Request::fromGlobals()));
+$router->get('/admin/features', static fn(): Response => (new FeatureFlagsController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/features/save', static fn(): Response => (new FeatureFlagsController($connection, $security))->save(Request::fromGlobals()));
 $router->post('/admin/user-settings/save', static fn(): Response => (new UserSettingsController($connection, $security))->save(Request::fromGlobals()));
 $router->get('/admin/reports/export', static fn(): Response => (new ReportsController($connection, $security))->export(Request::fromGlobals()));
 $router->get('/admin/analytics/live', static fn(): Response => (new AdminController($connection, $security))->liveAnalytics(Request::fromGlobals()));

@@ -14,6 +14,7 @@ use AAF\Security\SessionManager;
 use AAF\Security\SecurityPolicy;
 use AAF\Security\TwoFactorManager;
 use App\Services\AdminLoginHistoryService;
+use App\Services\FeatureFlagService;
 use PDO;
 use Throwable;
 
@@ -112,6 +113,9 @@ final class AuthController
     {
         if (!$this->hasValidCsrfToken($request)) {
             return (new Response())->json(['error' => 'CSRF token validation failed'], 419);
+        }
+        if (!(new FeatureFlagService())->isEnabled($this->connection->getPdo(), 'user_registration')) {
+            return (new Response())->status(403)->json(['error' => 'Public registration is currently disabled.']);
         }
         $ip = $this->clientIp();
         if (!$this->ipGuard->allowed($ip) || !$this->rateLimiter->allow('register:' . $ip, (new SecurityPolicy())->getInt($this->connection->getPdo(), 'registration_per_hour'), 3600)) {

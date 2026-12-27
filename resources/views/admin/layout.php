@@ -80,6 +80,7 @@ $menuItems = [
         'children' => [
             ['key' => 'users', 'label' => 'Manage Users', 'href' => '/admin/users', 'permission' => 'users.view'],
             ['key' => 'user-settings', 'label' => 'User Preferences', 'href' => '/admin/user-settings', 'permission' => 'users.preferences.view'],
+            ['key' => 'features', 'label' => 'Feature Controls', 'href' => '/admin/features', 'permission' => 'features.view'],
         ],
     ],
     [

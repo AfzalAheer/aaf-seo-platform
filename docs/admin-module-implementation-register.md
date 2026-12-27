@@ -20,7 +20,7 @@ A mapping is not proof of complete behavioral parity. Each partial/planned item 
 |---|---|---|---|
 | `adblock-detection.php` | `DiagnosticsController`, admin diagnostics | Planned | Add privacy-safe ad-block detection only if a real operational need is confirmed; do not fingerprint visitors. |
 | `add-user.php` | `UsersController`, `/admin/users` | Implemented | User creation belongs in the unified user-management workflow. |
-| `additional-option.php` | `SettingsController` | Partial | General settings exist; inventory each legacy option before adding settings. |
+| `additional-option.php` | `FeatureFlagsController`, `/admin/features` | Implemented | Allowlisted registration, guest-tool and premium-tool controls are persisted and enforced in server-side flows. |
 | `admin-accs.php` | `RolesController`, `/admin/roles` | Implemented | AAF uses explicit roles and granular permissions. |
 | `ajax.php` | Feature-specific controller routes | Partial | AAF should not recreate a catch-all AJAX endpoint; each action belongs to its owning controller with CSRF and permission checks. |
 | `analytics-overview.php` | `AdminController`, `AnalyticsService`, `DatabaseAnalyticsService` | Implemented | Dashboard and analytics routes use privacy-minimized events. |
