@@ -43,9 +43,9 @@ $router->get('/', static function () use ($basePath, $security, $container): Res
         'force_https' => '0', 'force_www' => '0', 'social_links' => '{}',
     ];
     try {
-        $pdo = $container->get(\\AAF\\Database\\Connection::class)->getPdo();
-        $siteSettings = \\App\\Services\\SiteSettingsRepository::read($pdo);
-    } catch (\\Throwable $exception) {
+        $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+        $siteSettings = \App\Services\SiteSettingsRepository::read($pdo);
+    } catch (\Throwable $exception) {
         error_log('[AAF public site settings] ' . $exception->getMessage());
     }
     ob_start();
