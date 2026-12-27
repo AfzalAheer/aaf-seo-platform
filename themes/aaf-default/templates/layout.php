@@ -62,9 +62,10 @@ function aaf_default_layout(string $title, string $content, string $description 
         $baseHost = strtolower((string) $baseParts['host']);
         $baseHost = preg_replace('/^www\\./i', '', $baseHost) ?? $baseHost;
         $canonicalHost = ($meta['force_www'] ?? '0') === '1' ? 'www.' . $baseHost : $baseHost;
+        $configuredScheme = strtolower((string) ($baseParts['scheme'] ?? 'https'));
         $canonicalScheme = ($meta['force_https'] ?? '0') === '1'
             ? 'https'
-            : (string) ($baseParts['scheme'] ?? 'https');
+            : (in_array($configuredScheme, ['http', 'https'], true) ? $configuredScheme : 'https');
         $canonicalPort = isset($baseParts['port']) && !in_array((int) $baseParts['port'], [80, 443], true)
             ? ':' . (int) $baseParts['port']
             : '';
