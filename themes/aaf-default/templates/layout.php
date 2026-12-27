@@ -53,11 +53,7 @@ function aaf_default_layout(string $title, string $content, string $description 
     $baseUrl = rtrim(aaf_base_url(), '/');
     $baseParts = parse_url($baseUrl);
     $runtimeEnvironment = strtolower((string) (getenv('APP_ENV') ?: ($_ENV['APP_ENV'] ?? 'local')));
-    $runtimeHost = strtolower((string) ($baseParts['host'] ?? ''));
-    $runtimeRemoteAddress = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
-    $localRuntimeBypass = in_array($runtimeEnvironment, ['local', 'testing', 'development'], true)
-        && (in_array($runtimeHost, ['localhost', '127.0.0.1', '::1'], true)
-            || in_array($runtimeRemoteAddress, ['127.0.0.1', '::1'], true));
+    $localRuntimeBypass = in_array($runtimeEnvironment, ['local', 'testing', 'development'], true);
     if (!$localRuntimeBypass && is_array($baseParts) && isset($baseParts['host'])) {
         $baseHost = strtolower((string) $baseParts['host']);
         $baseHost = preg_replace('/^www\\./i', '', $baseHost) ?? $baseHost;
