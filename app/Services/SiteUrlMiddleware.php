@@ -24,7 +24,9 @@ final class SiteUrlMiddleware
         }
 
         try {
-            $settings = SiteSettingsRepository::read($this->pdo);
+            $settings = is_array($GLOBALS['AAF_SITE_SETTINGS'] ?? null)
+                ? $GLOBALS['AAF_SITE_SETTINGS']
+                : SiteSettingsRepository::read($this->pdo);
             $target = SiteUrlPolicy::redirectLocation($settings, $_SERVER, $this->appUrl, $this->environment);
         } catch (\Throwable $exception) {
             error_log('[AAF canonical URL middleware] ' . $exception->getMessage());
