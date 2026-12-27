@@ -1,8 +1,8 @@
-# AtoZ SEO Tools v4 — Admin Panel Parity Specification for AAF
+# the reference SEO Tools v4 package — Admin Panel Parity Specification for AAF
 
 **Status:** Source archive re-established and menu/controller inventory completed; implementation is staged, not yet complete.  
-**Reference archive:** `codecanyon-AZAorPoN-atoz-seo-tools-search-engine-optimization-tools.zip`  
-**Reference version:** AtoZ SEO Tools v4, supplied CodeCanyon package.  
+**Reference archive:** `codecanyon-AZAorPoN-reference-seo-tools-search-engine-optimization-tools.zip`  
+**Reference version:** the reference SEO Tools v4 package, supplied CodeCanyon package.  
 **AAF repository:** `AfzalAheer/aaf-seo-platform`  
 **Evidence boundary:** Archive source inspection + the user's pasted local dashboard navigation. No claim of live localhost execution is made.
 
@@ -17,7 +17,7 @@ The original archive was rematerialized and checked in this work session:
 - `Upload/admin/app.php` resolves the admin controller from the route and loads the matching controller file.
 - 46 PHP files exist in the admin controller directory (including small route/error stubs); the full controller inventory totals 4,207 lines.
 
-This is a focused admin-panel audit, not a claim that every line of the entire AtoZ archive or every runtime path has been reviewed.
+This is a focused admin-panel audit, not a claim that every line of the entire the reference product archive or every runtime path has been reviewed.
 
 ## 2. Menu evidence and discrepancy log
 
@@ -43,13 +43,13 @@ The user's local dashboard text includes:
 - PHP Information
 - Advanced Features (Beta): File Manager, Database Editor, Database Backup, License Change
 
-**Important discrepancy:** The supplied archive's `links.php` registers Google Custom Search API and Homepage Categories, but does not register an AI Models menu item. A scan of first-party files under `Upload/` for `AI Models`, `OpenAI`, `Gemini`, `Claude`, and GPT identifiers returned no matches. Therefore AI Models is treated as user-observed local UI evidence from a different/customized build or add-on, not as a verified feature of this exact archive. AAF will still include a first-party AI provider manager as a requested capability, but its precise AtoZ behavior cannot be claimed without that page/source.
+**Important discrepancy:** The supplied archive's `links.php` registers Google Custom Search API and Homepage Categories, but does not register an AI Models menu item. A scan of first-party files under `Upload/` for `AI Models`, `OpenAI`, `Gemini`, `Claude`, and GPT identifiers returned no matches. Therefore AI Models is treated as user-observed local UI evidence from a different/customized build or add-on, not as a verified feature of this exact archive. AAF will still include a first-party AI provider manager as a requested capability, but its precise the reference product behavior cannot be claimed without that page/source.
 
 The source `links.php` also assigns the key `'4'` twice: an initial “App Settings” sample menu is overwritten by “SEO Tools” in PHP. The rendered source menu therefore does not include that overwritten sample entry.
 
-## 3. AtoZ menu-to-source behavior map
+## 3. the reference product menu-to-source behavior map
 
-| AtoZ menu | Source submenus / actions | Primary source evidence |
+| the reference product menu | Source submenus / actions | Primary source evidence |
 |---|---|---|
 | Dashboard | KPI cards, seven-day views chart, recent access, admin login history, server details, latest users, update/news panels | `admin/controllers/dashboard.php`, `admin/theme/default/dashboard.php` |
 | Manage Site | Basic Settings; Maintenance; Captcha Protection; Ban IP Address; DDoS Protection; Adblock Detection | Controllers/views with matching names |
@@ -79,7 +79,7 @@ The source `links.php` also assigns the key `'4'` twice: an initial “App Setti
 
 - Admin routing is a separate controller include flow. `admin/app.php` reads the route, selects a controller file, and includes it.
 - The admin sidebar is generated from arrays in `links.php`; nested submenu active-state is inferred from child route names.
-- Several AtoZ settings are serialized into `site_info.other_settings`; other settings are stored in tables including `ads`, `capthca`, `site_info`, `user_settings`, `seo_tools`, `category`, `pages`, and plugin tables.
+- Several the reference product settings are serialized into `site_info.other_settings`; other settings are stored in tables including `ads`, `capthca`, `site_info`, `user_settings`, `seo_tools`, `category`, `pages`, and plugin tables.
 - Analytics depends on tracking helpers and tracking/history tables, not merely dashboard markup.
 - Sitemap generation reads enabled tools, active pages, languages and optional content sources; it supports multilingual entries and gzip.
 - Add-on processing extracts packages and includes package `install.php`. This is arbitrary application-privileged PHP execution and must not be reproduced as the default AAF install model.
@@ -93,7 +93,7 @@ AAF already has a working foundation for several corresponding areas:
 | Capability | AAF implementation observed | Parity state |
 |---|---|---|
 | Dashboard | `AdminController`, dashboard view | Existing; dashboard widgets need parity review |
-| Analytics | `/admin/analytics/live` | Partial; AtoZ report/log/history/online views need feature review |
+| Analytics | `/admin/analytics/live` | Partial; the reference product report/log/history/online views need feature review |
 | SEO Tools | `ToolsController`, tool registry, tools table and tool execution controller | Partial; ordering/metadata/content and runtime access enforcement need completion |
 | Categories / Homepage Categories | `CategoriesController`, category table/view | Partial; compare homepage-specific category behavior |
 | Advertisements | `AdsController` and ad placements/ads.txt/GDPR routes | Existing foundation; verify slot coverage and frontend rendering |
@@ -172,13 +172,13 @@ A module is “complete” only when all applicable layers and tests above are p
 
 ## 8. Evidence paths
 
-AtoZ:
+the reference product:
 - `Upload/admin/controllers/links.php`
 - `Upload/admin/theme/default/header.php`
 - `Upload/admin/app.php`
 - `Upload/admin/controllers/*.php`
 - `Upload/admin/theme/default/*.php`
-- `Upload/admin/install/atozseoinstall.sql`
+- `Upload/admin/install/referenceseoinstall.sql`
 - `Upload/core/cron.php`
 
 AAF:
@@ -193,7 +193,7 @@ AAF:
 
 ## 9. Deep source study — Tools Management, slugs and execution contract (2026-12-25)
 
-### AtoZ source files directly inspected
+### the reference product source files directly inspected
 - `Upload/admin/controllers/links.php`
 - `Upload/admin/controllers/manage-tools.php`
 - `Upload/admin/controllers/edit-tools.php`
@@ -206,9 +206,9 @@ AAF:
 - `Upload/admin/controllers/sitemap.php`
 - `Upload/admin/controllers/miscellaneous.php`
 - `Upload/admin/controllers/cron-job.php`
-- `Upload/admin/install/atozseoinstall.sql`
+- `Upload/admin/install/referenceseoinstall.sql`
 
-### Exact AtoZ tool-management data contract
+### Exact the reference product tool-management data contract
 The installer defines `seo_tools` with these columns:
 - `id`: numeric primary key.
 - `tool_name`: display name.
@@ -249,19 +249,19 @@ The form posts these fields to the edit controller. It stores the public slug in
 - `core/routes/custom_router.php` looks up the requested route by `seo_tools.tool_url`.
 - If a matching record exists and `tool_show` is true, it changes the controller to `seotools` and passes the record's `uid` as `toolUid`.
 - The dispatcher in `core/controllers/seotools.php` selects the implementation/output template by stable UID (e.g. PR01, PR02, ...), not by the public slug.
-- Consequently, AtoZ permits a public slug to change without changing the internal UID. AAF should model this distinction explicitly: immutable registered implementation key/class + editable, unique public slug/route alias. Never let a form submit an arbitrary PHP class name.
+- Consequently, the reference product permits a public slug to change without changing the internal UID. AAF should model this distinction explicitly: immutable registered implementation key/class + editable, unique public slug/route alias. Never let a form submit an arbitrary PHP class name.
 - Disabled tools do not enter the normal tool dispatch path. The public route must not expose disabled tools.
 - Login-required is checked on the public route for guest users when registration is enabled; the user is redirected to login.
 - CAPTCHA is not just metadata: the dispatcher resolves global CAPTCHA settings, applies a global all-tools CAPTCHA override when configured, otherwise applies the per-tool flag, and loads generation/verification logic for the tool's output request. Premium session state can bypass the per-tool challenge.
 - Tool metadata and About content are loaded from the DB and passed into the public tool page. About content is decoded for rendering; AAF must sanitize/allowlist rich HTML rather than blindly trust admin-supplied markup.
 
-### AtoZ implementation caveats found
+### the reference product implementation caveats found
 - Manage Tools enable/disable uses GET state changes.
 - Edit controller uses interpolated SQL and broad escaping; no CSRF check is visible in the inspected controller.
 - Public slug is interpolated into a route lookup query; this is a legacy injection risk.
 - Tool CAPTCHA configuration depends on a global provider/configuration and cannot be safely reproduced by merely adding a checkbox.
 - The per-tool editor's CKEditor integration exposes a file-manager browse/upload URL; AAF must use a restricted media library with upload validation and permissions.
-- AtoZ's slug field is editable independently of UID; preserving this distinction is essential for URL changes without changing the tool implementation.
+- the reference product's slug field is editable independently of UID; preserving this distinction is essential for URL changes without changing the tool implementation.
 
 ### AAF parity gap — current main-branch code review
 - `tools` already stores `slug`, `name`, `class_name`, `icon`, `is_active`, `maintenance_mode`, `captcha_enabled`, `access_level`, `meta_title`, `meta_description`, `canonical_url`, `long_article_html`, and `settings_json`.
@@ -290,4 +290,4 @@ The form posts these fields to the edit controller. It stores the public slug in
 - Cron Job viewer reads/clears a cron log and displays the cron command/path. AAF must avoid exposing absolute filesystem paths or shell execution controls to ordinary admins; show scheduler health and documented setup instructions instead.
 
 ### Evidence boundary
-This pass is source inspection of the exact supplied AtoZ archive and static review of AAF's main-branch files. It is not a live test of the user's localhost AtoZ installation or AAF's MySQL/browser runtime. The user's local dashboard includes an AI Models entry that remains a separately user-observed feature; its exact UI/behavior is not in this archive.
+This pass is source inspection of the exact supplied the reference product archive and static review of AAF's main-branch files. It is not a live test of the user's localhost the reference product installation or AAF's MySQL/browser runtime. The user's local dashboard includes an AI Models entry that remains a separately user-observed feature; its exact UI/behavior is not in this archive.
