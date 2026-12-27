@@ -139,6 +139,7 @@ $router->post('/admin/blog/tag/delete', static fn(): Response => (new BlogCmsCon
 $router->get('/admin/diagnostics', static fn(): Response => (new DiagnosticsController($connection, $security))->index(Request::fromGlobals()));
 $router->get('/admin/miscellaneous', static fn(): Response => (new MiscellaneousController($connection, $security))->index(Request::fromGlobals()));
 $router->get('/admin/adblock-diagnostics', static fn(): Response => (new AdblockDiagnosticsController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/adblock-detection/save', static fn(): Response => (new AdblockDiagnosticsController($connection, $security))->save(Request::fromGlobals()));
 $router->get('/admin/ajax/health', static fn(): Response => (new AdminAjaxController($connection, $security))->health(Request::fromGlobals()));
 $router->get('/admin/ajax/cache', static fn(): Response => (new AdminAjaxController($connection, $security))->cache(Request::fromGlobals()));
 $router->get('/admin/ajax/scheduler', static fn(): Response => (new AdminAjaxController($connection, $security))->scheduler(Request::fromGlobals()));
