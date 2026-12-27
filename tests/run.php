@@ -761,6 +761,31 @@ $check('Every declared admin route has an explicit permission mapping', $allAdmi
 $adminBootstrapSource = (string) file_get_contents($root . '/public/index.php');
 $check('Admin middleware fails closed for unmapped routes', str_contains($adminBootstrapSource, 'Administrative permission is not configured'));
 
+$miscControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/MiscellaneousController.php');
+$ajaxControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AdminAjaxController.php');
+$adblockControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AdblockDiagnosticsController.php');
+$permissionMapSource = (string) file_get_contents($root . '/core/Security/AdminPermissionMap.php');
+$check(
+    'Administrative utilities expose explicit, least-privilege JSON endpoints and a working operations overview',
+    AAF\Security\AdminPermissionMap::resolve('GET', '/admin/miscellaneous') === 'diagnostics.view'
+        && AAF\Security\AdminPermissionMap::resolve('GET', '/admin/ajax/health') === 'diagnostics.view'
+        && AAF\Security\AdminPermissionMap::resolve('GET', '/admin/ajax/cache') === 'cache.view'
+        && AAF\Security\AdminPermissionMap::resolve('GET', '/admin/ajax/scheduler') === 'scheduler.view'
+        && str_contains($miscControllerSource, 'scheduled_tasks')
+        && str_contains($miscControllerSource, '/admin/cache')
+        && str_contains($ajaxControllerSource, 'SELECT 1')
+        && str_contains($ajaxControllerSource, 'Cache-Control')
+);
+$check(
+    'Ad delivery diagnostics are browser-local and do not transmit or persist visitor detection data',
+    AAF\Security\AdminPermissionMap::resolve('GET', '/admin/adblock-diagnostics') === 'diagnostics.view'
+        && str_contains($adblockControllerSource, 'getComputedStyle')
+        && !str_contains($adblockControllerSource, 'fetch(')
+        && !str_contains($adblockControllerSource, 'localStorage')
+        && !str_contains($adblockControllerSource, 'sessionStorage')
+        && str_contains($permissionMapSource, "'GET /admin/adblock-diagnostics' => 'diagnostics.view'")
+);
+
 $usersControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/UsersController.php');
 $usersViewSource = (string) file_get_contents($root . '/resources/views/admin/users.php');
 $check(
@@ -2637,6 +2662,54 @@ echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
 }
+
+$marketplaceServiceSource = (string) file_get_contents($root . '/app/Services/AddonMarketplaceCatalog.php');
+$marketplaceControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/MarketplaceController.php');
+$marketplaceViewSource = (string) file_get_contents($root . '/resources/views/admin/marketplace.php');
+$marketplaceRouteSource = (string) file_get_contents($root . '/routes/admin.php');
+$marketplacePermissionSource = (string) file_get_contents($root . '/core/Security/AdminPermissionMap.php');
+$marketplaceViewPath = sys_get_temp_dir() . '/aaf-marketplace-' . bin2hex(random_bytes(5));
+mkdir($marketplaceViewPath, 0700, true);
+$marketplaceCatalog = new App\Services\AddonMarketplaceCatalog($marketplaceViewPath);
+$emptyMarketplace = $marketplaceCatalog->snapshot();
+file_put_contents($marketplaceViewPath . '/catalog.json', json_encode([
+    'schema_version' => 1,
+    'signature_status' => 'unverified',
+    'products' => [['slug' => 'untrusted-addon', 'name' => 'Untrusted', 'version' => '1.0']],
+]));
+$unsignedCatalogRejected = false;
+try { $marketplaceCatalog->snapshot(); } catch (RuntimeException) { $unsignedCatalogRejected = true; }
+file_put_contents($marketplaceViewPath . '/catalog.json', json_encode([
+    'schema_version' => 1,
+    'signature_status' => 'verified',
+    'generated_at' => '2026-12-28T00:00:00Z',
+    'products' => [
+        ['slug' => 'trusted-addon', 'name' => 'Trusted Add-on', 'version' => '1.2.0', 'summary' => 'Verified metadata', 'category' => 'SEO', 'download_url' => 'https://untrusted.example/package.zip'],
+        ['slug' => '../bad', 'name' => 'Bad path', 'version' => '1.0'],
+    ],
+]));
+$verifiedMarketplace = $marketplaceCatalog->snapshot();
+@unlink($marketplaceViewPath . '/catalog.json');
+@rmdir($marketplaceViewPath);
+$check(
+    'Marketplace stays empty without a catalog and rejects unverified catalog metadata',
+    $emptyMarketplace['products'] === []
+        && $emptyMarketplace['configured'] === false
+        && $unsignedCatalogRejected
+);
+$check(
+    'Marketplace accepts bounded metadata from verified local catalog and strips download URLs',
+    count($verifiedMarketplace['products']) === 1
+        && $verifiedMarketplace['products'][0]['slug'] === 'trusted-addon'
+        && !array_key_exists('download_url', $verifiedMarketplace['products'][0])
+        && str_contains($marketplaceServiceSource, 'signature_status')
+        && str_contains($marketplaceViewSource, 'htmlspecialchars')
+        && str_contains($marketplaceControllerSource, 'AddonMarketplaceCatalog')
+        && str_contains($marketplaceRouteSource, "'/admin/marketplace'")
+        && str_contains($marketplacePermissionSource, 'addons.marketplace.view')
+        && str_contains($adminLayoutSource, '/admin/marketplace')
+);
+
 if ($failed !== []) {
     fwrite(STDERR, 'Failed: ' . implode(', ', $failed) . "\n");
     exit(1);
