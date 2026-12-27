@@ -659,7 +659,7 @@ $trackingContext = [
     'user_agent' => 'Mozilla/5.0 (Android 13; Mobile)',
     'referrer' => 'https://www.google.com/search?q=private-query',
 ];
-AAF\\Helpers\\AfzalAheerTrackHelper::record(
+AAF\Helpers\AfzalAheerTrackHelper::record(
     $sqlite,
     'test-app-key',
     '/tools/meta-tag-generator',
@@ -677,7 +677,7 @@ $check(
         && $trackedEvent['referrer_host'] === 'www.google.com'
         && !is_file($trackingFallback)
 );
-$trackingSummary = AAF\\Helpers\\AfzalAheerTrackHelper::summary($sqlite, 'test-app-key', $trackingFallback);
+$trackingSummary = AAF\Helpers\AfzalAheerTrackHelper::summary($sqlite, 'test-app-key', $trackingFallback);
 $check(
     'AfzalAheer tracking helper provides dashboard aggregates from the database',
     ($trackingSummary['pageviews_today'] ?? 0) === 1
@@ -686,14 +686,14 @@ $check(
 );
 $brokenAnalyticsPdo = new PDO('sqlite::memory:');
 $brokenAnalyticsPdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-AAF\\Helpers\\AfzalAheerTrackHelper::record(
+AAF\Helpers\AfzalAheerTrackHelper::record(
     $brokenAnalyticsPdo,
     'test-app-key',
     '/tools/robots-txt-generator',
     $trackingContext,
     $trackingFallback
 );
-$fallbackAnalytics = AAF\\Helpers\\AfzalAheerTrackHelper::summary(
+$fallbackAnalytics = AAF\Helpers\AfzalAheerTrackHelper::summary(
     $brokenAnalyticsPdo,
     'test-app-key',
     $trackingFallback
