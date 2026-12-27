@@ -11,8 +11,8 @@ The purchased reference package contains 50 PHP files under `Upload/admin/contro
 
 | Status | Count |
 |---|---:|
-| Implemented | 43 |
-| Partial | 4 |
+| Implemented | 44 |
+| Partial | 3 |
 | Planned | 2 |
 | Shared entry point | 1 |
 | **Total** | **50** |
@@ -44,13 +44,13 @@ A mapping is not proof of complete behavioral parity. Each partial/planned item 
 | `builder/simplex-theme.php` | `ThemePresetRegistry::simplex` | Implemented | Simplex Minimal preset provides a compact, safe homepage section set. |
 | `captcha-protection.php` | `ToolsController` / Cloudflare Turnstile | Implemented | Per-tool Turnstile enforcement, server-side Siteverify, hostname validation and environment-only secrets are covered by integration tests. |
 | `category.php` | `CategoriesController`, `/admin/categories` | Implemented | AAF tool-category management. |
-| `cron-job.php` | `SchedulerController`, `/admin/scheduler` and CLI heartbeat | Partial | Scheduler heartbeat, queue counts and bounded run history are implemented; queued-job execution and task scheduling remain separate work. |
+| `cron-job.php` | `SchedulerController`, `ScheduledTaskRunner`, `CronScheduler`, CLI runner | Implemented | Admin-configurable UTC schedules run sitemap rebuild, 30-day token cleanup and seven-day cache cleanup through a CLI-only, flock-guarded allowlist with run history. |
 | `dashboard.php` | `AdminController::dashboard()`, dashboard view | Implemented | Premium dashboard, KPIs, 7-day chart, recent activity, users, server snapshot, signed release status and login history are in the dashboard implementation branch. |
 | `database-backup.php` | `BackupController`, `/admin/backups` | Implemented | AAF backup/restore workflow. |
 | `ddos-protection.php` | `SecurityPolicyController`, `/admin/security/policies` | Implemented | Bounded DB-backed limits now drive login, registration, password-reset and two-factor throttles; this remains application-level protection, not CDN/WAF mitigation. |
 | `edit-tools.php` | `ToolsController`, `/admin/tools` | Implemented | Tool editing is consolidated into tool management. |
 | `error-log-viewer.php` | `LogsController`, `/admin/logs` | Implemented | AAF log viewer. |
-| `error.php` | Shared error handling and `DiagnosticsController` | Partial | Centralized error handling exists; admin-facing error catalogue parity is not confirmed. |
+| `error.php` | centralized error handling, `DiagnosticsController`, redacted `LogsController` | Implemented | Centralized error responses, diagnostics and bounded/redacted log review provide the safe admin error workflow. |
 | `google-custom-search-api.php` | `GoogleSearchController`, encrypted settings and connection test | Partial | API credentials are encrypted at rest and testable over verified HTTPS; public search UI/route remains separate work and requires the user's own Google quota. |
 | `index.php` | `public/index.php`, `routes/admin.php`, admin middleware | Shared entry point | AAF uses explicit front-controller routing, not a legacy controller dispatcher. |
 | `interface.php` | `ThemeController`, `/admin/themes` | Implemented | Theme and branding management. |
