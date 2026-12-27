@@ -2132,6 +2132,17 @@ $check(
 );
 
 
+$adminParityMapPath = $root . '/docs/atoz-admin-controller-parity-map.md';
+$adminParityMapSource = is_file($adminParityMapPath) ? (string) file_get_contents($adminParityMapPath) : '';
+preg_match_all('/^\\| `[^\`]+\\.php` \\|/m', $adminParityMapSource, $adminParityRows);
+$check(
+    'AtoZ admin controller parity register covers all 50 source PHP files without copying legacy controllers',
+    count($adminParityRows[0] ?? []) === 50
+        && str_contains($adminParityMapSource, 'Planned')
+        && str_contains($adminParityMapSource, 'Implemented')
+        && str_contains($adminParityMapSource, 'Shared entry point')
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
