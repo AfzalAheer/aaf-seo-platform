@@ -326,7 +326,11 @@ $router->post('/ads.txt', static function (Request $request) use ($basePath): Re
     return (new Response())->json(['status' => 'saved']);
 });
 $router->get('/sitemap.xml', static function () use ($container): Response {
-    $base = rtrim((string) (getenv('APP_URL') ?: 'http://localhost'), '/');
+    $base = \\App\\Services\\SiteUrlPolicy::canonicalBaseUrl(
+        (string) (getenv('APP_URL') ?: 'http://localhost'),
+        is_array($GLOBALS['AAF_SITE_SETTINGS'] ?? null) ? $GLOBALS['AAF_SITE_SETTINGS'] : [],
+        (string) (getenv('APP_ENV') ?: 'local')
+    );
     $urls = [$base . '/', $base . '/tools'];
     try {
         $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
@@ -362,7 +366,11 @@ $router->get('/sitemap.xml', static function () use ($container): Response {
     }
 });
 $router->get('/sitemap-index.xml', static function (): Response {
-    $base = rtrim((string) (getenv('APP_URL') ?: 'http://localhost'), '/');
+    $base = \\App\\Services\\SiteUrlPolicy::canonicalBaseUrl(
+        (string) (getenv('APP_URL') ?: 'http://localhost'),
+        is_array($GLOBALS['AAF_SITE_SETTINGS'] ?? null) ? $GLOBALS['AAF_SITE_SETTINGS'] : [],
+        (string) (getenv('APP_ENV') ?: 'local')
+    );
     return (new Response())->header('Content-Type', 'application/xml; charset=utf-8')->body((new SitemapGenerator())->index([$base . '/sitemap.xml']));
 });
 $router->get('/blog', static fn(): Response => (new BlogController())->index(Request::fromGlobals()));
