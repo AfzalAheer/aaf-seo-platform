@@ -2395,6 +2395,28 @@ $check(
         && str_contains($sitemapControllerSource, 'LOCK_EX')
 );
 
+
+$auditQuerySource = (string) file_get_contents($root . '/app/Services/AuditLogQuery.php');
+$auditControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AuditController.php');
+$auditViewSource = (string) file_get_contents($root . '/resources/views/admin/audit.php');
+$auditPdo = new PDO('sqlite::memory:');
+$auditPdo->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT)');
+$auditPdo->exec('CREATE TABLE admin_audit_logs (id INTEGER PRIMARY KEY, actor_id INTEGER, action TEXT, entity_type TEXT, entity_id INTEGER, created_at TEXT, ip_address TEXT, user_agent TEXT)');
+$auditPdo->exec("INSERT INTO users VALUES (1, 'Admin One'), (2, 'Admin Two')");
+$auditPdo->exec("INSERT INTO admin_audit_logs VALUES (1, 1, 'login', 'user', 1, '2026-12-27 10:00:00', '203.0.113.1', 'private-agent'), (2, 2, 'role_update', 'role', 2, '2026-12-27 11:00:00', '203.0.113.2', 'private-agent')");
+$auditResult = (new App\Services\AuditLogQuery())->paginate($auditPdo, 'login', 'user', 1);
+$check(
+    'Audit history search is parameterized, paginated, and excludes network identifiers',
+    $auditResult['total'] === 1
+        && count($auditResult['events']) === 1
+        && $auditResult['events'][0]['action'] === 'login'
+        && !array_key_exists('ip_address', $auditResult['events'][0])
+        && !array_key_exists('user_agent', $auditResult['events'][0])
+        && str_contains($auditQuerySource, 'LIMIT ')
+        && str_contains($auditControllerSource, 'AuditLogQuery')
+        && !str_contains($auditViewSource, 'ip_address')
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
