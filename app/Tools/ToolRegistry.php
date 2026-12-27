@@ -13,17 +13,17 @@ namespace App\Tools;
  */
 final class ToolRegistry
 {
-    /** @var array<string, \\App\\Tools\\Contracts\\AbstractTool> */
+    /** @var array<string, \App\Tools\Contracts\AbstractTool> */
     private static array $addonTools = [];
 
     /**
      * Register an add-on tool after its signed provider has been loaded.
      */
-    public static function register(\\App\\Tools\\Contracts\\AbstractTool $tool): void
+    public static function register(\App\Tools\Contracts\AbstractTool $tool): void
     {
         $slug = $tool->slug();
         if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) {
-            throw new \\InvalidArgumentException('Add-on tool slug is invalid.');
+            throw new \InvalidArgumentException('Add-on tool slug is invalid.');
         }
         self::$addonTools[$slug] = $tool;
     }
