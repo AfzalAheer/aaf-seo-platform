@@ -237,6 +237,9 @@ const { chromium } = require('playwright');
       // The dashboard must show the real sign-in event written by AuthController.
       const dashboardResponse = await page.goto(baseURL + '/admin', { waitUntil: 'networkidle' });
       record(!!dashboardResponse && dashboardResponse.status() === 200, 'Super Admin could not open the Admin Dashboard.');
+      record(await page.locator('.dashboard-page-header').isVisible()
+        && await page.locator('.dashboard-subtitle').innerText().then(text => text.includes('website performance')),
+        'Premium dashboard workspace header is missing or incomplete.');
       record(await page.getByRole('heading', { name: 'Administrator login history' }).isVisible(), 'Permission-gated administrator login history panel is missing.');
       record((await page.locator('body').innerText()).includes('Successful sign-in'), 'Successful admin login was not recorded in the dashboard auth event stream.');
       const adminSearch = page.locator('#adminSearch');
