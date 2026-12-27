@@ -7,6 +7,37 @@ namespace App\Services;
 final class SiteUrlPolicy
 {
     /**
+     * Build the canonical application origin from APP_URL and persisted preferences.
+     *
+     * @param array<string,string> $settings
+     */
+    public static function canonicalBaseUrl(string $appUrl, array $settings, string $environment = 'production'): string
+    {
+        $baseUrl = rtrim(trim($appUrl), '/');
+        if (in_array(strtolower($environment), ['local', 'testing', 'development'], true)) {
+            return $baseUrl;
+        }
+
+        $parts = parse_url($baseUrl);
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        if ($host === '' || !in_array($scheme, ['http', 'https'], true)
+            || preg_match('/^[a-z0-9.-]+$/D', $host) !== 1) {
+            return $baseUrl;
+        }
+
+        $baseHost = preg_replace('/^www\\./i', '', $host) ?? $host;
+        $canonicalHost = ($settings['force_www'] ?? '0') === '1' ? 'www.' . $baseHost : $baseHost;
+        $canonicalScheme = ($settings['force_https'] ?? '0') === '1' ? 'https' : $scheme;
+        $port = isset($parts['port']) && !in_array((int) $parts['port'], [80, 443], true)
+            ? ':' . (int) $parts['port']
+            : '';
+        $path = isset($parts['path']) ? rtrim((string) $parts['path'], '/') : '';
+
+        return $canonicalScheme . '://' . $canonicalHost . $port . $path;
+    }
+
+    /**
      * Return a same-site canonical redirect target, or null when no redirect is required.
      * Forwarded protocol is trusted only from an explicitly configured proxy IP.
      *
