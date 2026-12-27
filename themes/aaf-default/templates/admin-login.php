@@ -98,11 +98,6 @@ unset($_SESSION['_flash_error']);
     .form-kicker { margin: 0 0 10px; color: var(--green); font-size: 11px; font-weight: 850; letter-spacing: .15em; text-transform: uppercase; }
     .form-wrap h2 { margin: 0; color: #172c24; font-size: clamp(29px, 3vw, 35px); line-height: 1.15; letter-spacing: -.05em; }
     .form-intro { margin: 11px 0 30px; color: var(--muted); font-size: 14px; }
-    .security-note {
-      display: flex; align-items: center; gap: 9px; margin: 0 0 23px; padding: 11px 13px;
-      border: 1px solid #e0f0e7; border-radius: 11px; background: #f6fbf8; color: #537265; font-size: 11px; font-weight: 650;
-    }
-    .security-note svg { flex: 0 0 auto; color: var(--green); }
     .alert { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 20px; padding: 12px 13px; border: 1px solid #ffd9d6; border-radius: 11px; background: var(--danger-bg); color: var(--danger); font-size: 13px; }
     .alert svg { flex: 0 0 auto; margin-top: 1px; }
     .field { margin: 0 0 19px; }
@@ -134,7 +129,7 @@ unset($_SESSION['_flash_error']);
     }
     .submit-button:hover { transform: translateY(-1px); box-shadow: 0 12px 25px rgba(8, 123, 85, .26); filter: saturate(1.08); }
     .submit-button:active { transform: translateY(0); }
-    .form-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 17px; color: #7b8b83; font-size: 11px; }
+    .form-meta { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 17px; color: #7b8b83; font-size: 11px; }
     .form-meta a, .back-link { color: #087b55; font-weight: 750; text-decoration: none; }
     .form-meta a:hover, .back-link:hover { text-decoration: underline; text-underline-offset: 3px; }
     .totp-help { margin: -8px 0 18px; color: #85948c; font-size: 11px; line-height: 1.55; }
@@ -194,16 +189,11 @@ unset($_SESSION['_flash_error']);
       <div class="form-wrap">
         <a class="brand mobile-brand" href="/" aria-label="AAF home">
           <span class="brand-mark" aria-hidden="true">A</span>
-          <span><span class="brand-name">AAF Platform</span><span class="brand-caption">Control Center</span></span>
+          <span><span class="brand-name"><?= $appName ?></span><span class="brand-caption">ADMIN CONSOLE · v<?= $appVersion ?></span></span>
         </a>
         <p class="form-kicker">ADMINISTRATOR SIGN IN</p>
         <h2 id="login-title">Welcome back</h2>
         <p class="form-intro">Sign in to continue to your dashboard.</p>
-
-        <div class="security-note">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 19 6v5c0 4.7-2.8 8-7 10-4.2-2-7-5.3-7-10V6l7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span>Protected sign-in · Your session is secured</span>
-        </div>
 
         <?php if ($error !== ''): ?>
           <div class="alert" role="alert">
@@ -231,7 +221,7 @@ unset($_SESSION['_flash_error']);
           </button>
         </form>
 
-        <div class="form-meta"><span></span><a href="/password/reset">Forgot password?</a></div>
+        <div class="form-meta"><a href="/password/reset">Forgot password?</a></div>
         <div class="divider"></div>
         <div class="bottom-links"><a class="back-link" href="/">← Back to website</a><span><?= $appName ?> · v<?= $appVersion ?></span></div>
       </div>
