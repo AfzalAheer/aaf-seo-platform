@@ -11,8 +11,8 @@ The purchased reference package contains 50 PHP files under `Upload/admin/contro
 
 | Status | Count |
 |---|---:|
-| Implemented | 44 |
-| Partial | 3 |
+| Implemented | 45 |
+| Partial | 2 |
 | Planned | 2 |
 | Shared entry point | 1 |
 | **Total** | **50** |
@@ -51,7 +51,7 @@ A mapping is not proof of complete behavioral parity. Each partial/planned item 
 | `edit-tools.php` | `ToolsController`, `/admin/tools` | Implemented | Tool editing is consolidated into tool management. |
 | `error-log-viewer.php` | `LogsController`, `/admin/logs` | Implemented | AAF log viewer. |
 | `error.php` | centralized error handling, `DiagnosticsController`, redacted `LogsController` | Implemented | Centralized error responses, diagnostics and bounded/redacted log review provide the safe admin error workflow. |
-| `google-custom-search-api.php` | `GoogleSearchController`, encrypted settings and connection test | Partial | API credentials are encrypted at rest and testable over verified HTTPS; public search UI/route remains separate work and requires the user's own Google quota. |
+| `google-custom-search-api.php` | `GoogleSearchController`, `SearchController`, encrypted settings and public search | Implemented | Admin-managed encrypted API credentials, verified HTTPS connection test, rate-limited public search and cached/sanitized results are implemented. |
 | `index.php` | `public/index.php`, `routes/admin.php`, admin middleware | Shared entry point | AAF uses explicit front-controller routing, not a legacy controller dispatcher. |
 | `interface.php` | `ThemeController`, `/admin/themes` | Implemented | Theme and branding management. |
 | `language-editor.php` | `LocalizationController`, `/admin/localization` | Implemented | Database-backed locale and translation editor with runtime catalog service, public read-only locale endpoint, CSRF, RBAC and audit. |

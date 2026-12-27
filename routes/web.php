@@ -9,6 +9,7 @@ use AAF\Theme\ThemeManager;
 use App\Controllers\Blog\BlogController;
 use App\Controllers\Auth\AuthController;
 use App\Controllers\Auth\UserAccountController;
+use App\Controllers\SearchController;
 use App\Services\AdManagerService;
 use App\Services\SitemapGenerator;
 
@@ -29,6 +30,10 @@ $router->get('/api/locale', static function (Request $request) use ($container):
     ]);
 });
 
+$router->get('/search', static function (Request $request) use ($container, $basePath): Response {
+    $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+    return (new SearchController($pdo, $basePath))->index($request);
+});
 $router->get('/', static function (Request $request) use ($config, $security): Response {
     return (new Response())->json(['name' => $config->get('app.name'), 'status' => 'ok', 'csrf_token' => $security->csrfToken()]);
 });

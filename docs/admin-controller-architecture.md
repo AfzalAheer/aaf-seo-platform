@@ -34,4 +34,4 @@ The controller inventory contains 50 PHP files: 46 top-level controller files an
 
 ## Current completion snapshot
 
-The implementation register currently classifies 44 modules as implemented, three as partial, two as planned, and one as shared routing/bootstrap infrastructure. “Implemented” means the corresponding AAF workflow exists; it does not claim byte-for-byte or undocumented behavioral parity with the reference package.
+The implementation register currently classifies 45 modules as implemented, two as partial, two as planned, and one as shared routing/bootstrap infrastructure. “Implemented” means the corresponding AAF workflow exists; it does not claim byte-for-byte or undocumented behavioral parity with the reference package.

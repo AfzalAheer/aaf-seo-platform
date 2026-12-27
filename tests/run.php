@@ -2599,6 +2599,30 @@ $check(
         && str_contains($adminRoutesSource, 'applyPreset')
 );
 
+
+$publicSearchControllerSource = (string) file_get_contents($root . '/app/Controllers/SearchController.php');
+$publicSearchViewSource = (string) file_get_contents($root . '/resources/views/search.php');
+$searchRouteSource = (string) file_get_contents($root . '/routes/web.php');
+$formattedGoogleResults = App\Services\GoogleCustomSearchService::formatResponse([
+    'searchInformation' => ['totalResults' => '12'],
+    'items' => [
+        ['title' => '<b>Safe title</b>', 'link' => 'https://example.com/page', 'snippet' => '<b>Safe snippet</b>'],
+        ['title' => 'Unsafe link', 'link' => 'javascript:alert(1)', 'snippet' => 'not allowed'],
+        ['title' => 'Credential URL', 'link' => 'https://user:pass@example.com/private', 'snippet' => 'not allowed'],
+    ],
+]);
+$check(
+    'Public Google search filters unsafe result URLs, rate-limits requests and caches sanitized results',
+    $formattedGoogleResults['total_results'] === '12'
+        && count($formattedGoogleResults['items']) === 1
+        && $formattedGoogleResults['items'][0]['title'] === 'Safe title'
+        && $formattedGoogleResults['items'][0]['snippet'] === 'Safe snippet'
+        && str_contains($publicSearchControllerSource, 'public-google-search:')
+        && str_contains($publicSearchControllerSource, 'storage/cache')
+        && str_contains($publicSearchViewSource, 'htmlspecialchars')
+        && str_contains($searchRouteSource, "get('/search'")
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
