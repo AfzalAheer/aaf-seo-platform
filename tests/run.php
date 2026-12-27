@@ -905,6 +905,18 @@ $invalidHostRedirect = App\Services\SiteUrlPolicy::redirectLocation(
     'production'
 );
 $check('Canonical URL policy rejects malformed Host headers instead of reflecting them', $invalidHostRedirect === null);
+$canonicalBase = App\Services\SiteUrlPolicy::canonicalBaseUrl(
+    'https://seoxtools.com/subdir',
+    ['force_https' => '1', 'force_www' => '1'],
+    'production'
+);
+$localCanonicalBase = App\Services\SiteUrlPolicy::canonicalBaseUrl(
+    'http://192.168.1.10:8080',
+    ['force_https' => '1', 'force_www' => '1'],
+    'local'
+);
+$check('Canonical base URL generator applies HTTPS/www preferences and preserves deployment path prefixes', $canonicalBase === 'https://www.seoxtools.com/subdir');
+$check('Canonical base URL generator leaves non-production origins unchanged', $localCanonicalBase === 'http://192.168.1.10:8080');
 
 $siteSettingsDb = new PDO('sqlite::memory:');
 $siteSettingsDb->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
