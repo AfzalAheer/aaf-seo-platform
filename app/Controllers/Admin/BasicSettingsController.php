@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\\Controllers\\Admin;
+namespace App\Controllers\Admin;
 
-use AAF\\Http\\Request;
-use AAF\\Http\\Response;
+use AAF\Http\Request;
+use AAF\Http\Response;
 
 final class BasicSettingsController extends AdminControllerBase
 {
@@ -29,7 +29,7 @@ final class BasicSettingsController extends AdminControllerBase
         $settings = self::DEFAULTS;
         $statement = $this->pdo->prepare('SELECT `key`, `value` FROM settings WHERE `group` = ?');
         $statement->execute([self::GROUP]);
-        foreach ($statement->fetchAll(\\PDO::FETCH_ASSOC) as $row) {
+        foreach ($statement->fetchAll(\PDO::FETCH_ASSOC) as $row) {
             $key = (string) ($row['key'] ?? '');
             if (array_key_exists($key, $settings)) {
                 $settings[$key] = (string) ($row['value'] ?? '');
@@ -120,7 +120,7 @@ final class BasicSettingsController extends AdminControllerBase
                 $statement->execute([self::GROUP, $key, $value]);
             }
             $this->pdo->commit();
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
             }
