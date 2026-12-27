@@ -858,7 +858,7 @@ $untrustedForwardedHttps = App\Services\SiteUrlPolicy::redirectLocation(
 $check('Canonical URL policy ignores untrusted forwarded-protocol headers', $untrustedForwardedHttps === 'https://seoxtools.com/');
 $originalTrustedProxySetting = getenv('AAF_TRUSTED_PROXIES');
 putenv('AAF_TRUSTED_PROXIES=198.51.100.20');
-$trustedForwardedHttps = App\\Services\\SiteUrlPolicy::redirectLocation(
+$trustedForwardedHttps = App\Services\SiteUrlPolicy::redirectLocation(
     ['force_https' => '1', 'force_www' => '0'],
     ['HTTP_HOST' => 'seoxtools.com', 'HTTPS' => 'off', 'SERVER_PORT' => 80, 'REMOTE_ADDR' => '198.51.100.20', 'HTTP_X_FORWARDED_PROTO' => 'https', 'REQUEST_URI' => '/'],
     'https://seoxtools.com',
