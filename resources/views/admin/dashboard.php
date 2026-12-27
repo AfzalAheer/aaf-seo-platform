@@ -289,6 +289,59 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
     @media (max-width: 600px) {
         .afzalaheer-kpi-grid, .dashboard-stat-grid, .dashboard-quick-grid { grid-template-columns: 1fr; }
     }
+
+    /* Premium SaaS dashboard refinement */
+    .afzalaheer-kpi-grid { gap: 14px; }
+    .small-box {
+        min-height: 136px;
+        border: 1px solid rgba(16,185,129,.24);
+        border-radius: 14px;
+        background: linear-gradient(135deg, #047857 0%, #059669 58%, #10b981 100%);
+        box-shadow: 0 8px 24px rgba(6,95,70,.10);
+        transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .small-box:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(6,95,70,.16); }
+    .small-box.bg-aqua { background: linear-gradient(135deg, #065f46, #059669); }
+    .small-box.bg-green { background: linear-gradient(135deg, #047857, #10b981); }
+    .small-box.bg-yellow { background: linear-gradient(135deg, #0f766e, #14b8a6); }
+    .small-box.bg-red { background: linear-gradient(135deg, #166534, #16a34a); }
+    .small-box .inner { padding: 18px 18px 12px; }
+    .small-box h3 { font-size: clamp(28px, 3vw, 36px); letter-spacing: -.035em; }
+    .small-box p { font-size: 13px; font-weight: 650; letter-spacing: .01em; }
+    .small-box-footer { background: rgba(2,44,34,.16); padding: 8px 12px; }
+    .afzalaheer-box {
+        border: 1px solid var(--border-light, var(--border));
+        border-top: 1px solid var(--border-light, var(--border));
+        border-radius: 14px;
+        box-shadow: 0 6px 22px rgba(15,23,42,.045);
+        margin-bottom: 20px;
+    }
+    .afzalaheer-box.box-success,
+    .afzalaheer-box.box-info,
+    .afzalaheer-box.box-warning,
+    .afzalaheer-box.box-danger { border-top-color: var(--border-light, var(--border)); }
+    .afzalaheer-box-header { padding: 15px 18px; }
+    .afzalaheer-box-body { padding: 18px; }
+    .afzalaheer-box-footer { padding: 12px 18px; }
+    .afzalaheer-box-title h2 { font-size: 15px; letter-spacing: -.01em; }
+    .dashboard-stat,
+    .dashboard-quick-link { border-radius: 10px; }
+    .dashboard-quick-link { padding: 13px; transition: border-color .18s ease, background .18s ease, transform .18s ease; }
+    .dashboard-quick-link:hover { transform: translateY(-1px); background: var(--surface); }
+    .afzalaheer-badge { border-radius: 999px; }
+    .afzalaheer-badge.green { background: #059669; }
+    .afzalaheer-badge.aqua { background: #0f766e; }
+    .afzalaheer-badge.yellow { background: #a16207; }
+    .afzalaheer-badge.red { background: #b91c1c; }
+    .afzalaheer-chart-legend i { background: #059669; border-radius: 999px; }
+    .afzalaheer-chart-legend i.unique { background: #0f766e; }
+    .afzalaheer-chart-tooltip { border-radius: 9px; }
+    #analyticsRefreshStatus { font-size: 11px; }
+    #analyticsRefresh:disabled { opacity: .6; cursor: wait; }
+    @media (prefers-reduced-motion: reduce) {
+        .small-box, .dashboard-quick-link { transition: none; }
+        .small-box:hover, .dashboard-quick-link:hover { transform: none; }
+    }
 </style>
 
 <?php if (is_array($updateNotice) && !empty($updateNotice['available'])): ?>
