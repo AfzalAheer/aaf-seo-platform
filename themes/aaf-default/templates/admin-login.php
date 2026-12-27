@@ -215,6 +215,11 @@ unset($_SESSION['_flash_error']);
               <button class="reveal-password" type="button" id="toggle-password" aria-controls="password" aria-pressed="false">Show</button>
             </div>
           </div>
+          <div class="field">
+            <div class="field-head"><label for="code">Authenticator code</label><span class="field-hint">Optional</span></div>
+            <input type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="32" placeholder="Enter code if 2-step verification is enabled">
+          </div>
+          <p class="totp-help">If two-step verification is enabled for your account, enter the current code from your authenticator app.</p>
           <button class="submit-button" type="submit">
             <span>Sign in to dashboard</span>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
