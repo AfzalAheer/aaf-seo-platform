@@ -69,7 +69,9 @@ const fs = require('node:fs');
       throw new Error('Installer did not complete successfully: ' + completionBody.slice(0, 2400));
     }
     if (await page.locator('.actions a[href="/"]').count() !== 1
-      || await page.locator('.actions a[href="/admin/login"]').count() !== 1) {
+      || await page.locator('.actions a[href="/admin/login"]').count() !== 1
+      || !(await page.locator('.actions').innerText()).includes('Index Page')
+      || !(await page.locator('.actions').innerText()).includes('Admin Panel')) {
       throw new Error('Installer completion screen is missing working Index Page or Admin Panel links.');
     }
 
