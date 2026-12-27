@@ -68,6 +68,11 @@ $security = $container->get(SecurityManager::class);
 $router = $container->get(Router::class);
 /** @var MiddlewarePipeline $pipeline */
 $pipeline = $container->get(MiddlewarePipeline::class);
+$pipeline->use(new \\App\\Services\\SiteUrlMiddleware(
+    $container->get(\\AAF\\Database\\Connection::class)->getPdo(),
+    (string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')),
+    (string) (getenv('APP_ENV') ?: 'production')
+));
 $addonLoadReport = (new AddonProviderLoader(
     $basePath . '/addons',
     $container,
