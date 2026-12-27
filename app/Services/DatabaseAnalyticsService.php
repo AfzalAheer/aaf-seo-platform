@@ -18,10 +18,10 @@ final class DatabaseAnalyticsService
     {
     }
 
-    public function record(string $path, array $context = []): void
+    public function record(string $path, array $context = []): bool
     {
-        if (($context['method'] ?? 'GET') !== 'GET' || $this->appKey === '' || empty($context['session_id'])) return;
-        if ($this->isExcludedPath($path)) return;
+        if (($context['method'] ?? 'GET') !== 'GET' || $this->appKey === '' || empty($context['session_id'])) return false;
+        if ($this->isExcludedPath($path)) return false;
 
         $path = '/' . ltrim((string) (parse_url($path, PHP_URL_PATH) ?: '/'), '/');
         $path = substr($path, 0, 300);
@@ -43,8 +43,10 @@ final class DatabaseAnalyticsService
         try {
             $stmt = $this->pdo->prepare('INSERT INTO analytics_events (created_at, path, tool_slug, country_code, device_type, visitor_hash, referrer_host) VALUES (?, ?, ?, ?, ?, ?, ?)');
             $stmt->execute([gmdate('Y-m-d H:i:s'), $path, $tool, $country, $device, $visitorHash, $referrerHost]);
+            return true;
         } catch (Throwable) {
-            // Analytics is best-effort and must never interrupt public requests.
+            // The tracking facade may use its bounded fallback store when this write fails.
+            return false;
         }
     }
 

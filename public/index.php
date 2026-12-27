@@ -10,8 +10,7 @@ use AAF\Http\Response;
 use AAF\Http\Router;
 use AAF\Security\SecurityManager;
 use AAF\Support\ConfigManager;
-use App\Services\AnalyticsService;
-use App\Services\DatabaseAnalyticsService;
+use AAF\Helpers\AfzalAheerTrackHelper;
 use App\Services\RedirectManager;
 
 $basePath = dirname(__DIR__);
@@ -53,6 +52,7 @@ if (!is_file($basePath . '/.env')) {
 }
 
 require $basePath . '/vendor/autoload.php';
+require_once $basePath . '/core/helpers/afzalaheer_track_helper.php';
 require $basePath . '/bootstrap/app.php';
 
 $boot = bootAAF($basePath);
@@ -86,23 +86,23 @@ require $basePath . '/routes/web.php';
 require $basePath . '/routes/admin.php';
 
 try {
-    (new DatabaseAnalyticsService($container->get(\AAF\Database\Connection::class)->getPdo(), (string) (getenv('APP_KEY') ?: '')))->record($request->path(), [
-    'method' => $request->method(),
-    'session_id' => session_id(),
-    'app_key' => (string) (getenv('APP_KEY') ?: ''),
-    'user_agent' => (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''),
-    'trusted_cloudflare_country' => filter_var(getenv('TRUST_CLOUDFLARE_COUNTRY') ?: 'false', FILTER_VALIDATE_BOOLEAN),
-    'country_code' => (string) ($_SERVER['HTTP_CF_IPCOUNTRY'] ?? ''),
-    'referrer' => (string) ($_SERVER['HTTP_REFERER'] ?? ''),
-]);
-} catch (Throwable) {
-    (new AnalyticsService($basePath . '/storage/analytics/events.json'))->record($request->path(), [
-        'method' => $request->method(), 'session_id' => session_id(), 'app_key' => (string) (getenv('APP_KEY') ?: ''),
-        'user_agent' => (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''),
-        'trusted_cloudflare_country' => filter_var(getenv('TRUST_CLOUDFLARE_COUNTRY') ?: 'false', FILTER_VALIDATE_BOOLEAN),
-        'country_code' => (string) ($_SERVER['HTTP_CF_IPCOUNTRY'] ?? ''),
-        'referrer' => (string) ($_SERVER['HTTP_REFERER'] ?? ''),
-    ]);
+    AfzalAheerTrackHelper::record(
+        $container->get(\AAF\Database\Connection::class)->getPdo(),
+        (string) (getenv('APP_KEY') ?: ''),
+        $request->path(),
+        [
+            'method' => $request->method(),
+            'session_id' => session_id(),
+            'user_agent' => (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''),
+            'trusted_cloudflare_country' => filter_var(getenv('TRUST_CLOUDFLARE_COUNTRY') ?: 'false', FILTER_VALIDATE_BOOLEAN),
+            'country_code' => (string) ($_SERVER['HTTP_CF_IPCOUNTRY'] ?? ''),
+            'referrer' => (string) ($_SERVER['HTTP_REFERER'] ?? ''),
+        ],
+        $basePath . '/storage/analytics/events.json'
+    );
+} catch (Throwable $exception) {
+    // Tracking must never interrupt page delivery.
+    error_log('[AAF tracking] ' . $exception->getMessage());
 }
 $redirect = null;
 try {

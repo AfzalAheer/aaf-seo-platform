@@ -4,23 +4,25 @@ declare(strict_types=1);
 
 namespace App\Controllers\Admin;
 
+use AAF\Helpers\AfzalAheerTrackHelper;
 use AAF\Http\Request;
 use AAF\Http\Response;
 use App\Services\AdminLoginHistoryService;
 use App\Services\AdminServerHealthService;
-use App\Services\AnalyticsService;
-use App\Services\DatabaseAnalyticsService;
 use App\Services\VerifiedReleaseStatusService;
+
+require_once dirname(__DIR__, 3) . '/core/helpers/afzalaheer_track_helper.php';
 
 final class AdminController extends AdminControllerBase
 {
     public function liveAnalytics(Request $request): Response
     {
-        try {
-            return (new Response())->json((new DatabaseAnalyticsService($this->pdo, (string) (getenv('APP_KEY') ?: '')))->summary());
-        } catch (\Throwable) {
-            return (new Response())->json((new AnalyticsService(dirname(__DIR__, 3) . '/storage/analytics/events.json'))->summary());
-        }
+        $analytics = AfzalAheerTrackHelper::summary(
+            $this->pdo,
+            (string) (getenv('APP_KEY') ?: ''),
+            dirname(__DIR__, 3) . '/storage/analytics/events.json'
+        );
+        return (new Response())->json($analytics);
     }
 
     public function dashboard(Request $request): Response
@@ -205,11 +207,11 @@ final class AdminController extends AdminControllerBase
         }
 
         if ($canViewAnalytics) {
-            try {
-                $analytics = (new DatabaseAnalyticsService($this->pdo, (string) (getenv('APP_KEY') ?: '')))->summary();
-            } catch (\Throwable) {
-                $analytics = (new AnalyticsService(dirname(__DIR__, 3) . '/storage/analytics/events.json'))->summary();
-            }
+            $analytics = AfzalAheerTrackHelper::summary(
+                $this->pdo,
+                (string) (getenv('APP_KEY') ?: ''),
+                dirname(__DIR__, 3) . '/storage/analytics/events.json'
+            );
             if (isset($analytics['recent']) && is_array($analytics['recent'])) {
                 foreach ($analytics['recent'] as &$recentVisit) {
                     if (is_array($recentVisit) && (!isset($recentVisit['username']) || $recentVisit['username'] === '')) {

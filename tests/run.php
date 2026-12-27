@@ -6,6 +6,7 @@ declare(strict_types=1);
 ob_start();
 $root = dirname(__DIR__);
 require $root . '/vendor/autoload.php';
+require_once $root . '/core/helpers/afzalaheer_track_helper.php';
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
@@ -641,6 +642,69 @@ $check('XSS escaping', $escaped === '&lt;script&gt;alert(1)&lt;/script&gt;' && !
 
 $sqlite = new PDO('sqlite::memory:');
 $sqlite->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$sqlite->exec("CREATE TABLE analytics_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT NOT NULL,
+    path TEXT NOT NULL,
+    tool_slug TEXT NULL,
+    country_code TEXT NULL,
+    device_type TEXT NOT NULL,
+    visitor_hash TEXT NOT NULL,
+    referrer_host TEXT NULL
+)");
+$trackingFallback = sys_get_temp_dir() . '/aaf-tracking-fallback-' . bin2hex(random_bytes(4)) . '.json';
+$trackingContext = [
+    'method' => 'GET',
+    'session_id' => 'tracking-session-fixture',
+    'user_agent' => 'Mozilla/5.0 (Android 13; Mobile)',
+    'referrer' => 'https://www.google.com/search?q=private-query',
+];
+AAF\Helpers\AfzalAheerTrackHelper::record(
+    $sqlite,
+    'test-app-key',
+    '/tools/meta-tag-generator',
+    $trackingContext,
+    $trackingFallback
+);
+$trackedEvent = $sqlite->query('SELECT path, tool_slug, device_type, visitor_hash, referrer_host FROM analytics_events LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+$check(
+    'AfzalAheer tracking helper records indexed public pageviews without raw visitor identifiers',
+    is_array($trackedEvent)
+        && $trackedEvent['path'] === '/tools/meta-tag-generator'
+        && $trackedEvent['tool_slug'] === 'meta-tag-generator'
+        && $trackedEvent['device_type'] === 'mobile'
+        && strlen((string) $trackedEvent['visitor_hash']) === 64
+        && $trackedEvent['referrer_host'] === 'www.google.com'
+        && !is_file($trackingFallback)
+);
+$trackingSummary = AAF\Helpers\AfzalAheerTrackHelper::summary($sqlite, 'test-app-key', $trackingFallback);
+$check(
+    'AfzalAheer tracking helper provides dashboard aggregates from the database',
+    ($trackingSummary['pageviews_today'] ?? 0) === 1
+        && ($trackingSummary['unique_visitors_today'] ?? 0) === 1
+        && ($trackingSummary['top_tools']['meta-tag-generator'] ?? 0) === 1
+);
+$brokenAnalyticsPdo = new PDO('sqlite::memory:');
+$brokenAnalyticsPdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+AAF\Helpers\AfzalAheerTrackHelper::record(
+    $brokenAnalyticsPdo,
+    'test-app-key',
+    '/tools/robots-txt-generator',
+    $trackingContext,
+    $trackingFallback
+);
+$fallbackAnalytics = AAF\Helpers\AfzalAheerTrackHelper::summary(
+    $brokenAnalyticsPdo,
+    'test-app-key',
+    $trackingFallback
+);
+$check(
+    'AfzalAheer tracking falls back to bounded file analytics when database storage is unavailable',
+    is_file($trackingFallback)
+        && ($fallbackAnalytics['pageviews_today'] ?? 0) === 1
+        && ($fallbackAnalytics['top_tools']['robots-txt-generator'] ?? 0) === 1
+);
+@unlink($trackingFallback);
 $sqlite->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT)');
 $statement = $sqlite->prepare('SELECT * FROM users WHERE email = ?');
 $statement->execute(["x' OR 1=1 --"]);
@@ -1629,11 +1693,15 @@ $check(
 @unlink($retentionFile);
 
 $frontControllerSource = (string) file_get_contents($root . '/public/index.php');
+$trackingHelperSource = (string) file_get_contents($root . '/core/helpers/afzalaheer_track_helper.php');
 $check(
-    'File analytics fallback receives the same trusted country and referrer context as database analytics',
-    substr_count($frontControllerSource, "'trusted_cloudflare_country'") >= 2
-        && substr_count($frontControllerSource, "'country_code'") >= 2
-        && substr_count($frontControllerSource, "'referrer'") >= 2
+    'Tracking helper forwards trusted country and referrer context unchanged to database and file analytics',
+    str_contains($frontControllerSource, 'AfzalAheerTrackHelper::record(')
+        && substr_count($frontControllerSource, "'trusted_cloudflare_country'") === 1
+        && substr_count($frontControllerSource, "'country_code'") === 1
+        && substr_count($frontControllerSource, "'referrer'") === 1
+        && str_contains($trackingHelperSource, '->record($path, $context)')
+        && str_contains($trackingHelperSource, 'array_replace($context, [\'app_key\' => $appKey])')
 );
 
 $adminDashboardControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AdminController.php');
