@@ -714,11 +714,19 @@ function toast(message) {
     setTimeout(() => item.remove(), 4000);
 }
 document.querySelectorAll('[data-admin-print]').forEach(button => button.addEventListener('click', () => window.print()));
-document.getElementById('adminSearch').addEventListener('keydown', event => {
-    if (event.key === 'Enter') {
-        const term = event.currentTarget.value.trim();
-        if (term) toast('Searching administration: ' + term);
+const adminSearch = document.getElementById('adminSearch');
+adminSearch?.addEventListener('keydown', event => {
+    if (event.key !== 'Enter') return;
+    const term = event.currentTarget.value.trim().toLocaleLowerCase();
+    if (!term) return;
+    // Search only links rendered for this administrator's granted permissions.
+    const links = Array.from(document.querySelectorAll('.sidebar a[href]'));
+    const matches = links.filter(link => link.textContent.trim().toLocaleLowerCase().includes(term));
+    if (matches.length > 0) {
+        window.location.assign(matches[0].href);
+        return;
     }
+    toast('No accessible admin section matches: ' + event.currentTarget.value.trim());
 });
 </script>
 </body>
