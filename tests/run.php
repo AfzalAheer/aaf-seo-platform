@@ -2142,15 +2142,495 @@ $check(
 );
 
 
-$adminParityMapPath = $root . '/docs/atoz-admin-controller-parity-map.md';
+$adminParityMapPath = $root . '/docs/admin-module-implementation-register.md';
 $adminParityMapSource = is_file($adminParityMapPath) ? (string) file_get_contents($adminParityMapPath) : '';
 preg_match_all('/^\\| `[^\`]+\\.php` \\|/m', $adminParityMapSource, $adminParityRows);
 $check(
-    'AtoZ admin controller parity register covers all 50 source PHP files without copying legacy controllers',
+    'Admin module register covers all 50 mapped modules without copying external controller code',
     count($adminParityRows[0] ?? []) === 50
         && str_contains($adminParityMapSource, 'Planned')
         && str_contains($adminParityMapSource, 'Implemented')
         && str_contains($adminParityMapSource, 'Shared entry point')
+);
+
+
+$operationsControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/OperationsController.php');
+$adminRoutesSource = (string) file_get_contents($root . '/routes/admin.php');
+$diagnosticsViewSource = (string) file_get_contents($root . '/resources/views/admin/diagnostics.php');
+$check(
+    'Operational controls use a dedicated controller with CSRF validation, atomic state writes, and audit events',
+    str_contains($operationsControllerSource, 'verifyCsrf')
+        && str_contains($operationsControllerSource, 'LOCK_EX')
+        && str_contains($operationsControllerSource, 'rename($temporary, $target)')
+        && str_contains($operationsControllerSource, '$this->audit')
+        && str_contains($adminRoutesSource, 'OperationsController')
+        && str_contains($diagnosticsViewSource, 'Enable maintenance')
+        && str_contains($diagnosticsViewSource, 'Enable recovery')
+);
+
+
+$publicEntrySource = (string) file_get_contents($root . '/public/index.php');
+$check(
+    'Maintenance and recovery locks return 503 for public traffic while preserving administrator access',
+    str_contains($publicEntrySource, 'is_file($basePath . \'/storage/maintenance.lock\')')
+        && str_contains($publicEntrySource, 'is_file($basePath . \'/storage/recovery.lock\')')
+        && str_contains($publicEntrySource, 'str_starts_with($request->path(), \'/admin\')')
+        && str_contains($publicEntrySource, "->status(503)")
+        && str_contains($publicEntrySource, "Retry-After")
+);
+
+
+$mailTemplateControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/MailTemplatesController.php');
+$mailTemplateViewSource = (string) file_get_contents($root . '/resources/views/admin/mail-templates.php');
+$mailTemplateMigrationSource = (string) file_get_contents($root . '/database/migrations/016_create_mail_templates.php');
+$mailerSource = (string) file_get_contents($root . '/core/Support/SmtpMailer.php');
+$smtpControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/SmtpController.php');
+$check(
+    'Mail templates are permission-gated, CSRF-protected, validated, persisted, and used by account emails',
+    str_contains($mailTemplateControllerSource, 'verifyCsrf')
+        && str_contains($mailTemplateControllerSource, 'ALLOWED_TOKENS')
+        && str_contains($mailTemplateControllerSource, 'UPDATE mail_templates')
+        && str_contains($mailTemplateViewSource, '/admin/mail-templates/save')
+        && str_contains($mailTemplateMigrationSource, 'CREATE TABLE mail_templates')
+        && str_contains($mailerSource, 'renderTemplate')
+        && str_contains($mailerSource, 'password_reset')
+        && str_contains($mailerSource, 'email_verification')
+        && str_contains($smtpControllerSource, '$stmt->execute([$key,(string)$request->input($key,\'\')]);')
+        && str_contains($adminRoutesSource, 'MailTemplatesController')
+        && str_contains($adminLayoutSource, '/admin/mail-templates')
+);
+
+
+$denylistSource = (string) file_get_contents($root . '/core/Security/IpDenylist.php');
+$denylistControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/IpDenylistController.php');
+$denylistViewSource = (string) file_get_contents($root . '/resources/views/admin/ip-denylist.php');
+$denylistMigrationSource = (string) file_get_contents($root . '/database/migrations/017_create_ip_denylist.php');
+$denylistPdo = new PDO('sqlite::memory:');
+$denylistPdo->exec('CREATE TABLE ip_denylist (id INTEGER PRIMARY KEY, ip_fingerprint TEXT, expires_at TEXT NULL)');
+$denylistKey = 'test-key-with-at-least-32-characters';
+$denylistHash = hash_hmac('sha256', inet_pton('203.0.113.10'), $denylistKey);
+$denylistPdo->prepare('INSERT INTO ip_denylist (ip_fingerprint, expires_at) VALUES (?, NULL)')->execute([$denylistHash]);
+$denylistService = new AAF\Security\IpDenylist();
+$check(
+    'IP access rules store keyed fingerprints and enforce exact IPv4/IPv6 matches with expiry',
+    $denylistService->isDenied($denylistPdo, $denylistKey, '203.0.113.10')
+        && !$denylistService->isDenied($denylistPdo, $denylistKey, '203.0.113.11')
+        && !$denylistService->isDenied($denylistPdo, $denylistKey, 'invalid')
+        && str_contains($denylistSource, 'hash_hmac')
+        && str_contains($denylistControllerSource, 'inet_pton')
+        && str_contains($denylistControllerSource, 'verifyCsrf')
+        && str_contains($denylistViewSource, 'Raw IP addresses are not stored')
+        && str_contains($denylistMigrationSource, 'ip_fingerprint')
+        && str_contains($adminRoutesSource, 'IpDenylistController')
+        && str_contains($adminLayoutSource, '/admin/ip-access')
+        && str_contains($publicEntrySource, 'IpDenylist')
+);
+
+
+$webRoutesSource = (string) file_get_contents($root . '/routes/web.php');
+$localizationControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/LocalizationController.php');
+$localizationViewSource = (string) file_get_contents($root . '/resources/views/admin/localization.php');
+$localizationMigrationSource = (string) file_get_contents($root . '/database/migrations/018_create_localization_catalog.php');
+$localizationServiceSource = (string) file_get_contents($root . '/app/Services/LocalizationCatalog.php');
+$localizationPdo = new PDO('sqlite::memory:');
+$localizationPdo->exec('CREATE TABLE locales (id INTEGER PRIMARY KEY, locale_code TEXT, is_active INTEGER, is_default INTEGER)');
+$localizationPdo->exec('CREATE TABLE locale_strings (locale_id INTEGER, message_key TEXT, translation TEXT)');
+$localizationPdo->exec("INSERT INTO locales VALUES (1, 'en', 1, 1), (2, 'ur', 1, 0)");
+$localizationPdo->exec("INSERT INTO locale_strings VALUES (1, 'home.title', 'Home'), (1, 'home.subtitle', 'Welcome'), (2, 'home.title', 'Ghar')");
+$catalog = new App\Services\LocalizationCatalog($localizationPdo, 'ur');
+$check(
+    'Language catalog supports validated locale editing and runtime default fallback',
+    $catalog->get('home.title') === 'Ghar'
+        && $catalog->get('home.subtitle') === 'Welcome'
+        && str_contains($localizationControllerSource, 'verifyCsrf')
+        && str_contains($localizationControllerSource, 'ON DUPLICATE KEY UPDATE')
+        && str_contains($localizationViewSource, '/admin/localization/string/save')
+        && str_contains($localizationMigrationSource, 'CREATE TABLE locale_strings')
+        && str_contains($localizationServiceSource, 'is_default = 1')
+        && str_contains($adminRoutesSource, 'LocalizationController')
+        && str_contains($adminLayoutSource, '/admin/localization')
+        && str_contains($webRoutesSource, '/api/locale')
+);
+
+
+$schedulerControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/SchedulerController.php');
+$schedulerServiceSource = (string) file_get_contents($root . '/app/Services/SchedulerHeartbeatService.php');
+$schedulerMigrationSource = (string) file_get_contents($root . '/database/migrations/019_create_scheduler_runs.php');
+$schedulerCliSource = (string) file_get_contents($root . '/bin/scheduler-heartbeat.php');
+$schedulerViewSource = (string) file_get_contents($root . '/resources/views/admin/scheduler.php');
+$check(
+    'Scheduler health uses a CLI-only heartbeat, bounded run history, and no arbitrary command endpoint',
+    str_contains($schedulerControllerSource, 'scheduler_runs')
+        && str_contains($schedulerServiceSource, 'LOCK_EX')
+        && str_contains($schedulerServiceSource, 'rename($temporary, $target)')
+        && str_contains($schedulerMigrationSource, 'CREATE TABLE scheduler_runs')
+        && str_contains($schedulerCliSource, "PHP_SAPI !== 'cli'")
+        && str_contains($schedulerCliSource, 'SchedulerHeartbeatService')
+        && str_contains($schedulerViewSource, 'php bin/scheduler-heartbeat.php')
+        && str_contains($adminRoutesSource, 'SchedulerController')
+        && str_contains($adminLayoutSource, '/admin/scheduler')
+);
+
+
+$adminMailControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AdminMailController.php');
+$adminMailViewSource = (string) file_get_contents($root . '/resources/views/admin/send-email.php');
+$adminMailMigrationSource = (string) file_get_contents($root . '/database/migrations/020_add_admin_mail_permission.php');
+$check(
+    'Administrative email is a CSRF-protected, permission-gated, rate-limited single-recipient workflow',
+    str_contains($adminMailControllerSource, 'verifyCsrf')
+        && str_contains($adminMailControllerSource, 'RateLimiter')
+        && str_contains($adminMailControllerSource, 'FILTER_VALIDATE_EMAIL')
+        && str_contains($adminMailControllerSource, 'sendMessage')
+        && str_contains($adminMailControllerSource, 'admin-mail-send:')
+        && str_contains($adminMailViewSource, 'one recipient')
+        && str_contains($adminMailMigrationSource, 'mail.send')
+        && str_contains($adminRoutesSource, 'AdminMailController')
+        && str_contains($adminLayoutSource, '/admin/send-email')
+);
+
+
+$themeBuilderSource = (string) file_get_contents($root . '/app/Services/ThemeContentBuilder.php');
+$themeBuilderControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/ThemeBuilderController.php');
+$themeBuilderViewSource = (string) file_get_contents($root . '/resources/views/admin/theme-builder.php');
+$themeBuilderMigrationSource = (string) file_get_contents($root . '/database/migrations/021_add_theme_builder_permissions.php');
+$themeDefaultHomeSource = (string) file_get_contents($root . '/themes/aaf-default/templates/home.php');
+$themeProHomeSource = (string) file_get_contents($root . '/themes/aaf-pro-grid/templates/home.php');
+$themeBuilder = new App\Services\ThemeContentBuilder();
+$themeSections = $themeBuilder->sanitize([['type' => 'notice', 'title' => '<strong>Plain heading</strong>', 'body' => 'Safe text']]);
+$themeHtml = $themeBuilder->render($themeSections);
+$unsafeCtaRejected = false;
+try {
+    $themeBuilder->sanitize([['type' => 'call_to_action', 'title' => 'Unsafe', 'cta_label' => 'Open', 'cta_url' => 'javascript:alert(1)']]);
+} catch (InvalidArgumentException) {
+    $unsafeCtaRejected = true;
+}
+$check(
+    'Theme builder validates a bounded plain-text schema and renders escaped sections',
+    ($themeSections[0]['title'] ?? '') === 'Plain heading'
+        && !str_contains($themeHtml, '<script')
+        && str_contains($themeHtml, '<h2>Plain heading</h2>')
+        && $unsafeCtaRejected
+        && str_contains($themeBuilderSource, 'array_is_list')
+        && str_contains($themeBuilderControllerSource, 'verifyCsrf')
+        && str_contains($themeBuilderViewSource, 'sections_json')
+        && str_contains($themeBuilderMigrationSource, 'themes.builder.manage')
+        && str_contains($themeDefaultHomeSource, 'ThemeContentBuilder')
+        && str_contains($themeProHomeSource, 'ThemeContentBuilder')
+        && str_contains($adminRoutesSource, 'ThemeBuilderController')
+        && str_contains($adminLayoutSource, '/admin/themes/builder')
+);
+
+
+$securityPolicySource = (string) file_get_contents($root . '/core/Security/SecurityPolicy.php');
+$securityPolicyControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/SecurityPolicyController.php');
+$securityPolicyViewSource = (string) file_get_contents($root . '/resources/views/admin/security-policies.php');
+$securityPolicyMigrationSource = (string) file_get_contents($root . '/database/migrations/022_create_security_policies.php');
+$authManagerSource = (string) file_get_contents($root . '/core/Security/AuthManager.php');
+$authControllerSource = (string) file_get_contents($root . '/app/Controllers/Auth/AuthController.php');
+$securityPolicyPdo = new PDO('sqlite::memory:');
+$securityPolicyPdo->exec('CREATE TABLE security_policies (policy_key TEXT PRIMARY KEY, policy_value INTEGER)');
+$securityPolicyPdo->exec("INSERT INTO security_policies VALUES ('login_ip_attempts', 999)");
+$securityPolicy = new AAF\Security\SecurityPolicy();
+$check(
+    'Admin security policy values are bounded and applied to authentication throttles',
+    $securityPolicy->getInt($securityPolicyPdo, 'login_ip_attempts') === 100
+        && $securityPolicy->getInt($securityPolicyPdo, 'two_factor_attempts') === 5
+        && str_contains($securityPolicyControllerSource, 'verifyCsrf')
+        && str_contains($securityPolicyControllerSource, 'SecurityPolicy::DEFINITIONS')
+        && str_contains($securityPolicyViewSource, '/admin/security/policies/save')
+        && str_contains($securityPolicyMigrationSource, 'CREATE TABLE security_policies')
+        && str_contains($authManagerSource, 'login_email_ip_attempts')
+        && str_contains($authControllerSource, 'registration_per_hour')
+        && str_contains($webRoutesSource, 'password_reset_per_hour')
+        && str_contains($adminRoutesSource, 'SecurityPolicyController')
+        && str_contains($adminLayoutSource, '/admin/security/policies')
+);
+
+
+$analyticsReportSource = (string) file_get_contents($root . '/app/Services/AnalyticsReportService.php');
+$reportsControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/ReportsController.php');
+$reportsViewSource = (string) file_get_contents($root . '/resources/views/admin/reports.php');
+$reportsMigrationSource = (string) file_get_contents($root . '/database/migrations/023_add_analytics_export_permission.php');
+$reportPdo = new PDO('sqlite::memory:');
+$reportPdo->exec('CREATE TABLE analytics_events (id INTEGER PRIMARY KEY, created_at TEXT, path TEXT, tool_slug TEXT, country_code TEXT, device_type TEXT, visitor_hash TEXT, referrer_host TEXT)');
+$reportPdo->exec("INSERT INTO analytics_events VALUES (1, '2026-12-26 10:00:00', '/', NULL, 'PK', 'mobile', 'hash-a', 'example.com'), (2, '2026-12-27 10:00:00', '/tools/meta-tag-generator', 'meta-tag-generator', 'PK', 'desktop', 'hash-a', NULL)");
+$reportService = new App\Services\AnalyticsReportService($reportPdo);
+$reportSummary = $reportService->summary('2026-12-26', '2026-12-27');
+$reportRows = $reportService->exportRows('2026-12-26', '2026-12-27');
+$csvFormulaSafe = App\Services\AnalyticsReportService::csvCell('=SUM(A1:A2)');
+$reportRangeRejected = false;
+try { $reportService->summary('2026-01-01', '2026-04-15'); } catch (InvalidArgumentException) { $reportRangeRejected = true; }
+$check(
+    'Analytics reports provide bounded UTC aggregates and privacy-minimized CSV rows',
+    $reportSummary['views'] === 2
+        && $reportSummary['unique_visitors'] === 1
+        && count($reportSummary['top_pages']) === 2
+        && count($reportRows) === 2
+        && !array_key_exists('visitor_hash', $reportRows[0])
+        && $reportRangeRejected
+        && $csvFormulaSafe === "'=SUM(A1:A2)"
+        && str_contains($analyticsReportSource, 'LIMIT 10000')
+        && str_contains($reportsControllerSource, 'Content-Disposition')
+        && str_contains($reportsViewSource, '/admin/reports/export')
+        && str_contains($reportsMigrationSource, 'analytics.export')
+        && str_contains($adminRoutesSource, 'ReportsController')
+        && str_contains($adminLayoutSource, '/admin/reports')
+);
+
+
+$sitemapBuildSource = (string) file_get_contents($root . '/app/Services/SitemapBuildService.php');
+$sitemapControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/SeoController.php');
+$sitemapPdo = new PDO('sqlite::memory:');
+$sitemapPdo->exec('CREATE TABLE tool_categories (id INTEGER PRIMARY KEY, slug TEXT, is_active INTEGER)');
+$sitemapPdo->exec('CREATE TABLE tools (id INTEGER PRIMARY KEY, category_id INTEGER, slug TEXT, is_active INTEGER, maintenance_mode INTEGER)');
+$sitemapPdo->exec("INSERT INTO tool_categories VALUES (1, 'seo', 1), (2, 'marketing', 0)");
+$sitemapPdo->exec("INSERT INTO tools VALUES (1, 1, 'meta-tag-generator', 1, 0), (2, 1, 'hidden-tool', 0, 0), (3, 1, 'maintenance-tool', 1, 1)");
+$sitemapPostsFile = sys_get_temp_dir() . '/aaf-sitemap-posts-' . bin2hex(random_bytes(5)) . '.json';
+file_put_contents($sitemapPostsFile, json_encode([
+    ['slug' => 'published-guide', 'status' => 'published'],
+    ['slug' => 'draft-guide', 'status' => 'draft'],
+]));
+$sitemapBuild = (new App\Services\SitemapBuildService($sitemapPdo, $sitemapPostsFile))->build('https://example.com');
+@unlink($sitemapPostsFile);
+$check(
+    'Sitemap builder includes active routes and published posts while excluding hidden content',
+    str_contains($sitemapBuild['xml'], 'https://example.com/tools/meta-tag-generator')
+        && str_contains($sitemapBuild['xml'], '/blog-post?slug=published-guide')
+        && !str_contains($sitemapBuild['xml'], 'draft-guide')
+        && !str_contains($sitemapBuild['xml'], 'hidden-tool')
+        && !str_contains($sitemapBuild['xml'], 'maintenance-tool')
+        && !str_contains($sitemapBuild['xml'], '/sitemap.xml')
+        && $sitemapBuild['url_count'] >= 5
+        && str_contains($sitemapBuildSource, 'ROUTABLE_CATEGORIES')
+        && str_contains($sitemapControllerSource, 'LOCK_EX')
+);
+
+
+$auditQuerySource = (string) file_get_contents($root . '/app/Services/AuditLogQuery.php');
+$auditControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AuditController.php');
+$auditViewSource = (string) file_get_contents($root . '/resources/views/admin/audit.php');
+$auditPdo = new PDO('sqlite::memory:');
+$auditPdo->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT)');
+$auditPdo->exec('CREATE TABLE admin_audit_logs (id INTEGER PRIMARY KEY, actor_id INTEGER, action TEXT, entity_type TEXT, entity_id INTEGER, created_at TEXT, ip_address TEXT, user_agent TEXT)');
+$auditPdo->exec("INSERT INTO users VALUES (1, 'Admin One'), (2, 'Admin Two')");
+$auditPdo->exec("INSERT INTO admin_audit_logs VALUES (1, 1, 'login', 'user', 1, '2026-12-27 10:00:00', '203.0.113.1', 'private-agent'), (2, 2, 'role_update', 'role', 2, '2026-12-27 11:00:00', '203.0.113.2', 'private-agent')");
+$auditResult = (new App\Services\AuditLogQuery())->paginate($auditPdo, 'login', 'user', 1);
+$check(
+    'Audit history search is parameterized, paginated, and excludes network identifiers',
+    $auditResult['total'] === 1
+        && count($auditResult['events']) === 1
+        && $auditResult['events'][0]['action'] === 'login'
+        && !array_key_exists('ip_address', $auditResult['events'][0])
+        && !array_key_exists('user_agent', $auditResult['events'][0])
+        && str_contains($auditQuerySource, 'LIMIT ')
+        && str_contains($auditControllerSource, 'AuditLogQuery')
+        && !str_contains($auditViewSource, 'ip_address')
+);
+
+
+$visitorServiceSource = (string) file_get_contents($root . '/app/Services/VisitorInsightsService.php');
+$visitorControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/VisitorInsightsController.php');
+$visitorViewSource = (string) file_get_contents($root . '/resources/views/admin/visitors.php');
+$visitorPdo = new PDO('sqlite::memory:');
+$visitorPdo->exec('CREATE TABLE analytics_events (id INTEGER PRIMARY KEY, created_at TEXT, path TEXT, tool_slug TEXT, country_code TEXT, device_type TEXT, visitor_hash TEXT, referrer_host TEXT)');
+$visitorPdo->prepare('INSERT INTO analytics_events VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute([1, gmdate('Y-m-d H:i:s', time() - 60), '/', null, 'PK', 'mobile', 'hash-1', null]);
+$visitorPdo->prepare('INSERT INTO analytics_events VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute([2, gmdate('Y-m-d H:i:s', time() - 360), '/tools/meta-tag-generator', 'meta-tag-generator', 'PK', 'desktop', 'hash-1', 'example.com']);
+$visitorSummary = (new App\Services\VisitorInsightsService($visitorPdo))->summary();
+$check(
+    'Visitor insights show aggregate active counts and omit visitor identifiers',
+    $visitorSummary['active_visitors'] === 1
+        && $visitorSummary['events_last_24h'] === 2
+        && count($visitorSummary['recent_events']) === 2
+        && !array_key_exists('visitor_hash', $visitorSummary['recent_events'][0])
+        && !str_contains($visitorServiceSource, 'ip_address')
+        && !str_contains($visitorViewSource, 'visitor_hash')
+        && str_contains($visitorControllerSource, 'VisitorInsightsService')
+        && str_contains($adminRoutesSource, 'VisitorInsightsController')
+        && str_contains($adminLayoutSource, '/admin/visitors')
+);
+
+
+$userPreferenceSource = (string) file_get_contents($root . '/app/Services/UserPreferenceRepository.php');
+$userSettingsControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/UserSettingsController.php');
+$userSettingsViewSource = (string) file_get_contents($root . '/resources/views/admin/user-settings.php');
+$userPreferencesMigrationSource = (string) file_get_contents($root . '/database/migrations/024_create_user_preferences.php');
+$userSettingsPermissionSource = (string) file_get_contents($root . '/core/Security/AdminPermissionMap.php');
+$userPreferencePdo = new PDO('sqlite::memory:');
+$userPreferencePdo->exec('CREATE TABLE user_preferences (user_id INTEGER, preference_key TEXT, preference_value TEXT)');
+$userPreferencePdo->exec("INSERT INTO user_preferences VALUES (7, 'theme_mode', 'dark'), (7, 'timezone', 'Asia/Karachi')");
+$userPreferences = (new App\Services\UserPreferenceRepository())->getForUser($userPreferencePdo, 7);
+$check(
+    'User preference administration persists only allowlisted display and notification preferences',
+    ($userPreferences['theme_mode'] ?? '') === 'dark'
+        && ($userPreferences['timezone'] ?? '') === 'Asia/Karachi'
+        && str_contains($userSettingsControllerSource, 'verifyCsrf')
+        && str_contains($userSettingsControllerSource, 'DateTimeZone::listIdentifiers')
+        && str_contains($userSettingsPermissionSource, 'users.preferences.manage')
+        && str_contains($userSettingsViewSource, 'theme_mode')
+        && str_contains($userSettingsViewSource, 'email_notifications')
+        && str_contains($userPreferencesMigrationSource, 'CREATE TABLE user_preferences')
+        && !str_contains($userSettingsViewSource, 'name="password"')
+        && str_contains($adminRoutesSource, 'UserSettingsController')
+        && str_contains($adminLayoutSource, '/admin/user-settings')
+);
+
+
+$featureFlagSource = (string) file_get_contents($root . '/app/Services/FeatureFlagService.php');
+$featureFlagControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/FeatureFlagsController.php');
+$featureFlagViewSource = (string) file_get_contents($root . '/resources/views/admin/feature-flags.php');
+$featureFlagMigrationSource = (string) file_get_contents($root . '/database/migrations/025_add_feature_flag_permissions.php');
+$featureAuthSource = (string) file_get_contents($root . '/app/Controllers/Auth/AuthController.php');
+$featureToolSource = (string) file_get_contents($root . '/app/Controllers/Tools/ToolController.php');
+$featurePdo = new PDO('sqlite::memory:');
+$featurePdo->exec('CREATE TABLE feature_flags (name TEXT PRIMARY KEY, enabled INTEGER)');
+$featurePdo->exec("INSERT INTO feature_flags VALUES ('user_registration', 0), ('premium_tools_enabled', 1)");
+$featureFlags = new App\Services\FeatureFlagService();
+$check(
+    'Feature flags are allowlisted and enforced by registration and tool execution',
+    !$featureFlags->isEnabled($featurePdo, 'user_registration')
+        && $featureFlags->isEnabled($featurePdo, 'guest_tool_access')
+        && $featureFlags->isEnabled($featurePdo, 'premium_tools_enabled')
+        && !$featureFlags->isEnabled($featurePdo, 'unknown_flag')
+        && str_contains($featureFlagControllerSource, 'verifyCsrf')
+        && str_contains($featureFlagViewSource, '/admin/features/save')
+        && str_contains($featureFlagMigrationSource, 'features.manage')
+        && str_contains($featureAuthSource, 'user_registration')
+        && str_contains($featureToolSource, 'guest_tool_access')
+        && str_contains($featureToolSource, 'premium_tools_enabled')
+        && str_contains($adminRoutesSource, 'FeatureFlagsController')
+        && str_contains($adminLayoutSource, '/admin/features')
+);
+
+
+$logViewerSource = (string) file_get_contents($root . '/app/Services/LogViewerService.php');
+$logControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/LogsController.php');
+$logViewSource = (string) file_get_contents($root . '/resources/views/admin/logs.php');
+$logTestRoot = sys_get_temp_dir() . '/aaf-log-viewer-' . bin2hex(random_bytes(5));
+mkdir($logTestRoot, 0700, true);
+file_put_contents($logTestRoot . '/app.log', "[ERROR] password=topsecret\n[WARNING] client=203.0.113.44\n[INFO] Authorization: Bearer token-value\n");
+$logViewer = new App\Services\LogViewerService();
+$logFiles = $logViewer->listFiles($logTestRoot);
+$logText = $logViewer->tail($logTestRoot, 'app.log');
+$filteredLog = $logViewer->tail($logTestRoot, 'app.log', '', 'ERROR');
+@unlink($logTestRoot . '/app.log');
+@rmdir($logTestRoot);
+$check(
+    'Log viewer applies bounded filtering and redacts credentials and IPv4 addresses',
+    $logFiles === ['app.log']
+        && !str_contains($logText, 'topsecret')
+        && !str_contains($logText, 'token-value')
+        && !str_contains($logText, '203.0.113.44')
+        && str_contains($logText, '[redacted-ip]')
+        && str_contains($filteredLog, '[redacted]')
+        && !str_contains($logViewSource, 'password')
+        && str_contains($logControllerSource, 'LogViewerService')
+        && str_contains($logViewerSource, 'MAX_LINES')
+);
+
+
+$secretVaultSource = (string) file_get_contents($root . '/core/Security/SecretVault.php');
+$googleRepositorySource = (string) file_get_contents($root . '/app/Services/GoogleSearchSettingsRepository.php');
+$googleServiceSource = (string) file_get_contents($root . '/app/Services/GoogleCustomSearchService.php');
+$googleControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/GoogleSearchController.php');
+$googleViewSource = (string) file_get_contents($root . '/resources/views/admin/google-search.php');
+$googleMigrationSource = (string) file_get_contents($root . '/database/migrations/026_create_google_search_settings.php');
+$vault = new AAF\Security\SecretVault('unit-test-application-key-with-32-plus-characters');
+$encryptedSecret = $vault->encrypt('AIza-example-private-key');
+$decryptedSecret = $vault->decrypt($encryptedSecret);
+$googlePdo = new PDO('sqlite::memory:');
+$googlePdo->exec('CREATE TABLE google_search_settings (id INTEGER PRIMARY KEY, api_key_ciphertext TEXT, api_key_nonce TEXT, api_key_tag TEXT, search_engine_id TEXT)');
+$googleRepository = new App\Services\GoogleSearchSettingsRepository();
+$googleRepository->save($googlePdo, $encryptedSecret, 'test-engine-id:abc123');
+$storedGoogleSettings = $googleRepository->get($googlePdo);
+$check(
+    'Google Search settings are encrypted at rest and connection tests use verified HTTPS',
+    $decryptedSecret === 'AIza-example-private-key'
+        && ($storedGoogleSettings['search_engine_id'] ?? '') === 'test-engine-id:abc123'
+        && ($storedGoogleSettings['api_key_ciphertext'] ?? '') !== 'AIza-example-private-key'
+        && str_contains($secretVaultSource, 'aes-256-gcm')
+        && str_contains($googleServiceSource, 'CURLOPT_SSL_VERIFYPEER => true')
+        && str_contains($googleServiceSource, 'CURLOPT_FOLLOWLOCATION => false')
+        && str_contains($googleControllerSource, 'verifyCsrf')
+        && str_contains($googleControllerSource, 'google-search-test:')
+        && str_contains($googleViewSource, 'type="password"')
+        && str_contains($googleMigrationSource, 'CREATE TABLE google_search_settings')
+        && str_contains($adminRoutesSource, 'GoogleSearchController')
+        && str_contains($adminLayoutSource, '/admin/google-search')
+);
+
+
+$scheduledCatalogSource = (string) file_get_contents($root . '/app/Services/ScheduledTaskCatalog.php');
+$scheduledRunnerSource = (string) file_get_contents($root . '/app/Services/ScheduledTaskRunner.php');
+$schedulerControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/SchedulerController.php');
+$schedulerViewSource = (string) file_get_contents($root . '/resources/views/admin/scheduler.php');
+$schedulerCliSource = (string) file_get_contents($root . '/bin/scheduler-run.php');
+$schedulerMigrationSource = (string) file_get_contents($root . '/database/migrations/027_create_scheduled_tasks.php');
+$scheduledCatalog = new App\Services\ScheduledTaskCatalog();
+$check(
+    'Scheduled tasks are allowlisted, cron-validated, CLI-only and concurrency-guarded',
+    $scheduledCatalog->isAllowed('sitemap_rebuild')
+        && $scheduledCatalog->validExpression('*/5 * * * *')
+        && $scheduledCatalog->validExpression('0 2 * * 0')
+        && !$scheduledCatalog->validExpression('61 * * * *')
+        && !$scheduledCatalog->validExpression('* * *')
+        && !$scheduledCatalog->isAllowed('run_shell_command')
+        && str_contains($scheduledRunnerSource, 'cleanup_tokens')
+        && str_contains($scheduledRunnerSource, 'cache_cleanup')
+        && str_contains($scheduledRunnerSource, 'currentMinute')
+        && str_contains($schedulerControllerSource, 'verifyCsrf')
+        && str_contains($schedulerControllerSource, 'saveTask')
+        && str_contains($schedulerViewSource, '/admin/scheduler/tasks/save')
+        && str_contains($schedulerCliSource, 'PHP_SAPI')
+        && str_contains($schedulerCliSource, 'LOCK_EX | LOCK_NB')
+        && str_contains($schedulerMigrationSource, 'CREATE TABLE scheduled_tasks')
+        && str_contains($adminRoutesSource, 'saveTask')
+);
+
+
+$themePresetSource = (string) file_get_contents($root . '/app/Services/ThemePresetRegistry.php');
+$themeBuilderControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/ThemeBuilderController.php');
+$themeBuilderViewSource = (string) file_get_contents($root . '/resources/views/admin/theme-builder.php');
+$themePresetRegistry = new App\Services\ThemePresetRegistry();
+$themePresetKeys = array_keys($themePresetRegistry->all());
+$themePresetSections = [];
+foreach ($themePresetKeys as $presetKey) {
+    $themePresetSections[$presetKey] = (new App\Services\ThemeContentBuilder())->sanitize($themePresetRegistry->get($presetKey));
+}
+$check(
+    'Theme builder presets are allowlisted, schema-validated and applied through CSRF-protected admin actions',
+    $themePresetKeys === ['default', 'extended', 'simplex']
+        && count($themePresetSections['default']) === 4
+        && count($themePresetSections['extended']) === 5
+        && count($themePresetSections['simplex']) === 3
+        && str_contains($themePresetSource, 'ThemeContentBuilder')
+        && str_contains($themeBuilderControllerSource, 'applyPreset')
+        && str_contains($themeBuilderControllerSource, 'verifyCsrf')
+        && str_contains($themeBuilderViewSource, '/admin/themes/builder/preset')
+        && str_contains($adminRoutesSource, 'applyPreset')
+);
+
+
+$publicSearchControllerSource = (string) file_get_contents($root . '/app/Controllers/SearchController.php');
+$publicSearchViewSource = (string) file_get_contents($root . '/resources/views/search.php');
+$searchRouteSource = (string) file_get_contents($root . '/routes/web.php');
+$formattedGoogleResults = App\Services\GoogleCustomSearchService::formatResponse([
+    'searchInformation' => ['totalResults' => '12'],
+    'items' => [
+        ['title' => '<b>Safe title</b>', 'link' => 'https://example.com/page', 'snippet' => '<b>Safe snippet</b>'],
+        ['title' => 'Unsafe link', 'link' => 'javascript:alert(1)', 'snippet' => 'not allowed'],
+        ['title' => 'Credential URL', 'link' => 'https://user:pass@example.com/private', 'snippet' => 'not allowed'],
+    ],
+]);
+$check(
+    'Public Google search filters unsafe result URLs, rate-limits requests and caches sanitized results',
+    $formattedGoogleResults['total_results'] === '12'
+        && count($formattedGoogleResults['items']) === 1
+        && $formattedGoogleResults['items'][0]['title'] === 'Safe title'
+        && $formattedGoogleResults['items'][0]['snippet'] === 'Safe snippet'
+        && str_contains($publicSearchControllerSource, 'public-google-search:')
+        && str_contains($publicSearchControllerSource, 'cachePath')
+        && str_contains($publicSearchViewSource, 'htmlspecialchars')
+        && str_contains($searchRouteSource, "get('/search'")
 );
 
 echo "\nPassed: {$passed}\n";

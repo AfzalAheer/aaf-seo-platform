@@ -13,7 +13,7 @@ Application logs
 
 <p>
 
-Inspect recent application, security, and operational log entries.
+Inspect the latest bounded log entries after secret and IPv4 redaction.
 </p>
 
 
@@ -77,56 +77,15 @@ Severity
 
 
 <select name="level">
-
-
-<option value="">
-
-All levels
-</option>
-
-
-<option>
-
-Emergency
-</option>
-
-
-<option>
-
-Alert
-</option>
-
-
-<option>
-
-Critical
-</option>
-
-
-<option>
-
-Error
-</option>
-
-
-<option>
-
-Warning
-</option>
-
-
-<option>
-
-Notice
-</option>
-
-
-<option>
-
-Info
-</option>
-
-
+<option value="">All levels</option>
+<option value="EMERGENCY" <?= ($level ?? '') === 'EMERGENCY' ? 'selected' : '' ?>>Emergency</option>
+<option value="ALERT" <?= ($level ?? '') === 'ALERT' ? 'selected' : '' ?>>Alert</option>
+<option value="CRITICAL" <?= ($level ?? '') === 'CRITICAL' ? 'selected' : '' ?>>Critical</option>
+<option value="ERROR" <?= ($level ?? '') === 'ERROR' ? 'selected' : '' ?>>Error</option>
+<option value="WARNING" <?= ($level ?? '') === 'WARNING' ? 'selected' : '' ?>>Warning</option>
+<option value="NOTICE" <?= ($level ?? '') === 'NOTICE' ? 'selected' : '' ?>>Notice</option>
+<option value="INFO" <?= ($level ?? '') === 'INFO' ? 'selected' : '' ?>>Info</option>
+<option value="DEBUG" <?= ($level ?? '') === 'DEBUG' ? 'selected' : '' ?>>Debug</option>
 </select>
 
 

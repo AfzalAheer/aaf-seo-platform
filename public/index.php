@@ -142,6 +142,54 @@ if ($redirect !== null) {
     }
 }
 
+$pipeline->use(static function (Request $request, callable $next) use ($container): Response {
+    // Keep administrator access available so an accidental deny rule can be reversed.
+    if (str_starts_with($request->path(), '/admin')) {
+        return $next($request);
+    }
+    try {
+        $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+        $denied = (new \AAF\Security\IpDenylist())->isDenied(
+            $pdo,
+            (string) (getenv('APP_KEY') ?: ''),
+            $ip
+        );
+        if ($denied) {
+            return (new Response())
+                ->status(403)
+                ->header('Cache-Control', 'no-store')
+                ->header('Content-Type', 'text/plain; charset=utf-8')
+                ->body('Access to this service is restricted.');
+        }
+    } catch (Throwable $exception) {
+        // A missing optional table on an older deployment must not lock out all visitors.
+        error_log('[AAF IP access rules] ' . $exception->getMessage());
+    }
+    return $next($request);
+});
+
+$pipeline->use(static function (Request $request, callable $next) use ($basePath): Response {
+    // Operational locks affect public traffic only. Administrators retain access
+    // to the control panel so they can diagnose and reverse the lock.
+    if (($GLOBALS['AAF_INSTALL_BOOT_VERIFY'] ?? false) === true
+        || str_starts_with($request->path(), '/admin')) {
+        return $next($request);
+    }
+
+    $maintenance = is_file($basePath . '/storage/maintenance.lock');
+    $recovery = is_file($basePath . '/storage/recovery.lock');
+    if (!$maintenance && !$recovery) {
+        return $next($request);
+    }
+
+    return (new Response())
+        ->status(503)
+        ->header('Content-Type', 'text/html; charset=utf-8')
+        ->header('Retry-After', '300')
+        ->body('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Temporarily unavailable</title><main style="max-width:640px;margin:12vh auto;padding:32px;font:16px/1.6 system-ui,sans-serif"><h1>We will be back shortly</h1><p>The website is temporarily unavailable while scheduled service work is being completed. Please try again soon.</p></main></html>');
+});
+
 $pipeline->use(new \AAF\Security\CsrfMiddleware($security));
 $pipeline->use(static function (Request $request, callable $next) use ($container): Response {
     $path = $request->path();

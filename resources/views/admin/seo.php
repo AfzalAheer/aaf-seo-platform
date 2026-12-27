@@ -13,6 +13,7 @@ Save robots.txt</button>
 <section class="panel" style="margin-top:1rem">
 <h2>
 Sitemap</h2>
+<p><?= !empty($sitemapStatus['exists']) ? 'Last generated: '.htmlspecialchars((string)$sitemapStatus['updated_at'],ENT_QUOTES,'UTF-8').' · '.(int)$sitemapStatus['url_count'].' URLs' : 'No sitemap has been generated yet.' ?> · <a href="/sitemap.xml" target="_blank" rel="noopener">Open sitemap</a></p>
 <form method="post" action="/admin/seo/sitemap">
 <input type="hidden" name="_csrf" value="<?= htmlspecialchars($token,ENT_QUOTES,'UTF-8') ?>">
 <button>

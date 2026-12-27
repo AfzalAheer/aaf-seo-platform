@@ -9,6 +9,7 @@ use AAF\Theme\ThemeManager;
 use App\Controllers\Blog\BlogController;
 use App\Controllers\Auth\AuthController;
 use App\Controllers\Auth\UserAccountController;
+use App\Controllers\SearchController;
 use App\Services\AdManagerService;
 use App\Services\SitemapGenerator;
 
@@ -17,6 +18,21 @@ $router->get('/assets/app.css', static function () use ($basePath): Response {
 });
 $router->get('/assets/app.js', static function () use ($basePath): Response {
     return (new Response())->header('Content-Type', 'application/javascript')->body((string) @file_get_contents($basePath . '/public/assets/app.js'));
+});
+
+$router->get('/api/locale', static function (Request $request) use ($container): Response {
+    $locale = trim((string) $request->query('locale', 'en'));
+    $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+    $catalog = new \App\Services\LocalizationCatalog($pdo, $locale);
+    return (new Response())->header('Cache-Control', 'public, max-age=60')->json([
+        'locale' => $locale,
+        'messages' => $catalog->all(),
+    ]);
+});
+
+$router->get('/search', static function (Request $request) use ($container, $basePath): Response {
+    $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+    return (new SearchController($pdo, $basePath))->index($request);
 });
 
 $router->get('/', static function () use ($basePath, $security): Response {
@@ -134,7 +150,7 @@ $router->post('/password/reset', static function (Request $request) use ($securi
         }
         $email = strtolower(trim((string) $request->input('email', '')));
         $clientIp = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
-        if (!$container->get(\AAF\Security\RateLimiter::class)->allow('password-reset-request:' . $clientIp, 5, 3600)) {
+        if (!$container->get(\AAF\Security\RateLimiter::class)->allow('password-reset-request:' . $clientIp, (new \\AAF\\Security\\SecurityPolicy())->getInt($pdo, 'password_reset_per_hour'), 3600)) {
             return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body($generic);
         }
         if (filter_var($email, FILTER_VALIDATE_EMAIL) !== false) {

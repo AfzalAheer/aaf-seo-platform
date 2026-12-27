@@ -6,9 +6,7 @@ namespace AAF\Security;
 
 /**
  * Maps each administrative route to its least-privilege permission.
- *
- * the reference SEO Tools v4 package's admin area was session-gated in the inspected source;
- * AAF keeps its own explicit permission model rather than copying that flow.
+ * Authentication, authorization, and route policy are enforced by this application.
  */
 final class AdminPermissionMap
 {
@@ -16,6 +14,13 @@ final class AdminPermissionMap
     private const ROUTES = [
         'GET /admin' => 'dashboard.view',
         'GET /admin/analytics' => 'analytics.view',
+        'GET /admin/reports' => 'analytics.view',
+        'GET /admin/visitors' => 'analytics.view',
+        'GET /admin/user-settings' => 'users.preferences.view',
+        'GET /admin/features' => 'features.view',
+        'POST /admin/features/save' => 'features.manage',
+        'POST /admin/user-settings/save' => 'users.preferences.manage',
+        'GET /admin/reports/export' => 'analytics.export',
         'GET /admin/analytics/live' => 'analytics.view',
         'GET /analytics/export.json' => 'analytics.view',
         'GET /analytics/export.csv' => 'analytics.view',
@@ -40,9 +45,16 @@ final class AdminPermissionMap
         'GET /admin/smtp' => 'smtp.view',
         'POST /admin/smtp/save' => 'smtp.manage',
         'POST /admin/smtp/test' => 'smtp.manage',
+        'GET /admin/mail-templates' => 'mail.templates.view',
+        'POST /admin/mail-templates/save' => 'mail.templates.manage',
+        'GET /admin/send-email' => 'mail.send',
+        'POST /admin/send-email/send' => 'mail.send',
         'GET /admin/cache' => 'cache.view',
         'POST /admin/cache/clear' => 'cache.manage',
         'GET /admin/logs' => 'logs.view',
+        'GET /admin/google-search' => 'google_search.view',
+        'POST /admin/google-search/save' => 'google_search.manage',
+        'POST /admin/google-search/test' => 'google_search.manage',
         'GET /admin/audit' => 'audit.view',
         'GET /admin/backup' => 'backups.view',
         'GET /admin/backups' => 'backups.view',
@@ -50,6 +62,9 @@ final class AdminPermissionMap
         'POST /admin/backup/restore' => 'backups.restore',
         'GET /admin/backup/download' => 'backups.download',
         'GET /admin/themes' => 'themes.view',
+        'GET /admin/themes/builder' => 'themes.builder.view',
+        'POST /admin/themes/builder/save' => 'themes.builder.manage',
+        'POST /admin/themes/builder/preset' => 'themes.builder.manage',
         'POST /admin/themes/activate' => 'themes.manage',
         'POST /admin/themes/customize' => 'themes.manage',
         'POST /admin/themes/upload' => 'themes.manage',
@@ -77,6 +92,17 @@ final class AdminPermissionMap
         'POST /admin/blog/tag/save' => 'blog.manage',
         'POST /admin/blog/tag/delete' => 'blog.manage',
         'GET /admin/diagnostics' => 'diagnostics.view',
+        'GET /admin/ip-access' => 'security.ip.view',
+        'GET /admin/localization' => 'localization.view',
+        'GET /admin/scheduler' => 'scheduler.view',
+        'POST /admin/scheduler/tasks/save' => 'scheduler.manage',
+        'GET /admin/security/policies' => 'security.policy.view',
+        'POST /admin/security/policies/save' => 'security.policy.manage',
+        'POST /admin/localization/locale/save' => 'localization.manage',
+        'POST /admin/localization/string/save' => 'localization.manage',
+        'POST /admin/localization/string/remove' => 'localization.manage',
+        'POST /admin/ip-access/add' => 'security.ip.manage',
+        'POST /admin/ip-access/remove' => 'security.ip.manage',
         'POST /admin/maintenance' => 'system.maintenance.manage',
         'POST /admin/recovery' => 'system.recovery.manage',
         'GET /admin/integrity/build' => 'system.integrity.view',
