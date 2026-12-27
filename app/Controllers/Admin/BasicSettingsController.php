@@ -120,14 +120,16 @@ final class BasicSettingsController extends AdminControllerBase
                 $statement->execute([self::GROUP, $key, $value]);
             }
             $this->pdo->commit();
-        } catch (\Throwable) {
+        } catch (\Throwable $exception) {
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
             }
+            error_log('[AAF basic site settings] ' . $exception->getMessage());
             return (new Response())->status(500)->body('Unable to save site settings. Please check the application log.');
         }
 
         $this->audit('update', 'site_settings');
+        $_SESSION['_flash'] = 'Basic site settings saved successfully.';
         return (new Response())->header('Location', '/admin/basic-settings')->status(302)->body('');
     }
 }
