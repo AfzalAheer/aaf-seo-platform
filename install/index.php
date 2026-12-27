@@ -350,7 +350,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 <?php if ($installationComplete): ?>
 <fieldset><legend>Database Table Creation Log</legend><div style="max-height:300px;overflow:auto;background:#f3f6f4;border:1px solid var(--line);border-radius:10px;padding:14px;font:13px/1.8 ui-monospace,monospace"><?php foreach ($installationLogs as $line): ?><?= $escape($line) ?><br><?php endforeach; ?></div></fieldset>
 <p class="ok">Your AAF SEO Platform installation is complete.</p>
-<div class="actions"><a href="/admin/login">Admin Panel</a><a class="secondary" href="/">Visit Website</a></div>
+<div class="actions"><a href="/admin/login">Admin Panel</a><a class="secondary" href="/">Index Page</a></div>
 <?php elseif ($step === 1): ?>
 <form method="post"><input type="hidden" name="_csrf" value="<?= $csrfToken ?>"><input type="hidden" name="step" value="1">
 <fieldset><legend>PHP Requirements</legend>

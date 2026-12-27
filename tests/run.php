@@ -39,7 +39,7 @@ $bootVerifier = new App\Services\PostInstallBootVerifier();
 $successfulBootVerification = $bootVerifier->verify(static fn(array $paths): array => [
     '/' => [
         'status' => 200,
-        'body' => json_encode(['name' => 'AAF SEO Platform', 'status' => 'ok', 'csrf_token' => 'test-token'], JSON_THROW_ON_ERROR),
+        'body' => '<!doctype html><html lang="en"><head><title>Home · AAF Platform</title></head><body><main id="main"><h1>Find the right online tool in seconds.</h1></main></body></html>',
     ],
     '/admin/login' => [
         'status' => 200,
@@ -51,6 +51,16 @@ $check(
     $successfulBootVerification['success'] === true
         && ($successfulBootVerification['checks']['homepage']['passed'] ?? false) === true
         && ($successfulBootVerification['checks']['admin_login']['passed'] ?? false) === true
+);
+$check(
+    'Post-install verifier rejects a JSON health response as the public homepage',
+    $bootVerifier->verify(static fn(array $paths): array => [
+        '/' => ['status' => 200, 'body' => '{"name":"AAF SEO Platform","status":"ok"}'],
+        '/admin/login' => [
+            'status' => 200,
+            'body' => '<!doctype html><html><body><form method="post" action="/auth/admin-login"><input name="email"><input name="password"></form></body></html>',
+        ],
+    ])['success'] === false
 );
 $failedBootVerification = $bootVerifier->verify(static fn(array $paths): array => [
     '/' => ['status' => 200, 'body' => '{"status":"ok"}'],

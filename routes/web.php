@@ -19,8 +19,12 @@ $router->get('/assets/app.js', static function () use ($basePath): Response {
     return (new Response())->header('Content-Type', 'application/javascript')->body((string) @file_get_contents($basePath . '/public/assets/app.js'));
 });
 
-$router->get('/', static function (Request $request) use ($config, $security): Response {
-    return (new Response())->json(['name' => $config->get('app.name'), 'status' => 'ok', 'csrf_token' => $security->csrfToken()]);
+$router->get('/', static function () use ($basePath, $security): Response {
+    $security->csrfToken();
+    ob_start();
+    $title = 'Home';
+    include $basePath . '/themes/aaf-default/templates/home.php';
+    return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
 $router->get('/admin/login', static function () use ($basePath, $security): Response {
     $security->csrfToken();
