@@ -835,13 +835,13 @@ $check(
         && str_contains($siteUrlMiddlewareSource, '308')
 );
 $canonicalSettings = ['force_https' => '1', 'force_www' => '1'];
-$canonicalRedirect = App\\Services\\SiteUrlPolicy::redirectLocation(
+$canonicalRedirect = App\Services\SiteUrlPolicy::redirectLocation(
     $canonicalSettings,
     ['HTTP_HOST' => 'seoxtools.com', 'HTTPS' => 'off', 'SERVER_PORT' => 80, 'REMOTE_ADDR' => '203.0.113.10', 'REQUEST_URI' => '/tools?q=seo'],
     'https://seoxtools.com',
     'production'
 );
-$alreadyCanonical = App\\Services\\SiteUrlPolicy::redirectLocation(
+$alreadyCanonical = App\Services\SiteUrlPolicy::redirectLocation(
     $canonicalSettings,
     ['HTTP_HOST' => 'www.seoxtools.com', 'HTTPS' => 'on', 'SERVER_PORT' => 443, 'REMOTE_ADDR' => '203.0.113.10', 'REQUEST_URI' => '/tools'],
     'https://seoxtools.com',
@@ -849,21 +849,21 @@ $alreadyCanonical = App\\Services\\SiteUrlPolicy::redirectLocation(
 );
 $check('Canonical URL policy upgrades HTTP and normalizes the hostname while preserving path and query', $canonicalRedirect === 'https://www.seoxtools.com/tools?q=seo');
 $check('Canonical URL policy does not redirect an already canonical HTTPS request', $alreadyCanonical === null);
-$untrustedForwardedHttps = App\\Services\\SiteUrlPolicy::redirectLocation(
+$untrustedForwardedHttps = App\Services\SiteUrlPolicy::redirectLocation(
     ['force_https' => '1', 'force_www' => '0'],
     ['HTTP_HOST' => 'seoxtools.com', 'HTTPS' => 'off', 'SERVER_PORT' => 80, 'REMOTE_ADDR' => '203.0.113.11', 'HTTP_X_FORWARDED_PROTO' => 'https', 'REQUEST_URI' => '/'],
     'https://seoxtools.com',
     'production'
 );
 $check('Canonical URL policy ignores untrusted forwarded-protocol headers', $untrustedForwardedHttps === 'https://seoxtools.com/');
-$localCanonicalBypass = App\\Services\\SiteUrlPolicy::redirectLocation(
+$localCanonicalBypass = App\Services\SiteUrlPolicy::redirectLocation(
     $canonicalSettings,
     ['HTTP_HOST' => 'localhost:8080', 'HTTPS' => 'off', 'SERVER_PORT' => 8080, 'REMOTE_ADDR' => '127.0.0.1', 'REQUEST_URI' => '/'],
     'http://localhost:8080',
     'local'
 );
 $check('Canonical URL policy never forces production HTTPS/www redirects in local development', $localCanonicalBypass === null);
-$invalidHostRedirect = App\\Services\\SiteUrlPolicy::redirectLocation(
+$invalidHostRedirect = App\Services\SiteUrlPolicy::redirectLocation(
     ['force_https' => '1', 'force_www' => '0'],
     ['HTTP_HOST' => "seoxtools.com\\r\\nLocation: https://evil.example", 'HTTPS' => 'off', 'REMOTE_ADDR' => '203.0.113.12', 'REQUEST_URI' => '/'],
     'https://seoxtools.com',
