@@ -61,10 +61,16 @@ final class AddonToolSynchronizer
                         continue;
                     }
                     $class = (string) ($tool['class_name'] ?? '');
-                    if (!class_exists($class) || !is_subclass_of($class, \App\Tools\Contracts\AbstractTool::class)) {
-                        throw new \RuntimeException('Declared tool class is not registered by the active add-on: ' . $class);
+                    $instance = null;
+                    foreach (\App\Tools\ToolRegistry::all() as $registeredTool) {
+                        if (get_class($registeredTool) === $class) {
+                            $instance = $registeredTool;
+                            break;
+                        }
                     }
-                    $instance = new $class();
+                    if (!$instance instanceof \App\Tools\Contracts\AbstractTool) {
+                        throw new \RuntimeException('Declared tool class was not registered by the active signed add-on provider: ' . $class);
+                    }
                     if ($instance->slug() !== (string) $tool['slug']
                         || $instance->name() !== (string) $tool['name']) {
                         throw new \RuntimeException('Tool class identity does not match its signed manifest declaration.');
