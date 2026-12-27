@@ -2097,6 +2097,20 @@ $check(
         && str_contains($dashboardViewSource, 'id="analytics"')
 );
 
+
+$check(
+    'Admin dashboard renders the premium workspace heading and responsive action area',
+    str_contains($dashboardViewSource, 'class="page-header dashboard-page-header"')
+        && str_contains($dashboardViewSource, 'AAF CONTROL CENTER')
+        && str_contains($dashboardViewSource, 'dashboard-subtitle')
+        && str_contains($dashboardViewSource, 'Create backup')
+);
+$check(
+    'Admin dashboard section search navigates to same-page anchors without a full reload',
+    str_contains($adminLayoutSource, 'window.location.hash = target.hash')
+        && str_contains($adminLayoutSource, "document.querySelector(target.hash)?.scrollIntoView")
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
