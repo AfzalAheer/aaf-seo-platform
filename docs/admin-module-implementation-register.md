@@ -72,7 +72,7 @@ A mapping is not proof of complete behavioral parity. Every implemented module s
 | `process-addon.php` | `AddonsController`, AddonManager services | Implemented | AAF uses manifest validation, signatures, capability declarations and rollback. |
 | `recent-history.php` | `DatabaseAnalyticsService`, recent public activity panel | Implemented | Uses privacy-minimized analytics events rather than legacy raw visitor identifiers. |
 | `send-email.php` | `AdminMailController`, `/admin/send-email` | Implemented | Permissioned single-recipient plain-text sending with CSRF, per-admin rate limit, SMTP delivery and privacy-minimized audit; bulk broadcast is intentionally excluded. |
-| `shop-addons.php` | Add-on marketplace integration | Planned | Local signed-package installation, inspection, activation, licensing and rollback exist. A real marketplace cannot be implemented safely until an official catalog/feed endpoint, signing trust root, package distribution contract and purchase/licensing API are supplied; the UI will not fabricate products or accept arbitrary remote package URLs. |
+| `shop-addons.php` | `MarketplaceController`, `/admin/marketplace`, `AddonMarketplaceCatalog` | Partial | Marketplace admin page, permission mapping, navigation and strict verified-local-catalog reader are implemented. External catalog synchronization, package distribution, checkout and license verification remain disabled until the official provider endpoint, signing trust root, package contract and purchase/licensing API are supplied. No sample products or arbitrary remote URLs are accepted. |
 | `site-ads.php` | `AdsController`, `/admin/ads` | Implemented | Ad placement management. |
 | `sitemap-build.php` | `SitemapBuildService`, `SeoController::sitemap()` | Implemented | Dynamic sitemap includes active tools, routable categories and published posts; excludes disabled/maintenance content and writes atomically. |
 | `sitemap.php` | `SeoController`, `/admin/seo` | Implemented | Admin can regenerate and inspect sitemap timestamp/count; production requires HTTPS and target symlinks are rejected. |
@@ -98,7 +98,7 @@ The dashboard CI run last inspected: `52097028999`, conclusion `success`. This i
 ## Next implementation queue
 
 1. Review the admin pages visually at desktop and mobile widths; automated browser coverage does not replace the user's local Android review.
-2. Complete the external add-on marketplace only after an official catalog endpoint, signing trust root, package distribution contract and purchase/licensing API are supplied.
+2. Complete marketplace provider synchronization, signed package delivery, checkout and license verification after the official catalog endpoint, signing trust root, package distribution contract and purchase/licensing API are supplied.
 3. Continue regression and permission tests as new workflows are added.
 
 ## Non-negotiable AAF design constraints
