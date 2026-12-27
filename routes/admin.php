@@ -104,18 +104,8 @@ $router->post('/admin/blog/tag/delete', static fn(): Response => (new BlogCmsCon
 
 // Diagnostics, Maintenance, Integrity & Snapshot Updates
 $router->get('/admin/diagnostics', static fn(): Response => (new DiagnosticsController($connection, $security))->index(Request::fromGlobals()));
-$router->post('/admin/maintenance', static function (Request $request) use ($basePath): Response {
-    $enabled = filter_var($request->input('enabled', false), FILTER_VALIDATE_BOOLEAN);
-    $file = $basePath . '/storage/maintenance.lock';
-    $enabled ? file_put_contents($file, gmdate(DATE_ATOM)) : (is_file($file) ? unlink($file) : null);
-    return (new Response())->json(['maintenance' => $enabled]);
-});
-$router->post('/admin/recovery', static function (Request $request) use ($basePath): Response {
-    $enabled = filter_var($request->input('enabled', false), FILTER_VALIDATE_BOOLEAN);
-    $file = $basePath . '/storage/recovery.lock';
-    $enabled ? file_put_contents($file, gmdate(DATE_ATOM)) : (is_file($file) ? unlink($file) : null);
-    return (new Response())->json(['recovery' => $enabled]);
-});
+$router->post('/admin/maintenance', static fn(): Response => (new OperationsController($connection, $security))->maintenance(Request::fromGlobals()));
+$router->post('/admin/recovery', static fn(): Response => (new OperationsController($connection, $security))->recovery(Request::fromGlobals()));
 $router->get('/admin/integrity/build', static fn(): Response => (new Response())->json(['status' => 'Use POST /admin/integrity/build']));
 $router->post('/admin/integrity/build', static function () use ($basePath): Response {
     $files = (new \AAF\Diagnostics\FileIntegrityMonitor())->build($basePath, $basePath . '/storage/integrity.json');
