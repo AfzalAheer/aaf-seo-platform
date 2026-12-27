@@ -2217,6 +2217,7 @@ $check(
 );
 
 
+$webRoutesSource = (string) file_get_contents($root . '/routes/web.php');
 $localizationControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/LocalizationController.php');
 $localizationViewSource = (string) file_get_contents($root . '/resources/views/admin/localization.php');
 $localizationMigrationSource = (string) file_get_contents($root . '/database/migrations/018_create_localization_catalog.php');
