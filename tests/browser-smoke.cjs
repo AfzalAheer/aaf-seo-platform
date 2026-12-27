@@ -374,32 +374,32 @@ const { chromium } = require('playwright');
       let row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter' }).first();
       const initialRowCount = await page.locator('.tools-table tbody tr').count();
       const filteredText = await page.locator('.tools-table').innerText().catch(() => '(table unavailable)');
-      const rowHasEdit = await row.locator('[data-modal-open]').count();
+      const rowHasEdit = await row.locator('a[href*="/admin/tools/edit"]').count();
       if (rowHasEdit !== 1) {
         throw new Error('Admin Tools filter diagnostic: URL=' + page.url()
           + '; HTTP=' + (response ? response.status() : 'none')
           + '; tableRows=' + initialRowCount
-          + '; matchingEditButtons=' + rowHasEdit
+          + '; matchingEditLinks=' + rowHasEdit
           + '; body=' + (await page.locator('body').innerText().catch(() => '(body unavailable)')).slice(0, 3500)
           + '; table=' + filteredText.slice(0, 2500));
       }
 
-      // Open and save the real edit modal, changing a slug and SEO fields.
-      const modalSelector = await row.locator('[data-modal-open]').getAttribute('data-modal-open');
-      await row.locator('[data-modal-open]').click();
-      const modal = page.locator(modalSelector);
-      await modal.waitFor({ state: 'visible' });
-      await modal.locator('input[name="name"]').fill('Word Counter CI QA');
-      await modal.locator('input[name="slug"]').fill('word-counter-ci-check');
-      await modal.locator('input[name="meta_title"]').fill('Word Counter CI QA | AAF');
-      await modal.locator('input[name="meta_keywords"]').fill('word counter, CI test');
-      await modal.locator('textarea[name="long_article_html"]').fill('<p>CI browser QA content.</p>');
-      await modal.getByRole('button', { name: 'Save tool settings' }).click();
+      // Open and save the dedicated full-page editor, changing a slug and SEO fields.
+      const editLink = row.locator('a[href*="/admin/tools/edit"]');
+      await editLink.click();
+      await page.waitForURL('**/admin/tools/edit?id=*', { timeout: 15000 });
+      const editForm = page.locator('form[action="/admin/tools/update"]');
+      await editForm.locator('input[name="name"]').fill('Word Counter CI QA');
+      await editForm.locator('input[name="slug"]').fill('word-counter-ci-check');
+      await editForm.locator('input[name="meta_title"]').fill('Word Counter CI QA | AAF');
+      await editForm.locator('input[name="meta_keywords"]').fill('word counter, CI test');
+      await editForm.locator('textarea[name="long_article_html"]').fill('<p>CI browser QA content.</p>');
+      await editForm.getByRole('button', { name: 'Save tool settings' }).click();
       await page.waitForURL('**/admin/tools**', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
       record(new URL(page.url()).searchParams.get('q') === 'Word Counter', 'Editing a tool did not preserve the original Admin Tools search filter.');
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
-      record(await row.locator('[data-modal-open]').count() === 1, 'Tool edit/save did not persist updated name and slug.');
+      record(await row.locator('a[href*="/admin/tools/edit"]').count() === 1, 'Tool edit/save did not persist updated name and slug.');
       record((await row.textContent().catch(() => '')).includes('/tools/word-counter-ci-check'), 'Updated public slug is not shown.');
 
       const oldSlug = await page.request.get(baseURL + '/tools/word-counter', { maxRedirects: 0 });
