@@ -791,8 +791,8 @@ $basicSettingsViewSource = (string) file_get_contents($root . '/resources/views/
 $dashboardViewSource = (string) file_get_contents($root . '/resources/views/admin/dashboard.php');
 $check(
     'Basic site settings are dashboard-linked, permission-mapped, CSRF-protected and stored by a dedicated settings group',
-    AAF\\Security\\AdminPermissionMap::resolve('GET', '/admin/basic-settings') === 'settings.view'
-        && AAF\\Security\\AdminPermissionMap::resolve('POST', '/admin/basic-settings/save') === 'settings.manage'
+    AAF\Security\AdminPermissionMap::resolve('GET', '/admin/basic-settings') === 'settings.view'
+        && AAF\Security\AdminPermissionMap::resolve('POST', '/admin/basic-settings/save') === 'settings.manage'
         && str_contains($basicSettingsControllerSource, "private const GROUP = 'site'")
         && str_contains($basicSettingsControllerSource, 'verifyCsrf')
         && str_contains($basicSettingsControllerSource, 'ON DUPLICATE KEY UPDATE')
