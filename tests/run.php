@@ -354,7 +354,8 @@ $check(
         && !str_contains(strtolower($sanitizedAbout), 'onclick')
         && !str_contains(strtolower($sanitizedAbout), 'onerror')
         && !str_contains(strtolower($sanitizedAbout), 'style=')
-        && !str_contains(strtolower($sanitizedAbout), 'target=')
+        && str_contains($sanitizedAbout, 'target="_blank"')
+        && str_contains($sanitizedAbout, 'rel="noopener noreferrer"')
         && str_contains($sanitizedAbout, 'href="/docs"')
 );
 
