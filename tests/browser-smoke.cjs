@@ -514,7 +514,17 @@ const { chromium } = require('playwright');
       await page.waitForURL(url => url.pathname === '/admin/tools'
         && url.searchParams.get('status') === 'active', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
+      // Enabled tools can span multiple catalogue pages; locate the updated
+      // row instead of assuming it remains on page one after the status filter.
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
+      for (let pageIndex = 0; pageIndex < 10 && await row.count() === 0; pageIndex += 1) {
+        const nextActivePage = page.locator('.tool-pagination a').filter({ hasText: 'Next' });
+        if (await nextActivePage.count() === 0) break;
+        await nextActivePage.click();
+        await page.waitForLoadState('networkidle');
+        row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
+      }
+      record(await row.count() === 1, 'Re-enabled tool is not visible in the active catalogue pages.');
       record((await row.locator('.status').textContent().catch(() => '')).trim() === 'Enabled', 'Bulk enable did not restore tool status.');
 
       // Mobile Admin Tools page must fit viewport; table may scroll inside its own wrapper.
