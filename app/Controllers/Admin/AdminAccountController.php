@@ -20,6 +20,10 @@ final class AdminAccountController extends AdminControllerBase
         if (!is_array($admin)) {
             return (new Response())->status(404)->body('Administrator account not found.');
         }
+        $adminAvatarUrl = (string) ($admin['avatar'] ?? '');
+        if (!preg_match('~^/uploads/admin-avatars/[a-f0-9]{40}\\.webp$~', $adminAvatarUrl)) {
+            $adminAvatarUrl = '';
+        }
 
         $page = max(1, (int) $request->query('page', 1));
         $tab = (string) $request->query('tab', 'overview');
