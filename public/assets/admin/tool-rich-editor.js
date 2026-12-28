@@ -9,6 +9,7 @@
   if (!content || !source || !output || !form) return;
   root.dataset.editorReady = '1';
   content.innerHTML = source.value;
+  document.execCommand('defaultParagraphSeparator', false, 'p');
   let savedRange = null;
   let savedText = '';
   const saveRange = () => { const selection=window.getSelection(); if(selection&&selection.rangeCount&&content.contains(selection.anchorNode)){savedRange=selection.getRangeAt(0).cloneRange();savedText=selection.toString();} };
