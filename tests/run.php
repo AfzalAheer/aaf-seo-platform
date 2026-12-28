@@ -3000,6 +3000,27 @@ $check(
         && str_contains($searchRouteSource, "get('/search'")
 );
 
+
+$adminAccountControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AdminAccountController.php');
+$adminAccountViewSource = (string) file_get_contents($root . '/resources/views/admin/account.php');
+$adminAccountMigrationSource = (string) file_get_contents($root . '/database/migrations/029_add_admin_account_permissions.php');
+$check(
+    'Administrator account has permission-mapped profile, credential, avatar and paginated login-history workflows',
+    AAF\\Security\\AdminPermissionMap::resolve('GET', '/admin/account') === 'auth.account.view'
+        && AAF\\Security\\AdminPermissionMap::resolve('POST', '/admin/account/credentials') === 'auth.account.manage'
+        && AAF\\Security\\AdminPermissionMap::resolve('POST', '/admin/account/avatar') === 'auth.account.manage'
+        && str_contains($adminRoutesSource, 'AdminAccountController')
+        && str_contains($adminAccountControllerSource, 'password_verify')
+        && str_contains($adminAccountControllerSource, 'imagewebp')
+        && str_contains($adminAccountControllerSource, 'admin_auth_events')
+        && str_contains($adminAccountControllerSource, 'LIMIT {$perPage} OFFSET {$offset}')
+        && str_contains($adminAccountViewSource, 'Admin Login History')
+        && str_contains($adminAccountViewSource, 'Change Username / Password')
+        && str_contains($adminAccountMigrationSource, 'auth.account.manage')
+        && str_contains($adminLayoutSource, 'topbar-account-avatar')
+        && str_contains($adminLayoutSource, '/admin/account')
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
