@@ -32,7 +32,18 @@ final class ToolContentSanitizer
 
     private static function addHeadingIds(string $html): string
     {
-        if (!class_exists(\DOMDocument::class)) return $html;
+        if (!class_exists(\DOMDocument::class)) {
+            $used = [];
+            return (string) preg_replace_callback('~<(h2|h3|h4)(?:\s[^>]*)?>(.*?)</\1>~is', static function (array $match) use (&$used): string {
+                $base = self::slug(html_entity_decode(strip_tags($match[2]), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                $id = $base;
+                $suffix = 2;
+                while (isset($used[$id])) $id = $base . '-' . $suffix++;
+                $used[$id] = true;
+                $tag = strtolower($match[1]);
+                return '<' . $tag . ' id="' . $id . '">' . $match[2] . '</' . $tag . '>';
+            }, $html);
+        }
         $doc = new \DOMDocument('1.0', 'UTF-8');
         $previous = libxml_use_internal_errors(true);
         try {
