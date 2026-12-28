@@ -440,9 +440,21 @@ const { chromium } = require('playwright');
       await editForm.locator('input[name="slug"]').fill('word-counter-ci-check');
       await editForm.locator('input[name="meta_title"]').fill('Word Counter CI QA | AAF');
       await editForm.locator('input[name="meta_keywords"]').fill('word counter, CI test');
-      await editForm.locator('textarea[name="long_article_html"]').fill('<p>CI browser QA content.</p>');
+      await editForm.locator('[data-editor-content][contenteditable="true"]').fill('<p>CI browser QA content.</p>');
+      // Match the actual POST response and final catalogue URL. A broad
+      // '**/admin/tools**' pattern also matches the current /edit URL and can
+      // let the test navigate away before the save request finishes.
+      const toolSaveResponsePromise = page.waitForResponse(response => {
+        const request = response.request();
+        return request.method() === 'POST'
+          && new URL(response.url()).pathname === '/admin/tools/update';
+      }, { timeout: 15000 });
       await editForm.getByRole('button', { name: 'Save tool settings' }).click();
-      await page.waitForURL('**/admin/tools**', { timeout: 15000 });
+      const toolSaveResponse = await toolSaveResponsePromise;
+      record(toolSaveResponse.status() === 303,
+        'Tool update did not complete with the expected redirect; HTTP=' + toolSaveResponse.status());
+      await page.waitForURL(url => url.pathname === '/admin/tools'
+        && url.searchParams.get('q') === 'Word Counter', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
       record(new URL(page.url()).searchParams.get('q') === 'Word Counter', 'Editing a tool did not preserve the original Admin Tools search filter.');
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
@@ -454,17 +466,25 @@ const { chromium } = require('playwright');
       record((oldSlug.headers()['location'] || '').includes('/tools/word-counter-ci-check'), '301 redirect target is incorrect.');
 
       // Exercise bulk disable and re-enable with CSRF and authenticated session.
+      // Verify the saved tool in the unfiltered catalogue before bulk actions.
+      await page.goto(baseURL + '/admin/tools', { waitUntil: 'networkidle' });
+      // The catalogue is paginated; the renamed Word Counter may no longer be on page 1.
+      const nextCataloguePage = page.locator('.tool-pagination a').filter({ hasText: 'Next' });
+      if (await nextCataloguePage.count()) {
+        await nextCataloguePage.click();
+        await page.waitForLoadState('networkidle');
+      }
+      row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
+      if (await row.locator('[data-tool-select]').count() !== 1) {
+        throw new Error('Updated tool is not present in the unfiltered catalogue after save; URL=' + page.url()
+          + '; rows=' + (await page.locator('.tools-table').innerText().catch(() => '(table unavailable)')).slice(0, 2500));
+      }
       await row.locator('[data-tool-select]').check();
       await page.locator('#bulkAction').selectOption('disable');
       await page.locator('button[form="bulkTools"]').click();
       await page.waitForURL('**/admin/tools**', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
-      record(new URL(page.url()).searchParams.get('q') === 'Word Counter', 'Bulk action did not preserve the original Admin Tools search filter.');
-      // Active-only filtering should hide the just-disabled row. Change to the
-      // inactive view before asserting and selecting it for re-enablement.
-
-      // The preserved active-only filter correctly hides the row after it is
-      // disabled. Switch the status filter to inactive before re-enabling it.
+      // Change to the inactive view before asserting and selecting it for re-enablement.
       await page.locator('#toolStatus').selectOption('inactive');
       await page.getByRole('button', { name: 'Filter' }).click();
       await page.waitForLoadState('networkidle');
@@ -474,14 +494,37 @@ const { chromium } = require('playwright');
       record(await row.locator('[data-tool-select]').count() === 1, 'Disabled tool is not visible under the inactive filter.');
       await row.locator('[data-tool-select]').check();
       await page.locator('#bulkAction').selectOption('enable');
+      // Do not use a broad URL wait here: it can match the current inactive
+      // catalogue URL before the bulk POST has completed.
+      const bulkEnableResponsePromise = page.waitForResponse(response => {
+        const request = response.request();
+        return request.method() === 'POST'
+          && new URL(response.url()).pathname === '/admin/tools/bulk';
+      }, { timeout: 15000 });
       await page.locator('button[form="bulkTools"]').click();
-      await page.waitForURL('**/admin/tools**', { timeout: 15000 });
+      const bulkEnableResponse = await bulkEnableResponsePromise;
+      record(bulkEnableResponse.status() === 303,
+        'Bulk enable request did not complete with the expected redirect; HTTP=' + bulkEnableResponse.status());
+      await page.waitForURL(url => url.pathname === '/admin/tools'
+        && url.searchParams.get('status') === 'inactive', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
       // The preserved inactive-only filter now correctly hides the re-enabled row.
       await page.locator('#toolStatus').selectOption('active');
       await page.getByRole('button', { name: 'Filter' }).click();
+      await page.waitForURL(url => url.pathname === '/admin/tools'
+        && url.searchParams.get('status') === 'active', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
+      // Enabled tools can span multiple catalogue pages; locate the updated
+      // row instead of assuming it remains on page one after the status filter.
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
+      for (let pageIndex = 0; pageIndex < 10 && await row.count() === 0; pageIndex += 1) {
+        const nextActivePage = page.locator('.tool-pagination a').filter({ hasText: 'Next' });
+        if (await nextActivePage.count() === 0) break;
+        await nextActivePage.click();
+        await page.waitForLoadState('networkidle');
+        row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
+      }
+      record(await row.count() === 1, 'Re-enabled tool is not visible in the active catalogue pages.');
       record((await row.locator('.status').textContent().catch(() => '')).trim() === 'Enabled', 'Bulk enable did not restore tool status.');
 
       // Mobile Admin Tools page must fit viewport; table may scroll inside its own wrapper.

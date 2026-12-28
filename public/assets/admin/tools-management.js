@@ -1,0 +1,1 @@
+(function(){'use strict';document.querySelectorAll('[data-tools-select-all]').forEach(master=>master.addEventListener('change',()=>document.querySelectorAll('[data-tool-select]').forEach(item=>{item.checked=master.checked;})));})();

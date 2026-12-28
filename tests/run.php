@@ -354,7 +354,8 @@ $check(
         && !str_contains(strtolower($sanitizedAbout), 'onclick')
         && !str_contains(strtolower($sanitizedAbout), 'onerror')
         && !str_contains(strtolower($sanitizedAbout), 'style=')
-        && !str_contains(strtolower($sanitizedAbout), 'target=')
+        && str_contains($sanitizedAbout, 'target="_blank"')
+        && str_contains($sanitizedAbout, 'rel="noopener noreferrer"')
         && str_contains($sanitizedAbout, 'href="/docs"')
 );
 
@@ -646,6 +647,37 @@ $check('Login sessions are tracked and revocable', str_contains($sessionSource, 
 $check('Password reset uses expiring single-use tokens', str_contains($webSource, 'password_reset_tokens') && str_contains($webSource, 'used_at IS NULL') && str_contains($webSource, 'INTERVAL 60 MINUTE'));
 $check('Password reset mail requires verified TLS SMTP', str_contains($mailSource, 'verify_peer_name') && str_contains($mailSource, "['tls', 'ssl']"));
 
+
+$sanitizerSource = (string) file_get_contents($root . '/app/Services/ToolContentSanitizer.php');
+$check(
+    'HTML Purifier uses a private writable cache path and degrades safely on read-only storage',
+    str_contains($sanitizerSource, 'Cache.SerializerPath')
+        && str_contains($sanitizerSource, 'Cache.DefinitionImpl')
+        && str_contains($sanitizerSource, 'is_link($path)')
+        && str_contains($sanitizerSource, 'purifierCachePath')
+);
+$toolArticle = App\Services\ToolContentSanitizer::sanitize('<h1>Duplicate title</h1><h2 onclick="alert(1)">Quick Start</h2><p style="color:red"><strong>Safe content</strong><script>alert(1)</script></p><a href="javascript:alert(1)">Unsafe link</a>');
+$check(
+    'Tool article sanitizer removes H1, scripts, event handlers, inline styles and unsafe link schemes',
+    !preg_match('/<h1\\b/i', $toolArticle)
+        && !str_contains($toolArticle, 'onclick=')
+        && !str_contains($toolArticle, 'style=')
+        && !str_contains($toolArticle, '<script')
+        && !str_contains($toolArticle, 'javascript:')
+        && str_contains($toolArticle, 'id="quick-start"')
+        && str_contains($toolArticle, '<strong>Safe content</strong>')
+);
+$renderedToolArticle = App\Services\ToolArticleRenderer::render('<p><img src="/uploads/tool-content/sample.webp" alt="Sample image"></p>');
+$check(
+    'Public tool article renderer adds lazy loading and asynchronous decoding to sanitized images',
+    str_contains($renderedToolArticle, 'loading="lazy"')
+        && str_contains($renderedToolArticle, 'decoding="async"')
+        && str_contains($renderedToolArticle, 'alt="Sample image"')
+);
+$uploadPermission = AAF\Security\AdminPermissionMap::resolve('POST', '/admin/tools/upload-image');
+$check('Tool article image upload route requires the tools.manage permission', $uploadPermission === 'tools.manage');
+$uploadedFileRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'POST'], [], [], [], ['image' => ['name' => 'sample.png', 'error' => UPLOAD_ERR_OK]]);
+$check('Request abstraction exposes uploaded file metadata to secure admin handlers', ($uploadedFileRequest->file('image')['name'] ?? '') === 'sample.png');
 
 $escaped = $security->escape('<script>alert(1)</script>');
 $check('XSS escaping', $escaped === '&lt;script&gt;alert(1)&lt;/script&gt;' && !str_contains($escaped, '<script'));
@@ -1822,6 +1854,7 @@ $check('Execution of all 32 tools', count(App\Tools\ToolRegistry::all()) === 32 
 $toolsAdminSource = (string) file_get_contents($root . '/app/Controllers/Admin/ToolsController.php');
 $toolsManagementViewSource = (string) file_get_contents($root . '/resources/views/admin/tools-management.php');
 $toolEditViewSource = (string) file_get_contents($root . '/resources/views/admin/tool-edit.php');
+$richTextEditorPartialSource = (string) file_get_contents($root . '/resources/views/admin/partials/rich-text-editor.php');
 $addonToolSyncSource = (string) file_get_contents($root . '/app/Services/AddonToolSynchronizer.php');
 $toolRoutesSource = (string) file_get_contents($root . '/routes/admin.php');
 $toolPermissionMapSource = (string) file_get_contents($root . '/core/Security/AdminPermissionMap.php');
@@ -1836,7 +1869,8 @@ $check('Tool editor persists category, visibility, access, CAPTCHA and SEO conte
     && str_contains($toolEditViewSource, 'name="access_level"')
     && str_contains($toolEditViewSource, 'name="captcha_enabled"')
     && str_contains($toolEditViewSource, 'name="meta_description"')
-    && str_contains($toolEditViewSource, 'name="long_article_html"'));
+    && str_contains($toolEditViewSource, 'partials/rich-text-editor.php')
+    && str_contains($richTextEditorPartialSource, "'long_article_html'"));
 $check('Tool catalogue automatically synchronizes activated signed add-on declarations', str_contains($toolsAdminSource, 'AddonToolSynchronizer')
     && str_contains($toolsAdminSource, '->synchronize()')
     && str_contains($addonToolSyncSource, 'verifyInstalledDirectory')
@@ -1846,12 +1880,12 @@ $check('Add-on tool ownership is tracked in an additive migration', str_contains
 
 
 $toolHelpHtml = App\Services\ToolContentSanitizer::sanitize('<h2>How it works</h2><p>Helpful <strong>details</strong>.</p><script>alert(1)</script><a href="javascript:alert(1)">unsafe</a><a href="https://example.com">safe link</a>');
-$check('Tool About content preserves semantic HTML while stripping scripts and unsafe links', str_contains($toolHelpHtml, '<h2>How it works</h2>')
+$check('Tool About content preserves semantic HTML while stripping scripts and unsafe links', preg_match('/<h2\\b[^>]*>How it works<\\/h2>/i', $toolHelpHtml) === 1
     && str_contains($toolHelpHtml, '<strong>details</strong>')
     && !str_contains($toolHelpHtml, '<script')
     && !str_contains($toolHelpHtml, 'javascript:'));
 $toolPublicTemplateSource = (string) file_get_contents($root . '/themes/aaf-default/templates/tool.php');
-$check('Public tool pages render sanitized About HTML rather than flattening it to plain text', str_contains($toolPublicTemplateSource, 'ToolContentSanitizer::sanitize')
+$check('Public tool pages render sanitized About HTML rather than flattening it to plain text', str_contains($toolPublicTemplateSource, 'ToolArticleRenderer::render')
     && !str_contains($toolPublicTemplateSource, 'strip_tags((string) ($record'));
 
 $addonToolFixture = new class extends App\Tools\Contracts\AbstractTool {

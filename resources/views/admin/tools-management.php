@@ -1,4 +1,4 @@
-<style>
+<style nonce="<?= htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
 .tools-toolbar{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.tools-toolbar .field{min-width:180px;flex:1}.tools-table{width:100%;border-collapse:collapse}.tools-table th,.tools-table td{padding:13px 12px;border-bottom:1px solid var(--border,#e5e7eb);text-align:left;vertical-align:middle}.tools-table th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#64748b)}.tools-table code{overflow-wrap:anywhere}.tool-edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.tool-edit-grid .field{min-width:0}.tool-edit-grid .wide{grid-column:1/-1}.tool-edit-grid input,.tool-edit-grid select,.tool-edit-grid textarea{width:100%;max-width:100%}.tool-edit-grid textarea{min-height:100px}.tool-edit-grid .about-editor{min-height:190px}.tools-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tools-summary{display:flex;gap:10px;flex-wrap:wrap}.tools-summary span{padding:7px 11px;border:1px solid var(--border,#e5e7eb);border-radius:999px;font-size:.82rem}.tool-pagination{display:flex;gap:10px;align-items:center;justify-content:flex-end;padding:16px 0}.tool-pagination a{padding:7px 11px;border:1px solid var(--border,#e5e7eb);border-radius:8px;text-decoration:none}@media(max-width:700px){.tool-edit-grid{grid-template-columns:1fr}.tool-edit-grid .wide{grid-column:auto}.tools-table{min-width:760px}.tools-table-wrap{overflow-x:auto}.tools-toolbar .field{min-width:100%}}
 </style>
 <div class="page-header">
@@ -22,7 +22,7 @@
   <input type="hidden" name="return_to" value="<?= htmlspecialchars($returnTo,ENT_QUOTES,'UTF-8') ?>">
   <div class="panel-body tools-actions"><label for="bulkAction">Selected tools:</label><select id="bulkAction" name="action"><option value="enable">Enable</option><option value="disable">Disable</option></select><span class="muted">Select rows below, then apply.</span></div>
   <div class="tools-table-wrap"><table class="tools-table">
-   <thead><tr><th><input type="checkbox" aria-label="Select all tools" onclick="document.querySelectorAll('[data-tool-select]').forEach(e=>e.checked=this.checked)"></th><th>Tool</th><th>Public slug</th><th>Category</th><th>Order</th><th>Status</th><th>Access</th><th>Actions</th></tr></thead>
+   <thead><tr><th><input type="checkbox" aria-label="Select all tools" data-tools-select-all></th><th>Tool</th><th>Public slug</th><th>Category</th><th>Order</th><th>Status</th><th>Access</th><th>Actions</th></tr></thead>
    <tbody>
    <?php foreach($tools as $tool): ?><tr>
     <td><input data-tool-select type="checkbox" name="tool_ids[]" value="<?= (int)$tool['id'] ?>" aria-label="Select <?= htmlspecialchars((string)$tool['name'],ENT_QUOTES,'UTF-8') ?>"></td>
@@ -44,3 +44,11 @@
   <?php if($page<$pages): ?><a href="?<?= http_build_query(['q'=>$query,'status'=>$status,'category'=>$category,'page'=>$page+1]) ?>">Next</a><?php endif; ?>
  </nav>
 </section>
+<?php
+$toolsAssetBasePath = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ''), PHP_URL_PATH) ?: ''), '/');
+if ($toolsAssetBasePath === '' && basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) === 'index.php') {
+    $toolsScriptDirectory = str_replace(chr(92), '/', dirname((string) $_SERVER['SCRIPT_NAME']));
+    $toolsAssetBasePath = $toolsScriptDirectory === '.' ? '' : rtrim($toolsScriptDirectory, '/');
+}
+?>
+<script defer nonce="<?= htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" src="<?= htmlspecialchars($toolsAssetBasePath, ENT_QUOTES, 'UTF-8') ?>/assets/admin/tools-management.js"></script>

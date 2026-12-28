@@ -90,6 +90,7 @@ final class ToolsController extends AdminControllerBase
         if (!is_array($tool)) {
             return (new Response())->status(404)->body('Tool not found.');
         }
+        $tool['long_article_html'] = $this->sanitizeAbout((string) ($tool['long_article_html'] ?? ''));
         $categories = $this->pdo->query('SELECT id,name FROM tool_categories WHERE is_active=1 ORDER BY sort_order,name')->fetchAll();
         $csrf = htmlspecialchars($this->security?->csrfToken() ?? '', ENT_QUOTES, 'UTF-8');
         $returnTo = (string) $request->query('return_to', '/admin/tools');
@@ -118,7 +119,11 @@ final class ToolsController extends AdminControllerBase
         $metaDescription = trim((string) $request->input('meta_description', ''));
         $metaKeywords = trim((string) $request->input('meta_keywords', ''));
         $canonical = trim((string) $request->input('canonical_url', ''));
-        $about = $this->sanitizeAbout((string) $request->input('long_article_html', ''));
+        $rawAbout = (string) $request->input('long_article_html', '');
+        if (strlen($rawAbout) > 100000) {
+            return (new Response())->status(422)->json(['error' => 'Tool article content must be 100 KB or less.']);
+        }
+        $about = $this->sanitizeAbout($rawAbout);
         $captchaEnabled = $this->checked($request->input('captcha_enabled', false));
         $isFeatured = $this->checked($request->input('is_featured', false));
         $isActive = $this->checked($request->input('is_active', false));

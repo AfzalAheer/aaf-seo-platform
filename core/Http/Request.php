@@ -130,6 +130,17 @@ final class Request
     }
 
     /**
+     * Return one uploaded file from the request.
+     *
+     * @return array<string,mixed>|null
+     */
+    public function file(string $key): ?array
+    {
+        $file = $this->files[$key] ?? null;
+        return is_array($file) ? $file : null;
+    }
+
+    /**
      * Execute the isHttps operation.
      *
      * @return mixed
