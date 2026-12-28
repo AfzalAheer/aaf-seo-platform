@@ -37,6 +37,7 @@ use App\Controllers\Admin\SmtpController;
 use App\Controllers\Admin\ThemeController;
 use App\Controllers\Admin\ThemeBuilderController;
 use App\Controllers\Admin\ToolsController;
+use App\Controllers\Admin\ToolContentUploadController;
 use App\Controllers\Admin\UsersController;
 
 $connection = $container->get(\AAF\Database\Connection::class);
@@ -63,6 +64,7 @@ $router->post('/admin/license/stage', static fn(): Response => (new LicenseContr
 $router->get('/admin/tools', static fn(): Response => (new ToolsController($connection, $security))->index(Request::fromGlobals()));
 $router->get('/admin/tools/edit', static fn(): Response => (new ToolsController($connection, $security))->edit(Request::fromGlobals()));
 $router->post('/admin/tools/update', static fn(): Response => (new ToolsController($connection, $security))->update(Request::fromGlobals()));
+$router->post('/admin/tools/upload-image', static fn(): Response => (new ToolContentUploadController($connection, $security))->upload(Request::fromGlobals()));
 $router->post('/admin/tools/bulk', static fn(): Response => (new ToolsController($connection, $security))->bulk(Request::fromGlobals()));
 $router->get('/admin/categories', static fn(): Response => (new CategoriesController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/categories/save', static fn(): Response => (new CategoriesController($connection, $security))->save(Request::fromGlobals()));
