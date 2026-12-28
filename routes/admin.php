@@ -11,6 +11,7 @@ use App\Controllers\Admin\BasicSettingsController;
 use App\Controllers\Admin\MiscellaneousController;
 use App\Controllers\Admin\AdminMailController;
 use App\Controllers\Admin\AdminController;
+use App\Controllers\Admin\AdminAccountController;
 use App\Controllers\Admin\AdsController;
 use App\Controllers\Admin\AuditController;
 use App\Controllers\Admin\BackupController;
