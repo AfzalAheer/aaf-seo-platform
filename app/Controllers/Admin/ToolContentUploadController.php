@@ -36,7 +36,7 @@ final class ToolContentUploadController extends AdminControllerBase
             return (new Response())->status(415)->json(['error' => 'Only JPEG, PNG, GIF and WebP images are supported; GD WebP support is required.']);
         }
         $info = @getimagesize($tmp);
-        if (!is_array($info) || (int)$info[0] < 1 || (int)$info[1] < 1 || (int)$info[0] > 6000 || (int)$info[1] > 6000 || (int)($info[2] ?? 0) !== $types[$mime]) {
+        if (!is_array($info) || (int)$info[0] < 1 || (int)$info[1] < 1 || (int)$info[0] > 4096 || (int)$info[1] > 4096 || ((int)$info[0] * (int)$info[1]) > 16777216 || (int)($info[2] ?? 0) !== $types[$mime]) {
             return (new Response())->status(422)->json(['error' => 'Image dimensions or file signature are invalid.']);
         }
         $loader = [IMAGETYPE_JPEG=>'imagecreatefromjpeg',IMAGETYPE_PNG=>'imagecreatefrompng',IMAGETYPE_GIF=>'imagecreatefromgif',IMAGETYPE_WEBP=>'imagecreatefromwebp'][$types[$mime]] ?? null;
