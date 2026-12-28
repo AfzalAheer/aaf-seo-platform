@@ -18,6 +18,13 @@ final class ToolContentSanitizer
         if (class_exists(\HTMLPurifier::class) && class_exists(\HTMLPurifier_Config::class)) {
             $config = \HTMLPurifier_Config::createDefault();
             $config->set('Core.Encoding', 'UTF-8');
+            $cachePath = self::purifierCachePath();
+            if ($cachePath !== null) {
+                $config->set('Cache.SerializerPath', $cachePath);
+            } else {
+                // Avoid cache-directory warnings on read-only/shared hosting.
+                $config->set('Cache.DefinitionImpl', null);
+            }
             $config->set('HTML.Allowed', 'h2[id|class],h3[id|class],h4[id|class],p[class],ul,ol,li,a[href|title|target|rel],img[src|alt|width|height|class],table[class],thead,tbody,tr,th[class],td[class],blockquote,strong,em,u,s,code,pre');
             $config->set('URI.AllowedSchemes', ['http'=>true,'https'=>true,'mailto'=>true]);
             $config->set('Attr.AllowedFrameTargets', ['_blank']);
@@ -26,6 +33,28 @@ final class ToolContentSanitizer
             return self::normalize($clean);
         }
         return self::domFallback($html);
+    }
+
+    private static function purifierCachePath(): ?string
+    {
+        $root = dirname(__DIR__, 2);
+        $storage = $root . DIRECTORY_SEPARATOR . 'storage';
+        $cache = $storage . DIRECTORY_SEPARATOR . 'cache';
+        $directory = $cache . DIRECTORY_SEPARATOR . 'htmlpurifier';
+
+        foreach ([$storage, $cache, $directory] as $path) {
+            if (is_link($path)) {
+                return null;
+            }
+        }
+        if (!is_dir($directory) && !@mkdir($directory, 0700, true) && !is_dir($directory)) {
+            return null;
+        }
+        if (!is_writable($directory)) {
+            return null;
+        }
+        @chmod($directory, 0700);
+        return $directory;
     }
 
     private static function addHeadingIds(string $html): string
