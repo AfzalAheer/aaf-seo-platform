@@ -23,5 +23,5 @@ $richTextNonce = function_exists('csp_nonce') ? (string) csp_nonce() : (string) 
    name="<?= htmlspecialchars($richTextName, ENT_QUOTES, 'UTF-8') ?>"
    data-editor-content><?= htmlspecialchars($richTextValue, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></textarea>
 </section>
-<script defer nonce="<?= htmlspecialchars($richTextNonce, ENT_QUOTES, 'UTF-8') ?>" src="<?= htmlspecialchars($richTextVendorUrl, ENT_QUOTES, 'UTF-8') ?>/tinymce.min.js"></script>
-<script defer nonce="<?= htmlspecialchars($richTextNonce, ENT_QUOTES, 'UTF-8') ?>" src="<?= htmlspecialchars($appUrlPath, ENT_QUOTES, 'UTF-8') ?>/assets/admin/tool-rich-editor.js"></script>
+<script nonce="<?= htmlspecialchars($richTextNonce, ENT_QUOTES, 'UTF-8') ?>" src="<?= htmlspecialchars($richTextVendorUrl, ENT_QUOTES, 'UTF-8') ?>/tinymce.min.js"></script>
+<script nonce="<?= htmlspecialchars($richTextNonce, ENT_QUOTES, 'UTF-8') ?>" src="<?= htmlspecialchars($appUrlPath, ENT_QUOTES, 'UTF-8') ?>/assets/admin/tool-rich-editor.js"></script>

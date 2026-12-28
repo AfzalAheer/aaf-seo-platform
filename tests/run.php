@@ -1892,6 +1892,19 @@ $check('Tools Management has a dedicated full-page editor and view', str_contain
     && str_contains($toolPermissionMapSource, "'GET /admin/tools/edit' => 'tools.view'"));
 $richTextEditorJsSource = (string) file_get_contents($root . '/public/assets/admin/tool-rich-editor.js');
 $richTextEditorCssSource = (string) file_get_contents($root . '/public/assets/admin/tool-rich-editor.css');
+$legacyRichEditorMarkers = [
+    'aaf-editor-toolbar', 'aaf-editor-select', 'data-editor-command', 'data-editor-block',
+    'contenteditable="true"', 'document.execCommand', 'editor-pill', 'editor-button'
+];
+$legacyRichEditorSource = $richTextEditorPartialSource . "\\n" . $richTextEditorJsSource . "\\n" . $richTextEditorCssSource;
+$check('Legacy custom rich-editor toolbar, pill controls and contenteditable UI are fully removed',
+    array_reduce($legacyRichEditorMarkers, static fn(bool $clean, string $marker): bool => $clean && !str_contains($legacyRichEditorSource, $marker), true));
+$securityManagerSource = (string) file_get_contents($root . '/core/Security/SecurityManager.php');
+$check('TinyMCE CSP allowances are restricted to the dedicated tool editor route',
+    str_contains($securityManagerSource, "path() === '/admin/tools/edit'")
+    && str_contains($securityManagerSource, "style-src 'self' 'unsafe-inline'")
+    && str_contains($securityManagerSource, "['connect-src', 'img-src']")
+    && str_contains($securityManagerSource, "'blob:'"));
 $check('Admin rich text editor uses self-hosted TinyMCE 8 instead of contenteditable commands',
     str_contains($richTextEditorPartialSource, '/assets/vendor/tinymce')
     && str_contains($richTextEditorPartialSource, '/tinymce.min.js')

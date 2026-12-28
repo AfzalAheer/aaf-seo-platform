@@ -232,6 +232,17 @@ const { chromium } = require('playwright');
     {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
       const adminBrowserErrors = [];
+      const editorResourceFailures = [];
+      let editorDocumentCsp = '';
+      page.on('response', response => {
+        const url = response.url();
+        if (/tinymce|tool-rich-editor/i.test(url) && response.status() >= 400) {
+          editorResourceFailures.push(url + ' returned HTTP ' + response.status());
+        }
+        if (response.request().resourceType() === 'document' && url.includes('/admin/tools/edit')) {
+          response.headers().then(headers => { editorDocumentCsp = headers['content-security-policy'] || ''; });
+        }
+      });
       await page.addInitScript(() => {
         window.__aafCspViolations = [];
         document.addEventListener('securitypolicyviolation', event => {
@@ -455,6 +466,7 @@ const { chromium } = require('playwright');
       const editLink = row.locator('a[href*="/admin/tools/edit"]');
       await editLink.click();
       await page.waitForURL('**/admin/tools/edit?id=*', { timeout: 15000 });
+      await page.waitForLoadState('networkidle');
       const editForm = page.locator('form[action="/admin/tools/update"]');
       await editForm.locator('input[name="name"]').fill('Word Counter CI QA');
       await editForm.locator('input[name="slug"]').fill('word-counter-ci-check');
@@ -462,27 +474,38 @@ const { chromium } = require('playwright');
       await editForm.locator('input[name="meta_keywords"]').fill('word counter, CI test');
       await page.waitForFunction(() => {
         const editor = document.querySelector('[data-rich-editor]');
-        return !!document.querySelector('.tox-tinymce')
-          || !!(editor && editor.dataset.editorError);
-      }, { timeout: 15000 }).catch(() => null);
+        return !!(editor && (editor.dataset.editorReady === '1' || editor.dataset.editorError));
+      }, { timeout: 20000 }).catch(() => null);
       const editorDiagnostics = await page.evaluate(() => {
         const editor = document.querySelector('[data-rich-editor]');
         return {
+          pageUrl: location.href,
           runtimePresent: !!window.tinymce,
           editorReady: editor?.dataset.editorReady || null,
+          editorLoading: editor?.dataset.editorLoading || null,
           editorError: editor?.dataset.editorError || null,
+          editorMarkup: !!document.querySelector('.tox-tinymce'),
           runtimeScripts: Array.from(document.scripts).filter(script => /tinymce|tool-rich-editor/.test(script.src))
-            .map(script => ({ src: script.src, loaded: !!script.src && performance.getEntriesByName(script.src).length > 0 })),
+            .map(script => ({ src: script.src, loaded: performance.getEntriesByName(script.src).length > 0 })),
           cspViolations: window.__aafCspViolations || []
         };
       });
+      const editorReady = editorDiagnostics.editorReady === '1' && editorDiagnostics.editorMarkup;
+      if (!editorReady) {
+        throw new Error('TinyMCE failed to initialize: ' + JSON.stringify({
+          ...editorDiagnostics,
+          cspPolicy: editorDocumentCsp,
+          resourceFailures: editorResourceFailures,
+          browserErrors: adminBrowserErrors
+        }));
+      }
       record(await page.locator('.tox-tinymce').isVisible().catch(() => false),
-        'TinyMCE 8 editor container is not visible on /admin/tools/edit: ' + JSON.stringify(editorDiagnostics)
-          + '; browserErrors=' + JSON.stringify(adminBrowserErrors));
+        'TinyMCE 8 editor container is not visible on /admin/tools/edit: ' + JSON.stringify(editorDiagnostics));
       record(await page.locator('.tox-toolbar__group button').count() > 0, 'TinyMCE toolbar icons/buttons did not render.');
       await page.evaluate(() => {
-        if (!window.tinymce || !window.tinymce.activeEditor) throw new Error('TinyMCE active editor is unavailable.');
-        window.tinymce.activeEditor.setContent('<p>CI browser QA content.</p>');
+        const editor = window.tinymce && window.tinymce.get('aboutTool');
+        if (!editor) throw new Error('TinyMCE editor instance #aboutTool is unavailable.');
+        editor.setContent('<p>CI browser QA content.</p>');
         window.tinymce.triggerSave();
       });
       record((await editForm.locator('[data-editor-content]').inputValue()).includes('CI browser QA content.'),
