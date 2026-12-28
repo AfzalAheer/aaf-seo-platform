@@ -108,7 +108,8 @@ $menuItems = [
             ['key' => 'security-policies', 'label' => 'Security & Rate Limits', 'href' => '/admin/security/policies', 'permission' => 'security.policy.view'],
         ],
     ],
-    ['type' => 'link', 'key' => 'addons', 'label' => 'Addons', 'href' => '/admin/addons', 'icon' => 'puzzle', 'permission' => 'addons.view'],\n    ['type' => 'link', 'key' => 'marketplace', 'label' => 'Add-on Marketplace', 'href' => '/admin/marketplace', 'icon' => 'puzzle', 'permission' => 'addons.marketplace.view'],
+    ['type' => 'link', 'key' => 'addons', 'label' => 'Addons', 'href' => '/admin/addons', 'icon' => 'puzzle', 'permission' => 'addons.view'],
+    ['type' => 'link', 'key' => 'marketplace', 'label' => 'Add-on Marketplace', 'href' => '/admin/marketplace', 'icon' => 'puzzle', 'permission' => 'addons.marketplace.view'],
     ['type' => 'link', 'key' => 'backup', 'label' => 'Database Backup & Restore', 'href' => '/admin/backups', 'icon' => 'archive', 'permission' => 'backups.view'],
     ['type' => 'link', 'key' => 'license', 'label' => 'License & Updates', 'href' => '/admin/license', 'icon' => 'key', 'permission' => 'license.view'],
 ];
