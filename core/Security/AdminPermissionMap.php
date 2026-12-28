@@ -114,7 +114,6 @@ final class AdminPermissionMap
         'POST /admin/ip-access/add' => 'security.ip.manage',
         'POST /admin/ip-access/remove' => 'security.ip.manage',
         'POST /admin/maintenance' => 'system.maintenance.manage',
-        'POST /admin/recovery' => 'system.recovery.manage',
         'GET /admin/integrity/build' => 'system.integrity.view',
         'POST /admin/integrity/build' => 'system.integrity.manage',
         'GET /admin/updates' => 'system.updates.view',
