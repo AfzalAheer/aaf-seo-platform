@@ -81,7 +81,7 @@
     <h2 style="margin:0 0 8px;font-size:17px">Profile Avatar</h2>
     <p class="muted" style="font-size:13px">Upload JPG, PNG, WebP or GIF. Images are re-encoded to WebP. Maximum upload size: 2 MB.</p>
     <div class="account-profile" style="margin:18px 0">
-        <?php if (!empty($admin['avatar'])): ?><img class="account-avatar" src="<?= htmlspecialchars($adminAvatarUrl, ENT_QUOTES, "UTF-8") ?>" alt="Current administrator avatar"><?php else: ?><div class="account-avatar" aria-hidden="true" style="display:grid;place-items:center;font-size:28px;font-weight:800;color:var(--brand)"><?= htmlspecialchars(strtoupper(substr((string) $admin['name'], 0, 1)), ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
+        <?php if ($adminAvatarUrl !== ''): ?><img class="account-avatar" src="<?= htmlspecialchars($adminAvatarUrl, ENT_QUOTES, "UTF-8") ?>" alt="Current administrator avatar"><?php else: ?><div class="account-avatar" aria-hidden="true" style="display:grid;place-items:center;font-size:28px;font-weight:800;color:var(--brand)"><?= htmlspecialchars(strtoupper(substr((string) $admin['name'], 0, 1)), ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
         <strong><?= htmlspecialchars((string) $admin['name'], ENT_QUOTES, 'UTF-8') ?></strong>
     </div>
     <form class="account-form" method="post" action="<?= htmlspecialchars($adminPath("/admin/account/avatar"), ENT_QUOTES, "UTF-8") ?>" enctype="multipart/form-data">
