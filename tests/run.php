@@ -126,7 +126,7 @@ foreach ($iterator as $file) {
     if (!$file->isFile() || $file->getExtension() !== 'php') {
         continue;
     }
-    $path = str_replace('\', '/', $file->getPathname());
+    $path = str_replace('\\', '/', $file->getPathname());
     if (str_contains($path, '/vendor/') || str_contains($path, '/.git/') || str_contains($path, '/storage/')) {
         continue;
     }
@@ -866,7 +866,7 @@ $check(
 );
 $check(
     'Canonical URL middleware is registered before application middleware and uses persisted site preferences',
-    str_contains($frontControllerSource, 'new \App\Services\SiteUrlMiddleware')
+    str_contains($frontControllerSource, 'new \\App\\Services\\SiteUrlMiddleware')
         && str_contains($frontControllerSource, 'AAF_SITE_SETTINGS')
         && str_contains($siteUrlMiddlewareSource, 'SiteSettingsRepository::read')
         && str_contains($siteUrlMiddlewareSource, 'SiteUrlPolicy::redirectLocation')
@@ -935,7 +935,7 @@ $localCanonicalBypass = App\Services\SiteUrlPolicy::redirectLocation(
 $check('Canonical URL policy bypasses redirects throughout local development, including LAN access', $localCanonicalBypass === null);
 $invalidHostRedirect = App\Services\SiteUrlPolicy::redirectLocation(
     ['force_https' => '1', 'force_www' => '0'],
-    ['HTTP_HOST' => "seoxtools.com\r\nLocation: https://evil.example", 'HTTPS' => 'off', 'REMOTE_ADDR' => '203.0.113.12', 'REQUEST_URI' => '/'],
+    ['HTTP_HOST' => "seoxtools.com\\r\\nLocation: https://evil.example", 'HTTPS' => 'off', 'REMOTE_ADDR' => '203.0.113.12', 'REQUEST_URI' => '/'],
     'https://seoxtools.com',
     'production'
 );
@@ -1531,7 +1531,7 @@ if ($addonCapabilities) {
 
     $publisherSource = $verificationRoot . '/publisher-source';
     mkdir($publisherSource, 0700, true);
-    file_put_contents($publisherSource . '/Addon.php', "<?php // publisher package fixture\n");
+    file_put_contents($publisherSource . '/Addon.php', "<?php // publisher package fixture\\n");
     file_put_contents($publisherSource . '/addon.json', json_encode([
         'slug' => 'publisher-fixture',
         'name' => 'Publisher Fixture',
@@ -1626,7 +1626,7 @@ if ($addonCapabilities) {
     $ambiguousArchive = new ZipArchive();
     $ambiguousArchive->open($ambiguousZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
     $ambiguousArchive->addFromString('verify-addon/addon.json', json_encode($addonManifest, JSON_THROW_ON_ERROR));
-    $ambiguousArchive->addFromString('verify-addon//Addon.php', "<?php\n");
+    $ambiguousArchive->addFromString('verify-addon//Addon.php', "<?php\\n");
     $ambiguousArchive->close();
     $ambiguousPathRejected = false;
     try {
@@ -2506,7 +2506,7 @@ $check(
 
 $adminParityMapPath = $root . '/docs/admin-module-implementation-register.md';
 $adminParityMapSource = is_file($adminParityMapPath) ? (string) file_get_contents($adminParityMapPath) : '';
-preg_match_all('/^\| `[^\`]+\.php` \|/m', $adminParityMapSource, $adminParityRows);
+preg_match_all('/^\\| `[^\`]+\\.php` \\|/m', $adminParityMapSource, $adminParityRows);
 $check(
     'Admin module register covers all 50 mapped modules without copying external controller code',
     count($adminParityRows[0] ?? []) === 50
