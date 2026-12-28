@@ -191,10 +191,8 @@ $pipeline->use(static function (Request $request, callable $next) use ($basePath
     }
 
     $maintenancePath = $basePath . '/storage/maintenance.lock';
-    $recoveryPath = $basePath . '/storage/recovery.lock';
     $maintenance = is_file($maintenancePath);
-    $recovery = is_file($recoveryPath);
-    if (!$maintenance && !$recovery) {
+    if (!$maintenance) {
         return $next($request);
     }
 
