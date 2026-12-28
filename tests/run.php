@@ -1893,12 +1893,17 @@ $check('Tools Management has a dedicated full-page editor and view', str_contain
 $richTextEditorJsSource = (string) file_get_contents($root . '/public/assets/admin/tool-rich-editor.js');
 $richTextEditorCssSource = (string) file_get_contents($root . '/public/assets/admin/tool-rich-editor.css');
 $legacyRichEditorMarkers = [
-    'aaf-editor-toolbar', 'aaf-editor-select', 'data-editor-command', 'data-editor-block',
-    'contenteditable="true"', 'document.execCommand', 'editor-pill', 'editor-button'
+    'aaf-editor-', 'aaf-editor-toolbar', 'aaf-editor-select', 'data-editor-command', 'data-editor-block',
+    'contenteditable', 'document.execCommand', 'editor-pill', 'editor-button', 'editor-toolbar', 'editor-btn'
 ];
 $legacyRichEditorSource = $richTextEditorPartialSource . "\\n" . $richTextEditorJsSource . "\\n" . $richTextEditorCssSource;
 $check('Legacy custom rich-editor toolbar, pill controls and contenteditable UI are fully removed',
     array_reduce($legacyRichEditorMarkers, static fn(bool $clean, string $marker): bool => $clean && !str_contains($legacyRichEditorSource, $marker), true));
+$ciServerRouterSource = (string) file_get_contents($root . '/tests/php-server-router.php');
+$check('CI browser router serves self-hosted public assets from the public document root',
+    str_contains($ciServerRouterSource, "'public'")
+    && str_contains($ciServerRouterSource, '$publicExtensions')
+    && str_contains($ciServerRouterSource, 'readfile($publicCandidate)'));
 $securityManagerSource = (string) file_get_contents($root . '/core/Security/SecurityManager.php');
 $check('TinyMCE CSP allowances are restricted to the dedicated tool editor route',
     str_contains($securityManagerSource, "path() === '/admin/tools/edit'")
