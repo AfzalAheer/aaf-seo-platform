@@ -25,7 +25,7 @@ return [
         }
     },
     'down' => static function (PDO $pdo): void {
-        $pdo->exec("DELETE rp FROM role_permissions rp INNER JOIN permissions p ON p.id = rp.permission_id WHERE p.slug IN ('auth.account.view', 'auth.account.manage')");
+        $pdo->exec("DELETE FROM role_permissions WHERE permission_id IN (SELECT id FROM permissions WHERE slug IN ('auth.account.view', 'auth.account.manage'))");
         $statement = $pdo->prepare('DELETE FROM permissions WHERE slug IN (?, ?)');
         $statement->execute(['auth.account.view', 'auth.account.manage']);
     },
