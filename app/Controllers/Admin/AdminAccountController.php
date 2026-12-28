@@ -174,36 +174,30 @@ final class AdminAccountController extends AdminControllerBase
         $publicPath = $basePath . '/public';
         $publicRoot = realpath($publicPath);
         if ($publicRoot === false || is_link($publicPath)) {
-            imagedestroy($image);
             return $this->accountError('Avatar storage is unavailable.', 'avatar');
         }
         $uploadsPath = $publicRoot . '/uploads';
         $directory = $uploadsPath . '/admin-avatars';
         foreach ([$uploadsPath, $directory] as $storagePath) {
             if (is_link($storagePath)) {
-                imagedestroy($image);
                 return $this->accountError('Avatar storage path is not trusted.', 'avatar');
             }
             if (!is_dir($storagePath) && !@mkdir($storagePath, 0750) && !is_dir($storagePath)) {
-                imagedestroy($image);
                 return $this->accountError('Avatar storage is unavailable.', 'avatar');
             }
             $resolvedStoragePath = realpath($storagePath);
             if ($resolvedStoragePath === false || $resolvedStoragePath !== $storagePath || is_link($storagePath)) {
-                imagedestroy($image);
                 return $this->accountError('Avatar storage path is not trusted.', 'avatar');
             }
         }
         try {
             $filename = bin2hex(random_bytes(20)) . '.webp';
         } catch (Throwable $exception) {
-            imagedestroy($image);
             error_log('[AAF admin account] Avatar filename generation failed: ' . $exception->getMessage());
             return $this->accountError('Unable to prepare this image. Please try again.', 'avatar');
         }
         $destination = $directory . '/' . $filename;
         if (file_exists($destination) || is_link($destination)) {
-            imagedestroy($image);
             return $this->accountError('Unable to prepare this image. Please try again.', 'avatar');
         }
         $sourceWidth = imagesx($image);
@@ -218,11 +212,9 @@ final class AdminAccountController extends AdminControllerBase
             $transparent = imagecolorallocatealpha($resized, 0, 0, 0, 127);
             imagefilledrectangle($resized, 0, 0, $targetWidth, $targetHeight, $transparent);
             imagecopyresampled($resized, $image, 0, 0, 0, 0, $targetWidth, $targetHeight, $sourceWidth, $sourceHeight);
-            imagedestroy($image);
             $image = $resized;
         }
         $written = @imagewebp($image, $destination, 82);
-        imagedestroy($image);
         if (!$written || !is_file($destination)) {
             @unlink($destination);
             return $this->accountError('Unable to process this image.', 'avatar');
