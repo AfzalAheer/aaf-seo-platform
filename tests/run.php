@@ -110,7 +110,7 @@ $check(
     'Maintenance mode continues to protect public routes outside the admin login exception',
     $maintenanceLockPosition !== false
         && str_contains($frontControllerSource, "->status(503)")
-        && str_contains($frontControllerSource, "We will be back shortly")
+        && str_contains($frontControllerSource, "We’ll Be Back Shortly")
 );
 $markerGatePosition = strpos($frontControllerSource, "'/.installation_status'");
 $frontControllerBootstrapPosition = strpos($frontControllerSource, "require \$basePath . '/vendor/autoload.php';");
