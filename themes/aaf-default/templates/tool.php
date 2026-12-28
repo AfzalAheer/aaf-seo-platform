@@ -52,7 +52,7 @@ $content = <<<'HTML'
 <aside class="ad-zone container" aria-label="Advertisement"><span>Advertisement · Tool sidebar</span></aside>
 <article class="seo-article">
   <h2>About this tool</h2>
-  <p>{{TOOL_ABOUT}}</p>
+  {{TOOL_ABOUT}}
   <p class="eyebrow">How to use this utility</p>
   <h2>Prepare a clear input</h2>
   <p>Choose source values that represent the task you need to complete. For text tools, remove sensitive or confidential content unless your organization has approved processing.</p>
@@ -65,10 +65,10 @@ HTML;
 $record = is_array($toolRecord ?? null) ? $toolRecord : [];
 $titleText = trim((string) ($record['meta_title'] ?? '')) ?: (string) ($record['name'] ?? ucwords(str_replace('-', ' ', $slug)));
 $description = trim((string) ($record['meta_description'] ?? '')) ?: 'Use the ' . $titleText . ' online utility with AAF Platform.';
-$aboutText = trim(strip_tags((string) ($record['long_article_html'] ?? '')));
-$aboutHtml = $aboutText !== ''
-    ? nl2br(htmlspecialchars($aboutText, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))
-    : 'Use this utility to complete a focused task, review the output, and validate it before publishing.';
+$aboutHtml = trim((string) ($record['long_article_html'] ?? ''));
+$aboutHtml = $aboutHtml !== ''
+    ? \App\Services\ToolContentSanitizer::sanitize($aboutHtml)
+    : '<p>Use this utility to complete a focused task, review the output, and validate it before publishing.</p>';
 $categoryName = (string) ($record['category_name'] ?? 'Online utility');
 $captchaEnabled = (int) ($record['captcha_enabled'] ?? 0) === 1;
 $captchaSiteKey = trim((string) (getenv('TURNSTILE_SITE_KEY') ?: ''));

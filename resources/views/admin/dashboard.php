@@ -840,6 +840,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         <header class="afzalaheer-box-header">
             <div class="afzalaheer-box-title"><h2>Latest New Users &amp; Platform Snapshot</h2></div>
             <div class="afzalaheer-box-tools">
+                <?php if (!empty($canViewTools)): ?><a class="button secondary" style="min-height:28px;font-size:12px" href="/admin/tools">Tools Management</a><?php endif; ?>
                 <?php if (!empty($canViewUsers)): ?><a class="button secondary" style="min-height:28px;font-size:12px" href="/admin/users">Manage users</a><?php endif; ?>
                 <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
             </div>

@@ -1784,6 +1784,88 @@ foreach (App\Tools\ToolRegistry::all() as $tool) {
 $check('Execution of all 32 tools', count(App\Tools\ToolRegistry::all()) === 32 && $toolFailures === [], implode('; ', $toolFailures));
 
 
+
+$toolsAdminSource = (string) file_get_contents($root . '/app/Controllers/Admin/ToolsController.php');
+$toolsManagementViewSource = (string) file_get_contents($root . '/resources/views/admin/tools-management.php');
+$toolEditViewSource = (string) file_get_contents($root . '/resources/views/admin/tool-edit.php');
+$addonToolSyncSource = (string) file_get_contents($root . '/app/Services/AddonToolSynchronizer.php');
+$toolRoutesSource = (string) file_get_contents($root . '/routes/admin.php');
+$toolPermissionMapSource = (string) file_get_contents($root . '/core/Security/AdminPermissionMap.php');
+$dashboardSource = (string) file_get_contents($root . '/resources/views/admin/dashboard.php');
+$check('Tools Management has a dedicated full-page editor and view', str_contains($toolsAdminSource, "tools-management.php")
+    && str_contains($toolsAdminSource, "tool-edit.php")
+    && str_contains($toolRoutesSource, "'/admin/tools/edit'")
+    && str_contains($toolPermissionMapSource, "'GET /admin/tools/edit' => 'tools.view'"));
+$check('Tools Management is linked from the admin dashboard and sidebar', str_contains($dashboardSource, 'href="/admin/tools"')
+    && str_contains((string) file_get_contents($root . '/resources/views/admin/layout.php'), '/admin/tools'));
+$check('Tool editor persists category, visibility, access, CAPTCHA and SEO content', str_contains($toolsAdminSource, 'category_id=?,name=?,slug=?')
+    && str_contains($toolEditViewSource, 'name="access_level"')
+    && str_contains($toolEditViewSource, 'name="captcha_enabled"')
+    && str_contains($toolEditViewSource, 'name="meta_description"')
+    && str_contains($toolEditViewSource, 'name="long_article_html"'));
+$check('Tool catalogue automatically synchronizes activated signed add-on declarations', str_contains($toolsAdminSource, 'AddonToolSynchronizer')
+    && str_contains($toolsAdminSource, '->synchronize()')
+    && str_contains($addonToolSyncSource, 'verifyInstalledDirectory')
+    && str_contains($addonToolSyncSource, "['tools']"));
+$check('Add-on tool ownership is tracked in an additive migration', str_contains((string) file_get_contents($root . '/database/migrations/028_register_addon_tools.php'), 'addon_slug')
+    && str_contains((string) file_get_contents($root . '/database/migrations/028_register_addon_tools.php'), 'addon_tool_key'));
+
+
+$toolHelpHtml = App\Services\ToolContentSanitizer::sanitize('<h2>How it works</h2><p>Helpful <strong>details</strong>.</p><script>alert(1)</script><a href="javascript:alert(1)">unsafe</a><a href="https://example.com">safe link</a>');
+$check('Tool About content preserves semantic HTML while stripping scripts and unsafe links', str_contains($toolHelpHtml, '<h2>How it works</h2>')
+    && str_contains($toolHelpHtml, '<strong>details</strong>')
+    && !str_contains($toolHelpHtml, '<script')
+    && !str_contains($toolHelpHtml, 'javascript:'));
+$toolPublicTemplateSource = (string) file_get_contents($root . '/themes/aaf-default/templates/tool.php');
+$check('Public tool pages render sanitized About HTML rather than flattening it to plain text', str_contains($toolPublicTemplateSource, 'ToolContentSanitizer::sanitize')
+    && !str_contains($toolPublicTemplateSource, 'strip_tags((string) ($record'));
+
+$addonToolFixture = new class extends App\Tools\Contracts\AbstractTool {
+    public function __construct() { parent::__construct('fixture-addon-tool', 'Fixture Add-on Tool'); }
+    public function inputSchema(): array { return []; }
+};
+App\Tools\ToolRegistry::register($addonToolFixture);
+$addonToolRegistered = false;
+foreach (App\Tools\ToolRegistry::all() as $registeredTool) {
+    if ($registeredTool->slug() === 'fixture-addon-tool' && get_class($registeredTool) === get_class($addonToolFixture)) {
+        $addonToolRegistered = true;
+        break;
+    }
+}
+App\Tools\ToolRegistry::unregister('fixture-addon-tool');
+$check('Trusted add-on providers can register and unregister tools in the runtime registry', $addonToolRegistered
+    && count(App\Tools\ToolRegistry::all()) === 32);
+$manifestWithTool = (new AAF\Addons\ManifestValidator())->validate([
+    'slug' => 'fixture-addon',
+    'name' => 'Fixture Add-on',
+    'version' => '1.0.0',
+    'entry' => 'src/Provider.php',
+    'permissions' => ['hooks', 'tools'],
+    'tools' => [[
+        'slug' => 'fixture-addon-tool',
+        'name' => 'Fixture Add-on Tool',
+        'class_name' => 'Vendor\Fixture\FixtureTool',
+        'category_slug' => 'fixture-tools',
+        'category_name' => 'Fixture Tools',
+    ]],
+]);
+$invalidAddonToolManifestRejected = false;
+try {
+    (new AAF\Addons\ManifestValidator())->validate([
+        'slug' => 'fixture-addon',
+        'name' => 'Fixture Add-on',
+        'version' => '1.0.0',
+        'entry' => 'src/Provider.php',
+        'permissions' => ['hooks'],
+        'tools' => [['slug' => '../unsafe', 'name' => 'Unsafe', 'class_name' => 'Vendor\Fixture\Unsafe']],
+    ]);
+} catch (InvalidArgumentException) {
+    $invalidAddonToolManifestRejected = true;
+}
+$check('Signed add-on manifests accept validated tool declarations with the tools capability', count($manifestWithTool['tools'] ?? []) === 1);
+$check('Add-on manifest validation rejects unsafe tool slugs', $invalidAddonToolManifestRejected);
+
+
 $keyPair = sodium_crypto_sign_keypair();
 $secretKey = sodium_crypto_sign_secretkey($keyPair);
 $publicKey = sodium_crypto_sign_publickey($keyPair);

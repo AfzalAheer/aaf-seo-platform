@@ -62,6 +62,7 @@ $router->post('/admin/license/stage', static fn(): Response => (new LicenseContr
 
 // Tools & Categories
 $router->get('/admin/tools', static fn(): Response => (new ToolsController($connection, $security))->index(Request::fromGlobals()));
+$router->get('/admin/tools/edit', static fn(): Response => (new ToolsController($connection, $security))->edit(Request::fromGlobals()));
 $router->post('/admin/tools/update', static fn(): Response => (new ToolsController($connection, $security))->update(Request::fromGlobals()));
 $router->post('/admin/tools/bulk', static fn(): Response => (new ToolsController($connection, $security))->bulk(Request::fromGlobals()));
 $router->get('/admin/categories', static fn(): Response => (new CategoriesController($connection, $security))->index(Request::fromGlobals()));
