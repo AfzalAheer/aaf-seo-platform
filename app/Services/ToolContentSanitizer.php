@@ -20,6 +20,13 @@ final class ToolContentSanitizer
             $config->set('Core.Encoding', 'UTF-8');
             // HTML Purifier disables id attributes by default; enable them for generated H2-H4 TOC anchors.
             $config->set('Attr.EnableID', true);
+            // Register the small semantic HTML5 subset emitted by TinyMCE.
+            // These remain subject to HTML.Allowed and the URL/attribute checks below.
+            $definition = $config->getHTMLDefinition(true);
+            $definition->addElement('figure', 'Block', 'Flow', 'Common');
+            $definition->addElement('figcaption', 'Block', 'Inline', 'Common');
+            $definition->addElement('details', 'Block', 'Flow', 'Common');
+            $definition->addElement('summary', 'Block', 'Inline', 'Common');
             $cachePath = self::purifierCachePath();
             if ($cachePath !== null) {
                 $config->set('Cache.SerializerPath', $cachePath);
