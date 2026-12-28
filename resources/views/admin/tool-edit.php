@@ -52,7 +52,12 @@
  </div>
  <div class="panel-body">
   <h2>About this SEO tool</h2>
-  <div class="field"><label for="aboutTool">Tool description / helpful content (HTML)</label><textarea id="aboutTool" class="about-editor" name="long_article_html" maxlength="100000"><?= htmlspecialchars((string)($tool['long_article_html']??''),ENT_QUOTES,'UTF-8') ?></textarea><small class="field-help">Safe HTML only: paragraphs, headings, lists, links and code. Scripts and event handlers are stripped on save.</small></div>
+  <?php
+   $editorId = 'aboutTool';
+   $editorName = 'long_article_html';
+   $editorValue = (string) ($tool['long_article_html'] ?? '');
+   include __DIR__ . '/partials/rich-text-editor.php';
+   ?>
  </div>
  <footer class="panel-body tool-editor-actions"><a class="button secondary" href="<?= htmlspecialchars($returnTo,ENT_QUOTES,'UTF-8') ?>">Cancel</a><button class="button" type="submit">Save tool settings</button></footer>
 </form>
