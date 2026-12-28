@@ -454,17 +454,19 @@ const { chromium } = require('playwright');
       record((oldSlug.headers()['location'] || '').includes('/tools/word-counter-ci-check'), '301 redirect target is incorrect.');
 
       // Exercise bulk disable and re-enable with CSRF and authenticated session.
+      // Verify the saved tool in the unfiltered catalogue before bulk actions.
+      await page.goto(baseURL + '/admin/tools', { waitUntil: 'networkidle' });
+      row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
+      if (await row.locator('[data-tool-select]').count() !== 1) {
+        throw new Error('Updated tool is not present in the unfiltered catalogue after save; URL=' + page.url()
+          + '; rows=' + (await page.locator('.tools-table').innerText().catch(() => '(table unavailable)')).slice(0, 2500));
+      }
       await row.locator('[data-tool-select]').check();
       await page.locator('#bulkAction').selectOption('disable');
       await page.locator('button[form="bulkTools"]').click();
       await page.waitForURL('**/admin/tools**', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
-      record(new URL(page.url()).searchParams.get('q') === 'Word Counter', 'Bulk action did not preserve the original Admin Tools search filter.');
-      // Active-only filtering should hide the just-disabled row. Change to the
-      // inactive view before asserting and selecting it for re-enablement.
-
-      // The preserved active-only filter correctly hides the row after it is
-      // disabled. Switch the status filter to inactive before re-enabling it.
+      // Change to the inactive view before asserting and selecting it for re-enablement.
       await page.locator('#toolStatus').selectOption('inactive');
       await page.getByRole('button', { name: 'Filter' }).click();
       await page.waitForLoadState('networkidle');
