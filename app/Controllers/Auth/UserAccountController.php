@@ -70,6 +70,101 @@ final class UserAccountController
         return (new Response())->json(['status' => 'updated']);
     }
 
+    /** Accept a self-service customer profile avatar upload. */
+    public function uploadAvatar(Request $request): Response
+    {
+        $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
+        if ($userId < 1) return (new Response())->json(['error' => 'Unauthenticated'], 401);
+
+        $file = $_FILES['avatar'] ?? null;
+        if (!is_array($file) || (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK
+            || (int) ($file['size'] ?? 0) < 1 || (int) $file['size'] > 2 * 1024 * 1024
+            || !is_uploaded_file((string) ($file['tmp_name'] ?? ''))) {
+            return (new Response())->json(['error' => 'Choose an image up to 2 MB.'], 422);
+        }
+        $info = @getimagesize((string) $file['tmp_name']);
+        if (!is_array($info) || !isset($info['mime'], $info[0], $info[1])
+            || (int) $info[0] < 1 || (int) $info[1] < 1
+            || (int) $info[0] > 4096 || (int) $info[1] > 4096
+            || (int) $info[0] * (int) $info[1] > 4_000_000
+            || !in_array((string) $info['mime'], ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true)
+            || !function_exists('imagecreatefromstring') || !function_exists('imagewebp')) {
+            return (new Response())->json(['error' => 'Unsupported or invalid image.'], 422);
+        }
+        $bytes = @file_get_contents((string) $file['tmp_name']);
+        $image = is_string($bytes) ? @imagecreatefromstring($bytes) : false;
+        if (!$image instanceof \\GdImage) return (new Response())->json(['error' => 'Image could not be decoded.'], 422);
+
+        $publicPath = dirname(__DIR__, 3) . '/public';
+        $publicRoot = realpath($publicPath);
+        if ($publicRoot === false || is_link($publicPath)) {
+            imagedestroy($image);
+            return (new Response())->json(['error' => 'Avatar storage unavailable.'], 503);
+        }
+        $uploads = $publicRoot . '/uploads';
+        $directory = $uploads . '/user-avatars';
+        foreach ([$uploads, $directory] as $path) {
+            if (is_link($path) || (!is_dir($path) && !@mkdir($path, 0750) && !is_dir($path))) {
+                imagedestroy($image);
+                return (new Response())->json(['error' => 'Avatar storage unavailable.'], 503);
+            }
+            if (realpath($path) !== $path || is_link($path)) {
+                imagedestroy($image);
+                return (new Response())->json(['error' => 'Avatar storage path is not trusted.'], 503);
+            }
+        }
+        try {
+            $filename = bin2hex(random_bytes(20)) . '.webp';
+        } catch (\\Throwable) {
+            imagedestroy($image);
+            return (new Response())->json(['error' => 'Unable to prepare image.'], 503);
+        }
+        $destination = $directory . '/' . $filename;
+        $width = imagesx($image);
+        $height = imagesy($image);
+        $scale = min(1, 512 / max($width, $height));
+        if ($scale < 1) {
+            $newWidth = max(1, (int) round($width * $scale));
+            $newHeight = max(1, (int) round($height * $scale));
+            $resized = imagecreatetruecolor($newWidth, $newHeight);
+            imagealphablending($resized, false);
+            imagesavealpha($resized, true);
+            $transparent = imagecolorallocatealpha($resized, 0, 0, 0, 127);
+            imagefilledrectangle($resized, 0, 0, $newWidth, $newHeight, $transparent);
+            imagecopyresampled($resized, $image, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
+            imagedestroy($image);
+            $image = $resized;
+        }
+        $written = @imagewebp($image, $destination, 82);
+        imagedestroy($image);
+        if (!$written || !is_file($destination) || is_link($destination)) {
+            @unlink($destination);
+            return (new Response())->json(['error' => 'Image processing failed.'], 503);
+        }
+
+        $pdo = $this->connection->getPdo();
+        try {
+            $old = $pdo->prepare('SELECT avatar FROM users WHERE id = ? AND status = ? LIMIT 1');
+            $old->execute([$userId, 'active']);
+            $oldAvatar = (string) ($old->fetchColumn() ?: '');
+            $pdo->beginTransaction();
+            $pdo->prepare('UPDATE users SET avatar = ? WHERE id = ? AND status = ?')
+                ->execute(['/uploads/user-avatars/' . $filename, $userId, 'active']);
+            if ($pdo->rowCount() < 0) throw new \\RuntimeException('Avatar update failed.');
+            $pdo->commit();
+        } catch (\\Throwable $exception) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            if (is_file($destination) && !is_link($destination)) @unlink($destination);
+            error_log('[AAF customer profile] Avatar update failed: ' . $exception->getMessage());
+            return (new Response())->json(['error' => 'Unable to save avatar.'], 503);
+        }
+        if (preg_match('~^/uploads/user-avatars/([a-f0-9]{40})\\.webp$~', $oldAvatar, $match)) {
+            $oldFile = $directory . '/' . $match[1] . '.webp';
+            if (is_file($oldFile) && !is_link($oldFile)) @unlink($oldFile);
+        }
+        return (new Response())->json(['status' => 'updated', 'avatar' => '/uploads/user-avatars/' . $filename]);
+    }
+
     /**
      * Execute the sessions operation.
      *
