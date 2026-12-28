@@ -379,7 +379,7 @@ $router->get('/blog-related', static fn(): Response => (new BlogController())->r
 $router->post('/blog/save', static fn(): Response => (new BlogController())->save(Request::fromGlobals()));
 $router->get('/ads/zones', static function (): Response {
     $zones = array_map(static fn(string $zone): array => ['zone' => $zone, 'provider' => null, 'html' => null], (new AdManagerService())->zones());
-    $notice = \\App\\Services\\AdblockNoticeSettings::read();
+    $notice = \App\Services\AdblockNoticeSettings::read();
     return (new Response())->header('Cache-Control', 'public, max-age=60')
         ->json([
             'zones' => $zones,
