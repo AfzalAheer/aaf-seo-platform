@@ -441,8 +441,20 @@ const { chromium } = require('playwright');
       await editForm.locator('input[name="meta_title"]').fill('Word Counter CI QA | AAF');
       await editForm.locator('input[name="meta_keywords"]').fill('word counter, CI test');
       await editForm.locator('[data-editor-content][contenteditable="true"]').fill('<p>CI browser QA content.</p>');
+      // Match the actual POST response and final catalogue URL. A broad
+      // '**/admin/tools**' pattern also matches the current /edit URL and can
+      // let the test navigate away before the save request finishes.
+      const toolSaveResponsePromise = page.waitForResponse(response => {
+        const request = response.request();
+        return request.method() === 'POST'
+          && new URL(response.url()).pathname === '/admin/tools/update';
+      }, { timeout: 15000 });
       await editForm.getByRole('button', { name: 'Save tool settings' }).click();
-      await page.waitForURL('**/admin/tools**', { timeout: 15000 });
+      const toolSaveResponse = await toolSaveResponsePromise;
+      record(toolSaveResponse.status() === 303,
+        'Tool update did not complete with the expected redirect; HTTP=' + toolSaveResponse.status());
+      await page.waitForURL(url => url.pathname === '/admin/tools'
+        && url.searchParams.get('q') === 'Word Counter', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
       record(new URL(page.url()).searchParams.get('q') === 'Word Counter', 'Editing a tool did not preserve the original Admin Tools search filter.');
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
