@@ -3004,9 +3004,9 @@ $check(
 $adminAccountControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AdminAccountController.php');
 $adminAccountViewSource = (string) file_get_contents($root . '/resources/views/admin/account.php');
 $adminAccountMigrationSource = (string) file_get_contents($root . '/database/migrations/029_add_admin_account_permissions.php');
-$accountPathPrefixMethod = new ReflectionMethod(App\\Controllers\\Admin\\AdminAccountController::class, 'applicationPathPrefix');
+$accountPathPrefixMethod = new ReflectionMethod(App\Controllers\Admin\AdminAccountController::class, 'applicationPathPrefix');
 $accountPathPrefixMethod->setAccessible(true);
-$accountUrlPrefixMethod = new ReflectionMethod(App\\Controllers\\Admin\\AdminAccountController::class, 'withApplicationPathPrefix');
+$accountUrlPrefixMethod = new ReflectionMethod(App\Controllers\Admin\AdminAccountController::class, 'withApplicationPathPrefix');
 $accountUrlPrefixMethod->setAccessible(true);
 $originalAccountAppUrl = getenv('APP_URL');
 putenv('APP_URL=https://example.test/subdir');
