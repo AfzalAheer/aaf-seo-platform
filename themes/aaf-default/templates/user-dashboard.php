@@ -52,7 +52,9 @@ $content=<<<'HTML'
       const status = document.getElementById('customer-avatar-status');
       if (!form || !file || !preview || !fallback || !status) return;
       const showAvatar = value => {
-        if (typeof value !== 'string' || !/^\/uploads\/user-avatars\\/[a-f0-9]{40}\.webp$/.test(value)) return;
+        if (typeof value !== 'string' || !value.startsWith('/uploads/user-avatars/')) return;
+        const filename = value.split('/').pop();
+        if (!/^[a-f0-9]{40}\\.webp$/.test(filename)) return;
         preview.src = value;
         preview.hidden = false;
         fallback.hidden = true;
