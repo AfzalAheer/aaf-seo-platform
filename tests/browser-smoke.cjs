@@ -267,6 +267,42 @@ const { chromium } = require('playwright');
       await page.getByRole('button', { name: 'Sign in to dashboard' }).click();
       await page.waitForURL('**/admin', { timeout: 15000 });
 
+      // Enable the public notice, simulate a browser-local content blocker,
+      // verify the visitor can dismiss it for this tab, and verify no banner
+      // reappears on another public page during the same session.
+      const adblockAdminResponse = await page.goto(baseURL + '/admin/adblock-diagnostics', { waitUntil: 'networkidle' });
+      record(!!adblockAdminResponse && adblockAdminResponse.status() === 200,
+        'Super Admin could not open Adblock Detection settings.');
+      const adblockForm = page.locator('form[action="/admin/adblock-detection/save"]');
+      record(await adblockForm.count() === 1, 'Adblock Detection settings form is missing.');
+      await adblockForm.locator('input[name="enabled"]').check();
+      await adblockForm.locator('textarea[name="notice"]').fill('CI visitor ad-block notice');
+      await adblockForm.getByRole('button', { name: 'Save Adblock Settings' }).click();
+      await page.waitForURL('**/admin/adblock-diagnostics', { timeout: 10000 });
+      await page.addInitScript(() => {
+        const nativeGetComputedStyle = window.getComputedStyle.bind(window);
+        window.getComputedStyle = function (element, pseudo) {
+          const style = nativeGetComputedStyle(element, pseudo);
+          if (element && element.classList && element.classList.contains('aaf-adblock-probe')) {
+            return new Proxy(style, { get(target, property) {
+              if (property === 'display') return 'none';
+              return Reflect.get(target, property, target);
+            } });
+          }
+          return style;
+        };
+      });
+      await page.goto(baseURL + '/tools', { waitUntil: 'networkidle' });
+      const publicAdblockNotice = page.locator('#aaf-adblock-notice');
+      record(await publicAdblockNotice.isVisible(), 'Public ad-block notice did not appear when the probe was hidden.');
+      record((await publicAdblockNotice.innerText()).includes('CI visitor ad-block notice'),
+        'Public ad-block notice did not use the administrator-saved message.');
+      await page.locator('#aaf-adblock-dismiss').click();
+      record(await publicAdblockNotice.isHidden(), 'Visitor could not dismiss the ad-block notice.');
+      await page.goto(baseURL + '/tools/word-counter', { waitUntil: 'networkidle' });
+      record(await page.locator('#aaf-adblock-notice').isHidden(),
+        'Dismissed ad-block notice reappeared on another page in the same browser session.');
+
       // The dashboard must show the real sign-in event written by AuthController.
       const dashboardResponse = await page.goto(baseURL + '/admin', { waitUntil: 'networkidle' });
       record(!!dashboardResponse && dashboardResponse.status() === 200, 'Super Admin could not open the Admin Dashboard.');
