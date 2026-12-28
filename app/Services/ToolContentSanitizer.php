@@ -22,12 +22,6 @@ final class ToolContentSanitizer
             $config->set('Attr.EnableID', true);
             // Register the small semantic HTML5 subset emitted by TinyMCE.
             // These remain subject to HTML.Allowed and the URL/attribute checks below.
-            $definition = $config->getHTMLDefinition(true);
-            $definition->addElement('figure', 'Block', 'Flow', 'Common');
-            $definition->addElement('figcaption', 'Block', 'Inline', 'Common');
-            $definition->addElement('details', 'Block', 'Flow', 'Common');
-            $definition->addElement('summary', 'Block', 'Inline', 'Common');
-            $cachePath = self::purifierCachePath();
             if ($cachePath !== null) {
                 $config->set('Cache.SerializerPath', $cachePath);
             } else {
@@ -38,6 +32,13 @@ final class ToolContentSanitizer
             $config->set('URI.AllowedSchemes', ['http'=>true,'https'=>true,'mailto'=>true]);
             $config->set('Attr.AllowedFrameTargets', ['_blank']);
             $config->set('AutoFormat.RemoveEmpty', true);
+            // HTMLPurifier finalizes config when the custom HTML definition is requested,
+            // so register TinyMCE's semantic subset only after all directives are configured.
+            $definition = $config->getHTMLDefinition(true);
+            $definition->addElement('figure', 'Block', 'Flow', 'Common');
+            $definition->addElement('figcaption', 'Block', 'Inline', 'Common');
+            $definition->addElement('details', 'Block', 'Flow', 'Common');
+            $definition->addElement('summary', 'Block', 'Inline', 'Common');
             $clean = (new \HTMLPurifier($config))->purify($html);
             return self::normalize($clean);
         }
