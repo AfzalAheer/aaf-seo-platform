@@ -81,7 +81,7 @@ final class ToolContentSanitizer
         if (!$root instanceof \DOMElement) return '';
         $remove = [];
         foreach ($root->getElementsByTagName('img') as $image) {
-            if (trim($image->getAttribute('alt')) === '' || !self::safeUrl($image->getAttribute('src'))) $remove[] = $image;
+            if (trim($image->getAttribute('alt')) === '' || !self::safeImageUrl($image->getAttribute('src'))) $remove[] = $image;
         }
         foreach ($remove as $image) $image->parentNode?->removeChild($image);
         foreach ($root->getElementsByTagName('a') as $link) {
@@ -132,13 +132,18 @@ final class ToolContentSanitizer
                     $attrs=[];
                     foreach(['href','title','target','rel','src','alt','width','height','class','id'] as $name) if($node->hasAttribute($name))$attrs[$name]=$node->getAttribute($name);
                     while($node->attributes->length)$node->removeAttributeNode($node->attributes->item(0));
+                    if($tag==='img' && (!isset($attrs['src'],$attrs['alt']) || trim($attrs['alt'])==='' || !self::safeImageUrl($attrs['src']))) {
+                        $parent->removeChild($node);
+                        $node=$next;
+                        continue;
+                    }
                     if($tag==='a' && isset($attrs['href']) && self::safeUrl($attrs['href'])) {
                         $node->setAttribute('href',$attrs['href']);
                         if(($attrs['target']??'')==='_blank')$node->setAttribute('target','_blank');
                         if(preg_match('/\bnofollow\b/',$attrs['rel']??''))$node->setAttribute('rel',($attrs['target']??'')==='_blank'?'nofollow sponsored noopener noreferrer':'nofollow sponsored');
                         elseif(($attrs['target']??'')==='_blank')$node->setAttribute('rel','noopener noreferrer');
                         if(isset($attrs['title']))$node->setAttribute('title',substr($attrs['title'],0,180));
-                    } elseif($tag==='img' && isset($attrs['src'],$attrs['alt']) && trim($attrs['alt'])!=='' && self::safeUrl($attrs['src'])) {
+                    } elseif($tag==='img' && isset($attrs['src'],$attrs['alt']) && trim($attrs['alt'])!=='' && self::safeImageUrl($attrs['src'])) {
                         $node->setAttribute('src',$attrs['src']);$node->setAttribute('alt',substr(trim($attrs['alt']),0,250));
                         foreach(['width','height'] as $dim)if(isset($attrs[$dim])&&ctype_digit($attrs[$dim]))$node->setAttribute($dim,(string)min(6000,(int)$attrs[$dim]));
                     } elseif(in_array($tag,['h2','h3','h4'],true) && isset($attrs['id']) && preg_match('/^[a-z0-9][a-z0-9-]{0,99}$/',$attrs['id']))$node->setAttribute('id',$attrs['id']);
@@ -151,6 +156,13 @@ final class ToolContentSanitizer
         $walk($root);
         $result='';foreach($root->childNodes as $child)$result.=$doc->saveHTML($child);
         return $result;
+    }
+
+    private static function safeImageUrl(string $url): bool
+    {
+        if (!self::safeUrl($url)) return false;
+        $scheme = parse_url(trim($url), PHP_URL_SCHEME);
+        return $scheme === null || in_array(strtolower((string)$scheme), ['http','https'], true);
     }
 
     private static function safeUrl(string $url): bool
