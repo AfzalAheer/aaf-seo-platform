@@ -69,7 +69,7 @@ final class ToolContentUploadController extends AdminControllerBase
         @chmod($destination, 0644);
         $basePath = rtrim((string)(parse_url((string)(getenv('APP_URL') ?: ''), PHP_URL_PATH) ?: ''), '/');
         if ($basePath === '' && basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) === 'index.php') {
-            $scriptDirectory = str_replace('\\\\', '/', dirname((string) $_SERVER['SCRIPT_NAME']));
+            $scriptDirectory = str_replace(chr(92), '/', dirname((string) $_SERVER['SCRIPT_NAME']));
             $basePath = $scriptDirectory === '.' ? '' : rtrim($scriptDirectory, '/');
         }
         $location = $basePath . '/uploads/tool-content/' . $filename;
