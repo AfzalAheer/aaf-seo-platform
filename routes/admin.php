@@ -44,6 +44,9 @@ $security = $container->get(\AAF\Security\SecurityManager::class);
 
 // Control Center Overview & Live Analytics
 $router->get('/admin', static fn(): Response => (new AdminController($connection, $security))->dashboard(Request::fromGlobals()));
+$router->get('/admin/account', static fn(): Response => (new AdminAccountController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/account/credentials', static fn(): Response => (new AdminAccountController($connection, $security))->updateCredentials(Request::fromGlobals()));
+$router->post('/admin/account/avatar', static fn(): Response => (new AdminAccountController($connection, $security))->uploadAvatar(Request::fromGlobals()));
 $router->get('/admin/analytics', static fn(): Response => (new AdminController($connection, $security))->dashboard(Request::fromGlobals()));
 $router->get('/admin/reports', static fn(): Response => (new ReportsController($connection, $security))->index(Request::fromGlobals()));
 $router->get('/admin/visitors', static fn(): Response => (new VisitorInsightsController($connection, $security))->index(Request::fromGlobals()));
