@@ -13,6 +13,9 @@ final class AdminPermissionMap
     /** @var array<string,string> */
     private const ROUTES = [
         'GET /admin' => 'dashboard.view',
+        'GET /admin/account' => 'auth.account.view',
+        'POST /admin/account/credentials' => 'auth.account.manage',
+        'POST /admin/account/avatar' => 'auth.account.manage',
         'GET /admin/analytics' => 'analytics.view',
         'GET /admin/reports' => 'analytics.view',
         'GET /admin/visitors' => 'analytics.view',

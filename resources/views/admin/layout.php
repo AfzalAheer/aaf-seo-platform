@@ -7,6 +7,40 @@ $flash = $_SESSION['_flash'] ?? null;
 unset($_SESSION['_flash']);
 $appVersionConfig = require dirname(__DIR__, 3) . '/config/app.php';
 $appVersion = (string) ($appVersionConfig['version'] ?? 'Unknown');
+$layoutUser = ['name' => 'Administrator', 'email' => '', 'avatar' => ''];
+try {
+    $profileQuery = $this->pdo->prepare('SELECT name, email, avatar FROM users WHERE id = ? LIMIT 1');
+    $profileQuery->execute([(int) ($_SESSION['aaf_user_id'] ?? 0)]);
+    $profile = $profileQuery->fetch(\PDO::FETCH_ASSOC);
+    if (is_array($profile)) {
+        $layoutUser = array_merge($layoutUser, $profile);
+    }
+} catch (\Throwable $exception) {
+    error_log('[AAF admin layout] Profile summary unavailable: ' . $exception->getMessage());
+}
+$layoutUserName = (string) ($layoutUser['name'] ?: 'Administrator');
+$layoutUserInitial = strtoupper(substr($layoutUserName, 0, 1));
+$layoutUserAvatar = (string) ($layoutUser['avatar'] ?? '');
+$layoutAppUrl = trim((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')));
+$layoutUrlPath = parse_url($layoutAppUrl, PHP_URL_PATH);
+$layoutBasePath = '';
+if (is_string($layoutUrlPath) && $layoutUrlPath !== '' && $layoutUrlPath !== '/') {
+    $layoutSegments = explode('/', trim($layoutUrlPath, '/'));
+    $validLayoutSegments = $layoutSegments !== [];
+    foreach ($layoutSegments as $layoutSegment) {
+        if ($layoutSegment === '' || $layoutSegment === '.' || $layoutSegment === '..'
+            || preg_match('/^[A-Za-z0-9._~-]+$/D', $layoutSegment) !== 1) {
+            $validLayoutSegments = false;
+            break;
+        }
+    }
+    if ($validLayoutSegments) {
+        $layoutBasePath = '/' . implode('/', $layoutSegments);
+    }
+}
+$layoutUserAvatarSafe = preg_match('~^/uploads/admin-avatars/[a-f0-9]{40}\\.webp$~', $layoutUserAvatar)
+    ? $layoutBasePath . $layoutUserAvatar
+    : '';
 $layoutPermissions = [];
 try {
     $layoutPermissionQuery = $this->pdo->prepare(
@@ -78,6 +112,7 @@ $menuItems = [
         ],
     ],
     ['type' => 'link', 'key' => 'roles', 'label' => 'Administrators & Roles', 'href' => '/admin/roles', 'icon' => 'shield', 'permission' => 'roles.view'],
+    ['type' => 'link', 'key' => 'account', 'label' => 'Admin Account', 'href' => '/admin/account', 'icon' => 'shield', 'permission' => 'auth.account.view'],
     [
         'type' => 'accordion', 'key' => 'users-group', 'label' => 'Users', 'icon' => 'users',
         'children' => [
@@ -304,6 +339,21 @@ $renderNavIcon = static function (string $name): string {
             font-size: 13px;
         }
         .sidebar-profile-meta { min-width: 0; }
+        .sidebar-profile { color: inherit; text-decoration: none; }
+        .profile-avatar-image { object-fit: cover; border: 2px solid rgba(255,255,255,.25); }
+        .topbar-account { position: relative; }
+        .topbar-account-trigger { display:flex; align-items:center; gap:8px; min-height:40px; padding:4px 8px; border-radius:9px; cursor:pointer; list-style:none; color:#fff; }
+        .topbar-account-trigger::-webkit-details-marker { display:none; }
+        .topbar-account-trigger:hover { background:rgba(255,255,255,.16); }
+        .topbar-account-avatar { width:30px; height:30px; border-radius:50%; object-fit:cover; display:grid; place-items:center; background:#d1fae5; color:#065f46; font-size:12px; font-weight:800; border:1px solid rgba(255,255,255,.35); }
+        .topbar-account-name { max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; font-weight:600; }
+        .topbar-account-chevron { font-size:15px; opacity:.85; }
+        .topbar-account-menu { position:absolute; top:calc(100% + 8px); inset-inline-end:0; z-index:100; min-width:210px; padding:6px; border:1px solid var(--border); border-radius:10px; background:var(--surface); box-shadow:var(--shadow); }
+        .topbar-account-menu a,.topbar-account-menu button { display:block; width:100%; padding:10px 11px; text-align:start; border-radius:7px; color:var(--text); background:transparent; text-decoration:none; font-size:13px; }
+        .topbar-account-menu a:hover,.topbar-account-menu button:hover { background:var(--surface-2); }
+        .topbar-account-menu form { margin:0; }
+        .sidebar-profile .sidebar-avatar { flex-shrink:0; }
+
         .sidebar-profile-meta strong { display: block; color: #ffffff; font-size: 13.5px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .sidebar-profile-status { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: #b8c7ce; margin-top: 2px; }
         .sidebar-profile-dot { width: 8px; height: 8px; border-radius: 50%; background: #00a65a; display: inline-block; }
@@ -541,6 +591,9 @@ $renderNavIcon = static function (string $name): string {
             .page-header { flex-direction: column; }
             .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .grid-2 { grid-template-columns: 1fr; }
+            /* Keep the compact account control inside narrow mobile topbars. */
+            .topbar-account-trigger { min-width: 38px; padding: 4px; justify-content: center; }
+            .topbar-account-name, .topbar-account-chevron { display: none; }
         }
         @media (max-width: 560px) {
             .kpi-grid, .country-list, .device-grid, .quick-grid { grid-template-columns: 1fr; }
@@ -555,13 +608,13 @@ $renderNavIcon = static function (string $name): string {
             <div class="brand-mark" aria-hidden="true">A</div>
             <div class="brand-name">AAF Control</div>
         </div>
-        <div class="sidebar-profile">
-            <div class="sidebar-avatar" aria-hidden="true">SA</div>
-            <div class="sidebar-profile-meta">
-                <strong>Welcome, Admin</strong>
-                <span class="sidebar-profile-status"><span class="sidebar-profile-dot" aria-hidden="true"></span> Online</span>
-            </div>
-        </div>
+        <a class="sidebar-profile" href="<?= htmlspecialchars($layoutBasePath . '/admin/account', ENT_QUOTES, 'UTF-8') ?>" aria-label="Open administrator account">
+            <?php if ($layoutUserAvatarSafe !== ''): ?><img class="sidebar-avatar profile-avatar-image" src="<?= htmlspecialchars($layoutUserAvatarSafe, ENT_QUOTES, 'UTF-8') ?>" alt=""><?php else: ?><span class="sidebar-avatar" aria-hidden="true"><?= htmlspecialchars($layoutUserInitial, ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
+            <span class="sidebar-profile-meta">
+                <strong><?= htmlspecialchars($layoutUserName, ENT_QUOTES, 'UTF-8') ?></strong>
+                <span class="sidebar-profile-status"><span class="sidebar-profile-dot" aria-hidden="true"></span> Online · My account</span>
+            </span>
+        </a>
         <div class="nav-heading">MAIN NAVIGATION</div>
         <nav class="sidebar-nav">
             <?php foreach ($menuItems as $item): ?>
@@ -627,7 +680,20 @@ $renderNavIcon = static function (string $name): string {
                 <?php if ($layoutHasPermission('backups.view')): ?>
                     <a class="topbar-btn" href="/admin/backups"><span class="quick-label">Create backup</span></a>
                 <?php endif; ?>
-                <div class="avatar" title="Administrator">SA</div>
+                <details class="topbar-account">
+                    <summary class="topbar-account-trigger" aria-label="Administrator account menu">
+                        <?php if ($layoutUserAvatarSafe !== ''): ?><img class="topbar-account-avatar" src="<?= htmlspecialchars($layoutUserAvatarSafe, ENT_QUOTES, 'UTF-8') ?>" alt=""><?php else: ?><span class="topbar-account-avatar topbar-account-initial"><?= htmlspecialchars($layoutUserInitial, ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
+                        <span class="topbar-account-name"><?= htmlspecialchars($layoutUserName, ENT_QUOTES, 'UTF-8') ?></span>
+                        <span class="topbar-account-chevron" aria-hidden="true">⌄</span>
+                    </summary>
+                    <div class="topbar-account-menu">
+                        <a href="<?= htmlspecialchars($layoutBasePath . '/admin/account', ENT_QUOTES, 'UTF-8') ?>">My Account &amp; Login History</a>
+                        <form method="post" action="<?= htmlspecialchars($layoutBasePath . '/auth/logout', ENT_QUOTES, 'UTF-8') ?>">
+                            <input type="hidden" name="_csrf" value="<?= $csrf ?>">
+                            <button type="submit">Sign out</button>
+                        </form>
+                    </div>
+                </details>
             </div>
         </header>
         <main class="content">

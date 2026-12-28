@@ -203,6 +203,7 @@ $router->get('/dashboard', static function () use ($basePath, $security): Respon
 
 $router->get('/account/profile', static fn(Request $request): Response => $container->get(UserAccountController::class)->profile($request));
 $router->post('/account/profile', static fn(Request $request): Response => $container->get(UserAccountController::class)->updateProfile($request));
+$router->post('/account/avatar', static fn(Request $request): Response => $container->get(UserAccountController::class)->uploadAvatar($request));
 $router->get('/account/sessions', static fn(Request $request): Response => $container->get(UserAccountController::class)->sessions($request));
 $router->post('/account/sessions/revoke', static fn(Request $request): Response => $container->get(UserAccountController::class)->revokeSession($request));
 $router->post('/account/2fa/begin', static fn(Request $request): Response => $container->get(UserAccountController::class)->beginTwoFactor($request));
