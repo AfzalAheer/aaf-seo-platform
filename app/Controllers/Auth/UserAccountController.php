@@ -148,9 +148,9 @@ final class UserAccountController
             $old->execute([$userId, 'active']);
             $oldAvatar = (string) ($old->fetchColumn() ?: '');
             $pdo->beginTransaction();
-            $pdo->prepare('UPDATE users SET avatar = ? WHERE id = ? AND status = ?')
-                ->execute(['/uploads/user-avatars/' . $filename, $userId, 'active']);
-            if ($pdo->rowCount() < 0) throw new \\RuntimeException('Avatar update failed.');
+            $update = $pdo->prepare('UPDATE users SET avatar = ? WHERE id = ? AND status = ?');
+            $update->execute(['/uploads/user-avatars/' . $filename, $userId, 'active']);
+            if ($update->rowCount() > 1) throw new \\RuntimeException('Unexpected avatar update count.');
             $pdo->commit();
         } catch (\\Throwable $exception) {
             if ($pdo->inTransaction()) $pdo->rollBack();
