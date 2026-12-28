@@ -32,7 +32,7 @@
 <div class="account-grid">
     <article class="account-card">
         <div class="account-profile">
-            <?php if (!empty($admin['avatar'])): ?><img class="account-avatar" src="<?= htmlspecialchars((string) $admin['avatar'], ENT_QUOTES, 'UTF-8') ?>" alt="Administrator profile avatar"><?php else: ?><div class="account-avatar" aria-hidden="true" style="display:grid;place-items:center;font-size:28px;font-weight:800;color:var(--brand)"><?= htmlspecialchars(strtoupper(substr((string) $admin['name'], 0, 1)), ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
+            <?php if ($adminAvatarUrl !== ''): ?><img class="account-avatar" src="<?= htmlspecialchars($adminAvatarUrl, ENT_QUOTES, 'UTF-8') ?>" alt="Administrator profile avatar"><?php else: ?><div class="account-avatar" aria-hidden="true" style="display:grid;place-items:center;font-size:28px;font-weight:800;color:var(--brand)"><?= htmlspecialchars(strtoupper(substr((string) $admin['name'], 0, 1)), ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
             <div><h2 style="margin:0 0 4px"><?= htmlspecialchars((string) $admin['name'], ENT_QUOTES, 'UTF-8') ?></h2><p class="muted" style="margin:0"><?= htmlspecialchars((string) $admin['email'], ENT_QUOTES, 'UTF-8') ?></p></div>
         </div>
         <dl class="account-fields">
