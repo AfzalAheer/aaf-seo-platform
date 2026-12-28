@@ -97,6 +97,21 @@ $check(
 );
 
 $frontControllerSource = (string) file_get_contents($root . '/public/index.php');
+$maintenanceGuardPosition = strpos($frontControllerSource, '$isAdminLoginEndpoint = in_array($path, [\'/auth/admin-login\'], true);');
+$maintenanceLockPosition = strpos($frontControllerSource, '$maintenancePath = $basePath . \'/storage/maintenance.lock\';');
+$check(
+    'Administrator login endpoint remains reachable during maintenance mode',
+    $maintenanceGuardPosition !== false
+        && $maintenanceLockPosition !== false
+        && $maintenanceGuardPosition < $maintenanceLockPosition
+        && str_contains($frontControllerSource, '|| $isAdminLoginEndpoint')
+);
+$check(
+    'Maintenance mode continues to protect public routes outside the admin login exception',
+    $maintenanceLockPosition !== false
+        && str_contains($frontControllerSource, "->status(503)")
+        && str_contains($frontControllerSource, "We will be back shortly")
+);
 $markerGatePosition = strpos($frontControllerSource, "'/.installation_status'");
 $frontControllerBootstrapPosition = strpos($frontControllerSource, "require \$basePath . '/vendor/autoload.php';");
 $check(
