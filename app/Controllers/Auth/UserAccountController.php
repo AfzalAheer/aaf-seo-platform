@@ -73,6 +73,11 @@ final class UserAccountController
     /** Accept a self-service customer profile avatar upload. */
     public function uploadAvatar(Request $request): Response
     {
+        $csrfToken = (string) $request->input('_csrf', '');
+        $storedCsrfToken = is_string($_SESSION['_aaf_csrf'] ?? null) ? $_SESSION['_aaf_csrf'] : '';
+        if ($storedCsrfToken === '' || !hash_equals($storedCsrfToken, $csrfToken)) {
+            return (new Response())->json(['error' => 'Your session token expired. Refresh the page and try again.'], 403);
+        }
         $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
         if ($userId < 1) return (new Response())->json(['error' => 'Unauthenticated'], 401);
 
