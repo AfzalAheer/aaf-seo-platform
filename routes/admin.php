@@ -17,7 +17,6 @@ use App\Controllers\Admin\BackupController;
 use App\Controllers\Admin\BlogCmsController;
 use App\Controllers\Admin\CacheController;
 use App\Controllers\Admin\CategoriesController;
-use App\Controllers\Admin\DiagnosticsController;
 use App\Controllers\Admin\LicenseController;
 use App\Controllers\Admin\IpDenylistController;
 use App\Controllers\Admin\LogsController;
