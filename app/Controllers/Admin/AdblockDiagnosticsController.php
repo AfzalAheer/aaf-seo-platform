@@ -35,13 +35,18 @@ final class AdblockDiagnosticsController extends AdminControllerBase
             return $this->forbidden();
         }
 
-        $notice = trim((string) $request->input('notice', ''));
-        if ($notice === '' || mb_strlen($notice) > 500) {
+        $rawNotice = $request->input('notice', '');
+        if (!is_string($rawNotice)) {
             return (new Response())->status(422)->body('Notice must contain between 1 and 500 characters.');
         }
+        $notice = trim($rawNotice);
+        if ($notice === '' || mb_strlen($notice) > 500 || preg_match('//u', $notice) !== 1) {
+            return (new Response())->status(422)->body('Notice must contain between 1 and 500 valid UTF-8 characters.');
+        }
 
+        $enabledInput = $request->input('enabled', '');
         $settings = [
-            'enabled' => (string) $request->input('enabled', '') === '1',
+            'enabled' => is_string($enabledInput) && $enabledInput === '1',
             'notice' => $notice,
         ];
         $directory = $this->root() . '/storage';
