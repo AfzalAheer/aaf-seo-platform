@@ -7,7 +7,7 @@ namespace App\Services;
 /** Strict allowlist sanitizer for administrator-authored tool articles. */
 final class ToolContentSanitizer
 {
-    private const TAGS = ['h2','h3','h4','p','ul','ol','li','a','img','table','thead','tbody','tr','th','td','blockquote','strong','em','u','s','code','pre'];
+    private const TAGS = ['h2','h3','h4','p','ul','ol','li','a','img','figure','figcaption','table','thead','tbody','tr','th','td','blockquote','strong','em','u','s','code','pre','details','summary'];
 
     public static function sanitize(string $html): string
     {
@@ -27,7 +27,7 @@ final class ToolContentSanitizer
                 // Avoid cache-directory warnings on read-only/shared hosting.
                 $config->set('Cache.DefinitionImpl', null);
             }
-            $config->set('HTML.Allowed', 'h2[id|class],h3[id|class],h4[id|class],p[class],ul,ol,li,a[href|title|target|rel],img[src|alt|width|height|class],table[class],thead,tbody,tr,th[class],td[class],blockquote,strong,em,u,s,code,pre');
+            $config->set('HTML.Allowed', 'h2[id|class],h3[id|class],h4[id|class],p[class],ul,ol,li,a[href|title|target|rel],img[src|alt|width|height|class],figure[class],figcaption,table[class],thead,tbody,tr,th[class],td[class],blockquote,strong,em,u,s,code,pre,details,summary');
             $config->set('URI.AllowedSchemes', ['http'=>true,'https'=>true,'mailto'=>true]);
             $config->set('Attr.AllowedFrameTargets', ['_blank']);
             $config->set('AutoFormat.RemoveEmpty', true);
