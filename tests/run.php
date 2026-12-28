@@ -1845,6 +1845,7 @@ $check('Execution of all 32 tools', count(App\Tools\ToolRegistry::all()) === 32 
 $toolsAdminSource = (string) file_get_contents($root . '/app/Controllers/Admin/ToolsController.php');
 $toolsManagementViewSource = (string) file_get_contents($root . '/resources/views/admin/tools-management.php');
 $toolEditViewSource = (string) file_get_contents($root . '/resources/views/admin/tool-edit.php');
+$richTextEditorPartialSource = (string) file_get_contents($root . '/resources/views/admin/partials/rich-text-editor.php');
 $addonToolSyncSource = (string) file_get_contents($root . '/app/Services/AddonToolSynchronizer.php');
 $toolRoutesSource = (string) file_get_contents($root . '/routes/admin.php');
 $toolPermissionMapSource = (string) file_get_contents($root . '/core/Security/AdminPermissionMap.php');
@@ -1859,7 +1860,8 @@ $check('Tool editor persists category, visibility, access, CAPTCHA and SEO conte
     && str_contains($toolEditViewSource, 'name="access_level"')
     && str_contains($toolEditViewSource, 'name="captcha_enabled"')
     && str_contains($toolEditViewSource, 'name="meta_description"')
-    && str_contains($toolEditViewSource, 'name="long_article_html"'));
+    && str_contains($toolEditViewSource, 'partials/rich-text-editor.php')
+    && str_contains($richTextEditorPartialSource, "'long_article_html'"));
 $check('Tool catalogue automatically synchronizes activated signed add-on declarations', str_contains($toolsAdminSource, 'AddonToolSynchronizer')
     && str_contains($toolsAdminSource, '->synchronize()')
     && str_contains($addonToolSyncSource, 'verifyInstalledDirectory')
@@ -1874,7 +1876,7 @@ $check('Tool About content preserves semantic HTML while stripping scripts and u
     && !str_contains($toolHelpHtml, '<script')
     && !str_contains($toolHelpHtml, 'javascript:'));
 $toolPublicTemplateSource = (string) file_get_contents($root . '/themes/aaf-default/templates/tool.php');
-$check('Public tool pages render sanitized About HTML rather than flattening it to plain text', str_contains($toolPublicTemplateSource, 'ToolContentSanitizer::sanitize')
+$check('Public tool pages render sanitized About HTML rather than flattening it to plain text', str_contains($toolPublicTemplateSource, 'ToolArticleRenderer::render')
     && !str_contains($toolPublicTemplateSource, 'strip_tags((string) ($record'));
 
 $addonToolFixture = new class extends App\Tools\Contracts\AbstractTool {
