@@ -787,6 +787,40 @@ $check(
         && str_contains($permissionMapSource, "'GET /admin/adblock-diagnostics' => 'diagnostics.view'")
 );
 
+$adblockNoticeServiceSource = (string) file_get_contents($root . '/app/Services/AdblockNoticeSettings.php');
+$publicLayoutSourceForAdblock = (string) file_get_contents($root . '/themes/aaf-default/templates/layout.php');
+$publicAdRoutesSource = (string) file_get_contents($root . '/routes/web.php');
+$check(
+    'Public ad-block notice is rendered from saved settings with local-only detection and session dismissal',
+    str_contains($adblockNoticeServiceSource, 'function read')
+        && str_contains($publicLayoutSourceForAdblock, 'AdblockNoticeSettings::read')
+        && str_contains($publicLayoutSourceForAdblock, 'aaf-adblock-probe')
+        && str_contains($publicLayoutSourceForAdblock, 'requestAnimationFrame')
+        && str_contains($publicLayoutSourceForAdblock, 'sessionStorage')
+        && str_contains($publicLayoutSourceForAdblock, 'aria-live="polite"')
+        && str_contains($publicLayoutSourceForAdblock, 'aaf-adblock-dismissed-v1')
+        && str_contains($publicAdRoutesSource, "'mode' => 'notice-only'")
+        && !str_contains($publicLayoutSourceForAdblock, 'sendBeacon')
+);
+
+$adblockSettingsTestRoot = sys_get_temp_dir() . '/aaf-adblock-' . bin2hex(random_bytes(6));
+mkdir($adblockSettingsTestRoot . '/storage', 0700, true);
+file_put_contents($adblockSettingsTestRoot . '/storage/adblock-settings.json', json_encode([
+    'enabled' => true,
+    'notice' => 'Test visitor notice',
+]));
+$adblockSettingsRead = App\Services\AdblockNoticeSettings::read($adblockSettingsTestRoot);
+$check('Ad-block settings reader returns the saved enabled state and notice',
+    $adblockSettingsRead === ['enabled' => true, 'notice' => 'Test visitor notice']);
+file_put_contents($adblockSettingsTestRoot . '/storage/adblock-settings.json', '{invalid');
+$adblockSettingsFallback = App\Services\AdblockNoticeSettings::read($adblockSettingsTestRoot);
+$check('Ad-block settings reader safely falls back on malformed JSON',
+    $adblockSettingsFallback['enabled'] === false
+        && $adblockSettingsFallback['notice'] === App\Services\AdblockNoticeSettings::DEFAULT_NOTICE);
+unlink($adblockSettingsTestRoot . '/storage/adblock-settings.json');
+rmdir($adblockSettingsTestRoot . '/storage');
+rmdir($adblockSettingsTestRoot);
+
 $basicSettingsControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/BasicSettingsController.php');
 $basicSettingsViewSource = (string) file_get_contents($root . '/resources/views/admin/basic-settings.php');
 $dashboardViewSource = (string) file_get_contents($root . '/resources/views/admin/dashboard.php');
