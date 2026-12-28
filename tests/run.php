@@ -787,6 +787,22 @@ $check(
         && str_contains($permissionMapSource, "'GET /admin/adblock-diagnostics' => 'diagnostics.view'")
 );
 
+$adblockNoticeServiceSource = (string) file_get_contents($root . '/app/Services/AdblockNoticeSettings.php');
+$publicLayoutSourceForAdblock = (string) file_get_contents($root . '/themes/aaf-default/templates/layout.php');
+$publicAdRoutesSource = (string) file_get_contents($root . '/routes/web.php');
+$check(
+    'Public ad-block notice is rendered from saved settings with local-only detection and session dismissal',
+    str_contains($adblockNoticeServiceSource, 'function read')
+        && str_contains($publicLayoutSourceForAdblock, 'AdblockNoticeSettings::read')
+        && str_contains($publicLayoutSourceForAdblock, 'aaf-adblock-probe')
+        && str_contains($publicLayoutSourceForAdblock, 'requestAnimationFrame')
+        && str_contains($publicLayoutSourceForAdblock, 'sessionStorage')
+        && str_contains($publicLayoutSourceForAdblock, 'aria-live="polite"')
+        && str_contains($publicLayoutSourceForAdblock, 'aaf-adblock-dismissed-v1')
+        && str_contains($publicAdRoutesSource, "'mode' => 'notice-only'")
+        && !str_contains($publicLayoutSourceForAdblock, 'sendBeacon')
+);
+
 $basicSettingsControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/BasicSettingsController.php');
 $basicSettingsViewSource = (string) file_get_contents($root . '/resources/views/admin/basic-settings.php');
 $dashboardViewSource = (string) file_get_contents($root . '/resources/views/admin/dashboard.php');
