@@ -3076,6 +3076,7 @@ $check(
         && str_contains($adminAccountControllerSource, 'imagewebp')
         && str_contains($adminAccountControllerSource, 'is_link($storagePath)')
         && str_contains($adminAccountControllerSource, '4_000_000')
+        && !str_contains($adminAccountControllerSource, 'imagedestroy(')
         && str_contains($adminAccountControllerSource, 'withApplicationPathPrefix')
         && str_contains($adminAccountControllerSource, 'admin_auth_events')
         && str_contains($adminAccountControllerSource, 'LIMIT {$perPage} OFFSET {$offset}')
