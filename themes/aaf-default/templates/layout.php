@@ -16,7 +16,7 @@ if (!function_exists('aaf_base_url')) {
         if ($appUrl === '') {
             $scheme = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') ? 'https' : 'http';
             $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
-            $scriptDir = str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '')));
+            $scriptDir = str_replace('\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '')));
             $basePath = ($scriptDir === '/' || $scriptDir === '.') ? '' : $scriptDir;
             $appUrl = $scheme . '://' . $host . $basePath;
         }
@@ -81,7 +81,7 @@ function aaf_default_layout(string $title, string $content, string $description 
         : '';
 
     // Public ad-block notice: the probe is evaluated locally and never sends a request.
-    $adblockSettings = \\App\\Services\\AdblockNoticeSettings::read(dirname(__DIR__, 3));
+    $adblockSettings = \App\Services\AdblockNoticeSettings::read(dirname(__DIR__, 3));
     $adblockNoticeMarkup = '';
     if ($adblockSettings['enabled']) {
         $noticeHtml = htmlspecialchars($adblockSettings['notice'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
