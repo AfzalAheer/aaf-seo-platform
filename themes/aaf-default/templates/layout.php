@@ -80,6 +80,27 @@ function aaf_default_layout(string $title, string $content, string $description 
         ? '<script async src="https://www.googletagmanager.com/gtag/js?id=' . rawurlencode($analyticsId) . '"></script><script nonce="' . $analyticsNonce . '">window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config",' . json_encode($analyticsId, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ');</script>'
         : '';
 
+    // Public ad-block notice: the probe is evaluated locally and never sends a request.
+    $adblockSettings = \\App\\Services\\AdblockNoticeSettings::read(dirname(__DIR__, 3));
+    $adblockNoticeMarkup = '';
+    if ($adblockSettings['enabled']) {
+        $noticeHtml = htmlspecialchars($adblockSettings['notice'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $noticeJson = json_encode($adblockSettings['notice'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+        $noticeNonce = htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $adblockNoticeMarkup = '<style>.adblock-notice{margin:1rem auto;max-width:1200px;padding:1rem 1.25rem;border:1px solid #d6a64b;border-radius:14px;background:#fff8e7;color:#513b12;display:flex;gap:1rem;align-items:center;justify-content:space-between}.adblock-notice p{margin:0;line-height:1.55}.adblock-notice button{flex:0 0 auto;border:1px solid currentColor;border-radius:9px;padding:.55rem .85rem;background:transparent;color:inherit;font:inherit;cursor:pointer}.adblock-notice[hidden]{display:none!important}@media(max-width:600px){.adblock-notice{margin:.75rem 1rem;align-items:flex-start;flex-direction:column}}</style>'
+            . '<div id="aaf-adblock-notice" class="adblock-notice" role="status" aria-live="polite" hidden><p>' . $noticeHtml . '</p><button type="button" id="aaf-adblock-dismiss">Dismiss</button></div>'
+            . '<div id="aaf-adblock-probe" class="adsbox ad-banner ad-unit ad-placement" data-ad-slot="local-check" aria-hidden="true" style="position:absolute;left:-10000px;top:0;width:10px;height:10px;overflow:hidden;opacity:0;pointer-events:none">Advertisement</div>'
+            . '<script nonce="' . $noticeNonce . '">(function(){'
+            . 'var notice=document.getElementById("aaf-adblock-notice"),probe=document.getElementById("aaf-adblock-probe"),dismiss=document.getElementById("aaf-adblock-dismiss"),key="aaf-adblock-dismissed-v1";'
+            . 'if(!notice||!dismiss)return;var dismissed=false;try{dismissed=window.sessionStorage.getItem(key)==="1";}catch(e){}'
+            . 'dismiss.addEventListener("click",function(){notice.hidden=true;try{window.sessionStorage.setItem(key,"1");}catch(e){}});'
+            . 'if(dismissed)return;window.requestAnimationFrame(function(){window.requestAnimationFrame(function(){'
+            . 'if(!probe){notice.hidden=false;return;}var style=window.getComputedStyle(probe);'
+            . 'var blocked=probe.offsetWidth===0||probe.offsetHeight===0||style.display==="none"||style.visibility==="hidden"||style.contentVisibility==="hidden";'
+            . 'if(blocked){notice.hidden=false;}'
+            . '});});})();</script>';
+    }
+
     // Build clean canonical URL for current page
     $reqPath = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
     $basePath = (string) parse_url($baseUrl, PHP_URL_PATH);
@@ -178,6 +199,8 @@ function aaf_default_layout(string $title, string $content, string $description 
       <button type="button" data-theme-action="rtl" aria-pressed="false">RTL layout</button>
     </div>
   </aside>
+
+  $adblockNoticeMarkup
 
   <main id="main" tabindex="-1">
     $content
