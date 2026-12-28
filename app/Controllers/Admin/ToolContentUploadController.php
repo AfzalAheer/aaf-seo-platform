@@ -29,9 +29,11 @@ final class ToolContentUploadController extends AdminControllerBase
         if ($tmp === '' || !is_uploaded_file($tmp) || $size < 1 || $size > self::MAX_BYTES) {
             return (new Response())->status(422)->json(['error' => 'Image must be smaller than 5 MB.']);
         }
-        $finfo = new \finfo(FILEINFO_MIME_TYPE);
-        $mime = $finfo->file($tmp);
-        $types = ['image/jpeg'=>IMAGETYPE_JPEG,'image/png'=>IMAGETYPE_PNG,'image/gif'=>IMAGETYPE_GIF,'image/webp'=>IMAGETYPE_WEBP];
+        $mime = class_exists(\finfo::class)
+            ? (new \finfo(FILEINFO_MIME_TYPE))->file($tmp)
+            : (function_exists('mime_content_type') ? mime_content_type($tmp) : false);
+        $webpType = defined('IMAGETYPE_WEBP') ? IMAGETYPE_WEBP : 18;
+        $types = ['image/jpeg'=>IMAGETYPE_JPEG,'image/png'=>IMAGETYPE_PNG,'image/gif'=>IMAGETYPE_GIF,'image/webp'=>$webpType];
         if (!is_string($mime) || !isset($types[$mime]) || !function_exists('imagewebp')) {
             return (new Response())->status(415)->json(['error' => 'Only JPEG, PNG, GIF and WebP images are supported; GD WebP support is required.']);
         }
