@@ -18,6 +18,8 @@ final class ToolContentSanitizer
         if (class_exists(\HTMLPurifier::class) && class_exists(\HTMLPurifier_Config::class)) {
             $config = \HTMLPurifier_Config::createDefault();
             $config->set('Core.Encoding', 'UTF-8');
+            // HTML Purifier disables id attributes by default; enable them for generated H2-H4 TOC anchors.
+            $config->set('Attr.EnableID', true);
             $cachePath = self::purifierCachePath();
             if ($cachePath !== null) {
                 $config->set('Cache.SerializerPath', $cachePath);
