@@ -494,12 +494,25 @@ const { chromium } = require('playwright');
       record(await row.locator('[data-tool-select]').count() === 1, 'Disabled tool is not visible under the inactive filter.');
       await row.locator('[data-tool-select]').check();
       await page.locator('#bulkAction').selectOption('enable');
+      // Do not use a broad URL wait here: it can match the current inactive
+      // catalogue URL before the bulk POST has completed.
+      const bulkEnableResponsePromise = page.waitForResponse(response => {
+        const request = response.request();
+        return request.method() === 'POST'
+          && new URL(response.url()).pathname === '/admin/tools/bulk';
+      }, { timeout: 15000 });
       await page.locator('button[form="bulkTools"]').click();
-      await page.waitForURL('**/admin/tools**', { timeout: 15000 });
+      const bulkEnableResponse = await bulkEnableResponsePromise;
+      record(bulkEnableResponse.status() === 303,
+        'Bulk enable request did not complete with the expected redirect; HTTP=' + bulkEnableResponse.status());
+      await page.waitForURL(url => url.pathname === '/admin/tools'
+        && url.searchParams.get('status') === 'inactive', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
       // The preserved inactive-only filter now correctly hides the re-enabled row.
       await page.locator('#toolStatus').selectOption('active');
       await page.getByRole('button', { name: 'Filter' }).click();
+      await page.waitForURL(url => url.pathname === '/admin/tools'
+        && url.searchParams.get('status') === 'active', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
       record((await row.locator('.status').textContent().catch(() => '')).trim() === 'Enabled', 'Bulk enable did not restore tool status.');
