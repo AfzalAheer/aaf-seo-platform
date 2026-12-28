@@ -572,6 +572,9 @@ $renderNavIcon = static function (string $name): string {
             .page-header { flex-direction: column; }
             .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .grid-2 { grid-template-columns: 1fr; }
+            /* Keep the compact account control inside narrow mobile topbars. */
+            .topbar-account-trigger { min-width: 38px; padding: 4px; justify-content: center; }
+            .topbar-account-name, .topbar-account-chevron { display: none; }
         }
         @media (max-width: 560px) {
             .kpi-grid, .country-list, .device-grid, .quick-grid { grid-template-columns: 1fr; }
