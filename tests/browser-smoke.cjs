@@ -440,7 +440,7 @@ const { chromium } = require('playwright');
       await editForm.locator('input[name="slug"]').fill('word-counter-ci-check');
       await editForm.locator('input[name="meta_title"]').fill('Word Counter CI QA | AAF');
       await editForm.locator('input[name="meta_keywords"]').fill('word counter, CI test');
-      await editForm.locator('textarea[name="long_article_html"]').fill('<p>CI browser QA content.</p>');
+      await editForm.locator('[data-editor-content][contenteditable="true"]').fill('<p>CI browser QA content.</p>');
       await editForm.getByRole('button', { name: 'Save tool settings' }).click();
       await page.waitForURL('**/admin/tools**', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
