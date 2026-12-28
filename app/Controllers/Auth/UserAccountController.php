@@ -155,7 +155,7 @@ final class UserAccountController
             $pdo->beginTransaction();
             $update = $pdo->prepare('UPDATE users SET avatar = ? WHERE id = ? AND status = ?');
             $update->execute(['/uploads/user-avatars/' . $filename, $userId, 'active']);
-            if ($update->rowCount() > 1) throw new \RuntimeException('Unexpected avatar update count.');
+            if ($update->rowCount() !== 1) throw new \RuntimeException('Avatar update did not affect exactly one active account.');
             $pdo->commit();
         } catch (\Throwable $exception) {
             if ($pdo->inTransaction()) $pdo->rollBack();
