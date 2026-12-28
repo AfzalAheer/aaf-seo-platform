@@ -21,7 +21,7 @@ function columnExists(PDO $pdo, string $table, string $column): bool {
     $s->execute([$table, $column]); return (int) $s->fetchColumn() === 1;
 }
 $ran = $migrator->migrate();
-check(count($ran) === 28, 'Expected 28 fresh migrations, got ' . count($ran));
+check(count($ran) === 29, 'Expected 29 fresh migrations, got ' . count($ran));
 check($migrator->migrate() === [], 'Migrate must be idempotent.');
 check(columnExists($pdo, 'tools', 'sort_order'), 'tools.sort_order missing.');
 check(columnExists($pdo, 'tools', 'meta_keywords'), 'tools.meta_keywords missing.');
@@ -32,6 +32,10 @@ $authPermission = $pdo->prepare('SELECT COUNT(*) FROM permissions WHERE slug = ?
 $authPermission->execute(['auth.audit.view']);
 check((int) $authPermission->fetchColumn() === 1, 'auth.audit.view permission missing.');
 check(tableExists($pdo, 'admin_auth_events'), 'admin_auth_events missing.');
+foreach (['auth.account.view', 'auth.account.manage'] as $slug) {
+    $authPermission->execute([$slug]);
+    check((int) $authPermission->fetchColumn() === 1, $slug . ' permission missing.');
+}
 
 check(tableExists($pdo, 'mail_templates'), 'mail_templates missing.');
 check(tableExists($pdo, 'ip_denylist'), 'ip_denylist missing.');
@@ -43,6 +47,7 @@ foreach (['mail.templates.view', 'mail.templates.manage', 'security.ip.view', 's
 }
 
 foreach ([
+    '029_add_admin_account_permissions',
     '028_register_addon_tools',
     '027_create_scheduled_tasks',
     '026_create_google_search_settings',
@@ -80,6 +85,7 @@ check($reappliedNew === [
     '026_create_google_search_settings',
     '027_create_scheduled_tasks',
     '028_register_addon_tools',
+    '029_add_admin_account_permissions',
 ], 'New admin module migration re-apply failed: ' . implode(', ', $reappliedNew));
 
 check(columnExists($pdo, 'tools', 'addon_slug') && columnExists($pdo, 'tools', 'addon_tool_key'), '028 re-apply columns missing.');
