@@ -185,8 +185,11 @@ $pipeline->use(static function (Request $request, callable $next) use ($containe
 $pipeline->use(static function (Request $request, callable $next) use ($basePath): Response {
     // Operational locks affect public traffic only. Administrators retain access
     // to the control panel so they can diagnose and reverse the lock.
+    $path = $request->path();
+    $isAdminLoginEndpoint = in_array($path, ['/auth/admin-login'], true);
     if (($GLOBALS['AAF_INSTALL_BOOT_VERIFY'] ?? false) === true
-        || str_starts_with($request->path(), '/admin')) {
+        || str_starts_with($path, '/admin')
+        || $isAdminLoginEndpoint) {
         return $next($request);
     }
 
@@ -207,7 +210,45 @@ $pipeline->use(static function (Request $request, callable $next) use ($basePath
         }
     }
     $safeMessage = htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $body = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Maintenance Mode</title></head><body><main style="max-width:640px;margin:12vh auto;padding:32px;font:16px/1.6 system-ui,sans-serif"><h1>We will be back shortly</h1><p>' . nl2br($safeMessage, false) . '</p></main></body></html>';
+    $body = '<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#071b16">
+<title>We’ll Be Back Shortly</title>
+<style>
+:root{color-scheme:dark;--bg:#071b16;--panel:#0d2921;--line:rgba(167,243,208,.13);--green:#34d399;--muted:#a7c4b8}
+*{box-sizing:border-box}
+html{min-height:100%;background:var(--bg)}
+body{min-height:100vh;margin:0;display:grid;place-items:center;padding:28px 18px;color:#f0fdf4;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 50% 0%,rgba(16,185,129,.17),transparent 48%),linear-gradient(145deg,#071b16 0%,#0a211a 55%,#071711 100%)}
+.maintenance{position:relative;width:min(100%,680px);overflow:hidden;padding:clamp(30px,7vw,64px);text-align:center;border:1px solid var(--line);border-radius:28px;background:linear-gradient(145deg,rgba(16,48,38,.96),rgba(9,34,27,.98));box-shadow:0 28px 90px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.035)}
+.maintenance:before{content:"";position:absolute;width:280px;height:280px;left:50%;top:-225px;transform:translateX(-50%);border-radius:50%;background:rgba(52,211,153,.18);filter:blur(45px);pointer-events:none}
+.brand{position:relative;display:inline-flex;align-items:center;gap:10px;margin-bottom:42px;color:#d1fae5;font-size:13px;font-weight:750;letter-spacing:.16em;text-transform:uppercase}
+.brand-mark{display:grid;width:30px;height:30px;place-items:center;border:1px solid rgba(52,211,153,.35);border-radius:10px;color:var(--green);background:rgba(16,185,129,.12)}
+.symbol{position:relative;display:grid;width:86px;height:86px;place-items:center;margin:0 auto 28px;border:1px solid rgba(52,211,153,.25);border-radius:27px;color:var(--green);background:linear-gradient(145deg,rgba(52,211,153,.16),rgba(16,185,129,.04));box-shadow:0 12px 40px rgba(16,185,129,.08)}
+.eyebrow{margin:0 0 13px;color:var(--green);font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}
+h1{max-width:540px;margin:0 auto;color:#f0fdf4;font-size:clamp(32px,6vw,48px);font-weight:760;letter-spacing:-.045em;line-height:1.08}
+.message{max-width:470px;margin:19px auto 0;color:var(--muted);font-size:clamp(15px,2.5vw,17px);line-height:1.8;overflow-wrap:anywhere}
+.rule{width:54px;height:3px;margin:32px auto 22px;border-radius:10px;background:linear-gradient(90deg,#059669,#6ee7b7)}
+.note{margin:0;color:#78998b;font-size:12px;letter-spacing:.025em}
+@media(max-width:480px){body{padding:16px}.maintenance{padding:32px 22px;border-radius:22px}.brand{margin-bottom:34px}.symbol{width:76px;height:76px;border-radius:24px}}
+@media(prefers-reduced-motion:no-preference){.maintenance{animation:arrive .45s ease-out both}@keyframes arrive{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}}
+</style>
+</head>
+<body>
+<main class="maintenance" aria-labelledby="maintenance-title">
+<div class="brand"><span class="brand-mark" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M5 17 12 4l7 13H5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 17h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>SeoXTools</span></div>
+<div class="symbol" aria-hidden="true"><svg width="42" height="42" viewBox="0 0 48 48" fill="none"><path d="M24 7v5M24 36v5M7 24h5M36 24h5M12 12l3.5 3.5M32.5 32.5 36 36M36 12l-3.5 3.5M15.5 32.5 12 36" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="24" r="9" stroke="currentColor" stroke-width="2.4"/><path d="M24 19v5l3 2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<p class="eyebrow">A little maintenance</p>
+<h1 id="maintenance-title">We’ll Be Back Shortly</h1>
+<p class="message">' . nl2br($safeMessage, false) . '</p>
+<div class="rule" aria-hidden="true"></div>
+<p class="note">We’re making improvements to serve you better.</p>
+</main>
+</body>
+</html>';
 
     return (new Response())
         ->status(503)
