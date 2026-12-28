@@ -21,9 +21,7 @@ final class ToolContentSanitizer
             $config->set('HTML.Allowed', 'h2[id|class],h3[id|class],h4[id|class],p[class],ul,ol,li,a[href|title|target|rel],img[src|alt|width|height|class],table[class],thead,tbody,tr,th[class],td[class],blockquote,strong,em,u,s,code,pre');
             $config->set('URI.AllowedSchemes', ['http'=>true,'https'=>true,'mailto'=>true]);
             $config->set('Attr.AllowedFrameTargets', ['_blank']);
-            $config->set('HTML.TargetBlank', true);
             $config->set('AutoFormat.RemoveEmpty', true);
-            $config->set('Cache.DefinitionImpl', false);
             $clean = (new \HTMLPurifier($config))->purify($html);
             return self::normalize($clean);
         }
