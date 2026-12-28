@@ -1,58 +1,107 @@
 (function () {
- 'use strict';
- const boot = (root) => {
-  if (root.dataset.editorReady === '1') return;
-  const content = root.querySelector('[data-editor-content]');
-  const source = root.querySelector('[data-editor-source-input]');
-  const output = root.querySelector('[data-editor-output]');
-  const form = root.closest('form');
-  if (!content || !source || !output || !form) return;
-  root.dataset.editorReady = '1';
-  content.innerHTML = source.value;
-  document.execCommand('defaultParagraphSeparator', false, 'p');
-  let savedRange = null;
-  let savedText = '';
-  const saveRange = () => { const selection=window.getSelection(); if(selection&&selection.rangeCount&&content.contains(selection.anchorNode)){savedRange=selection.getRangeAt(0).cloneRange();savedText=selection.toString();} };
-  const restoreRange = () => { if(!savedRange)return; const selection=window.getSelection(); selection.removeAllRanges(); selection.addRange(savedRange); content.focus(); };
-  const insert = (html) => { restoreRange(); document.execCommand('insertHTML',false,html); saveRange(); update(); };
-  const update = () => {
-   const text = source.hidden ? (content.innerText||content.textContent||'') : (new DOMParser().parseFromString(source.value,'text/html').body.textContent||'');
-   const words=(text.trim().match(/\S+/g)||[]).length;
-   root.querySelector('[data-editor-count]').textContent=words+' words · '+text.length+' characters';
-   root.querySelector('[data-editor-reading]').textContent=Math.max(1,Math.ceil(words/200))+' min read';
-   output.value=source.hidden?content.innerHTML:source.value;
-  };
-  const slugify = (text) => text.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'section';
-  const headings = () => { const used=new Set(); content.querySelectorAll('h2,h3,h4').forEach(h=>{let id=slugify(h.textContent||'');let n=2;while(used.has(id))id=slugify(h.textContent||'')+'-'+n++;used.add(id);h.id=id;}); };
-  const escapeHtml = value => String(value).replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));
-  const normalizeFormatting = () => { content.querySelectorAll('p,h2,h3,h4,th,td').forEach(node=>{const align=node.style.textAlign;if(['left','center','right'].includes(align)){node.classList.remove('text-align-left','text-align-center','text-align-right');node.classList.add('text-align-'+align);}node.removeAttribute('style');}); };
-  const cleanPaste = (html) => {
-   const doc=new DOMParser().parseFromString(html,'text/html');
-   doc.querySelectorAll('script,style,meta,link,iframe,object,embed').forEach(n=>n.remove());
-   doc.querySelectorAll('*').forEach(n=>{Array.from(n.attributes).forEach(a=>{if(a.name==='style'||a.name.startsWith('on')||a.name==='class')n.removeAttribute(a.name);});if(n.tagName==='SPAN'&&!n.attributes.length){n.replaceWith(...n.childNodes);}});
-   return doc.body.innerHTML;
-  };
-  content.addEventListener('paste',e=>{const html=e.clipboardData&&e.clipboardData.getData('text/html');if(html){e.preventDefault();insert(cleanPaste(html));}});
-  content.addEventListener('input',()=>{headings();saveRange();update();});
-  content.addEventListener('keyup',saveRange); content.addEventListener('mouseup',saveRange);
-  root.querySelectorAll('[data-command]').forEach(button=>button.addEventListener('click',()=>{content.focus();const command=button.dataset.command;if(['justifyLeft','justifyCenter','justifyRight'].includes(command)){let node=window.getSelection()?.anchorNode;node=node?.nodeType===3?node.parentElement:node;if(node&&!content.contains(node))node=content;const block=node?.closest('p,h2,h3,h4,th,td')||content.querySelector('p,h2,h3,h4');if(block){block.classList.remove('text-align-left','text-align-center','text-align-right');block.classList.add('text-align-'+command.replace('justify','').toLowerCase());}}else document.execCommand(command,false,button.dataset.value||null);headings();update();}));
-  root.querySelector('[data-editor-block]').addEventListener('change',e=>{content.focus();document.execCommand('formatBlock',false,e.target.value);headings();update();});
-  root.querySelector('[data-editor-code="inline"]').addEventListener('click',()=>{const selection=window.getSelection();const value=selection?selection.toString():'code';insert('<code>'+value.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</code>');});
-  root.querySelector('[data-editor-code="block"]').addEventListener('click',()=>insert('<pre><code>Code block</code></pre>'));
-  const openDialog=name=>{saveRange();root.querySelector('[data-editor-dialog-panel="'+name+'"]').hidden=false;};
-  root.querySelectorAll('[data-editor-dialog]').forEach(b=>b.addEventListener('click',()=>openDialog(b.dataset.editorDialog)));
-  root.querySelectorAll('[data-dialog-cancel]').forEach(b=>b.addEventListener('click',()=>b.closest('[data-editor-dialog-panel]').hidden=true));
-  root.querySelector('[data-link-insert]').addEventListener('click',()=>{const panel=root.querySelector('[data-editor-dialog-panel="link"]');const url=panel.querySelector('[data-link-url]').value.trim();if(!/^https?:\/\/|^mailto:|^\/(?!\/)|^#/.test(url)){panel.querySelector('[data-link-url]').focus();return;}const title=panel.querySelector('[data-link-title]').value.trim();const blank=panel.querySelector('[data-link-newtab]').checked;const sponsored=panel.querySelector('[data-link-sponsored]').checked;const attrs=' href="'+url.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"'+(title?' title="'+escapeHtml(title)+'"':'')+(blank?' target="_blank"':'')+(sponsored?' rel="nofollow sponsored'+(blank?' noopener':'')+'"':'');insert('<a'+attrs+'>'+(savedText||url).replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]))+'</a>');panel.hidden=true;});
-  root.querySelector('[data-table-insert]').addEventListener('click',()=>{const panel=root.querySelector('[data-editor-dialog-panel="table"]');const rows=Math.min(20,Math.max(1,Number(panel.querySelector('[data-table-rows]').value)||1));const cols=Math.min(8,Math.max(1,Number(panel.querySelector('[data-table-cols]').value)||1));let html='<table><thead><tr>';for(let c=0;c<cols;c++)html+='<th scope="col">Heading '+(c+1)+'</th>';html+='</tr></thead><tbody>';for(let r=1;r<rows;r++){html+='<tr>';for(let c=0;c<cols;c++)html+='<td>Cell</td>';html+='</tr>';}insert(html+'</tbody></table><p></p>');panel.hidden=true;});
-  root.querySelector('[data-image-upload]').addEventListener('click',async()=>{const panel=root.querySelector('[data-editor-dialog-panel="image"]');const file=panel.querySelector('[data-image-file]').files[0];const alt=panel.querySelector('[data-image-alt]').value.trim();const caption=panel.querySelector('[data-image-caption]').value.trim();const button=panel.querySelector('[data-image-upload]');if(!file||!alt){panel.querySelector(!file?'[data-image-file]':'[data-image-alt]').focus();return;}const data=new FormData();data.append('image',file);data.append('_csrf',root.dataset.csrf);data.append('alt',alt);button.disabled=true;button.textContent='Uploading…';try{const response=await fetch(root.dataset.uploadUrl,{method:'POST',body:data,credentials:'same-origin',headers:{'Accept':'application/json'}});const result=await response.json();if(!response.ok||!result.location)throw new Error(result.error||'Image upload failed');const image='<img src="'+escapeHtml(result.location)+'" alt="'+escapeHtml(alt)+'" loading="lazy" decoding="async">';insert('<p>'+image+'</p>'+(caption?'<p>'+escapeHtml(caption)+'</p>':''));panel.hidden=true;panel.querySelector('[data-image-file]').value='';panel.querySelector('[data-image-alt]').value='';panel.querySelector('[data-image-caption]').value='';}catch(error){window.alert(error.message||'Image upload failed');}finally{button.disabled=false;button.textContent='Upload & insert';}});
-  source.addEventListener('input',update);
-  root.querySelector('[data-editor-source]').addEventListener('click',()=>{if(source.hidden){source.value=content.innerHTML;source.hidden=false;content.hidden=true;source.focus();}else{content.innerHTML=source.value;source.hidden=true;content.hidden=false;headings();content.focus();}update();});
-  root.querySelector('[data-editor-fullscreen]').addEventListener('click',()=>root.classList.toggle('is-fullscreen'));
-  const syncTheme=()=>{root.dataset.theme=document.documentElement.dataset.theme||'light';};
-  syncTheme();new MutationObserver(syncTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-  form.addEventListener('submit',()=>{if(source.hidden){headings();normalizeFormatting();}output.value=source.hidden?content.innerHTML:source.value;});
-  update();
- };
- const init=()=>{document.addEventListener('submit',event=>{const editor=event.target.querySelector&&event.target.querySelector('[data-rich-editor]');if(editor&&editor.dataset.editorReady!=='1')boot(editor);},true);const editors=document.querySelectorAll('[data-rich-editor]:not([data-editor-ready="1"])');if(!editors.length)return;if('IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){boot(entry.target);observer.unobserve(entry.target);}}),{rootMargin:'240px'});editors.forEach(editor=>observer.observe(editor));}else editors.forEach(boot);};
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+  'use strict';
+
+  const PLUGINS = 'accordion advlist autolink autoresize charmap code codesample fullscreen image link lists media preview quickbars searchreplace table wordcount';
+  const TOOLBAR = 'undo redo | blocks | bold italic underline strikethrough | bullist numlist | alignleft aligncenter alignright | link image table accordion | blockquote codesample code | searchreplace removeformat fullscreen';
+  const BLOCK_FORMATS = 'Paragraph=p; Heading 2=h2; Heading 3=h3; Heading 4=h4';
+
+  function editorConfig(root, textarea) {
+    const vendorUrl = root.dataset.vendorUrl.replace(/\/$/, '');
+    const dark = document.documentElement.dataset.theme === 'dark';
+    const csrf = root.dataset.csrf || '';
+    const uploadUrl = root.dataset.uploadUrl || '';
+    return {
+      target: textarea,
+      license_key: 'gpl',
+      base_url: vendorUrl,
+      suffix: '.min',
+      menubar: false,
+      branding: false,
+      promotion: false,
+      statusbar: true,
+      plugins: PLUGINS,
+      toolbar: TOOLBAR,
+      block_formats: BLOCK_FORMATS,
+      link_title: true,
+      link_target_list: [{ title: 'Same window', value: '' }, { title: 'New tab', value: '_blank' }],
+      rel_list: [
+        { title: 'None', value: '' },
+        { title: 'nofollow', value: 'nofollow' },
+        { title: 'sponsored', value: 'sponsored' },
+        { title: 'nofollow sponsored', value: 'nofollow sponsored' }
+      ],
+      a11y_advanced_options: true,
+      image_caption: true,
+      automatic_uploads: true,
+      skin: dark ? 'oxide-dark' : 'oxide',
+      content_css: dark ? 'dark' : 'default',
+      content_style: 'body{font-family:system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.7} img{max-width:100%;height:auto}',
+      images_upload_handler: async (blobInfo, progress) => {
+        const data = new FormData();
+        data.append('image', blobInfo.blob(), blobInfo.filename());
+        data.append('_csrf', csrf);
+        data.append('alt', blobInfo.blob().alt || blobInfo.filename());
+        const response = await fetch(uploadUrl, {
+          method: 'POST', body: data, credentials: 'same-origin',
+          headers: { Accept: 'application/json' }
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.location) {
+          throw new Error(result.error || 'Image upload failed');
+        }
+        progress(100);
+        return result.location;
+      },
+      setup: (editor) => {
+        editor.on('init', () => {
+          root.dataset.editorReady = '1';
+          root.dataset.editorMode = dark ? 'dark' : 'light';
+        });
+      }
+    };
+  }
+
+  function boot(root) {
+    if (root.dataset.editorLoading === '1' || root.dataset.editorReady === '1') return;
+    const textarea = root.querySelector('[data-editor-content]');
+    const form = root.closest('form');
+    if (!textarea || !form || !window.tinymce) return;
+    root.dataset.editorLoading = '1';
+
+    const create = () => window.tinymce.init(editorConfig(root, textarea)).catch((error) => {
+      root.dataset.editorLoading = '0';
+      console.error('TinyMCE initialization failed:', error);
+    });
+    create();
+
+    form.addEventListener('submit', () => {
+      if (window.tinymce) window.tinymce.triggerSave();
+    });
+
+    let themeTimer = null;
+    const observer = new MutationObserver(() => {
+      const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+      if (nextTheme === root.dataset.editorMode) return;
+      clearTimeout(themeTimer);
+      themeTimer = setTimeout(async () => {
+        const instance = window.tinymce.get(textarea.id);
+        const content = instance ? instance.getContent() : textarea.value;
+        if (instance) await instance.remove();
+        textarea.value = content;
+        root.dataset.editorReady = '0';
+        root.dataset.editorLoading = '0';
+        await create();
+      }, 80);
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  }
+
+  function init() {
+    document.querySelectorAll('[data-rich-editor]').forEach(boot);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
 })();
