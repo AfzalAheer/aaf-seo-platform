@@ -3004,6 +3004,7 @@ $check(
 $adminAccountControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AdminAccountController.php');
 $adminAccountViewSource = (string) file_get_contents($root . '/resources/views/admin/account.php');
 $adminAccountMigrationSource = (string) file_get_contents($root . '/database/migrations/029_add_admin_account_permissions.php');
+$adminAccountLayoutSource = (string) file_get_contents($root . '/resources/views/admin/layout.php');
 $check(
     'Administrator account has permission-mapped profile, credential, avatar and paginated login-history workflows',
     AAF\Security\AdminPermissionMap::resolve('GET', '/admin/account') === 'auth.account.view'
@@ -3012,6 +3013,9 @@ $check(
         && str_contains($adminRoutesSource, 'AdminAccountController')
         && str_contains($adminAccountControllerSource, 'password_verify')
         && str_contains($adminAccountControllerSource, 'imagewebp')
+        && str_contains($adminAccountControllerSource, 'is_link($storagePath)')
+        && str_contains($adminAccountControllerSource, '4_000_000')
+        && str_contains($adminAccountControllerSource, 'withApplicationPathPrefix')
         && str_contains($adminAccountControllerSource, 'admin_auth_events')
         && str_contains($adminAccountControllerSource, 'LIMIT {$perPage} OFFSET {$offset}')
         && str_contains($adminAccountViewSource, 'Admin Login History')
@@ -3019,6 +3023,8 @@ $check(
         && str_contains($adminAccountMigrationSource, 'auth.account.manage')
         && str_contains($adminLayoutSource, 'topbar-account-avatar')
         && str_contains($adminLayoutSource, '/admin/account')
+        && str_contains($adminAccountLayoutSource, '$layoutBasePath . $layoutUserAvatar')
+        && str_contains($adminAccountViewSource, '$adminPath("/admin/account/avatar")')
 );
 
 echo "\nPassed: {$passed}\n";
