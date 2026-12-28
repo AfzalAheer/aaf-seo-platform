@@ -456,6 +456,12 @@ const { chromium } = require('playwright');
       // Exercise bulk disable and re-enable with CSRF and authenticated session.
       // Verify the saved tool in the unfiltered catalogue before bulk actions.
       await page.goto(baseURL + '/admin/tools', { waitUntil: 'networkidle' });
+      // The catalogue is paginated; the renamed Word Counter may no longer be on page 1.
+      const nextCataloguePage = page.locator('.tool-pagination a').filter({ hasText: 'Next' });
+      if (await nextCataloguePage.count()) {
+        await nextCataloguePage.click();
+        await page.waitForLoadState('networkidle');
+      }
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
       if (await row.locator('[data-tool-select]').count() !== 1) {
         throw new Error('Updated tool is not present in the unfiltered catalogue after save; URL=' + page.url()
