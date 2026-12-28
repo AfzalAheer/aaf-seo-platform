@@ -29,7 +29,7 @@ A mapping is not proof of complete behavioral parity. Every implemented module s
 
 | Reference module | AAF destination / closest module | Status | Notes |
 |---|---|---|---|
-| `adblock-detection.php` | `AdblockDiagnosticsController`, `/admin/adblock-diagnostics` | Partial | Admin can save an enable flag and visitor notice; a local browser-only bait-element diagnostic is available. Public visitor detection/enforcement and any ban behavior are not implemented because the supplied controller only proves settings persistence; the original frontend detector/ban flow has not been supplied. |
+| `adblock-detection.php` | `AdblockDiagnosticsController`, `AdblockNoticeSettings`, public layout and `/ads/zones` | Implemented | Admin-configurable notice is rendered on public pages when a local DOM bait probe is hidden. Visitors can dismiss it for the current tab session. Detection is heuristic and browser-local; no detection results, IPs or fingerprints are sent or stored. Advisory only: no access blocking, forced disabling or IP bans. PHP and browser tests cover settings, display, dismissal and disable. |
 | `add-user.php` | `UsersController`, `/admin/users` | Implemented | User creation belongs in the unified user-management workflow. |
 | `additional-option.php` | `FeatureFlagsController`, `/admin/features` | Implemented | Allowlisted registration, guest-tool and premium-tool controls are persisted and enforced in server-side flows. |
 | `admin-accs.php` | `RolesController`, `/admin/roles` | Implemented | AAF uses explicit roles and granular permissions. |
