@@ -648,6 +648,14 @@ $check('Password reset uses expiring single-use tokens', str_contains($webSource
 $check('Password reset mail requires verified TLS SMTP', str_contains($mailSource, 'verify_peer_name') && str_contains($mailSource, "['tls', 'ssl']"));
 
 
+$sanitizerSource = (string) file_get_contents($root . '/app/Services/ToolContentSanitizer.php');
+$check(
+    'HTML Purifier uses a private writable cache path and degrades safely on read-only storage',
+    str_contains($sanitizerSource, 'Cache.SerializerPath')
+        && str_contains($sanitizerSource, 'Cache.DefinitionImpl')
+        && str_contains($sanitizerSource, 'is_link($path)')
+        && str_contains($sanitizerSource, 'purifierCachePath')
+);
 $toolArticle = App\Services\ToolContentSanitizer::sanitize('<h1>Duplicate title</h1><h2 onclick="alert(1)">Quick Start</h2><p style="color:red"><strong>Safe content</strong><script>alert(1)</script></p><a href="javascript:alert(1)">Unsafe link</a>');
 $check(
     'Tool article sanitizer removes H1, scripts, event handlers, inline styles and unsafe link schemes',
