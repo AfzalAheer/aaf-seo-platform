@@ -2528,18 +2528,19 @@ $check(
         && str_contains($adminRoutesSource, 'OperationsController')
         && str_contains($maintenanceViewSource, 'maintenance_message')
         && str_contains($maintenanceViewSource, 'Save Settings')
+        && !str_contains($maintenanceViewSource, 'recovery')
         && AAF\Security\AdminPermissionMap::resolve('GET', '/admin/maintenance-mode') === 'diagnostics.view'
         && AAF\Security\AdminPermissionMap::resolve('POST', '/admin/maintenance-mode/save') === 'system.maintenance.manage'
         && str_contains($operationsControllerSource, 'maintenance_message')
+        && !str_contains($operationsControllerSource, 'recovery.lock')
 );
 
 
 $publicEntrySource = (string) file_get_contents($root . '/public/index.php');
 $check(
-    'Maintenance and recovery locks return 503 for public traffic while preserving administrator access',
+    'Maintenance mode returns 503 for public traffic while preserving administrator access',
     str_contains($publicEntrySource, '$maintenance = is_file($maintenancePath)')
         && str_contains($publicEntrySource, 'nl2br($safeMessage, false)')
-        && str_contains($publicEntrySource, 'is_file($basePath . \'/storage/recovery.lock\')')
         && str_contains($publicEntrySource, 'str_starts_with($request->path(), \'/admin\')')
         && str_contains($publicEntrySource, "->status(503)")
         && str_contains($publicEntrySource, "Retry-After")
