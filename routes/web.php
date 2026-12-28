@@ -379,5 +379,11 @@ $router->get('/blog-related', static fn(): Response => (new BlogController())->r
 $router->post('/blog/save', static fn(): Response => (new BlogController())->save(Request::fromGlobals()));
 $router->get('/ads/zones', static function (): Response {
     $zones = array_map(static fn(string $zone): array => ['zone' => $zone, 'provider' => null, 'html' => null], (new AdManagerService())->zones());
-    return (new Response())->json(['zones' => $zones, 'anti_adblock' => ['enabled' => false, 'message' => 'Please disable your ad blocker to support this site.'], 'gdpr_consent' => ['required' => true, 'categories' => ['essential', 'analytics', 'advertising']]]);
+    $notice = \\App\\Services\\AdblockNoticeSettings::read();
+    return (new Response())->header('Cache-Control', 'public, max-age=60')
+        ->json([
+            'zones' => $zones,
+            'anti_adblock' => ['enabled' => $notice['enabled'], 'message' => $notice['notice'], 'mode' => 'notice-only'],
+            'gdpr_consent' => ['required' => true, 'categories' => ['essential', 'analytics', 'advertising']],
+        ]);
 });
