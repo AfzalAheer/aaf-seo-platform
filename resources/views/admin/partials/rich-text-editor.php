@@ -6,7 +6,7 @@ $richTextCsrf = (string) ($csrf ?? '');
 $appUrlPath = (string) (parse_url((string) (getenv('APP_URL') ?: ''), PHP_URL_PATH) ?: '');
 $appUrlPath = rtrim($appUrlPath, '/');
 if ($appUrlPath === '' && basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) === 'index.php') {
-    $scriptDirectory = str_replace('\\\\', '/', dirname((string) $_SERVER['SCRIPT_NAME']));
+    $scriptDirectory = str_replace(chr(92), '/', dirname((string) $_SERVER['SCRIPT_NAME']));
     $appUrlPath = $scriptDirectory === '.' ? '' : rtrim($scriptDirectory, '/');
 }
 $richTextUploadUrl = $appUrlPath . '/admin/tools/upload-image';
