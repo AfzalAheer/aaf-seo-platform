@@ -93,7 +93,7 @@ final class UserAccountController
         }
         $bytes = @file_get_contents((string) $file['tmp_name']);
         $image = is_string($bytes) ? @imagecreatefromstring($bytes) : false;
-        if (!$image instanceof \\GdImage) return (new Response())->json(['error' => 'Image could not be decoded.'], 422);
+        if (!$image instanceof \GdImage) return (new Response())->json(['error' => 'Image could not be decoded.'], 422);
 
         $publicPath = dirname(__DIR__, 3) . '/public';
         $publicRoot = realpath($publicPath);
@@ -115,7 +115,7 @@ final class UserAccountController
         }
         try {
             $filename = bin2hex(random_bytes(20)) . '.webp';
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             imagedestroy($image);
             return (new Response())->json(['error' => 'Unable to prepare image.'], 503);
         }
@@ -150,9 +150,9 @@ final class UserAccountController
             $pdo->beginTransaction();
             $update = $pdo->prepare('UPDATE users SET avatar = ? WHERE id = ? AND status = ?');
             $update->execute(['/uploads/user-avatars/' . $filename, $userId, 'active']);
-            if ($update->rowCount() > 1) throw new \\RuntimeException('Unexpected avatar update count.');
+            if ($update->rowCount() > 1) throw new \RuntimeException('Unexpected avatar update count.');
             $pdo->commit();
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             if ($pdo->inTransaction()) $pdo->rollBack();
             if (is_file($destination) && !is_link($destination)) @unlink($destination);
             error_log('[AAF customer profile] Avatar update failed: ' . $exception->getMessage());
