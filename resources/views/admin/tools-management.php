@@ -44,4 +44,11 @@
   <?php if($page<$pages): ?><a href="?<?= http_build_query(['q'=>$query,'status'=>$status,'category'=>$category,'page'=>$page+1]) ?>">Next</a><?php endif; ?>
  </nav>
 </section>
-<script defer nonce="<?= htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" src="<?= htmlspecialchars(rtrim((string)(parse_url((string)(getenv('APP_URL') ?: ''), PHP_URL_PATH) ?: ''), '/'), ENT_QUOTES, 'UTF-8') ?>/assets/admin/tools-management.js"></script>
+<?php
+$toolsAssetBasePath = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ''), PHP_URL_PATH) ?: ''), '/');
+if ($toolsAssetBasePath === '' && basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) === 'index.php') {
+    $toolsScriptDirectory = str_replace(chr(92), '/', dirname((string) $_SERVER['SCRIPT_NAME']));
+    $toolsAssetBasePath = $toolsScriptDirectory === '.' ? '' : rtrim($toolsScriptDirectory, '/');
+}
+?>
+<script defer nonce="<?= htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" src="<?= htmlspecialchars($toolsAssetBasePath, ENT_QUOTES, 'UTF-8') ?>/assets/admin/tools-management.js"></script>
