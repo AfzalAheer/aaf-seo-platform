@@ -155,16 +155,14 @@ final class AdminAccountController extends AdminControllerBase
             return $this->accountError('The uploaded file is not a supported image.', 'avatar');
         }
         $mime = (string) $info['mime'];
-        $image = match ($mime) {
-            'image/jpeg' => @imagecreatefromjpeg((string) $file['tmp_name']),
-            'image/png' => @imagecreatefrompng((string) $file['tmp_name']),
-            'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp((string) $file['tmp_name']) : false,
-            'image/gif' => @imagecreatefromgif((string) $file['tmp_name']),
-            default => false,
-        };
-        if (!$image instanceof \GdImage || !function_exists('imagewebp')) {
-            if ($image instanceof \GdImage) imagedestroy($image);
+        if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true)
+            || !function_exists('imagecreatefromstring') || !function_exists('imagewebp')) {
             return $this->accountError('Image processing is unavailable or the image format is unsupported.', 'avatar');
+        }
+        $imageBytes = @file_get_contents((string) $file['tmp_name']);
+        $image = is_string($imageBytes) ? @imagecreatefromstring($imageBytes) : false;
+        if (!$image instanceof \GdImage) {
+            return $this->accountError('The uploaded image could not be decoded.', 'avatar');
         }
 
         $basePath = dirname(__DIR__, 3);
@@ -175,6 +173,21 @@ final class AdminAccountController extends AdminControllerBase
         }
         $filename = bin2hex(random_bytes(20)) . '.webp';
         $destination = $directory . '/' . $filename;
+        $sourceWidth = imagesx($image);
+        $sourceHeight = imagesy($image);
+        $scale = min(1, 512 / max($sourceWidth, $sourceHeight));
+        if ($scale < 1) {
+            $targetWidth = max(1, (int) round($sourceWidth * $scale));
+            $targetHeight = max(1, (int) round($sourceHeight * $scale));
+            $resized = imagecreatetruecolor($targetWidth, $targetHeight);
+            imagealphablending($resized, false);
+            imagesavealpha($resized, true);
+            $transparent = imagecolorallocatealpha($resized, 0, 0, 0, 127);
+            imagefilledrectangle($resized, 0, 0, $targetWidth, $targetHeight, $transparent);
+            imagecopyresampled($resized, $image, 0, 0, 0, 0, $targetWidth, $targetHeight, $sourceWidth, $sourceHeight);
+            imagedestroy($image);
+            $image = $resized;
+        }
         $written = @imagewebp($image, $destination, 82);
         imagedestroy($image);
         if (!$written || !is_file($destination)) {
