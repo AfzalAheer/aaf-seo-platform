@@ -29,10 +29,10 @@ final class AdminAccountController extends AdminControllerBase
         $perPage = 10;
         $history = [];
         $historyTotal = 0;
-        $historyError = false;
+        $historyError = false;\n        $lastLoginAt = 'Not available';
         try {
             $count = $this->pdo->prepare(
-                "SELECT COUNT(*) FROM admin_auth_events e
+                "SELECT COUNT(DISTINCT e.id) FROM admin_auth_events e
                  INNER JOIN users u ON u.id = e.user_id
                  INNER JOIN role_permissions rp ON rp.role_id = u.role_id
                  INNER JOIN permissions p ON p.id = rp.permission_id
@@ -50,6 +50,9 @@ final class AdminAccountController extends AdminControllerBase
                  ORDER BY occurred_at DESC, id DESC
                  LIMIT {$perPage} OFFSET {$offset}"
             );
+            $lastLogin = $this->pdo->prepare("SELECT occurred_at FROM admin_auth_events WHERE user_id = ? AND event_type = 'login_success' ORDER BY occurred_at DESC, id DESC LIMIT 1");
+            $lastLogin->execute([$adminId]);
+            $lastLoginAt = (string) ($lastLogin->fetchColumn() ?: 'No successful sign-in recorded');
             $rows->execute([$adminId]);
             $history = $rows->fetchAll(\\PDO::FETCH_ASSOC);
         } catch (Throwable $exception) {
