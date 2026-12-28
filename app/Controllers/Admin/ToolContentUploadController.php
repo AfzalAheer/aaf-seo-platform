@@ -49,6 +49,27 @@ final class ToolContentUploadController extends AdminControllerBase
         if (!$image instanceof \GdImage) {
             return (new Response())->status(422)->json(['error' => 'The uploaded image could not be decoded.']);
         }
+        // Bound stored article images to a practical display size so large
+        // phone photos do not inflate public tool-page bandwidth.
+        $sourceWidth = imagesx($image);
+        $sourceHeight = imagesy($image);
+        $scale = min(1, 1600 / max($sourceWidth, $sourceHeight));
+        if ($scale < 1) {
+            $targetWidth = max(1, (int) round($sourceWidth * $scale));
+            $targetHeight = max(1, (int) round($sourceHeight * $scale));
+            $resized = imagecreatetruecolor($targetWidth, $targetHeight);
+            if (!$resized instanceof \GdImage) {
+                imagedestroy($image);
+                return (new Response())->status(500)->json(['error' => 'Unable to resize the uploaded image.']);
+            }
+            imagealphablending($resized, false);
+            imagesavealpha($resized, true);
+            $transparent = imagecolorallocatealpha($resized, 0, 0, 0, 127);
+            imagefilledrectangle($resized, 0, 0, $targetWidth, $targetHeight, $transparent);
+            imagecopyresampled($resized, $image, 0, 0, 0, 0, $targetWidth, $targetHeight, $sourceWidth, $sourceHeight);
+            imagedestroy($image);
+            $image = $resized;
+        }
         $root = dirname(__DIR__, 3);
         $directory = $root . '/public/uploads/tool-content';
         if (is_link($root . '/public') || is_link($root . '/public/uploads') || is_link($directory)
