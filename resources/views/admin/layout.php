@@ -21,7 +21,26 @@ try {
 $layoutUserName = (string) ($layoutUser['name'] ?: 'Administrator');
 $layoutUserInitial = strtoupper(substr($layoutUserName, 0, 1));
 $layoutUserAvatar = (string) ($layoutUser['avatar'] ?? '');
-$layoutUserAvatarSafe = preg_match('~^/uploads/admin-avatars/[a-f0-9]{40}\.webp$~', $layoutUserAvatar) ? $layoutUserAvatar : '';
+$layoutAppUrl = trim((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')));
+$layoutUrlPath = parse_url($layoutAppUrl, PHP_URL_PATH);
+$layoutBasePath = '';
+if (is_string($layoutUrlPath) && $layoutUrlPath !== '' && $layoutUrlPath !== '/') {
+    $layoutSegments = explode('/', trim($layoutUrlPath, '/'));
+    $validLayoutSegments = $layoutSegments !== [];
+    foreach ($layoutSegments as $layoutSegment) {
+        if ($layoutSegment === '' || $layoutSegment === '.' || $layoutSegment === '..'
+            || preg_match('/^[A-Za-z0-9._~-]+$/D', $layoutSegment) !== 1) {
+            $validLayoutSegments = false;
+            break;
+        }
+    }
+    if ($validLayoutSegments) {
+        $layoutBasePath = '/' . implode('/', $layoutSegments);
+    }
+}
+$layoutUserAvatarSafe = preg_match('~^/uploads/admin-avatars/[a-f0-9]{40}\\.webp$~', $layoutUserAvatar)
+    ? $layoutBasePath . $layoutUserAvatar
+    : '';
 $layoutPermissions = [];
 try {
     $layoutPermissionQuery = $this->pdo->prepare(
@@ -589,7 +608,7 @@ $renderNavIcon = static function (string $name): string {
             <div class="brand-mark" aria-hidden="true">A</div>
             <div class="brand-name">AAF Control</div>
         </div>
-        <a class="sidebar-profile" href="/admin/account" aria-label="Open administrator account">
+        <a class="sidebar-profile" href="<?= htmlspecialchars($layoutBasePath . '/admin/account', ENT_QUOTES, 'UTF-8') ?>" aria-label="Open administrator account">
             <?php if ($layoutUserAvatarSafe !== ''): ?><img class="sidebar-avatar profile-avatar-image" src="<?= htmlspecialchars($layoutUserAvatarSafe, ENT_QUOTES, 'UTF-8') ?>" alt=""><?php else: ?><span class="sidebar-avatar" aria-hidden="true"><?= htmlspecialchars($layoutUserInitial, ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
             <span class="sidebar-profile-meta">
                 <strong><?= htmlspecialchars($layoutUserName, ENT_QUOTES, 'UTF-8') ?></strong>
@@ -668,8 +687,8 @@ $renderNavIcon = static function (string $name): string {
                         <span class="topbar-account-chevron" aria-hidden="true">⌄</span>
                     </summary>
                     <div class="topbar-account-menu">
-                        <a href="/admin/account">My Account &amp; Login History</a>
-                        <form method="post" action="/auth/logout">
+                        <a href="<?= htmlspecialchars($layoutBasePath . '/admin/account', ENT_QUOTES, 'UTF-8') ?>">My Account &amp; Login History</a>
+                        <form method="post" action="<?= htmlspecialchars($layoutBasePath . '/auth/logout', ENT_QUOTES, 'UTF-8') ?>">
                             <input type="hidden" name="_csrf" value="<?= $csrf ?>">
                             <button type="submit">Sign out</button>
                         </form>
