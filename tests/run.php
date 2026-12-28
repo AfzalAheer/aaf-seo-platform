@@ -682,6 +682,16 @@ $check(
         && str_contains($toolArticle, 'id="quick-start"')
         && str_contains($toolArticle, '<strong>Safe content</strong>')
 );
+$semanticToolArticle = App\\Services\\ToolContentSanitizer::sanitize('<figure class="tool-image" onclick="alert(1)"><img src="/uploads/tool-content/sample.webp" alt="Sample image"><figcaption>Image caption</figcaption></figure><details><summary>More information</summary><p>Accessible details.</p></details>');
+$check(
+    'Tool article sanitizer preserves approved semantic figure and disclosure markup while stripping handlers',
+    str_contains($semanticToolArticle, '<figure')
+        && str_contains($semanticToolArticle, '<figcaption>Image caption</figcaption>')
+        && str_contains($semanticToolArticle, '<details>')
+        && str_contains($semanticToolArticle, '<summary>More information</summary>')
+        && !str_contains($semanticToolArticle, 'onclick=')
+);
+
 $renderedToolArticle = App\Services\ToolArticleRenderer::render('<p><img src="/uploads/tool-content/sample.webp" alt="Sample image"></p>');
 $check(
     'Public tool article renderer adds lazy loading and asynchronous decoding to sanitized images',
