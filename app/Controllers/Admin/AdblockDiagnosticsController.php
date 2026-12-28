@@ -17,24 +17,7 @@ final class AdblockDiagnosticsController extends AdminControllerBase
     /** @return array{enabled:bool,notice:string} */
     private function settings(): array
     {
-        $defaults = [
-            'enabled' => false,
-            'notice' => 'Please consider allowing ads on this website. Advertising helps keep our tools available.',
-        ];
-        $path = $this->root() . '/storage/adblock-settings.json';
-        if (!is_file($path) || !is_readable($path)) {
-            return $defaults;
-        }
-        $decoded = json_decode((string) file_get_contents($path), true);
-        if (!is_array($decoded)) {
-            return $defaults;
-        }
-        return [
-            'enabled' => ($decoded['enabled'] ?? false) === true,
-            'notice' => is_string($decoded['notice'] ?? null)
-                ? mb_substr($decoded['notice'], 0, 500)
-                : $defaults['notice'],
-        ];
+        return \\App\\Services\\AdblockNoticeSettings::read($this->root());
     }
 
     public function index(Request $request): Response
