@@ -50,7 +50,7 @@ $richTextUploadUrl = $appUrlPath . '/admin/tools/upload-image';
  <input type="hidden" name="<?= htmlspecialchars($richTextName, ENT_QUOTES, 'UTF-8') ?>" data-editor-output value="">
  <div class="aaf-editor-dialog" data-editor-dialog-panel="link" hidden>
   <div class="aaf-editor-dialog-card" role="dialog" aria-modal="true" aria-label="Insert link"><h3>Insert link</h3>
-   <label>URL<input type="url" data-link-url placeholder="https://example.com" required></label>
+   <label>URL<input type="url" data-link-url placeholder="https://example.com"></label>
    <label>Title<input type="text" data-link-title maxlength="180"></label>
    <label class="aaf-editor-check"><input type="checkbox" data-link-newtab> Open in new tab</label>
    <label class="aaf-editor-check"><input type="checkbox" data-link-sponsored> Add rel="nofollow sponsored"</label>
@@ -60,7 +60,7 @@ $richTextUploadUrl = $appUrlPath . '/admin/tools/upload-image';
  <div class="aaf-editor-dialog" data-editor-dialog-panel="image" hidden>
   <div class="aaf-editor-dialog-card" role="dialog" aria-modal="true" aria-label="Upload image"><h3>Upload image</h3>
    <label>Image file<input type="file" data-image-file accept="image/jpeg,image/png,image/webp,image/gif"></label>
-   <label>Alternative text (required)<input type="text" data-image-alt maxlength="250" required></label>
+   <label>Alternative text (required)<input type="text" data-image-alt maxlength="250"></label>
    <label>Caption (optional)<input type="text" data-image-caption maxlength="250"></label>
    <p class="aaf-editor-dialog-help">Images are validated and converted to WebP before storage.</p>
    <div class="aaf-editor-dialog-actions"><button type="button" data-dialog-cancel>Cancel</button><button type="button" data-image-upload>Upload & insert</button></div>
