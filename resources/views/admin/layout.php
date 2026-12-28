@@ -622,7 +622,7 @@ $renderNavIcon = static function (string $name): string {
                     <span class="quick-label">Theme</span>
                 </button>
                 <?php if ($layoutHasPermission('diagnostics.view')): ?>
-                    <a class="topbar-btn" href="/admin/diagnostics"><span class="quick-label">System status</span></a>
+                    <a class="topbar-btn" href="/admin/maintenance-mode"><span class="quick-label">Maintenance</span></a>
                 <?php endif; ?>
                 <?php if ($layoutHasPermission('backups.view')): ?>
                     <a class="topbar-btn" href="/admin/backups"><span class="quick-label">Create backup</span></a>
