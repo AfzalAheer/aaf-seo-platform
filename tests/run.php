@@ -1880,7 +1880,7 @@ $check('Add-on tool ownership is tracked in an additive migration', str_contains
 
 
 $toolHelpHtml = App\Services\ToolContentSanitizer::sanitize('<h2>How it works</h2><p>Helpful <strong>details</strong>.</p><script>alert(1)</script><a href="javascript:alert(1)">unsafe</a><a href="https://example.com">safe link</a>');
-$check('Tool About content preserves semantic HTML while stripping scripts and unsafe links', str_contains($toolHelpHtml, '<h2>How it works</h2>')
+$check('Tool About content preserves semantic HTML while stripping scripts and unsafe links', preg_match('/<h2\\b[^>]*>How it works<\\/h2>/i', $toolHelpHtml) === 1
     && str_contains($toolHelpHtml, '<strong>details</strong>')
     && !str_contains($toolHelpHtml, '<script')
     && !str_contains($toolHelpHtml, 'javascript:'));
