@@ -23,7 +23,11 @@ final class AdminAccountController extends AdminControllerBase
         $adminAvatarUrl = (string) ($admin['avatar'] ?? '');
         if (!preg_match('~^/uploads/admin-avatars/[a-f0-9]{40}\\.webp$~', $adminAvatarUrl)) {
             $adminAvatarUrl = '';
+        } else {
+            $adminAvatarUrl = self::withApplicationPathPrefix($adminAvatarUrl);
         }
+        $adminBasePath = self::applicationPathPrefix();
+        $adminPath = static fn(string $path): string => $adminBasePath . $path;
 
         $page = max(1, (int) $request->query('page', 1));
         $tab = (string) $request->query('tab', 'overview');
@@ -151,7 +155,8 @@ final class AdminAccountController extends AdminControllerBase
         $info = @getimagesize((string) $file['tmp_name']);
         if (!is_array($info) || !isset($info['mime'], $info[0], $info[1])
             || (int) $info[0] < 1 || (int) $info[1] < 1
-            || (int) $info[0] > 3000 || (int) $info[1] > 3000) {
+            || (int) $info[0] > 4096 || (int) $info[1] > 4096
+            || ((int) $info[0] * (int) $info[1]) > 4_000_000) {
             return $this->accountError('The uploaded file is not a supported image.', 'avatar');
         }
         $mime = (string) $info['mime'];
@@ -166,13 +171,41 @@ final class AdminAccountController extends AdminControllerBase
         }
 
         $basePath = dirname(__DIR__, 3);
-        $directory = $basePath . '/public/uploads/admin-avatars';
-        if (!is_dir($directory) && !@mkdir($directory, 0750, true) && !is_dir($directory)) {
+        $publicPath = $basePath . '/public';
+        $publicRoot = realpath($publicPath);
+        if ($publicRoot === false || is_link($publicPath)) {
             imagedestroy($image);
             return $this->accountError('Avatar storage is unavailable.', 'avatar');
         }
-        $filename = bin2hex(random_bytes(20)) . '.webp';
+        $uploadsPath = $publicRoot . '/uploads';
+        $directory = $uploadsPath . '/admin-avatars';
+        foreach ([$uploadsPath, $directory] as $storagePath) {
+            if (is_link($storagePath)) {
+                imagedestroy($image);
+                return $this->accountError('Avatar storage path is not trusted.', 'avatar');
+            }
+            if (!is_dir($storagePath) && !@mkdir($storagePath, 0750) && !is_dir($storagePath)) {
+                imagedestroy($image);
+                return $this->accountError('Avatar storage is unavailable.', 'avatar');
+            }
+            $resolvedStoragePath = realpath($storagePath);
+            if ($resolvedStoragePath === false || $resolvedStoragePath !== $storagePath || is_link($storagePath)) {
+                imagedestroy($image);
+                return $this->accountError('Avatar storage path is not trusted.', 'avatar');
+            }
+        }
+        try {
+            $filename = bin2hex(random_bytes(20)) . '.webp';
+        } catch (Throwable $exception) {
+            imagedestroy($image);
+            error_log('[AAF admin account] Avatar filename generation failed: ' . $exception->getMessage());
+            return $this->accountError('Unable to prepare this image. Please try again.', 'avatar');
+        }
         $destination = $directory . '/' . $filename;
+        if (file_exists($destination) || is_link($destination)) {
+            imagedestroy($image);
+            return $this->accountError('Unable to prepare this image. Please try again.', 'avatar');
+        }
         $sourceWidth = imagesx($image);
         $sourceHeight = imagesy($image);
         $scale = min(1, 512 / max($sourceWidth, $sourceHeight));
@@ -195,14 +228,31 @@ final class AdminAccountController extends AdminControllerBase
             return $this->accountError('Unable to process this image.', 'avatar');
         }
 
-        $old = $this->pdo->prepare('SELECT avatar FROM users WHERE id = ? LIMIT 1');
-        $old->execute([(int) ($_SESSION['aaf_user_id'] ?? 0)]);
-        $oldPath = (string) ($old->fetchColumn() ?: '');
-        $this->pdo->prepare('UPDATE users SET avatar = ? WHERE id = ?')->execute(['/uploads/admin-avatars/' . $filename, (int) $_SESSION['aaf_user_id']]);
-        if (preg_match('~^/uploads/admin-avatars/[a-f0-9]{40}\.webp$~', $oldPath)) {
-            @unlink($basePath . '/public' . $oldPath);
+        $adminId = (int) ($_SESSION['aaf_user_id'] ?? 0);
+        try {
+            $old = $this->pdo->prepare('SELECT avatar FROM users WHERE id = ? LIMIT 1');
+            $old->execute([$adminId]);
+            $oldPath = (string) ($old->fetchColumn() ?: '');
+            $this->pdo->beginTransaction();
+            $this->pdo->prepare('UPDATE users SET avatar = ? WHERE id = ?')->execute(['/uploads/admin-avatars/' . $filename, $adminId]);
+            $this->audit('update_avatar', 'admin_account', $adminId);
+            $this->pdo->commit();
+        } catch (Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            if (is_file($destination) && !is_link($destination)) {
+                @unlink($destination);
+            }
+            error_log('[AAF admin account] Avatar update failed: ' . $exception->getMessage());
+            return $this->accountError('Unable to save this avatar. Please try again.', 'avatar');
         }
-        $this->audit('update_avatar', 'admin_account', (int) $_SESSION['aaf_user_id']);
+        if (preg_match('~^/uploads/admin-avatars/([a-f0-9]{40})\\.webp$~', $oldPath, $oldMatch)) {
+            $oldFile = $directory . '/' . $oldMatch[1] . '.webp';
+            if (is_file($oldFile) && !is_link($oldFile)) {
+                @unlink($oldFile);
+            }
+        }
         $_SESSION['_admin_account_notice'] = 'Profile avatar updated successfully.';
         return $this->redirectToTab('avatar');
     }
@@ -215,11 +265,33 @@ final class AdminAccountController extends AdminControllerBase
 
     private function redirectToTab(string $tab): Response
     {
-        return (new Response())->header('Location', '/admin/account?tab=' . rawurlencode($tab))->status(303)->body('');
+        return (new Response())->header('Location', self::withApplicationPathPrefix('/admin/account?tab=' . rawurlencode($tab)))->status(303)->body('');
     }
 
     private function redirectToOverview(): Response
     {
-        return (new Response())->header('Location', '/admin/account')->status(303)->body('');
+        return (new Response())->header('Location', self::withApplicationPathPrefix('/admin/account'))->status(303)->body('');
+    }
+
+    private static function applicationPathPrefix(): string
+    {
+        $appUrl = trim((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')));
+        $path = parse_url($appUrl, PHP_URL_PATH);
+        if (!is_string($path) || $path === '' || $path === '/') {
+            return '';
+        }
+        $segments = explode('/', trim($path, '/'));
+        foreach ($segments as $segment) {
+            if ($segment === '' || $segment === '.' || $segment === '..'
+                || preg_match('/^[A-Za-z0-9._~-]+$/D', $segment) !== 1) {
+                return '';
+            }
+        }
+        return '/' . implode('/', $segments);
+    }
+
+    private static function withApplicationPathPrefix(string $path): string
+    {
+        return self::applicationPathPrefix() . '/' . ltrim($path, '/');
     }
 }
