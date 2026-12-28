@@ -158,7 +158,6 @@ $router->post('/admin/localization/string/remove', static fn(): Response => (new
 $router->post('/admin/ip-access/add', static fn(): Response => (new IpDenylistController($connection, $security))->add(Request::fromGlobals()));
 $router->post('/admin/ip-access/remove', static fn(): Response => (new IpDenylistController($connection, $security))->remove(Request::fromGlobals()));
 $router->post('/admin/maintenance-mode/save', static fn(): Response => (new OperationsController($connection, $security))->saveMaintenance(Request::fromGlobals()));
-$router->post('/admin/recovery', static fn(): Response => (new OperationsController($connection, $security))->recovery(Request::fromGlobals()));
 $router->get('/admin/integrity/build', static fn(): Response => (new Response())->json(['status' => 'Use POST /admin/integrity/build']));
 $router->post('/admin/integrity/build', static function () use ($basePath): Response {
     $files = (new \AAF\Diagnostics\FileIntegrityMonitor())->build($basePath, $basePath . '/storage/integrity.json');
