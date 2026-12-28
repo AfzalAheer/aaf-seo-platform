@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\\Services;
+namespace App\Services;
 
 /**
  * Reads the administrator-managed, privacy-safe public ad-block notice.
