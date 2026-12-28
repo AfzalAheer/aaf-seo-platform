@@ -190,17 +190,31 @@ $pipeline->use(static function (Request $request, callable $next) use ($basePath
         return $next($request);
     }
 
-    $maintenance = is_file($basePath . '/storage/maintenance.lock');
-    $recovery = is_file($basePath . '/storage/recovery.lock');
-    if (!$maintenance && !$recovery) {
+    $maintenancePath = $basePath . '/storage/maintenance.lock';
+    $maintenance = is_file($maintenancePath);
+    if (!$maintenance) {
         return $next($request);
     }
 
+    $message = 'We expect to be back within the hour. Sorry for the inconvenience.';
+    if ($maintenance) {
+        $state = json_decode((string) @file_get_contents($maintenancePath), true);
+        if (is_array($state) && isset($state['message']) && is_string($state['message'])) {
+            $candidate = trim($state['message']);
+            if ($candidate !== '') {
+                $message = $candidate;
+            }
+        }
+    }
+    $safeMessage = htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $body = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Maintenance Mode</title></head><body><main style="max-width:640px;margin:12vh auto;padding:32px;font:16px/1.6 system-ui,sans-serif"><h1>We will be back shortly</h1><p>' . nl2br($safeMessage, false) . '</p></main></body></html>';
+
     return (new Response())
         ->status(503)
+        ->header('Cache-Control', 'no-store, no-cache, must-revalidate')
         ->header('Content-Type', 'text/html; charset=utf-8')
         ->header('Retry-After', '300')
-        ->body('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Temporarily unavailable</title><main style="max-width:640px;margin:12vh auto;padding:32px;font:16px/1.6 system-ui,sans-serif"><h1>We will be back shortly</h1><p>The website is temporarily unavailable while scheduled service work is being completed. Please try again soon.</p></main></html>');
+        ->body($body);
 });
 
 $pipeline->use(new \AAF\Security\CsrfMiddleware($security));

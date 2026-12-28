@@ -2518,7 +2518,7 @@ $check(
 
 $operationsControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/OperationsController.php');
 $adminRoutesSource = (string) file_get_contents($root . '/routes/admin.php');
-$diagnosticsViewSource = (string) file_get_contents($root . '/resources/views/admin/diagnostics.php');
+$maintenanceViewSource = (string) file_get_contents($root . '/resources/views/admin/maintenance-mode.php');
 $check(
     'Operational controls use a dedicated controller with CSRF validation, atomic state writes, and audit events',
     str_contains($operationsControllerSource, 'verifyCsrf')
@@ -2526,16 +2526,21 @@ $check(
         && str_contains($operationsControllerSource, 'rename($temporary, $target)')
         && str_contains($operationsControllerSource, '$this->audit')
         && str_contains($adminRoutesSource, 'OperationsController')
-        && str_contains($diagnosticsViewSource, 'Enable maintenance')
-        && str_contains($diagnosticsViewSource, 'Enable recovery')
+        && str_contains($maintenanceViewSource, 'maintenance_message')
+        && str_contains($maintenanceViewSource, 'Save Settings')
+        && !str_contains($maintenanceViewSource, 'recovery')
+        && AAF\Security\AdminPermissionMap::resolve('GET', '/admin/maintenance-mode') === 'diagnostics.view'
+        && AAF\Security\AdminPermissionMap::resolve('POST', '/admin/maintenance-mode/save') === 'system.maintenance.manage'
+        && str_contains($operationsControllerSource, 'maintenance_message')
+        && !str_contains($operationsControllerSource, 'recovery.lock')
 );
 
 
 $publicEntrySource = (string) file_get_contents($root . '/public/index.php');
 $check(
-    'Maintenance and recovery locks return 503 for public traffic while preserving administrator access',
-    str_contains($publicEntrySource, 'is_file($basePath . \'/storage/maintenance.lock\')')
-        && str_contains($publicEntrySource, 'is_file($basePath . \'/storage/recovery.lock\')')
+    'Maintenance mode returns 503 for public traffic while preserving administrator access',
+    str_contains($publicEntrySource, '$maintenance = is_file($maintenancePath)')
+        && str_contains($publicEntrySource, 'nl2br($safeMessage, false)')
         && str_contains($publicEntrySource, 'str_starts_with($request->path(), \'/admin\')')
         && str_contains($publicEntrySource, "->status(503)")
         && str_contains($publicEntrySource, "Retry-After")

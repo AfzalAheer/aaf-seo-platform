@@ -17,7 +17,6 @@ use App\Controllers\Admin\BackupController;
 use App\Controllers\Admin\BlogCmsController;
 use App\Controllers\Admin\CacheController;
 use App\Controllers\Admin\CategoriesController;
-use App\Controllers\Admin\DiagnosticsController;
 use App\Controllers\Admin\LicenseController;
 use App\Controllers\Admin\IpDenylistController;
 use App\Controllers\Admin\LogsController;
@@ -140,7 +139,7 @@ $router->post('/admin/blog/tag/save', static fn(): Response => (new BlogCmsContr
 $router->post('/admin/blog/tag/delete', static fn(): Response => (new BlogCmsController($connection, $security))->tagDelete(Request::fromGlobals()));
 
 // Diagnostics, Maintenance, Integrity & Snapshot Updates
-$router->get('/admin/diagnostics', static fn(): Response => (new DiagnosticsController($connection, $security))->index(Request::fromGlobals()));
+$router->get('/admin/maintenance-mode', static fn(): Response => (new OperationsController($connection, $security))->index(Request::fromGlobals()));
 $router->get('/admin/miscellaneous', static fn(): Response => (new MiscellaneousController($connection, $security))->index(Request::fromGlobals()));
 $router->get('/admin/adblock-diagnostics', static fn(): Response => (new AdblockDiagnosticsController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/adblock-detection/save', static fn(): Response => (new AdblockDiagnosticsController($connection, $security))->save(Request::fromGlobals()));
@@ -158,8 +157,7 @@ $router->post('/admin/localization/string/save', static fn(): Response => (new L
 $router->post('/admin/localization/string/remove', static fn(): Response => (new LocalizationController($connection, $security))->removeString(Request::fromGlobals()));
 $router->post('/admin/ip-access/add', static fn(): Response => (new IpDenylistController($connection, $security))->add(Request::fromGlobals()));
 $router->post('/admin/ip-access/remove', static fn(): Response => (new IpDenylistController($connection, $security))->remove(Request::fromGlobals()));
-$router->post('/admin/maintenance', static fn(): Response => (new OperationsController($connection, $security))->maintenance(Request::fromGlobals()));
-$router->post('/admin/recovery', static fn(): Response => (new OperationsController($connection, $security))->recovery(Request::fromGlobals()));
+$router->post('/admin/maintenance-mode/save', static fn(): Response => (new OperationsController($connection, $security))->saveMaintenance(Request::fromGlobals()));
 $router->get('/admin/integrity/build', static fn(): Response => (new Response())->json(['status' => 'Use POST /admin/integrity/build']));
 $router->post('/admin/integrity/build', static function () use ($basePath): Response {
     $files = (new \AAF\Diagnostics\FileIntegrityMonitor())->build($basePath, $basePath . '/storage/integrity.json');

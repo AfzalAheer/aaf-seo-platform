@@ -41,7 +41,7 @@ $menuItems = [
         'children' => [
             ['key' => 'basic-settings', 'label' => 'Basic Settings', 'href' => '/admin/basic-settings', 'permission' => 'settings.view'],
             ['key' => 'settings', 'label' => 'Settings Registry', 'href' => '/admin/settings', 'permission' => 'settings.view'],
-            ['key' => 'diagnostics', 'label' => 'Maintenance & System Health', 'href' => '/admin/diagnostics', 'permission' => 'diagnostics.view'],
+            ['key' => 'maintenance-mode', 'label' => 'Maintenance Mode', 'href' => '/admin/maintenance-mode', 'permission' => 'diagnostics.view'],
             ['key' => 'adblock-diagnostics', 'label' => 'Ad Delivery Diagnostics', 'href' => '/admin/adblock-diagnostics', 'permission' => 'diagnostics.view'],
             ['key' => 'ip-denylist', 'label' => 'IP Access Rules', 'href' => '/admin/ip-access', 'permission' => 'security.ip.view'],
             ['key' => 'localization', 'label' => 'Language Catalog', 'href' => '/admin/localization', 'permission' => 'localization.view'],
@@ -622,7 +622,7 @@ $renderNavIcon = static function (string $name): string {
                     <span class="quick-label">Theme</span>
                 </button>
                 <?php if ($layoutHasPermission('diagnostics.view')): ?>
-                    <a class="topbar-btn" href="/admin/diagnostics"><span class="quick-label">System status</span></a>
+                    <a class="topbar-btn" href="/admin/maintenance-mode"><span class="quick-label">Maintenance</span></a>
                 <?php endif; ?>
                 <?php if ($layoutHasPermission('backups.view')): ?>
                     <a class="topbar-btn" href="/admin/backups"><span class="quick-label">Create backup</span></a>
