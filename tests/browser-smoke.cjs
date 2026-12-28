@@ -303,6 +303,17 @@ const { chromium } = require('playwright');
       record(await page.locator('#aaf-adblock-notice').isHidden(),
         'Dismissed ad-block notice reappeared on another page in the same browser session.');
 
+      // Turning the feature off must remove the public notice on a fresh page load.
+      await page.goto(baseURL + '/admin/adblock-diagnostics', { waitUntil: 'networkidle' });
+      const disableAdblockForm = page.locator('form[action="/admin/adblock-detection/save"]');
+      await disableAdblockForm.locator('input[name="enabled"]').uncheck();
+      await disableAdblockForm.getByRole('button', { name: 'Save Adblock Settings' }).click();
+      await page.waitForURL('**/admin/adblock-diagnostics', { timeout: 10000 });
+      await page.evaluate(() => window.sessionStorage.clear());
+      await page.goto(baseURL + '/tools', { waitUntil: 'networkidle' });
+      record(await page.locator('#aaf-adblock-notice').count() === 0,
+        'Public ad-block notice markup remained after the administrator disabled the feature.');
+
       // The dashboard must show the real sign-in event written by AuthController.
       const dashboardResponse = await page.goto(baseURL + '/admin', { waitUntil: 'networkidle' });
       record(!!dashboardResponse && dashboardResponse.status() === 200, 'Super Admin could not open the Admin Dashboard.');
