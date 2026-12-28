@@ -1,6 +1,8 @@
 name: One-time TinyMCE 8 asset extraction
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches:
       - feat/self-hosted-tinymce-8-integration
