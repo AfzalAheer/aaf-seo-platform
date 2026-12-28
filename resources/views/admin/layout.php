@@ -11,17 +11,17 @@ $layoutUser = ['name' => 'Administrator', 'email' => '', 'avatar' => ''];
 try {
     $profileQuery = $this->pdo->prepare('SELECT name, email, avatar FROM users WHERE id = ? LIMIT 1');
     $profileQuery->execute([(int) ($_SESSION['aaf_user_id'] ?? 0)]);
-    $profile = $profileQuery->fetch(\\PDO::FETCH_ASSOC);
+    $profile = $profileQuery->fetch(\PDO::FETCH_ASSOC);
     if (is_array($profile)) {
         $layoutUser = array_merge($layoutUser, $profile);
     }
-} catch (\\Throwable $exception) {
+} catch (\Throwable $exception) {
     error_log('[AAF admin layout] Profile summary unavailable: ' . $exception->getMessage());
 }
 $layoutUserName = (string) ($layoutUser['name'] ?: 'Administrator');
 $layoutUserInitial = strtoupper(substr($layoutUserName, 0, 1));
 $layoutUserAvatar = (string) ($layoutUser['avatar'] ?? '');
-$layoutUserAvatarSafe = preg_match('~^/uploads/admin-avatars/[a-f0-9]{40}\\.webp$~', $layoutUserAvatar) ? $layoutUserAvatar : '';
+$layoutUserAvatarSafe = preg_match('~^/uploads/admin-avatars/[a-f0-9]{40}\.webp$~', $layoutUserAvatar) ? $layoutUserAvatar : '';
 $layoutPermissions = [];
 try {
     $layoutPermissionQuery = $this->pdo->prepare(
