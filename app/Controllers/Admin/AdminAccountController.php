@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\\Controllers\\Admin;
+namespace App\Controllers\Admin;
 
-use AAF\\Http\\Request;
-use AAF\\Http\\Response;
+use AAF\Http\Request;
+use AAF\Http\Response;
 use Throwable;
 
 /** Self-service account details, password and administrator avatar. */
@@ -16,7 +16,7 @@ final class AdminAccountController extends AdminControllerBase
         $adminId = (int) ($_SESSION['aaf_user_id'] ?? 0);
         $statement = $this->pdo->prepare('SELECT id, name, email, avatar, created_at FROM users WHERE id = ? AND status = ? LIMIT 1');
         $statement->execute([$adminId, 'active']);
-        $admin = $statement->fetch(\\PDO::FETCH_ASSOC);
+        $admin = $statement->fetch(\PDO::FETCH_ASSOC);
         if (!is_array($admin)) {
             return (new Response())->status(404)->body('Administrator account not found.');
         }
@@ -29,7 +29,8 @@ final class AdminAccountController extends AdminControllerBase
         $perPage = 10;
         $history = [];
         $historyTotal = 0;
-        $historyError = false;\n        $lastLoginAt = 'Not available';
+        $historyError = false;
+        $lastLoginAt = 'Not available';
         try {
             $count = $this->pdo->prepare(
                 "SELECT COUNT(DISTINCT e.id) FROM admin_auth_events e
@@ -54,7 +55,7 @@ final class AdminAccountController extends AdminControllerBase
             $lastLogin->execute([$adminId]);
             $lastLoginAt = (string) ($lastLogin->fetchColumn() ?: 'No successful sign-in recorded');
             $rows->execute([$adminId]);
-            $history = $rows->fetchAll(\\PDO::FETCH_ASSOC);
+            $history = $rows->fetchAll(\PDO::FETCH_ASSOC);
         } catch (Throwable $exception) {
             $historyError = true;
             error_log('[AAF admin account] Login history unavailable: ' . $exception->getMessage());
@@ -111,7 +112,7 @@ final class AdminAccountController extends AdminControllerBase
                     : ['cost' => 12];
                 $hash = password_hash($newPassword, $algorithm, $options);
                 if (!is_string($hash)) {
-                    throw new \\RuntimeException('Password hashing failed.');
+                    throw new \RuntimeException('Password hashing failed.');
                 }
                 $update = $this->pdo->prepare('UPDATE users SET name = ?, email = ?, password_hash = ? WHERE id = ?');
                 $update->execute([$name, $email, $hash, $adminId]);
@@ -157,8 +158,8 @@ final class AdminAccountController extends AdminControllerBase
             'image/gif' => @imagecreatefromgif((string) $file['tmp_name']),
             default => false,
         };
-        if (!$image instanceof \\GdImage || !function_exists('imagewebp')) {
-            if ($image instanceof \\GdImage) imagedestroy($image);
+        if (!$image instanceof \GdImage || !function_exists('imagewebp')) {
+            if ($image instanceof \GdImage) imagedestroy($image);
             return $this->accountError('Image processing is unavailable or the image format is unsupported.', 'avatar');
         }
 
@@ -181,7 +182,7 @@ final class AdminAccountController extends AdminControllerBase
         $old->execute([(int) ($_SESSION['aaf_user_id'] ?? 0)]);
         $oldPath = (string) ($old->fetchColumn() ?: '');
         $this->pdo->prepare('UPDATE users SET avatar = ? WHERE id = ?')->execute(['/uploads/admin-avatars/' . $filename, (int) $_SESSION['aaf_user_id']]);
-        if (preg_match('~^/uploads/admin-avatars/[a-f0-9]{40}\\.webp$~', $oldPath)) {
+        if (preg_match('~^/uploads/admin-avatars/[a-f0-9]{40}\.webp$~', $oldPath)) {
             @unlink($basePath . '/public' . $oldPath);
         }
         $this->audit('update_avatar', 'admin_account', (int) $_SESSION['aaf_user_id']);
