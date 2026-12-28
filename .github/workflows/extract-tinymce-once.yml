@@ -32,10 +32,10 @@ jobs:
           destination = Path("public/assets/vendor/tinymce")
           destination.mkdir(parents=True, exist_ok=True)
           with ZipFile(archive) as zf:
-              candidates = [n for n in zf.namelist() if n.rstrip("/").endswith("tinymce/js/tinymce")]
+              names = zf.namelist()\n              candidates = [n for n in names if n.rstrip("/").endswith("tinymce.min.js")]\n              if not candidates:\n                  print("ZIP entries sample:", names[:80])
               if not candidates:
                   raise SystemExit("Archive does not contain tinymce/js/tinymce")
-              prefix = candidates[0].rstrip("/") + "/"
+              prefix = candidates[0].rsplit("/", 1)[0] + "/"
               members = [n for n in zf.namelist() if n.startswith(prefix) and not n.endswith("/")]
               if not members:
                   raise SystemExit("TinyMCE source directory is empty")
