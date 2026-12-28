@@ -54,7 +54,7 @@ $content=<<<'HTML'
       const showAvatar = value => {
         if (typeof value !== 'string' || !value.startsWith('/uploads/user-avatars/')) return;
         const filename = value.split('/').pop();
-        if (!/^[a-f0-9]{40}\\.webp$/.test(filename)) return;
+        if (!/^[a-f0-9]{40}\.webp$/.test(filename)) return;
         preview.src = value;
         preview.hidden = false;
         fallback.hidden = true;
