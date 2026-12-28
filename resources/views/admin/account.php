@@ -41,7 +41,7 @@
             <dt>Admin Email</dt><dd><?= htmlspecialchars((string) $admin['email'], ENT_QUOTES, 'UTF-8') ?></dd>
             <dt>Registration Date</dt><dd><?= htmlspecialchars((string) ($admin['created_at'] ?? 'Not available'), ENT_QUOTES, 'UTF-8') ?> UTC</dd>
             <dt>Registration IP</dt><dd>Not retained for privacy</dd>
-            <dt>Last Login</dt><dd><?= htmlspecialchars((string) ($history[0]['occurred_at'] ?? 'No sign-in event recorded'), ENT_QUOTES, 'UTF-8') ?> UTC</dd>
+            <dt>Last Login</dt><dd><?= htmlspecialchars((string) $lastLoginAt, ENT_QUOTES, 'UTF-8') ?> UTC</dd>
             <dt>Last Login Source</dt><dd>Protected fingerprint (not a raw IP)</dd>
         </dl>
         <p style="margin:18px 0 0"><a class="button" href="/admin/account?tab=credentials">Edit account details</a></p>
