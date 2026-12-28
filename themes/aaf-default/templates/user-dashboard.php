@@ -52,7 +52,7 @@ $content=<<<'HTML'
       const status = document.getElementById('customer-avatar-status');
       if (!form || !file || !preview || !fallback || !status) return;
       const showAvatar = value => {
-        if (typeof value !== 'string' || !/^\\/uploads\\/user-avatars\\/[a-f0-9]{40}\\.webp$/.test(value)) return;
+        if (typeof value !== 'string' || !/^\/uploads\/user-avatars\\/[a-f0-9]{40}\.webp$/.test(value)) return;
         preview.src = value;
         preview.hidden = false;
         fallback.hidden = true;
@@ -64,7 +64,7 @@ $content=<<<'HTML'
       file.addEventListener('change', () => {
         const selected = file.files && file.files[0];
         if (!selected) return;
-        if (!/^image\\/(jpeg|png|webp|gif)$/.test(selected.type) || selected.size > 2 * 1024 * 1024) {
+        if (!/^image\/(jpeg|png|webp|gif)$/.test(selected.type) || selected.size > 2 * 1024 * 1024) {
           file.value = '';
           status.textContent = 'Choose a supported image up to 2 MB.';
           return;
