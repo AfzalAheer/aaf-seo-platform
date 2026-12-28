@@ -23,9 +23,9 @@
 @media(max-width:760px){.account-grid{grid-template-columns:1fr}.account-card{padding:15px}.account-fields{grid-template-columns:115px minmax(0,1fr)}.account-table{min-width:620px}}
 </style>
 <nav class="account-tabs" aria-label="Administrator account sections">
-    <a class="<?= $tab === 'overview' ? 'active' : '' ?>" href="/admin/account">Overview</a>
-    <a class="<?= $tab === 'credentials' ? 'active' : '' ?>" href="/admin/account?tab=credentials">Change Username / Password</a>
-    <a class="<?= $tab === 'avatar' ? 'active' : '' ?>" href="/admin/account?tab=avatar">Avatar</a>
+    <a class="<?= $tab === 'overview' ? 'active' : '' ?>" href="<?= htmlspecialchars($adminPath("/admin/account"), ENT_QUOTES, "UTF-8") ?>">Overview</a>
+    <a class="<?= $tab === 'credentials' ? 'active' : '' ?>" href="<?= htmlspecialchars($adminPath("/admin/account?tab=credentials"), ENT_QUOTES, "UTF-8") ?>">Change Username / Password</a>
+    <a class="<?= $tab === 'avatar' ? 'active' : '' ?>" href="<?= htmlspecialchars($adminPath("/admin/account?tab=avatar"), ENT_QUOTES, "UTF-8") ?>">Avatar</a>
 </nav>
 
 <?php if ($tab === 'overview'): ?>
@@ -44,12 +44,12 @@
             <dt>Last Login</dt><dd><?= htmlspecialchars((string) $lastLoginAt, ENT_QUOTES, 'UTF-8') ?> UTC</dd>
             <dt>Last Login Source</dt><dd>Protected fingerprint (not a raw IP)</dd>
         </dl>
-        <p style="margin:18px 0 0"><a class="button" href="/admin/account?tab=credentials">Edit account details</a></p>
+        <p style="margin:18px 0 0"><a class="button" href="<?= htmlspecialchars($adminPath("/admin/account?tab=credentials"), ENT_QUOTES, "UTF-8") ?>">Edit account details</a></p>
     </article>
     <article class="account-card">
         <h2 style="margin:0 0 12px;font-size:16px">Account Security</h2>
         <p class="muted" style="font-size:13px;line-height:1.65">Login history stores privacy-minimized authentication metadata. Raw IP addresses and full browser user-agent strings are not displayed on this page.</p>
-        <p style="margin:14px 0 0"><a class="button secondary" href="/admin/account?tab=avatar">Update profile avatar</a></p>
+        <p style="margin:14px 0 0"><a class="button secondary" href="<?= htmlspecialchars($adminPath("/admin/account?tab=avatar"), ENT_QUOTES, "UTF-8") ?>">Update profile avatar</a></p>
     </article>
 </div>
 <section class="account-card" style="margin-top:18px">
@@ -61,12 +61,12 @@
         <tr><td><?= htmlspecialchars(match ((string) $event['event_type']) {'login_success' => 'Successful sign-in','login_failure' => 'Failed sign-in','mfa_failure' => 'MFA verification failed','logout' => 'Signed out',default => 'Authentication event'}, ENT_QUOTES, 'UTF-8') ?></td><td><?= htmlspecialchars((string) $event['auth_method'], ENT_QUOTES, 'UTF-8') ?></td><td><?= htmlspecialchars((string) ($event['browser_family'] ?: 'Unknown'), ENT_QUOTES, 'UTF-8') ?></td><td><?= htmlspecialchars((string) $event['occurred_at'], ENT_QUOTES, 'UTF-8') ?></td></tr>
     <?php endforeach; endif; ?>
     </tbody></table></div>
-    <div class="account-pagination"><span>Page <?= $page ?> of <?= $pages ?></span><div><a href="/admin/account?page=<?= max(1, $page - 1) ?>" aria-disabled="<?= $page <= 1 ? 'true' : 'false' ?>">Previous</a> <a href="/admin/account?page=<?= min($pages, $page + 1) ?>" aria-disabled="<?= $page >= $pages ? 'true' : 'false' ?>">Next</a></div></div>
+    <div class="account-pagination"><span>Page <?= $page ?> of <?= $pages ?></span><div><a href="<?= htmlspecialchars($adminPath("/admin/account?page=" . max(1, $page - 1)), ENT_QUOTES, "UTF-8") ?>" aria-disabled="<?= $page <= 1 ? 'true' : 'false' ?>">Previous</a> <a href="<?= htmlspecialchars($adminPath("/admin/account?page=" . min($pages, $page + 1)), ENT_QUOTES, "UTF-8") ?>" aria-disabled="<?= $page >= $pages ? 'true' : 'false' ?>">Next</a></div></div>
 </section>
 <?php elseif ($tab === 'credentials'): ?>
 <section class="account-card">
     <h2 style="margin:0 0 16px;font-size:17px">Change Username / Password</h2>
-    <form class="account-form" method="post" action="/admin/account/credentials">
+    <form class="account-form" method="post" action="<?= htmlspecialchars($adminPath("/admin/account/credentials"), ENT_QUOTES, "UTF-8") ?>">
         <input type="hidden" name="_csrf" value="<?= $csrf ?>">
         <label>Admin Email / Login ID<input type="email" name="email" maxlength="190" required autocomplete="username" value="<?= htmlspecialchars((string) $admin['email'], ENT_QUOTES, 'UTF-8') ?>"></label>
         <label>Admin Name<input type="text" name="name" maxlength="150" required autocomplete="name" value="<?= htmlspecialchars((string) $admin['name'], ENT_QUOTES, 'UTF-8') ?>"></label>
@@ -81,10 +81,10 @@
     <h2 style="margin:0 0 8px;font-size:17px">Profile Avatar</h2>
     <p class="muted" style="font-size:13px">Upload JPG, PNG, WebP or GIF. Images are re-encoded to WebP. Maximum upload size: 2 MB.</p>
     <div class="account-profile" style="margin:18px 0">
-        <?php if (!empty($admin['avatar'])): ?><img class="account-avatar" src="<?= htmlspecialchars((string) $admin['avatar'], ENT_QUOTES, 'UTF-8') ?>" alt="Current administrator avatar"><?php else: ?><div class="account-avatar" aria-hidden="true" style="display:grid;place-items:center;font-size:28px;font-weight:800;color:var(--brand)"><?= htmlspecialchars(strtoupper(substr((string) $admin['name'], 0, 1)), ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
+        <?php if (!empty($admin['avatar'])): ?><img class="account-avatar" src="<?= htmlspecialchars($adminAvatarUrl, ENT_QUOTES, "UTF-8") ?>" alt="Current administrator avatar"><?php else: ?><div class="account-avatar" aria-hidden="true" style="display:grid;place-items:center;font-size:28px;font-weight:800;color:var(--brand)"><?= htmlspecialchars(strtoupper(substr((string) $admin['name'], 0, 1)), ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
         <strong><?= htmlspecialchars((string) $admin['name'], ENT_QUOTES, 'UTF-8') ?></strong>
     </div>
-    <form class="account-form" method="post" action="/admin/account/avatar" enctype="multipart/form-data">
+    <form class="account-form" method="post" action="<?= htmlspecialchars($adminPath("/admin/account/avatar"), ENT_QUOTES, "UTF-8") ?>" enctype="multipart/form-data">
         <input type="hidden" name="_csrf" value="<?= $csrf ?>">
         <label>Select image to upload<input type="file" name="avatar" accept="image/jpeg,image/png,image/webp,image/gif" required></label>
         <button class="primary" type="submit">Upload Avatar</button>
