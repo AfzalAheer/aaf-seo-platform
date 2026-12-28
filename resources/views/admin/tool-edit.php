@@ -1,4 +1,4 @@
-<style>
+<style nonce="<?= htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
 .tool-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .tool-editor .field{min-width:0}.tool-editor .wide{grid-column:1/-1}
 .tool-editor input,.tool-editor select,.tool-editor textarea{width:100%;max-width:100%}
