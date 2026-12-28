@@ -137,12 +137,27 @@ if ($themeSections !== []) {
         error_log('[AAF theme builder] ' . $exception->getMessage());
     }
 }
+$siteName = trim((string) ($siteSettings['site_name'] ?? '')) ?: 'AAF Platform';
+$siteTitle = trim((string) ($siteSettings['title'] ?? '')) ?: (string) ($title ?? 'Home');
+$siteDescription = trim((string) ($siteSettings['description'] ?? ''))
+    ?: $siteName . ' offers accessible online SEO, text, developer, image, and calculator tools.';
+$siteKeywords = trim((string) ($siteSettings['keywords'] ?? ''));
+$socialLinks = \App\Services\SiteSettingsRepository::socialLinks(is_array($siteSettings ?? null) ? $siteSettings : []);
 $schema = [
     '@context' => 'https://schema.org',
     '@type' => 'WebApplication',
-    'name' => 'AAF Platform',
+    'name' => $siteName,
     'applicationCategory' => 'BusinessApplication',
     'operatingSystem' => 'Any',
-    'description' => 'Accessible online SEO, text, developer, image, and calculator tools.'
+    'description' => $siteDescription,
 ];
-echo aaf_default_layout($title ?? 'Home', $content, 'AAF Platform offers 32 accessible online SEO, text, developer, image, and calculator tools.', $schema);
+echo aaf_default_layout($siteTitle, $content, $siteDescription, $schema, [
+    'keywords' => $siteKeywords,
+    'site_name' => $siteName,
+    'social_links' => $socialLinks,
+    'email' => (string) ($siteSettings['email'] ?? ''),
+    'copyright' => (string) ($siteSettings['copyright'] ?? ''),
+    'google_analytics_id' => (string) ($siteSettings['google_analytics_id'] ?? ''),
+    'force_https' => (string) ($siteSettings['force_https'] ?? '0'),
+    'force_www' => (string) ($siteSettings['force_www'] ?? '0'),
+]);

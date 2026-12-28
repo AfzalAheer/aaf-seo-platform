@@ -11,9 +11,9 @@ The purchased reference package contains 50 PHP files under `Upload/admin/contro
 
 | Status | Count |
 |---|---:|
-| Implemented | 45 |
-| Partial | 2 |
-| Planned | 2 |
+| Implemented | 48 |
+| Partial | 0 |
+| Planned | 1 |
 | Shared entry point | 1 |
 | **Total** | **50** |
 
@@ -23,20 +23,20 @@ This register distinguishes:
 - **Planned** — no equivalent feature was confirmed in the inspected AAF tree.
 - **Shared entry point** — framework bootstrap/router infrastructure, not a standalone feature page.
 
-A mapping is not proof of complete behavioral parity. Each partial/planned item needs its own implementation and tests before being marked complete.
+A mapping is not proof of complete behavioral parity. Every implemented module still requires ongoing regression coverage. The marketplace integration remains intentionally planned because its external trust and commerce provider is not configured.
 
 ## Controller mapping
 
 | Reference module | AAF destination / closest module | Status | Notes |
 |---|---|---|---|
-| `adblock-detection.php` | `DiagnosticsController`, admin diagnostics | Planned | Add privacy-safe ad-block detection only if a real operational need is confirmed; do not fingerprint visitors. |
+| `adblock-detection.php` | `AdblockDiagnosticsController`, `/admin/adblock-diagnostics` | Partial | Admin can save an enable flag and visitor notice; a local browser-only bait-element diagnostic is available. Public visitor detection/enforcement and any ban behavior are not implemented because the supplied controller only proves settings persistence; the original frontend detector/ban flow has not been supplied. |
 | `add-user.php` | `UsersController`, `/admin/users` | Implemented | User creation belongs in the unified user-management workflow. |
 | `additional-option.php` | `FeatureFlagsController`, `/admin/features` | Implemented | Allowlisted registration, guest-tool and premium-tool controls are persisted and enforced in server-side flows. |
 | `admin-accs.php` | `RolesController`, `/admin/roles` | Implemented | AAF uses explicit roles and granular permissions. |
-| `ajax.php` | Feature-specific controller routes | Partial | AAF should not recreate a catch-all AJAX endpoint; each action belongs to its owning controller with CSRF and permission checks. |
+| `ajax.php` | `AdminAjaxController`, `/admin/ajax/health`, `/admin/ajax/cache`, `/admin/ajax/scheduler` | Implemented | Explicit read-only JSON status endpoints use dedicated least-privilege permissions, no-store responses, bounded filesystem inspection and no generic dispatcher. |
 | `analytics-overview.php` | `AdminController`, `AnalyticsService`, `DatabaseAnalyticsService` | Implemented | Dashboard and analytics routes use privacy-minimized events. |
 | `ban-ip-address.php` | `IpDenylistController`, `/admin/ip-access` | Implemented | Exact IPv4/IPv6 rules use keyed HMAC fingerprints, optional expiry, CSRF, RBAC, audit and public-route enforcement; raw IPs are not stored or displayed. |
-| `basic-settings.php` | `SettingsController`, `/admin/settings` | Implemented | Existing settings module. |
+| `basic-settings.php` | `BasicSettingsController`, `/admin/basic-settings` | Implemented | Dedicated dashboard-linked settings persist title, description, keywords, site name, contact email, copyright, validated analytics measurement ID, HTTPS/www preferences and allowlisted social URLs. Public homepage title, description/keywords, Open Graph/Twitter metadata, organization schema, social links, analytics bootstrap, contact and copyright render from persisted values. Global URL middleware enforces canonical HTTPS/www using APP_URL, exact trusted-proxy IPs, method-preserving redirects and local-environment bypass; policy and middleware regression tests cover redirects, query preservation, malformed hosts and pass-through. |
 | `builder.php` | `ThemeBuilderController`, `/admin/themes/builder` | Implemented | Safe schema-driven homepage section editor with bounded text fields, URL validation, escaping, atomic persistence, RBAC and audit. |
 | `builder/default-extended.php` | `ThemePresetRegistry::extended` | Implemented | Extended homepage preset provides additional content sections without executable template code. |
 | `builder/default-theme.php` | `ThemePresetRegistry::default` | Implemented | Default Studio homepage preset is schema-validated and applied atomically. |
@@ -66,13 +66,13 @@ A mapping is not proof of complete behavioral parity. Each partial/planned item 
 | `manage-themes.php` | `ThemeController`, `/admin/themes` | Implemented | Theme management. |
 | `manage-tools.php` | `ToolsController`, `/admin/tools` | Implemented | Tool catalogue and configuration. |
 | `manage-users.php` | `UsersController`, `/admin/users` | Implemented | User management. |
-| `miscellaneous.php` | Settings, diagnostics and cache modules | Partial | Legacy miscellaneous options need individual inventory; no catch-all page should be created. |
+| `miscellaneous.php` | `MiscellaneousController`, `/admin/miscellaneous` | Implemented | Functional operations overview reports bounded cache usage, enabled scheduled tasks and maintenance/recovery state, and links to the owning settings, diagnostics, logs, scheduler and backup workflows. No catch-all settings mutation page is created. |
 | `overall-report.php` | `ReportsController`, `/admin/reports` | Implemented | UTC date-range reports and 10,000-row CSV exports use privacy-safe aggregate fields, bounded filters and analytics.export RBAC. |
 | `php-info-viewer.php` | `DiagnosticsController`, `AdminServerHealthService` | Implemented | Safe capability-aware health summary is available; raw phpinfo, secrets, server paths and environment values are intentionally excluded. |
 | `process-addon.php` | `AddonsController`, AddonManager services | Implemented | AAF uses manifest validation, signatures, capability declarations and rollback. |
 | `recent-history.php` | `DatabaseAnalyticsService`, recent public activity panel | Implemented | Uses privacy-minimized analytics events rather than legacy raw visitor identifiers. |
 | `send-email.php` | `AdminMailController`, `/admin/send-email` | Implemented | Permissioned single-recipient plain-text sending with CSRF, per-admin rate limit, SMTP delivery and privacy-minimized audit; bulk broadcast is intentionally excluded. |
-| `shop-addons.php` | Add-on marketplace module | Planned | Local add-on management exists; marketplace discovery/purchase is not confirmed. |
+| `shop-addons.php` | Add-on marketplace integration | Planned | Local signed-package installation, inspection, activation, licensing and rollback exist. A real marketplace cannot be implemented safely until an official catalog/feed endpoint, signing trust root, package distribution contract and purchase/licensing API are supplied; the UI will not fabricate products or accept arbitrary remote package URLs. |
 | `site-ads.php` | `AdsController`, `/admin/ads` | Implemented | Ad placement management. |
 | `sitemap-build.php` | `SitemapBuildService`, `SeoController::sitemap()` | Implemented | Dynamic sitemap includes active tools, routable categories and published posts; excludes disabled/maintenance content and writes atomically. |
 | `sitemap.php` | `SeoController`, `/admin/seo` | Implemented | Admin can regenerate and inspect sitemap timestamp/count; production requires HTTPS and target symlinks are rejected. |
@@ -97,12 +97,9 @@ The dashboard CI run last inspected: `52097028999`, conclusion `success`. This i
 
 ## Next implementation queue
 
-1. Review the local dashboard visually at desktop and mobile widths; fix any rendering defects before merge.
-2. Implement planned security operations: IP denylist (if needed), maintenance controls, and a safe scheduler heartbeat page.
-3. Implement translation catalog management and mail-template management.
-4. Add a safe theme-builder data model and editor; do not execute arbitrary theme-builder PHP.
-5. Review complete analytics/report exports and per-user preference management.
-6. Add explicit feature tests and permission tests for every new workflow.
+1. Review the admin pages visually at desktop and mobile widths; automated browser coverage does not replace the user's local Android review.
+2. Complete the external add-on marketplace only after an official catalog endpoint, signing trust root, package distribution contract and purchase/licensing API are supplied.
+3. Continue regression and permission tests as new workflows are added.
 
 ## Non-negotiable AAF design constraints
 

@@ -66,6 +66,7 @@ final class AdminController extends AdminControllerBase
         $canViewAddons = $hasPermission('addons.view');
         $canViewSeo = $hasPermission('seo.view');
         $canViewDiagnostics = $hasPermission('diagnostics.view');
+        $canViewSettings = $hasPermission('settings.view');
         $canViewAds = $hasPermission('ads.view');
         $canViewBlog = $hasPermission('blog.view');
         $canViewAuthHistory = $hasPermission('auth.audit.view');

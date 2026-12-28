@@ -761,6 +761,252 @@ $check('Every declared admin route has an explicit permission mapping', $allAdmi
 $adminBootstrapSource = (string) file_get_contents($root . '/public/index.php');
 $check('Admin middleware fails closed for unmapped routes', str_contains($adminBootstrapSource, 'Administrative permission is not configured'));
 
+$miscControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/MiscellaneousController.php');
+$ajaxControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AdminAjaxController.php');
+$adblockControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AdblockDiagnosticsController.php');
+$adblockViewSource = (string) file_get_contents($root . '/resources/views/admin/adblock-detection.php');
+$permissionMapSource = (string) file_get_contents($root . '/core/Security/AdminPermissionMap.php');
+$check(
+    'Administrative utilities expose explicit, least-privilege JSON endpoints and a working operations overview',
+    AAF\Security\AdminPermissionMap::resolve('GET', '/admin/miscellaneous') === 'diagnostics.view'
+        && AAF\Security\AdminPermissionMap::resolve('GET', '/admin/ajax/health') === 'diagnostics.view'
+        && AAF\Security\AdminPermissionMap::resolve('GET', '/admin/ajax/cache') === 'cache.view'
+        && AAF\Security\AdminPermissionMap::resolve('GET', '/admin/ajax/scheduler') === 'scheduler.view'
+        && str_contains($miscControllerSource, 'scheduled_tasks')
+        && str_contains($miscControllerSource, '/admin/cache')
+        && str_contains($ajaxControllerSource, 'SELECT 1')
+        && str_contains($ajaxControllerSource, 'Cache-Control')
+);
+$check(
+    'Ad delivery diagnostics are browser-local and do not transmit or persist visitor detection data',
+    AAF\Security\AdminPermissionMap::resolve('GET', '/admin/adblock-diagnostics') === 'diagnostics.view'
+        && str_contains($adblockViewSource, 'getComputedStyle')
+        && !str_contains($adblockControllerSource, 'fetch(')
+        && !str_contains($adblockControllerSource, 'localStorage')
+        && !str_contains($adblockControllerSource, 'sessionStorage')
+        && str_contains($permissionMapSource, "'GET /admin/adblock-diagnostics' => 'diagnostics.view'")
+);
+
+$basicSettingsControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/BasicSettingsController.php');
+$basicSettingsViewSource = (string) file_get_contents($root . '/resources/views/admin/basic-settings.php');
+$dashboardViewSource = (string) file_get_contents($root . '/resources/views/admin/dashboard.php');
+$check(
+    'Basic site settings are dashboard-linked, permission-mapped, CSRF-protected and stored by a dedicated settings group',
+    AAF\Security\AdminPermissionMap::resolve('GET', '/admin/basic-settings') === 'settings.view'
+        && AAF\Security\AdminPermissionMap::resolve('POST', '/admin/basic-settings/save') === 'settings.manage'
+        && str_contains($basicSettingsControllerSource, "private const GROUP = 'site'")
+        && str_contains($basicSettingsControllerSource, 'verifyCsrf')
+        && str_contains($basicSettingsControllerSource, 'ON DUPLICATE KEY UPDATE')
+        && str_contains($basicSettingsControllerSource, "Basic site settings saved successfully.")
+        && str_contains($basicSettingsControllerSource, 'FILTER_VALIDATE_EMAIL')
+        && str_contains($basicSettingsControllerSource, 'parse_url($url, PHP_URL_SCHEME)')
+        && str_contains($basicSettingsViewSource, 'site[google_analytics_id]')
+        && str_contains($basicSettingsViewSource, 'site[social][')
+        && str_contains($dashboardViewSource, 'href="/admin/basic-settings"')
+);
+$check(
+    'Basic settings reject arbitrary analytics scripts and explain live canonical URL enforcement',
+    str_contains($basicSettingsControllerSource, 'not a script or HTML snippet')
+        && str_contains($basicSettingsViewSource, 'redirects public requests to the canonical HTTPS/www host')
+);
+
+$siteSettingsRepositorySource = (string) file_get_contents($root . '/app/Services/SiteSettingsRepository.php');
+$siteUrlPolicySource = (string) file_get_contents($root . '/app/Services/SiteUrlPolicy.php');
+$siteUrlMiddlewareSource = (string) file_get_contents($root . '/app/Services/SiteUrlMiddleware.php');
+$publicLayoutSource = (string) file_get_contents($root . '/themes/aaf-default/templates/layout.php');
+$publicHomeSource = (string) file_get_contents($root . '/themes/aaf-default/templates/home.php');
+$publicRoutesSource = (string) file_get_contents($root . '/routes/web.php');
+$frontControllerSource = (string) file_get_contents($root . '/public/index.php');
+$check(
+    'Public homepage loads saved settings and renders dynamic SEO, social, analytics and site identity values',
+    str_contains($publicRoutesSource, 'SiteSettingsRepository::read')
+        && substr_count($publicRoutesSource, 'SiteUrlPolicy::canonicalBaseUrl') === 2
+        && str_contains($publicHomeSource, "['description']")
+        && str_contains($publicHomeSource, "['keywords']")
+        && str_contains($publicHomeSource, 'SiteSettingsRepository::socialLinks')
+        && str_contains($publicLayoutSource, 'og:site_name')
+        && str_contains($publicLayoutSource, 'twitter:description')
+        && str_contains($publicLayoutSource, '$socialLinksHtml')
+        && str_contains($publicLayoutSource, '$analyticsMarkup')
+        && str_contains($publicLayoutSource, '$copyrightText')
+);
+$check(
+    'Canonical URL middleware is registered before application middleware and uses persisted site preferences',
+    str_contains($frontControllerSource, 'new \\App\\Services\\SiteUrlMiddleware')
+        && str_contains($frontControllerSource, 'AAF_SITE_SETTINGS')
+        && str_contains($siteUrlMiddlewareSource, 'SiteSettingsRepository::read')
+        && str_contains($siteUrlMiddlewareSource, 'SiteUrlPolicy::redirectLocation')
+        && str_contains($siteUrlMiddlewareSource, '308')
+);
+$securityConfigSource = (string) file_get_contents($root . '/config/security.php');
+$check(
+    'Site identity and analytics settings are applied across public layouts with CSP-compatible analytics resources',
+    str_contains($publicLayoutSource, 'array_merge($globalMeta, $meta)')
+        && str_contains($publicLayoutSource, 'nonce="')
+        && str_contains($securityConfigSource, 'www.googletagmanager.com')
+        && str_contains($securityConfigSource, '*.google-analytics.com')
+);
+$canonicalSettings = ['force_https' => '1', 'force_www' => '1'];
+$canonicalRedirect = App\Services\SiteUrlPolicy::redirectLocation(
+    $canonicalSettings,
+    ['HTTP_HOST' => 'seoxtools.com', 'HTTPS' => 'off', 'SERVER_PORT' => 80, 'REMOTE_ADDR' => '203.0.113.10', 'REQUEST_URI' => '/tools?q=seo'],
+    'https://seoxtools.com',
+    'production'
+);
+$alreadyCanonical = App\Services\SiteUrlPolicy::redirectLocation(
+    $canonicalSettings,
+    ['HTTP_HOST' => 'www.seoxtools.com', 'HTTPS' => 'on', 'SERVER_PORT' => 443, 'REMOTE_ADDR' => '203.0.113.10', 'REQUEST_URI' => '/tools'],
+    'https://seoxtools.com',
+    'production'
+);
+$check('Canonical URL policy upgrades HTTP and normalizes the hostname while preserving path and query', $canonicalRedirect === 'https://www.seoxtools.com/tools?q=seo');
+$check('Canonical URL policy does not redirect an already canonical HTTPS request', $alreadyCanonical === null);
+$apexCanonicalRedirect = App\Services\SiteUrlPolicy::redirectLocation(
+    ['force_https' => '1', 'force_www' => '0'],
+    ['HTTP_HOST' => 'www.seoxtools.com', 'HTTPS' => 'on', 'SERVER_PORT' => 443, 'REMOTE_ADDR' => '203.0.113.10', 'REQUEST_URI' => '/about'],
+    'https://www.seoxtools.com',
+    'production'
+);
+$disabledCanonicalRedirect = App\Services\SiteUrlPolicy::redirectLocation(
+    ['force_https' => '0', 'force_www' => '0'],
+    ['HTTP_HOST' => 'www.seoxtools.com', 'HTTPS' => 'off', 'SERVER_PORT' => 80, 'REMOTE_ADDR' => '203.0.113.10', 'REQUEST_URI' => '/'],
+    'https://seoxtools.com',
+    'production'
+);
+$check('Canonical URL policy normalizes www to the apex host when www is disabled', $apexCanonicalRedirect === 'https://seoxtools.com/about');
+$check('Canonical URL policy passes through when both redirect preferences are disabled', $disabledCanonicalRedirect === null);
+$untrustedForwardedHttps = App\Services\SiteUrlPolicy::redirectLocation(
+    ['force_https' => '1', 'force_www' => '0'],
+    ['HTTP_HOST' => 'seoxtools.com', 'HTTPS' => 'off', 'SERVER_PORT' => 80, 'REMOTE_ADDR' => '203.0.113.11', 'HTTP_X_FORWARDED_PROTO' => 'https', 'REQUEST_URI' => '/'],
+    'https://seoxtools.com',
+    'production'
+);
+$check('Canonical URL policy ignores untrusted forwarded-protocol headers', $untrustedForwardedHttps === 'https://seoxtools.com/');
+$originalTrustedProxySetting = getenv('AAF_TRUSTED_PROXIES');
+putenv('AAF_TRUSTED_PROXIES=198.51.100.20');
+$trustedForwardedHttps = App\Services\SiteUrlPolicy::redirectLocation(
+    ['force_https' => '1', 'force_www' => '0'],
+    ['HTTP_HOST' => 'seoxtools.com', 'HTTPS' => 'off', 'SERVER_PORT' => 80, 'REMOTE_ADDR' => '198.51.100.20', 'HTTP_X_FORWARDED_PROTO' => 'https', 'REQUEST_URI' => '/'],
+    'https://seoxtools.com',
+    'production'
+);
+$check('Canonical URL policy trusts forwarded HTTPS only from explicitly configured proxy IPs', $trustedForwardedHttps === null);
+$originalTrustedProxySetting === false ? putenv('AAF_TRUSTED_PROXIES') : putenv('AAF_TRUSTED_PROXIES=' . $originalTrustedProxySetting);
+$localCanonicalBypass = App\Services\SiteUrlPolicy::redirectLocation(
+    $canonicalSettings,
+    ['HTTP_HOST' => '192.168.1.10:8080', 'HTTPS' => 'off', 'SERVER_PORT' => 8080, 'REMOTE_ADDR' => '192.168.1.25', 'REQUEST_URI' => '/'],
+    'http://192.168.1.10:8080',
+    'local'
+);
+$check('Canonical URL policy bypasses redirects throughout local development, including LAN access', $localCanonicalBypass === null);
+$invalidHostRedirect = App\Services\SiteUrlPolicy::redirectLocation(
+    ['force_https' => '1', 'force_www' => '0'],
+    ['HTTP_HOST' => "seoxtools.com\\r\\nLocation: https://evil.example", 'HTTPS' => 'off', 'REMOTE_ADDR' => '203.0.113.12', 'REQUEST_URI' => '/'],
+    'https://seoxtools.com',
+    'production'
+);
+$check('Canonical URL policy rejects malformed Host headers instead of reflecting them', $invalidHostRedirect === null);
+$canonicalBase = App\Services\SiteUrlPolicy::canonicalBaseUrl(
+    'https://seoxtools.com/subdir',
+    ['force_https' => '1', 'force_www' => '1'],
+    'production'
+);
+$localCanonicalBase = App\Services\SiteUrlPolicy::canonicalBaseUrl(
+    'http://192.168.1.10:8080',
+    ['force_https' => '1', 'force_www' => '1'],
+    'local'
+);
+$check('Canonical base URL generator applies HTTPS/www preferences and preserves deployment path prefixes', $canonicalBase === 'https://www.seoxtools.com/subdir');
+$check('Canonical base URL generator leaves non-production origins unchanged', $localCanonicalBase === 'http://192.168.1.10:8080');
+
+$siteSettingsDb = new PDO('sqlite::memory:');
+$siteSettingsDb->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$siteSettingsDb->exec('CREATE TABLE settings (`group` TEXT NOT NULL, `key` TEXT NOT NULL, `value` TEXT NOT NULL)');
+$siteSettingsInsert = $siteSettingsDb->prepare('INSERT INTO settings (`group`, `key`, `value`) VALUES (?, ?, ?)');
+$siteSettingsInsert->execute(['site', 'title', 'Configured homepage title']);
+$siteSettingsInsert->execute(['site', 'description', 'Configured homepage description']);
+$siteSettingsInsert->execute(['site', 'force_https', '1']);
+$siteSettingsInsert->execute(['site', 'force_www', '1']);
+$siteSettingsInsert->execute(['site', 'social_links', json_encode(['facebook' => 'https://facebook.com/example', 'x' => 'javascript:alert(1)'], JSON_THROW_ON_ERROR)]);
+$loadedSiteSettings = App\Services\SiteSettingsRepository::read($siteSettingsDb);
+$loadedSocialLinks = App\Services\SiteSettingsRepository::socialLinks($loadedSiteSettings);
+$check(
+    'Public settings repository reads persisted values and filters social URLs to approved HTTPS profiles',
+    ($loadedSiteSettings['title'] ?? '') === 'Configured homepage title'
+        && ($loadedSiteSettings['description'] ?? '') === 'Configured homepage description'
+        && ($loadedSocialLinks['facebook'] ?? '') === 'https://facebook.com/example'
+        && !array_key_exists('x', $loadedSocialLinks)
+);
+
+$siteSettingsInsert->execute(['site', 'site_name', 'Configured Site']);
+$siteSettingsInsert->execute(['site', 'keywords', 'configured, keywords']);
+$siteSettingsInsert->execute(['site', 'email', 'contact@example.com']);
+$siteSettingsInsert->execute(['site', 'copyright', 'Configured copyright']);
+$siteSettingsInsert->execute(['site', 'google_analytics_id', 'G-ABCD123456']);
+$loadedSiteSettings = App\Services\SiteSettingsRepository::read($siteSettingsDb);
+$GLOBALS['AAF_SITE_SETTINGS'] = $loadedSiteSettings;
+$originalAppUrl = getenv('APP_URL');
+$originalAppEnv = getenv('APP_ENV');
+$originalLayoutServer = $_SERVER;
+putenv('APP_URL=https://seoxtools.com');
+putenv('APP_ENV=production');
+$_SERVER['REMOTE_ADDR'] = '203.0.113.50';
+$_SERVER['REQUEST_URI'] = '/';
+$_SERVER['AAF_CSP_NONCE'] = 'test-csp-nonce';
+require_once $root . '/themes/aaf-default/templates/layout.php';
+$renderedConfiguredHomepage = aaf_default_layout(
+    'Configured homepage title',
+    '<main>Configured content</main>',
+    'Configured homepage description',
+    ['@context' => 'https://schema.org', 'name' => 'Configured Site']
+);
+$check(
+    'Public layout renders database-backed title, SEO metadata, canonical host, social profiles and analytics',
+    str_contains($renderedConfiguredHomepage, '<title>Configured homepage title · Configured Site</title>')
+        && str_contains($renderedConfiguredHomepage, 'name="description" content="Configured homepage description"')
+        && str_contains($renderedConfiguredHomepage, 'name="keywords" content="configured, keywords"')
+        && str_contains($renderedConfiguredHomepage, 'property="og:site_name" content="Configured Site"')
+        && str_contains($renderedConfiguredHomepage, 'href="https://www.seoxtools.com/"')
+        && str_contains($renderedConfiguredHomepage, 'href="https://facebook.com/example"')
+        && str_contains($renderedConfiguredHomepage, 'G-ABCD123456')
+        && str_contains($renderedConfiguredHomepage, 'nonce="test-csp-nonce"')
+);
+$_SERVER = $originalLayoutServer;
+$originalAppUrl === false ? putenv('APP_URL') : putenv('APP_URL=' . $originalAppUrl);
+$originalAppEnv === false ? putenv('APP_ENV') : putenv('APP_ENV=' . $originalAppEnv);
+
+$originalServerForUrlMiddleware = $_SERVER;
+$originalTrustedProxies = getenv('AAF_TRUSTED_PROXIES');
+$_SERVER = array_merge($_SERVER, [
+    'HTTP_HOST' => 'seoxtools.com',
+    'HTTPS' => 'off',
+    'SERVER_PORT' => 80,
+    'REMOTE_ADDR' => '198.51.100.40',
+    'REQUEST_URI' => '/tools?q=middleware',
+    'REQUEST_METHOD' => 'GET',
+]);
+$urlMiddleware = new App\Services\SiteUrlMiddleware($siteSettingsDb, 'https://seoxtools.com', 'production');
+$urlRequest = new AAF\Http\Request($_SERVER, [], [], [], []);
+$nextWasCalled = false;
+$urlResponse = $urlMiddleware($urlRequest, static function (AAF\Http\Request $request) use (&$nextWasCalled): AAF\Http\Response {
+    $nextWasCalled = true;
+    return (new AAF\Http\Response())->body('next');
+});
+$check('Canonical URL middleware returns a permanent redirect before public route execution', $urlResponse->statusCode() === 301 && $urlResponse->bodyContent() === '' && $nextWasCalled === false);
+$_SERVER['REQUEST_METHOD'] = 'POST';
+$postUrlRequest = new AAF\Http\Request($_SERVER, [], [], [], []);
+$postUrlResponse = $urlMiddleware($postUrlRequest, static fn(AAF\Http\Request $request): AAF\Http\Response => (new AAF\Http\Response())->body('next'));
+$check('Canonical URL middleware uses method-preserving redirects for POST requests', $postUrlResponse->statusCode() === 308);
+$_SERVER['HTTP_HOST'] = 'www.seoxtools.com';
+$_SERVER['HTTPS'] = 'on';
+$_SERVER['SERVER_PORT'] = 443;
+$_SERVER['REQUEST_METHOD'] = 'GET';
+$canonicalUrlRequest = new AAF\Http\Request($_SERVER, [], [], [], []);
+$canonicalUrlResponse = $urlMiddleware($canonicalUrlRequest, static fn(AAF\Http\Request $request): AAF\Http\Response => (new AAF\Http\Response())->body('canonical'));
+$check('Canonical URL middleware passes through requests already on the configured canonical URL', $canonicalUrlResponse->statusCode() === 200 && $canonicalUrlResponse->bodyContent() === 'canonical');
+$_SERVER = $originalServerForUrlMiddleware;
+$originalTrustedProxies === false ? putenv('AAF_TRUSTED_PROXIES') : putenv('AAF_TRUSTED_PROXIES=' . $originalTrustedProxies);
+
 $usersControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/UsersController.php');
 $usersViewSource = (string) file_get_contents($root . '/resources/views/admin/users.php');
 $check(

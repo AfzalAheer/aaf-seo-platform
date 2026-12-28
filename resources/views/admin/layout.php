@@ -39,8 +39,10 @@ $menuItems = [
     [
         'type' => 'accordion', 'key' => 'manage-site', 'label' => 'Manage Site', 'icon' => 'settings',
         'children' => [
-            ['key' => 'settings', 'label' => 'Basic Settings', 'href' => '/admin/settings', 'permission' => 'settings.view'],
+            ['key' => 'basic-settings', 'label' => 'Basic Settings', 'href' => '/admin/basic-settings', 'permission' => 'settings.view'],
+            ['key' => 'settings', 'label' => 'Settings Registry', 'href' => '/admin/settings', 'permission' => 'settings.view'],
             ['key' => 'diagnostics', 'label' => 'Maintenance & System Health', 'href' => '/admin/diagnostics', 'permission' => 'diagnostics.view'],
+            ['key' => 'adblock-diagnostics', 'label' => 'Ad Delivery Diagnostics', 'href' => '/admin/adblock-diagnostics', 'permission' => 'diagnostics.view'],
             ['key' => 'ip-denylist', 'label' => 'IP Access Rules', 'href' => '/admin/ip-access', 'permission' => 'security.ip.view'],
             ['key' => 'localization', 'label' => 'Language Catalog', 'href' => '/admin/localization', 'permission' => 'localization.view'],
             ['key' => 'audit', 'label' => 'Security & Admin Audit', 'href' => '/admin/audit', 'permission' => 'audit.view'],
@@ -100,6 +102,7 @@ $menuItems = [
     [
         'type' => 'accordion', 'key' => 'misc-group', 'label' => 'Miscellaneous', 'icon' => 'sliders',
         'children' => [
+            ['key' => 'miscellaneous', 'label' => 'Operations Overview', 'href' => '/admin/miscellaneous', 'permission' => 'diagnostics.view'],
             ['key' => 'cache', 'label' => 'Cache Management', 'href' => '/admin/cache', 'permission' => 'cache.view'],
             ['key' => 'logs', 'label' => 'Error Log Viewer', 'href' => '/admin/logs', 'permission' => 'logs.view'],
             ['key' => 'scheduler', 'label' => 'Scheduled Tasks', 'href' => '/admin/scheduler', 'permission' => 'scheduler.view'],

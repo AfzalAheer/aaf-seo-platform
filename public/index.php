@@ -68,6 +68,19 @@ $security = $container->get(SecurityManager::class);
 $router = $container->get(Router::class);
 /** @var MiddlewarePipeline $pipeline */
 $pipeline = $container->get(MiddlewarePipeline::class);
+$pipeline->use(new \App\Services\SiteUrlMiddleware(
+    $container->get(\AAF\Database\Connection::class)->getPdo(),
+    (string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')),
+    (string) $config->get('app.env', 'local')
+));
+try {
+    $GLOBALS['AAF_SITE_SETTINGS'] = \App\Services\SiteSettingsRepository::read(
+        $container->get(\AAF\Database\Connection::class)->getPdo()
+    );
+} catch (Throwable $exception) {
+    $GLOBALS['AAF_SITE_SETTINGS'] = [];
+    error_log('[AAF site settings bootstrap] ' . $exception->getMessage());
+}
 $addonLoadReport = (new AddonProviderLoader(
     $basePath . '/addons',
     $container,

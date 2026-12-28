@@ -5,6 +5,10 @@ declare(strict_types=1);
 use AAF\Http\Request;
 use AAF\Http\Response;
 use App\Controllers\Admin\AddonsController;
+use App\Controllers\Admin\AdminAjaxController;
+use App\Controllers\Admin\AdblockDiagnosticsController;
+use App\Controllers\Admin\BasicSettingsController;
+use App\Controllers\Admin\MiscellaneousController;
 use App\Controllers\Admin\AdminMailController;
 use App\Controllers\Admin\AdminController;
 use App\Controllers\Admin\AdsController;
@@ -76,6 +80,8 @@ $router->post('/admin/roles/delete', static fn(): Response => (new RolesControll
 // Settings, Email / SMTP & Cache
 $router->get('/admin/settings', static fn(): Response => (new SettingsController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/settings/save', static fn(): Response => (new SettingsController($connection, $security))->save(Request::fromGlobals()));
+$router->get('/admin/basic-settings', static fn(): Response => (new BasicSettingsController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/basic-settings/save', static fn(): Response => (new BasicSettingsController($connection, $security))->save(Request::fromGlobals()));
 $router->get('/admin/smtp', static fn(): Response => (new SmtpController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/smtp/save', static fn(): Response => (new SmtpController($connection, $security))->save(Request::fromGlobals()));
 $router->post('/admin/smtp/test', static fn(): Response => (new SmtpController($connection, $security))->test(Request::fromGlobals()));
@@ -134,6 +140,12 @@ $router->post('/admin/blog/tag/delete', static fn(): Response => (new BlogCmsCon
 
 // Diagnostics, Maintenance, Integrity & Snapshot Updates
 $router->get('/admin/diagnostics', static fn(): Response => (new DiagnosticsController($connection, $security))->index(Request::fromGlobals()));
+$router->get('/admin/miscellaneous', static fn(): Response => (new MiscellaneousController($connection, $security))->index(Request::fromGlobals()));
+$router->get('/admin/adblock-diagnostics', static fn(): Response => (new AdblockDiagnosticsController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/adblock-detection/save', static fn(): Response => (new AdblockDiagnosticsController($connection, $security))->save(Request::fromGlobals()));
+$router->get('/admin/ajax/health', static fn(): Response => (new AdminAjaxController($connection, $security))->health(Request::fromGlobals()));
+$router->get('/admin/ajax/cache', static fn(): Response => (new AdminAjaxController($connection, $security))->cache(Request::fromGlobals()));
+$router->get('/admin/ajax/scheduler', static fn(): Response => (new AdminAjaxController($connection, $security))->scheduler(Request::fromGlobals()));
 $router->get('/admin/ip-access', static fn(): Response => (new IpDenylistController($connection, $security))->index(Request::fromGlobals()));
 $router->get('/admin/localization', static fn(): Response => (new LocalizationController($connection, $security))->index(Request::fromGlobals()));
 $router->get('/admin/scheduler', static fn(): Response => (new SchedulerController($connection, $security))->index(Request::fromGlobals()));
