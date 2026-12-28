@@ -440,7 +440,16 @@ const { chromium } = require('playwright');
       await editForm.locator('input[name="slug"]').fill('word-counter-ci-check');
       await editForm.locator('input[name="meta_title"]').fill('Word Counter CI QA | AAF');
       await editForm.locator('input[name="meta_keywords"]').fill('word counter, CI test');
-      await editForm.locator('[data-editor-content][contenteditable="true"]').fill('<p>CI browser QA content.</p>');
+      await page.waitForSelector('.tox-tinymce', { timeout: 15000 });
+      record(await page.locator('.tox-tinymce').isVisible(), 'TinyMCE 8 editor container is not visible on /admin/tools/edit.');
+      record(await page.locator('.tox-toolbar__group button').count() > 0, 'TinyMCE toolbar icons/buttons did not render.');
+      await page.evaluate(() => {
+        if (!window.tinymce || !window.tinymce.activeEditor) throw new Error('TinyMCE active editor is unavailable.');
+        window.tinymce.activeEditor.setContent('<p>CI browser QA content.</p>');
+        window.tinymce.triggerSave();
+      });
+      record((await editForm.locator('[data-editor-content]').inputValue()).includes('CI browser QA content.'),
+        'TinyMCE triggerSave did not synchronize content to the form textarea.');
       // Match the actual POST response and final catalogue URL. A broad
       // '**/admin/tools**' pattern also matches the current /edit URL and can
       // let the test navigate away before the save request finishes.
