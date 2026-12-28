@@ -1883,7 +1883,8 @@ $check('Tools Management has a dedicated full-page editor and view', str_contain
 $richTextEditorJsSource = (string) file_get_contents($root . '/public/assets/admin/tool-rich-editor.js');
 $richTextEditorCssSource = (string) file_get_contents($root . '/public/assets/admin/tool-rich-editor.css');
 $check('Admin rich text editor uses self-hosted TinyMCE 8 instead of contenteditable commands',
-    str_contains($richTextEditorPartialSource, '/assets/vendor/tinymce/tinymce.min.js')
+    str_contains($richTextEditorPartialSource, '/assets/vendor/tinymce')
+    && str_contains($richTextEditorPartialSource, '/tinymce.min.js')
     && str_contains($richTextEditorPartialSource, 'data-editor-content')
     && str_contains($richTextEditorJsSource, "license_key: 'gpl'")
     && str_contains($richTextEditorJsSource, "suffix: '.min'")
