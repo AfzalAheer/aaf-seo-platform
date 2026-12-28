@@ -54,7 +54,7 @@ final class SecurityManager
                     foreach (['connect-src', 'img-src'] as $directive) {
                         $value = preg_replace_callback(
                             '/(?<![a-z-])' . preg_quote($directive, '/') . '\\s+([^;]+)/',
-                            static function (array $matches): string {
+                            static function (array $matches) use ($directive): string {
                                 $sources = preg_split('/\\s+/', trim($matches[1])) ?: [];
                                 if (!in_array('blob:', $sources, true)) {
                                     $sources[] = 'blob:';
