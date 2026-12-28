@@ -16,6 +16,10 @@ final class ToolContentUploadController extends AdminControllerBase
         if (!$this->security || !$this->verifyCsrf($this->security, $request->input('_csrf', ''))) {
             return $this->forbidden();
         }
+        $alt = trim((string) $request->input('alt', ''));
+        if ($alt === '' || mb_strlen($alt) > 250) {
+            return (new Response())->status(422)->json(['error' => 'Alternative text is required and must be 250 characters or fewer.']);
+        }
         $file = $request->file('image');
         if (!is_array($file) || (int)($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
             return (new Response())->status(422)->json(['error' => 'Choose a valid image to upload.']);
@@ -45,7 +49,8 @@ final class ToolContentUploadController extends AdminControllerBase
         }
         $root = dirname(__DIR__, 3);
         $directory = $root . '/public/uploads/tool-content';
-        if (is_link($directory) || (is_dir($directory) && !is_writable($directory))) {
+        if (is_link($root . '/public') || is_link($root . '/public/uploads') || is_link($directory)
+            || (is_dir($directory) && !is_writable($directory))) {
             imagedestroy($image);
             return (new Response())->status(503)->json(['error' => 'Image storage is not safely writable.']);
         }
