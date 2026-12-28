@@ -1880,6 +1880,22 @@ $check('Tools Management has a dedicated full-page editor and view', str_contain
     && str_contains($toolsAdminSource, "tool-edit.php")
     && str_contains($toolRoutesSource, "'/admin/tools/edit'")
     && str_contains($toolPermissionMapSource, "'GET /admin/tools/edit' => 'tools.view'"));
+$richTextEditorJsSource = (string) file_get_contents($root . '/public/assets/admin/tool-rich-editor.js');
+$richTextEditorCssSource = (string) file_get_contents($root . '/public/assets/admin/tool-rich-editor.css');
+$check('Admin rich text editor uses self-hosted TinyMCE 8 instead of contenteditable commands',
+    str_contains($richTextEditorPartialSource, '/assets/vendor/tinymce/tinymce.min.js')
+    && str_contains($richTextEditorPartialSource, 'data-editor-content')
+    && str_contains($richTextEditorJsSource, "license_key: 'gpl'")
+    && str_contains($richTextEditorJsSource, "suffix: '.min'")
+    && str_contains($richTextEditorJsSource, 'tinymce.triggerSave()')
+    && !str_contains($richTextEditorJsSource, 'document.execCommand')
+    && !str_contains($richTextEditorPartialSource, 'contenteditable="true"')
+    && str_contains($richTextEditorCssSource, '.tox-tinymce'));
+$check('TinyMCE editor config includes required plugin and semantic format configuration',
+    str_contains($richTextEditorJsSource, 'accordion advlist autolink autoresize charmap code codesample fullscreen image link lists media preview quickbars searchreplace table wordcount')
+    && str_contains($richTextEditorJsSource, 'Heading 2=h2; Heading 3=h3; Heading 4=h4')
+    && str_contains($richTextEditorJsSource, 'images_upload_handler')
+    && str_contains($richTextEditorJsSource, 'MutationObserver'));
 $check('Tools Management is linked from the admin dashboard and sidebar', str_contains($dashboardSource, 'href="/admin/tools"')
     && str_contains((string) file_get_contents($root . '/resources/views/admin/layout.php'), '/admin/tools'));
 $check('Tool editor persists category, visibility, access, CAPTCHA and SEO content', str_contains($toolsAdminSource, 'category_id=?,name=?,slug=?')
