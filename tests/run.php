@@ -647,7 +647,7 @@ $check('Password reset uses expiring single-use tokens', str_contains($webSource
 $check('Password reset mail requires verified TLS SMTP', str_contains($mailSource, 'verify_peer_name') && str_contains($mailSource, "['tls', 'ssl']"));
 
 
-$toolArticle = App\\Services\\ToolContentSanitizer::sanitize('<h1>Duplicate title</h1><h2 onclick="alert(1)">Quick Start</h2><p style="color:red"><strong>Safe content</strong><script>alert(1)</script></p><a href="javascript:alert(1)">Unsafe link</a>');
+$toolArticle = App\Services\ToolContentSanitizer::sanitize('<h1>Duplicate title</h1><h2 onclick="alert(1)">Quick Start</h2><p style="color:red"><strong>Safe content</strong><script>alert(1)</script></p><a href="javascript:alert(1)">Unsafe link</a>');
 $check(
     'Tool article sanitizer removes H1, scripts, event handlers, inline styles and unsafe link schemes',
     !preg_match('/<h1\\b/i', $toolArticle)
@@ -658,16 +658,16 @@ $check(
         && str_contains($toolArticle, 'id="quick-start"')
         && str_contains($toolArticle, '<strong>Safe content</strong>')
 );
-$renderedToolArticle = App\\Services\\ToolArticleRenderer::render('<p><img src="/uploads/tool-content/sample.webp" alt="Sample image"></p>');
+$renderedToolArticle = App\Services\ToolArticleRenderer::render('<p><img src="/uploads/tool-content/sample.webp" alt="Sample image"></p>');
 $check(
     'Public tool article renderer adds lazy loading and asynchronous decoding to sanitized images',
     str_contains($renderedToolArticle, 'loading="lazy"')
         && str_contains($renderedToolArticle, 'decoding="async"')
         && str_contains($renderedToolArticle, 'alt="Sample image"')
 );
-$uploadPermission = AAF\\Security\\AdminPermissionMap::resolve('POST', '/admin/tools/upload-image');
+$uploadPermission = AAF\Security\AdminPermissionMap::resolve('POST', '/admin/tools/upload-image');
 $check('Tool article image upload route requires the tools.manage permission', $uploadPermission === 'tools.manage');
-$uploadedFileRequest = new AAF\\Http\\Request(['REQUEST_METHOD' => 'POST'], [], [], [], ['image' => ['name' => 'sample.png', 'error' => UPLOAD_ERR_OK]]);
+$uploadedFileRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'POST'], [], [], [], ['image' => ['name' => 'sample.png', 'error' => UPLOAD_ERR_OK]]);
 $check('Request abstraction exposes uploaded file metadata to secure admin handlers', ($uploadedFileRequest->file('image')['name'] ?? '') === 'sample.png');
 
 $escaped = $security->escape('<script>alert(1)</script>');
