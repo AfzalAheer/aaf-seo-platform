@@ -67,7 +67,7 @@ $titleText = trim((string) ($record['meta_title'] ?? '')) ?: (string) ($record['
 $description = trim((string) ($record['meta_description'] ?? '')) ?: 'Use the ' . $titleText . ' online utility with AAF Platform.';
 $aboutHtml = trim((string) ($record['long_article_html'] ?? ''));
 $aboutHtml = $aboutHtml !== ''
-    ? \App\Services\ToolContentSanitizer::sanitize($aboutHtml)
+    ? \App\Services\ToolArticleRenderer::render($aboutHtml)
     : '<p>Use this utility to complete a focused task, review the output, and validate it before publishing.</p>';
 $categoryName = (string) ($record['category_name'] ?? 'Online utility');
 $captchaEnabled = (int) ($record['captcha_enabled'] ?? 0) === 1;
