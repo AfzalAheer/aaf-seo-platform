@@ -17,7 +17,7 @@ final class AdblockDiagnosticsController extends AdminControllerBase
     /** @return array{enabled:bool,notice:string} */
     private function settings(): array
     {
-        return \\App\\Services\\AdblockNoticeSettings::read($this->root());
+        return \App\Services\AdblockNoticeSettings::read($this->root());
     }
 
     public function index(Request $request): Response
