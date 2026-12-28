@@ -803,6 +803,24 @@ $check(
         && !str_contains($publicLayoutSourceForAdblock, 'sendBeacon')
 );
 
+$adblockSettingsTestRoot = sys_get_temp_dir() . '/aaf-adblock-' . bin2hex(random_bytes(6));
+mkdir($adblockSettingsTestRoot . '/storage', 0700, true);
+file_put_contents($adblockSettingsTestRoot . '/storage/adblock-settings.json', json_encode([
+    'enabled' => true,
+    'notice' => 'Test visitor notice',
+]));
+$adblockSettingsRead = App\Services\AdblockNoticeSettings::read($adblockSettingsTestRoot);
+$check('Ad-block settings reader returns the saved enabled state and notice',
+    $adblockSettingsRead === ['enabled' => true, 'notice' => 'Test visitor notice']);
+file_put_contents($adblockSettingsTestRoot . '/storage/adblock-settings.json', '{invalid');
+$adblockSettingsFallback = App\Services\AdblockNoticeSettings::read($adblockSettingsTestRoot);
+$check('Ad-block settings reader safely falls back on malformed JSON',
+    $adblockSettingsFallback['enabled'] === false
+        && $adblockSettingsFallback['notice'] === App\Services\AdblockNoticeSettings::DEFAULT_NOTICE);
+unlink($adblockSettingsTestRoot . '/storage/adblock-settings.json');
+rmdir($adblockSettingsTestRoot . '/storage');
+rmdir($adblockSettingsTestRoot);
+
 $basicSettingsControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/BasicSettingsController.php');
 $basicSettingsViewSource = (string) file_get_contents($root . '/resources/views/admin/basic-settings.php');
 $dashboardViewSource = (string) file_get_contents($root . '/resources/views/admin/dashboard.php');
