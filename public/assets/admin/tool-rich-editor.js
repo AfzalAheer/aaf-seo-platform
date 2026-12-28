@@ -65,13 +65,36 @@
     if (root.dataset.editorLoading === '1' || root.dataset.editorReady === '1') return;
     const textarea = root.querySelector('[data-editor-content]');
     const form = root.closest('form');
-    if (!textarea || !form || !window.tinymce) return;
+    if (!textarea || !form) return;
+    if (!window.tinymce) {
+      const vendorScript = Array.from(document.scripts).find((script) => script.src.endsWith('/tinymce.min.js'));
+      if (vendorScript && vendorScript.dataset.aafWait !== '1') {
+        vendorScript.dataset.aafWait = '1';
+        vendorScript.addEventListener('load', () => boot(root), { once: true });
+        vendorScript.addEventListener('error', () => {
+          root.dataset.editorError = 'The self-hosted TinyMCE runtime could not be loaded.';
+        }, { once: true });
+      } else if (!vendorScript) {
+        root.dataset.editorError = 'The self-hosted TinyMCE runtime script tag is missing.';
+      }
+      return;
+    }
     root.dataset.editorLoading = '1';
+    root.dataset.editorError = '';
 
-    const create = () => window.tinymce.init(editorConfig(root, textarea)).catch((error) => {
-      root.dataset.editorLoading = '0';
-      console.error('TinyMCE initialization failed:', error);
-    });
+    const create = () => {
+      try {
+        return window.tinymce.init(editorConfig(root, textarea)).catch((error) => {
+          root.dataset.editorLoading = '0';
+          root.dataset.editorError = error && error.message ? error.message : String(error);
+          console.error('TinyMCE initialization failed:', error);
+        });
+      } catch (error) {
+        root.dataset.editorLoading = '0';
+        root.dataset.editorError = error && error.message ? error.message : String(error);
+        console.error('TinyMCE initialization failed:', error);
+      }
+    };
     create();
 
     form.addEventListener('submit', () => {
@@ -104,4 +127,7 @@
   } else {
     init();
   }
+  // The editor partial is rendered inside the form body. Retry once all deferred
+  // page assets have completed so a delayed self-hosted runtime cannot be missed.
+  window.addEventListener('load', init, { once: true });
 })();

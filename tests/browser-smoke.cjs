@@ -231,6 +231,26 @@ const { chromium } = require('playwright');
     // Authenticated Super Admin workflow against the real MySQL-backed app.
     {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+      const adminBrowserErrors = [];
+      await page.addInitScript(() => {
+        window.__aafCspViolations = [];
+        document.addEventListener('securitypolicyviolation', event => {
+          window.__aafCspViolations.push({
+            directive: event.violatedDirective,
+            blockedURI: event.blockedURI,
+            sourceFile: event.sourceFile
+          });
+        });
+      });
+      page.on('pageerror', error => adminBrowserErrors.push(error.message));
+      page.on('console', message => {
+        if (message.type() === 'error') adminBrowserErrors.push(message.text());
+      });
+      page.on('requestfailed', request => {
+        if (/tinymce|tool-rich-editor/i.test(request.url())) {
+          adminBrowserErrors.push(request.url() + ': ' + (request.failure()?.errorText || 'request failed'));
+        }
+      });
       const adminLoginResponse = await page.goto(baseURL + '/admin/login', { waitUntil: 'domcontentloaded' });
       const adminLoginHtml = await page.locator('body').innerText().catch(() => '(no response body)');
       record(!!adminLoginResponse && adminLoginResponse.status() === 200,
@@ -440,8 +460,25 @@ const { chromium } = require('playwright');
       await editForm.locator('input[name="slug"]').fill('word-counter-ci-check');
       await editForm.locator('input[name="meta_title"]').fill('Word Counter CI QA | AAF');
       await editForm.locator('input[name="meta_keywords"]').fill('word counter, CI test');
-      await page.waitForSelector('.tox-tinymce', { timeout: 15000 });
-      record(await page.locator('.tox-tinymce').isVisible(), 'TinyMCE 8 editor container is not visible on /admin/tools/edit.');
+      await page.waitForFunction(() => {
+        const editor = document.querySelector('[data-rich-editor]');
+        return !!document.querySelector('.tox-tinymce')
+          || !!(editor && editor.dataset.editorError);
+      }, { timeout: 15000 }).catch(() => null);
+      const editorDiagnostics = await page.evaluate(() => {
+        const editor = document.querySelector('[data-rich-editor]');
+        return {
+          runtimePresent: !!window.tinymce,
+          editorReady: editor?.dataset.editorReady || null,
+          editorError: editor?.dataset.editorError || null,
+          runtimeScripts: Array.from(document.scripts).filter(script => /tinymce|tool-rich-editor/.test(script.src))
+            .map(script => ({ src: script.src, loaded: !!script.src && performance.getEntriesByName(script.src).length > 0 })),
+          cspViolations: window.__aafCspViolations || []
+        };
+      });
+      record(await page.locator('.tox-tinymce').isVisible().catch(() => false),
+        'TinyMCE 8 editor container is not visible on /admin/tools/edit: ' + JSON.stringify(editorDiagnostics)
+          + '; browserErrors=' + JSON.stringify(adminBrowserErrors));
       record(await page.locator('.tox-toolbar__group button').count() > 0, 'TinyMCE toolbar icons/buttons did not render.');
       await page.evaluate(() => {
         if (!window.tinymce || !window.tinymce.activeEditor) throw new Error('TinyMCE active editor is unavailable.');
@@ -450,6 +487,11 @@ const { chromium } = require('playwright');
       });
       record((await editForm.locator('[data-editor-content]').inputValue()).includes('CI browser QA content.'),
         'TinyMCE triggerSave did not synchronize content to the form textarea.');
+      const editorCspViolations = await page.evaluate(() => window.__aafCspViolations || []);
+      record(editorCspViolations.length === 0,
+        'TinyMCE editor generated Content Security Policy violations: ' + JSON.stringify(editorCspViolations));
+      record(adminBrowserErrors.length === 0,
+        'Browser console/runtime errors occurred in the administrator workflow: ' + JSON.stringify(adminBrowserErrors));
       // Match the actual POST response and final catalogue URL. A broad
       // '**/admin/tools**' pattern also matches the current /edit URL and can
       // let the test navigate away before the save request finishes.
