@@ -16,7 +16,7 @@ if (!function_exists('aaf_base_url')) {
         if ($appUrl === '') {
             $scheme = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') ? 'https' : 'http';
             $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
-            $scriptDir = str_replace('\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '')));
+            $scriptDir = str_replace('\\\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '')));
             $basePath = ($scriptDir === '/' || $scriptDir === '.') ? '' : $scriptDir;
             $appUrl = $scheme . '://' . $host . $basePath;
         }
