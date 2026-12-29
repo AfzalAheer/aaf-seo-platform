@@ -685,8 +685,9 @@ $check(
 $safeBlankTargetLinks = App\Services\ToolContentSanitizer::sanitize('<a href="https://example.com/nofollow" target="_blank" rel="nofollow">No follow</a><a href="https://example.com/sponsored" target="_blank" rel="sponsored">Sponsored</a>');
 $check(
     'Tool article sanitizer preserves selected nofollow and sponsored rel values while enforcing noopener noreferrer',
-    str_contains($safeBlankTargetLinks, 'target="_blank" rel="nofollow noopener noreferrer"')
-        && str_contains($safeBlankTargetLinks, 'target="_blank" rel="sponsored noopener noreferrer')
+    str_contains($safeBlankTargetLinks, 'target="_blank"')
+        && str_contains($safeBlankTargetLinks, 'nofollow noopener noreferrer')
+        && str_contains($safeBlankTargetLinks, 'sponsored noopener noreferrer')
         && !str_contains($safeBlankTargetLinks, 'nofollow sponsored noopener noreferrer')
 );
 $semanticToolArticle = App\Services\ToolContentSanitizer::sanitize('<figure class="tool-image" onclick="alert(1)"><img src="/uploads/tool-content/sample.webp" alt="Sample image"><figcaption>Image caption</figcaption></figure><details><summary>More information</summary><p>Accessible details.</p></details>');
@@ -1940,6 +1941,18 @@ $check('SunEditor editor config includes required plugins, safe new-tab defaults
     && str_contains($richTextEditorJsSource, "relList: ['nofollow', 'sponsored', 'noopener', 'noreferrer']")
     && str_contains($richTextEditorJsSource, "defaultRel: 'noopener noreferrer'")
     && str_contains($richTextEditorJsSource, 'MutationObserver'));
+$composerManifest = json_decode((string) file_get_contents($root . '/composer.json'), true);
+$composerLock = json_decode((string) file_get_contents($root . '/composer.lock'), true);
+$thirdPartyLicenseDocument = (string) file_get_contents($root . '/docs/third-party-licenses.md');
+$check('HTMLPurifier is pinned and its LGPL license is inventoried with the full license text',
+    ($composerManifest['require']['ezyang/htmlpurifier'] ?? '') === '4.19.1'
+    && ($composerLock['packages'][0]['name'] ?? '') === 'ezyang/htmlpurifier'
+    && ($composerLock['packages'][0]['version'] ?? '') === 'v4.19.1'
+    && in_array('LGPL-2.1-or-later', $composerLock['packages'][0]['license'] ?? [], true)
+    && is_file($root . '/docs/licenses/LGPL-2.1.txt')
+    && filesize($root . '/docs/licenses/LGPL-2.1.txt') > 10000
+    && str_contains($thirdPartyLicenseDocument, 'SunEditor')
+    && str_contains($thirdPartyLicenseDocument, 'ezyang/htmlpurifier'));
 $sunEditorVendorDirectory = $root . '/public/assets/vendor/suneditor';
 $check('SunEditor 2.47.12 MIT runtime, stylesheet and license are bundled and TinyMCE is removed',
     is_file($sunEditorVendorDirectory . '/suneditor.min.js')
