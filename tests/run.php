@@ -97,7 +97,7 @@ $check(
 );
 
 $frontControllerSource = (string) file_get_contents($root . '/public/index.php');
-$maintenanceGuardPosition = strpos($frontControllerSource, '$isAdminLoginEndpoint = in_array($path, [\'/auth/admin-login\'], true);');
+$maintenanceGuardPosition = strpos($frontControllerSource, '$isAdminLoginEndpoint = $path === \'/auth/admin-login\';');
 $maintenanceLockPosition = strpos($frontControllerSource, '$maintenancePath = $basePath . \'/storage/maintenance.lock\';');
 $check(
     'Administrator login endpoint remains reachable during maintenance mode',
