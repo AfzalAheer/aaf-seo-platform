@@ -25,6 +25,28 @@ $check = static function (string $name, bool $condition, string $detail = '') us
     }
 };
 
+$envOverrideKey = 'AAF_ENVLOADER_OVERRIDE_' . strtoupper(bin2hex(random_bytes(4)));
+$envOverrideValue = 'process-level-value';
+$envOverrideFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . $envOverrideKey . '.env';
+$previousEnvOverrideValue = getenv($envOverrideKey);
+$hadEnvOverrideInSuperglobal = array_key_exists($envOverrideKey, $_ENV);
+$previousEnvOverrideSuperglobal = $_ENV[$envOverrideKey] ?? null;
+putenv($envOverrideKey . '=' . $envOverrideValue);
+unset($_ENV[$envOverrideKey]);
+file_put_contents($envOverrideFile, $envOverrideKey . '=dotenv-value' . PHP_EOL);
+(new AAF\\Support\\EnvLoader())->load($envOverrideFile);
+$check(
+    'EnvLoader preserves process environment overrides when $_ENV is not populated',
+    getenv($envOverrideKey) === $envOverrideValue && ($_ENV[$envOverrideKey] ?? null) === $envOverrideValue
+);
+$previousEnvOverrideValue === false ? putenv($envOverrideKey) : putenv($envOverrideKey . '=' . $previousEnvOverrideValue);
+if ($hadEnvOverrideInSuperglobal) {
+    $_ENV[$envOverrideKey] = $previousEnvOverrideSuperglobal;
+} else {
+    unset($_ENV[$envOverrideKey]);
+}
+@unlink($envOverrideFile);
+
 $envTestKey = 'AAF_ENVLOADER_TEST_' . strtoupper(bin2hex(random_bytes(4)));
 $envTestValue = "db-password=one\ntwo\nAPP_KEY=attacker-value";
 $envTestFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . $envTestKey . '.env';
