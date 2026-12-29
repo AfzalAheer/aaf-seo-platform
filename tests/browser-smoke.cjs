@@ -370,10 +370,27 @@ const { chromium } = require('playwright');
       record(await page.locator('.dashboard-page-header').isVisible()
         && await page.locator('.dashboard-subtitle').innerText().then(text => text.includes('website performance')),
         'Premium dashboard workspace header is missing or incomplete.');
+      // The grouped navigation and theme switch must work without CSP or runtime errors.
+      for (const groupName of ['Manage Site', 'Analytics', 'SEO Tools', 'Email Setup']) {
+        record(await page.locator('.nav-accordion').filter({ has: page.getByRole('button', { name: new RegExp(groupName) }) }).count() === 1,
+          'Expected grouped sidebar navigation section is missing: ' + groupName);
+      }
+      record(await page.locator('.sidebar a[href="/admin/tools"]').count() === 1,
+        'Permission-visible Manage Tools navigation link is missing.');
+      record(await page.locator('html').getAttribute('data-theme') === 'light',
+        'Admin dashboard did not start in Light mode for the smoke test.');
+      await page.locator('#themeToggle').click();
+      record(await page.locator('html').getAttribute('data-theme') === 'dark',
+        'Admin dashboard theme toggle did not activate Dark mode.');
+      await page.locator('#themeToggle').click();
+      record(await page.locator('html').getAttribute('data-theme') === 'light',
+        'Admin dashboard theme toggle did not restore Light mode.');
+      record((await page.evaluate(() => window.__aafCspViolations || [])).length === 0,
+        'Admin dashboard generated CSP violations: ' + JSON.stringify(await page.evaluate(() => window.__aafCspViolations || [])));
       record(await page.getByRole('heading', { name: 'Administrator login history' }).isVisible(), 'Permission-gated administrator login history panel is missing.');
       record((await page.locator('body').innerText()).includes('Successful sign-in'), 'Successful admin login was not recorded in the dashboard auth event stream.');
       const adminSearch = page.locator('#adminSearch');
-      await adminSearch.fill('Dashboard Overview');
+      await adminSearch.fill('Overview');
       await adminSearch.press('Enter');
       await page.waitForFunction(() => window.location.hash === '#analytics', undefined, { timeout: 10000 });
       const analyticsNav = page.locator('.sidebar a[href="/admin#analytics"]');
@@ -471,6 +488,30 @@ const { chromium } = require('playwright');
       let row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter' }).first();
       const initialRowCount = await page.locator('.tools-table tbody tr').count();
       const filteredText = await page.locator('.tools-table').innerText().catch(() => '(table unavailable)');
+      const ajaxToolToggle = row.locator('[data-tool-toggle]').first();
+      record(await ajaxToolToggle.count() === 1, 'AJAX tool availability toggle is missing from the catalogue row.');
+      if (await ajaxToolToggle.count() === 1) {
+        const toggleOffResponsePromise = page.waitForResponse(response =>
+          response.request().method() === 'POST'
+          && new URL(response.url()).pathname === '/admin/tools/toggle', { timeout: 10000 });
+        await ajaxToolToggle.uncheck();
+        const toggleOffResponse = await toggleOffResponsePromise;
+        const toggleOffBody = await toggleOffResponse.json().catch(() => ({}));
+        record(toggleOffResponse.status() === 200 && toggleOffBody.success === true && toggleOffBody.enabled === false,
+          'AJAX tool disable did not return a successful JSON result: ' + JSON.stringify(toggleOffBody));
+        record((await row.locator('[data-tool-status]').innerText()).trim() === 'Disabled',
+          'AJAX tool disable did not update the row status label.');
+        const toggleOnResponsePromise = page.waitForResponse(response =>
+          response.request().method() === 'POST'
+          && new URL(response.url()).pathname === '/admin/tools/toggle', { timeout: 10000 });
+        await ajaxToolToggle.check();
+        const toggleOnResponse = await toggleOnResponsePromise;
+        const toggleOnBody = await toggleOnResponse.json().catch(() => ({}));
+        record(toggleOnResponse.status() === 200 && toggleOnBody.success === true && toggleOnBody.enabled === true,
+          'AJAX tool enable did not return a successful JSON result: ' + JSON.stringify(toggleOnBody));
+        record((await row.locator('[data-tool-status]').innerText()).trim() === 'Enabled',
+          'AJAX tool enable did not update the row status label.');
+      }
       const rowHasEdit = await row.locator('a[href*="/admin/tools/edit"]').count();
       if (rowHasEdit !== 1) {
         throw new Error('Admin Tools filter diagnostic: URL=' + page.url()
