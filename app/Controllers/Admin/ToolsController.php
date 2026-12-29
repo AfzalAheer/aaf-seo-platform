@@ -282,7 +282,13 @@ final class ToolsController extends AdminControllerBase
 
     private function applicationBasePath(): string
     {
-        $path = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), PHP_URL_PATH) ?: ''), '/');
+        $scriptPath = parse_url((string) ($_SERVER['SCRIPT_NAME'] ?? ''), PHP_URL_PATH);
+        if (is_string($scriptPath) && preg_match('~^(.*?)/index\.php$~D', $scriptPath, $matches) === 1) {
+            $path = rtrim((string) $matches[1], '/');
+        } else {
+            $path = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), PHP_URL_PATH) ?: ''), '/');
+        }
+
         return $path !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $path) === 1 ? $path : '';
     }
 
