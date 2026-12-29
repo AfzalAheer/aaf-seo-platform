@@ -781,7 +781,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         <header class="afzalaheer-box-header">
             <div class="afzalaheer-box-title"><h2>Runtime environment</h2></div>
             <div class="afzalaheer-box-tools">
-                <a class="button secondary" style="min-height:28px;font-size:12px" href="/admin/diagnostics">PHP Information</a>
+                <a class="button secondary" style="min-height:28px;font-size:12px" href="/admin/miscellaneous">Operations</a>
                 <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
             </div>
         </header>
@@ -871,7 +871,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                 <?php if (!empty($canViewAds)): ?><a class="dashboard-quick-link" href="/admin/ads"><strong>Advertisements</strong><small>Ad slots &amp; GDPR</small></a><?php endif; ?>
                 <?php if (!empty($canViewBlog)): ?><a class="dashboard-quick-link" href="/admin/blog"><strong>Pages &amp; Blog</strong><small>Content management</small></a><?php endif; ?>
                 <?php if (!empty($canViewSettings)): ?><a class="dashboard-quick-link" href="/admin/basic-settings"><strong>Basic Settings</strong><small>Site identity, SEO &amp; social links</small></a><?php endif; ?>
-                <?php if (!empty($canViewDiagnostics)): ?><a class="dashboard-quick-link" href="/admin/diagnostics"><strong>PHP Information</strong><small>Diagnostics &amp; health</small></a><a class="dashboard-quick-link" href="/admin/adblock-diagnostics"><strong>Adblock Detection</strong><small>Ad delivery browser check</small></a><?php endif; ?>
+                <?php if (!empty($canViewDiagnostics)): ?><a class="dashboard-quick-link" href="/admin/miscellaneous"><strong>Operations</strong><small>Platform diagnostics &amp; health</small></a><a class="dashboard-quick-link" href="/admin/adblock-diagnostics"><strong>Adblock Detection</strong><small>Ad delivery browser check</small></a><?php endif; ?>
             </div>
         </div>
     </article>
