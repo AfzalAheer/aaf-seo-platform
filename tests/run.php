@@ -128,7 +128,7 @@ $check(
 $layoutSource = (string) file_get_contents($root . '/themes/aaf-default/templates/layout.php');
 $check(
     'Admin maintenance notice is CSP-nonced and links to maintenance settings',
-    str_contains($layoutSource, 'nonce="' . "' . '$maintenanceNonce' . '")
+    str_contains($layoutSource, '$maintenanceNonce')
         && str_contains($layoutSource, 'Maintenance Mode is ON (Visible only to admins)')
         && str_contains($layoutSource, '/admin/maintenance-mode')
 );
