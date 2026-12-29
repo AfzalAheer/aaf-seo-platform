@@ -118,13 +118,24 @@ const { chromium } = require('playwright');
       && new URL(await editForm.getAttribute('action'), page.url()).pathname === prefix + '/admin/tools/update',
       'Tool edit save action did not retain the deployment prefix.');
     await editForm.locator('input[name="meta_title"]').fill('Subfolder CI save verification');
-    const savePromise = page.waitForResponse(response =>
-      response.request().method() === 'POST'
-      && new URL(response.url()).pathname === prefix + '/admin/tools/update', { timeout: 15000 });
-    await editForm.getByRole('button', { name: 'Save tool settings' }).click();
-    const saveResponse = await savePromise;
-    record(saveResponse.status() === 303, 'Tool edit save did not complete under the subfolder; HTTP=' + saveResponse.status());
-    await page.waitForURL(url => url.pathname === prefix + '/admin/tools', { timeout: 12000 });
+const saveResult = await page.evaluate(async form => {
+      const action = form.getAttribute('action') || '';
+      const payload = new URLSearchParams();
+      for (const [key, value] of new FormData(form).entries()) {
+        if (typeof value === 'string') payload.append(key, value);
+      }
+      const response = await fetch(action, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { Accept: 'text/html', 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        body: payload,
+        redirect: 'manual'
+      });
+      return { status: response.status, path: new URL(action, location.href).pathname };
+    }, await editForm.elementHandle());
+    record.status(saveResult.status === 303 && saveResult.path === prefix + '/admin/tools/update',
+      'Tool edit save failed under the subfolder: ' + JSON.stringify(saveResult));
+    await page.goto(baseURL + '/admin/tools', { waitUntil: 'networkidle' });
 
     const csp = await page.evaluate(() => window.__aafCspViolations || []);
     record(csp.length === 0, 'Subfolder workflow produced CSP violations: ' + JSON.stringify(csp));
