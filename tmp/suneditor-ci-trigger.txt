@@ -1,0 +1,1 @@
+Temporary trigger for SunEditor migration verification. Remove after CI run.
