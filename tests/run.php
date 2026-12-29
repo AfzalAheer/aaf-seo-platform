@@ -1910,16 +1910,16 @@ $check('SunEditor CSP allowances are restricted to the dedicated tool editor rou
     && str_contains($securityManagerSource, "style-src 'self' 'unsafe-inline'")
     && str_contains($securityManagerSource, "['connect-src', 'img-src']")
     && str_contains($securityManagerSource, "'blob:'"));
-$check('Admin rich text editor uses self-hosted SunEditor 8 instead of contenteditable commands',
+$check('Admin rich text editor uses self-hosted SunEditor 2.47.12 instead of contenteditable commands',
     str_contains($richTextEditorPartialSource, '/assets/vendor/suneditor')
     && str_contains($richTextEditorPartialSource, '/suneditor.min.js')
     && str_contains($richTextEditorPartialSource, 'data-editor-content')
-    && str_contains($richTextEditorJsSource, "license_key: 'gpl'")
-    && str_contains($richTextEditorJsSource, "suffix: '.min'")
-    && str_contains($richTextEditorJsSource, 'suneditor.triggerSave()')
+    && str_contains($richTextEditorJsSource, 'SUNEDITOR.create')
+    && str_contains($richTextEditorJsSource, "['p', 'h2', 'h3', 'h4', 'blockquote', 'pre']")
+    && str_contains($richTextEditorJsSource, 'editor.save()')
     && !str_contains($richTextEditorJsSource, 'document.execCommand')
     && !str_contains($richTextEditorPartialSource, 'contenteditable="true"')
-    && str_contains($richTextEditorCssSource, '.tox-suneditor'));
+    && str_contains($richTextEditorCssSource, '.sun-editor'));
 $check('SunEditor editor config includes required plugin and semantic format configuration',
     str_contains($richTextEditorJsSource, "['undo', 'redo']")
     && str_contains($richTextEditorJsSource, "['formatBlock']")
