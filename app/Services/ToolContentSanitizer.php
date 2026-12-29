@@ -30,6 +30,14 @@ final class ToolContentSanitizer
             $config->set('HTML.Allowed', 'h2[id|class],h3[id|class],h4[id|class],p[class],ul,ol,li,a[href|title|target|rel],img[src|alt|width|height|class],figure[class],figcaption,table[class],thead,tbody,tr,th[class],td[class],blockquote,strong,em,u,s,code,pre,details,summary');
             $config->set('URI.AllowedSchemes', ['http'=>true,'https'=>true,'mailto'=>true]);
             $config->set('Attr.AllowedFrameTargets', ['_blank']);
+            // HTML Purifier disables rel tokens by default; explicitly permit the
+            // safe relationship values exposed by SunEditor's link dialog.
+            $config->set('Attr.AllowedRel', [
+                'nofollow' => true,
+                'sponsored' => true,
+                'noopener' => true,
+                'noreferrer' => true,
+            ]);
             $config->set('AutoFormat.RemoveEmpty', true);
             // HTMLPurifier finalizes config when the custom HTML definition is requested,
             // so register the editor's semantic subset only after all directives are configured.
