@@ -24,7 +24,7 @@ $toolsHref = static fn (string $path): string => $toolsBasePath . (str_starts_wi
    <button class="button" type="submit">Filter</button><a class="button secondary" href="<?= htmlspecialchars($toolsHref('/admin/tools'), ENT_QUOTES, 'UTF-8') ?>">Reset</a>
   </form>
  </div>
- <form id="bulkTools" method="post" action="<?= htmlspecialchars($toolsHref('/admin/tools/bulk'), ENT_QUOTES, 'UTF-8') ?>">
+ <form id="bulkTools" method="post" action="<?= htmlspecialchars($toolsHref('/admin/tools/bulk'), ENT_QUOTES, 'UTF-8') ?>" data-tools-toggle-url="<?= htmlspecialchars($toolsHref('/admin/tools/toggle'), ENT_QUOTES, 'UTF-8') ?>">
   <input type="hidden" name="_csrf" value="<?= $csrf ?>">
   <input type="hidden" name="return_to" value="<?= htmlspecialchars($returnTo,ENT_QUOTES,'UTF-8') ?>">
   <div class="panel-body tools-actions"><label for="bulkAction">Selected tools:</label><select id="bulkAction" name="action"><option value="enable">Enable</option><option value="disable">Disable</option></select><span class="muted">Select rows below, then apply.</span></div>
@@ -37,7 +37,7 @@ $toolsHref = static fn (string $path): string => $toolsBasePath . (str_starts_wi
     <td><code>/tools/<?= htmlspecialchars((string)$tool['slug'],ENT_QUOTES,'UTF-8') ?></code></td>
     <td><?= htmlspecialchars((string)$tool['category_name'],ENT_QUOTES,'UTF-8') ?></td>
     <td><?= (int)$tool['sort_order'] ?></td>
-    <td><span class="status <?= (int)$tool['is_active']?'active':'suspended' ?>"><?= (int)$tool['is_active']?'Enabled':'Disabled' ?></span><?= (int)$tool['maintenance_mode']?'<br><small>Maintenance</small>':'' ?></td>
+    <td><span class="status <?= (int)$tool['is_active']?'active':'suspended' ?>" data-tool-status><?= (int)$tool['is_active']?'Enabled':'Disabled' ?></span><label class="tool-availability-toggle"><input type="checkbox" data-tool-toggle data-tool-id="<?= (int)$tool['id'] ?>" <?= (int)$tool['is_active']?'checked':'' ?> aria-label="Enable <?= htmlspecialchars((string)$tool['name'],ENT_QUOTES,'UTF-8') ?>"><span>Enabled</span></label><?= (int)$tool['maintenance_mode']?'<br><small>Maintenance</small>':'' ?></td>
     <td><?= htmlspecialchars((string)$tool['access_level'],ENT_QUOTES,'UTF-8') ?></td>
     <td><a class="button secondary" href="<?= htmlspecialchars($toolsHref('/admin/tools/edit'), ENT_QUOTES, 'UTF-8') ?>?id=<?= (int)$tool['id'] ?>&amp;return_to=<?= rawurlencode($returnTo) ?>">Edit settings</a></td>
    </tr><?php endforeach; ?>
