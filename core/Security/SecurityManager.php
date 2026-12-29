@@ -37,12 +37,12 @@ final class SecurityManager
         $cspNonce = base64_encode(random_bytes(18));
         $_SERVER['AAF_CSP_NONCE'] = $cspNonce;
 
-        $isTinyMceEditorRequest = $request->path() === '/admin/tools/edit';
+        $isSunEditorEditorRequest = $request->path() === '/admin/tools/edit';
         foreach ((array) $this->config->get('security.headers', []) as $name => $value) {
             if (strcasecmp((string) $name, 'Content-Security-Policy') === 0 && is_string($value)) {
                 $value = str_replace('%NONCE%', $cspNonce, $value);
-                if ($isTinyMceEditorRequest) {
-                    // TinyMCE 8 injects style elements into its UI and uses blob
+                if ($isSunEditorEditorRequest) {
+                    // SunEditor 8 injects style elements into its UI and uses blob
                     // URLs for local image previews. Keep these allowances limited
                     // to the dedicated editor route; all other pages retain the
                     // stricter nonce-based style policy.
