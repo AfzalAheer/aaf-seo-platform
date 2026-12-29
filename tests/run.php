@@ -2705,7 +2705,8 @@ $check(
 $publicEntrySource = (string) file_get_contents($root . '/public/index.php');
 $check(
     'Maintenance mode returns 503 for public traffic while preserving administrator access',
-    str_contains($publicEntrySource, '$maintenance = is_file($maintenancePath)')
+    str_contains($publicEntrySource, 'if (!is_file($maintenancePath))')
+        && str_contains($publicEntrySource, '$maintenance = true;')
         && str_contains($publicEntrySource, 'nl2br($safeMessage, false)')
         && str_contains($publicEntrySource, "str_starts_with(\$path, '/admin')")
         && str_contains($publicEntrySource, "->status(503)")
