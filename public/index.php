@@ -182,7 +182,7 @@ $pipeline->use(static function (Request $request, callable $next) use ($containe
     return $next($request);
 });
 
-$pipeline->use(static function (Request $request, callable $next) use ($basePath): Response {
+$pipeline->use(static function (Request $request, callable $next) use ($basePath, $container): Response {
     // Operational locks affect public traffic only. Administrators retain access
     // to the control panel so they can diagnose and reverse the lock.
     $path = $request->path();
