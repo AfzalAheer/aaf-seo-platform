@@ -135,12 +135,18 @@ const saveResult = await page.evaluate(async form => {
           method: 'POST',
           credentials: 'same-origin',
           headers: { Accept: 'text/html', 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-          body: payload,
-          redirect: 'manual'
+          body: payload
         });
-        return { status: response.status, path: new URL(action, location.href).pathname };
+        return {
+          status: response.status,
+          redirected: response.redirected,
+          path: new URL(response.url).pathname,
+          actionPath: new URL(action, location.href).pathname
+        };
       }, await form.elementHandle());
-      check(saveResult.status === 303 && saveResult.path === prefix + '/admin/tools/update',
+      check(saveResult.status === 200 && saveResult.redirected
+        && saveResult.actionPath === prefix + '/admin/tools/update'
+        && saveResult.path === prefix + '/admin/tools',
         'Tool edit save failed under the subfolder: ' + JSON.stringify(saveResult));
       await page.goto(baseURL + '/admin/tools', { waitUntil: 'networkidle' });
     }
