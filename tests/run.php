@@ -2769,6 +2769,13 @@ $check(
         && str_contains($toolsManagementScriptSource, 'data-tool-field')
 );
 $check(
+    'Recent dashboard activity exposes tool categories and privacy-preserving visitor fingerprints',
+    str_contains($dashboardViewSource, 'Visitor ID')
+        && str_contains($dashboardViewSource, 'Raw IPs are not retained')
+        && str_contains((string) file_get_contents($root . '/app/Services/DatabaseAnalyticsService.php'), 'visitor_hash')
+        && str_contains((string) file_get_contents($root . '/app/Services/DatabaseAnalyticsService.php'), 'category_name')
+);
+$check(
     'Dashboard keeps the AtoZ v4 core panel hierarchy before supplementary analytics',
     strpos($dashboardViewSource, 'Pageviews History') < strpos($dashboardViewSource, 'Recent Access History')
         && strpos($dashboardViewSource, 'Recent Access History') < strpos($dashboardViewSource, 'Administrator login history')
