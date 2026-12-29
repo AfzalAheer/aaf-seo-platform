@@ -2675,6 +2675,40 @@ $check(
         && str_contains($dashboardViewSource, 'Create backup')
 );
 $check(
+    'Admin sidebar follows the AtoZ v4 group order while retaining only implemented AAF destinations',
+    strpos($adminLayoutSource, "'label' => 'Manage Site'") < strpos($adminLayoutSource, "'label' => 'Analytics'")
+        && strpos($adminLayoutSource, "'label' => 'Analytics'") < strpos($adminLayoutSource, "'label' => 'SEO Tools'")
+        && strpos($adminLayoutSource, "'label' => 'SEO Tools'") < strpos($adminLayoutSource, "'label' => 'Email Setup'")
+        && strpos($adminLayoutSource, "'label' => 'Email Setup'") < strpos($adminLayoutSource, "'label' => 'Administrators'")
+        && strpos($adminLayoutSource, "'label' => 'Administrators'") < strpos($adminLayoutSource, "'label' => 'Users'")
+        && strpos($adminLayoutSource, "'label' => 'Users'") < strpos($adminLayoutSource, "'label' => 'Pages'")
+        && strpos($adminLayoutSource, "'label' => 'Pages'") < strpos($adminLayoutSource, "'label' => 'Interface'")
+        && strpos($adminLayoutSource, "'label' => 'Interface'") < strpos($adminLayoutSource, "'label' => 'Sitemap / Homepage Categories'")
+        && str_contains($adminLayoutSource, "'label' => 'Google Custom Search API'")
+        && str_contains($adminLayoutSource, "'label' => 'Cron Job'")
+        && str_contains($adminLayoutSource, "'label' => 'Error Log Viewer'")
+        && !str_contains($adminLayoutSource, "'href' => '/admin/ai-models'")
+        && !str_contains($adminLayoutSource, "'href' => '/admin/file-manager'")
+        && !str_contains($adminLayoutSource, "'href' => '/admin/database-editor'")
+);
+$check(
+    'Dashboard keeps the AtoZ v4 core panel hierarchy before supplementary analytics',
+    strpos($dashboardViewSource, 'Pageviews History') < strpos($dashboardViewSource, 'Recent Access History')
+        && strpos($dashboardViewSource, 'Recent Access History') < strpos($dashboardViewSource, 'Administrator login history')
+        && strpos($dashboardViewSource, 'Administrator login history') < strpos($dashboardViewSource, 'Runtime environment')
+        && strpos($dashboardViewSource, 'Runtime environment') < strpos($dashboardViewSource, 'Latest New Users &amp; Platform Snapshot')
+        && strpos($dashboardViewSource, 'Latest New Users &amp; Platform Snapshot') < strpos($dashboardViewSource, 'ADDITIONAL INSIGHTS')
+        && str_contains($dashboardViewSource, 'dashboard-section-heading')
+);
+$check(
+    'Dashboard supplemental analytics remain permission-gated and all visible admin destinations are implemented',
+    str_contains($dashboardViewSource, "<?php if (!empty(\$canViewAnalytics)): ?>\n<section class=\"dashboard-section-heading\"")
+        && !str_contains($dashboardViewSource, '/admin/diagnostics')
+        && str_contains($dashboardViewSource, 'href="/admin/miscellaneous">Operations</a>')
+);
+
+
+$check(
     'Admin dashboard section search navigates to same-page anchors without a full reload',
     str_contains($adminLayoutSource, 'window.location.hash = target.hash')
         && str_contains($adminLayoutSource, "document.querySelector(target.hash)?.scrollIntoView")
