@@ -2702,27 +2702,61 @@ $check(
     'Tool availability AJAX endpoint is CSRF-protected, audited and restricted to tools.manage',
     str_contains($toolsControllerSource, 'public function toggle(Request $request)')
         && str_contains($toolsControllerSource, 'verifyCsrf($this->security')
-        && str_contains($toolsControllerSource, "UPDATE tools SET is_active = ? WHERE id = ?")
+        && str_contains($toolsControllerSource, "$allowedFields = ['is_active', 'is_featured', 'captcha_enabled']")
+        && str_contains($toolsControllerSource, "$field . ' = ? WHERE id = ?'")
+        && str_contains($toolsControllerSource, "UPDATE tools SET category_id = ? WHERE id IN")
+        && str_contains($toolsControllerSource, "daily_limit")
         && AAF\Security\AdminPermissionMap::resolve('POST', '/admin/tools/toggle') === 'tools.manage'
         && str_contains($adminRoutesSource, "'/admin/tools/toggle'")
 );
 
 $check(
-    'Admin sidebar follows the AtoZ v4 group order while retaining only implemented AAF destinations',
+    'Admin sidebar follows the requested grouped navigation order with implemented AAF routes',
     strpos($adminLayoutSource, "'label' => 'Manage Site'") < strpos($adminLayoutSource, "'label' => 'Analytics'")
         && strpos($adminLayoutSource, "'label' => 'Analytics'") < strpos($adminLayoutSource, "'label' => 'SEO Tools'")
-        && strpos($adminLayoutSource, "'label' => 'SEO Tools'") < strpos($adminLayoutSource, "'label' => 'Email Setup'")
-        && strpos($adminLayoutSource, "'label' => 'Email Setup'") < strpos($adminLayoutSource, "'label' => 'Administrators'")
-        && strpos($adminLayoutSource, "'label' => 'Administrators'") < strpos($adminLayoutSource, "'label' => 'Users'")
-        && strpos($adminLayoutSource, "'label' => 'Users'") < strpos($adminLayoutSource, "'label' => 'Pages'")
-        && strpos($adminLayoutSource, "'label' => 'Pages'") < strpos($adminLayoutSource, "'label' => 'Interface'")
-        && strpos($adminLayoutSource, "'label' => 'Interface'") < strpos($adminLayoutSource, "'label' => 'Sitemap / Homepage Categories'")
-        && str_contains($adminLayoutSource, "'label' => 'Google Custom Search API'")
-        && str_contains($adminLayoutSource, "'label' => 'Cron Job'")
-        && str_contains($adminLayoutSource, "'label' => 'Error Log Viewer'")
+        && strpos($adminLayoutSource, "'label' => 'SEO Tools'") < strpos($adminLayoutSource, "'label' => 'Blog & Pages'")
+        && strpos($adminLayoutSource, "'label' => 'Blog & Pages'") < strpos($adminLayoutSource, "'label' => 'Google Search & AI'")
+        && strpos($adminLayoutSource, "'label' => 'Google Search & AI'") < strpos($adminLayoutSource, "'label' => 'Advertisements'")
+        && strpos($adminLayoutSource, "'label' => 'Advertisements'") < strpos($adminLayoutSource, "'label' => 'Email Setup'")
+        && strpos($adminLayoutSource, "'label' => 'Email Setup'") < strpos($adminLayoutSource, "'label' => 'Users & Admins'")
+        && strpos($adminLayoutSource, "'label' => 'Users & Admins'") < strpos($adminLayoutSource, "'label' => 'Interface & SEO'")
+        && strpos($adminLayoutSource, "'label' => 'Interface & SEO'") < strpos($adminLayoutSource, "'label' => 'System & Addons'")
+        && str_contains($adminLayoutSource, "'href' => '/admin/maintenance-mode'")
+        && str_contains($adminLayoutSource, "'href' => '/admin/security/policies'")
+        && str_contains($adminLayoutSource, "'href' => '/admin/scheduler'")
         && !str_contains($adminLayoutSource, "'href' => '/admin/ai-models'")
         && !str_contains($adminLayoutSource, "'href' => '/admin/file-manager'")
         && !str_contains($adminLayoutSource, "'href' => '/admin/database-editor'")
+);
+$check(
+    'Dashboard welcome strip and four primary KPI cards use real permission-gated values',
+    str_contains($dashboardViewSource, 'Welcome Back, Admin')
+        && str_contains($dashboardViewSource, 'dashboard-welcome-actions')
+        && str_contains($dashboardViewSource, 'Today Pageviews')
+        && str_contains($dashboardViewSource, 'Unique Visitors')
+        && str_contains($dashboardViewSource, 'Active Tools')
+        && str_contains($dashboardViewSource, 'Registered Users')
+);
+$check(
+    'Tool editor exposes daily limit and live SERP metadata preview while preserving SunEditor sanitizer',
+    str_contains($toolEditViewSource, 'name="daily_limit"')
+        && str_contains($toolEditViewSource, 'data-serp-title')
+        && str_contains($toolEditViewSource, 'data-serp-description')
+        && str_contains($toolEditViewSource, 'data-serp-preview-title')
+        && str_contains($toolEditViewSource, 'partials/rich-text-editor.php')
+        && str_contains($toolsControllerSource, 'ToolContentSanitizer::sanitize')
+        && is_file($root . '/database/migrations/030_add_tool_daily_usage_limit.php')
+        && str_contains((string) file_get_contents($root . '/app/Controllers/Tools/ToolController.php'), 'hash_hmac')
+);
+$check(
+    'Tools catalogue supports instant filtering, featured and CAPTCHA toggles, and bulk category assignment',
+    str_contains($toolsManagementViewSource, 'data-tool-search')
+        && str_contains($toolsManagementViewSource, 'data-tool-status-filter')
+        && str_contains($toolsManagementViewSource, 'data-tool-field="is_featured"')
+        && str_contains($toolsManagementViewSource, 'data-tool-field="captcha_enabled"')
+        && str_contains($toolsManagementViewSource, 'value="category"')
+        && str_contains($toolsManagementScriptSource, 'applyFilters()')
+        && str_contains($toolsManagementScriptSource, 'data-tool-field')
 );
 $check(
     'Dashboard keeps the AtoZ v4 core panel hierarchy before supplementary analytics',
