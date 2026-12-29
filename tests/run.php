@@ -1926,6 +1926,27 @@ $check('SunEditor editor config includes required plugin and semantic format con
     && str_contains($richTextEditorJsSource, 'onImageUploadBefore')
     && str_contains($richTextEditorJsSource, "relList: ['nofollow', 'sponsored', 'noopener', 'noreferrer']")
     && str_contains($richTextEditorJsSource, 'MutationObserver'));
+$sunEditorVendorDirectory = $root . '/public/assets/vendor/suneditor';
+$check('SunEditor 2.47.12 MIT runtime, stylesheet and license are bundled and TinyMCE is removed',
+    is_file($sunEditorVendorDirectory . '/suneditor.min.js')
+    && is_file($sunEditorVendorDirectory . '/suneditor.min.css')
+    && is_file($sunEditorVendorDirectory . '/LICENSE')
+    && trim((string) file_get_contents($sunEditorVendorDirectory . '/VERSION')) === '2.47.12'
+    && str_contains((string) file_get_contents($sunEditorVendorDirectory . '/LICENSE'), 'MIT License')
+    && !is_dir($root . '/public/assets/vendor/tinymce'));
+$check('SunEditor editor partial applies CSP nonces to both external asset script tags',
+    substr_count($richTextEditorPartialSource, 'nonce=') >= 2
+    && str_contains($richTextEditorPartialSource, '/assets/vendor/suneditor/suneditor.min.js')
+    && str_contains($richTextEditorPartialSource, '/assets/vendor/suneditor/suneditor.min.css'));
+$check('SunEditor image upload preserves CSRF and required alternative text',
+    str_contains($richTextEditorJsSource, 'onImageUploadBefore')
+    && str_contains($richTextEditorJsSource, "data.append('_csrf'")
+    && str_contains($richTextEditorJsSource, "data.append('alt'")
+    && str_contains($richTextEditorJsSource, 'uploadHandler({'));
+$check('SunEditor admin dark mode overrides are scoped to the active dark theme',
+    str_contains($richTextEditorCssSource, 'html[data-theme="dark"]')
+    && str_contains($richTextEditorCssSource, '.sun-editor-editable')
+    && str_contains($richTextEditorJsSource, "document.documentElement.dataset.theme === 'dark'"));
 $check('Tools Management is linked from the admin dashboard and sidebar', str_contains($dashboardSource, 'href="/admin/tools"')
     && str_contains((string) file_get_contents($root . '/resources/views/admin/layout.php'), '/admin/tools'));
 $check('Tool editor persists category, visibility, access, CAPTCHA and SEO content', str_contains($toolsAdminSource, 'category_id=?,name=?,slug=?')
