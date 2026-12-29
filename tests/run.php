@@ -682,6 +682,24 @@ $check(
         && str_contains($toolArticle, 'id="quick-start"')
         && str_contains($toolArticle, '<strong>Safe content</strong>')
 );
+$safeBlankTargetLinks = App\Services\ToolContentSanitizer::sanitize('<a href="https://example.com/nofollow" target="_blank" rel="nofollow">No follow</a><a href="https://example.com/sponsored" target="_blank" rel="sponsored">Sponsored</a>');
+$check(
+    'Tool article sanitizer preserves selected nofollow and sponsored rel values while enforcing noopener noreferrer',
+    str_contains($safeBlankTargetLinks, 'target="_blank"')
+        && str_contains($safeBlankTargetLinks, 'nofollow noopener noreferrer')
+        && str_contains($safeBlankTargetLinks, 'sponsored noopener noreferrer')
+        && !str_contains($safeBlankTargetLinks, 'nofollow sponsored noopener noreferrer')
+);
+$semanticToolArticle = App\Services\ToolContentSanitizer::sanitize('<figure class="tool-image" onclick="alert(1)"><img src="/uploads/tool-content/sample.webp" alt="Sample image"><figcaption>Image caption</figcaption></figure><details><summary>More information</summary><p>Accessible details.</p></details>');
+$check(
+    'Tool article sanitizer preserves approved semantic figure and disclosure markup while stripping handlers',
+    str_contains($semanticToolArticle, '<figure')
+        && str_contains($semanticToolArticle, '<figcaption>Image caption</figcaption>')
+        && str_contains($semanticToolArticle, '<details>')
+        && str_contains($semanticToolArticle, '<summary>More information</summary>')
+        && !str_contains($semanticToolArticle, 'onclick=')
+);
+
 $renderedToolArticle = App\Services\ToolArticleRenderer::render('<p><img src="/uploads/tool-content/sample.webp" alt="Sample image"></p>');
 $check(
     'Public tool article renderer adds lazy loading and asynchronous decoding to sanitized images',
@@ -1880,6 +1898,83 @@ $check('Tools Management has a dedicated full-page editor and view', str_contain
     && str_contains($toolsAdminSource, "tool-edit.php")
     && str_contains($toolRoutesSource, "'/admin/tools/edit'")
     && str_contains($toolPermissionMapSource, "'GET /admin/tools/edit' => 'tools.view'"));
+$richTextEditorJsSource = (string) file_get_contents($root . '/public/assets/admin/tool-rich-editor.js');
+$richTextEditorCssSource = (string) file_get_contents($root . '/public/assets/admin/tool-rich-editor.css');
+$legacyRichEditorMarkers = [
+    'aaf-editor-toolbar', 'aaf-editor-select', 'data-editor-command', 'data-editor-block',
+    'contenteditable', 'document.execCommand', 'editor-pill', 'editor-button', 'editor-toolbar', 'editor-btn'
+];
+$legacyRichEditorSource = $richTextEditorPartialSource . "\\n" . $richTextEditorJsSource . "\\n" . $richTextEditorCssSource;
+$check('Legacy custom rich-editor toolbar, pill controls and contenteditable UI are fully removed',
+    array_reduce($legacyRichEditorMarkers, static fn(bool $clean, string $marker): bool => $clean && !str_contains($legacyRichEditorSource, $marker), true));
+$ciServerRouterSource = (string) file_get_contents($root . '/tests/php-server-router.php');
+$check('CI browser router serves self-hosted public assets from the public document root',
+    str_contains($ciServerRouterSource, "'public'")
+    && str_contains($ciServerRouterSource, '$publicExtensions')
+    && str_contains($ciServerRouterSource, 'readfile($publicCandidate)'));
+$securityManagerSource = (string) file_get_contents($root . '/core/Security/SecurityManager.php');
+$securityConfigSource = (string) file_get_contents($root . '/config/security.php');
+$check('SunEditor routes retain nonce-protected style elements and use style-src-attr for inline attributes',
+    str_contains($securityManagerSource, "'/admin/tools/edit'")
+    && str_contains($securityManagerSource, "'/admin/tools/manage'")
+    && str_contains($securityManagerSource, "'/admin/blog'")
+    && !str_contains($securityManagerSource, "style-src 'self' 'unsafe-inline'")
+    && str_contains($securityConfigSource, "style-src 'self' 'nonce-%NONCE%'")
+    && str_contains($securityConfigSource, "style-src-attr 'unsafe-inline'")
+    && str_contains($securityManagerSource, "img-src ")
+    && str_contains($securityManagerSource, "'blob:'"));
+$check('Admin rich text editor uses self-hosted SunEditor 2.47.12 instead of contenteditable commands',
+    str_contains($richTextEditorPartialSource, '/assets/vendor/suneditor')
+    && str_contains($richTextEditorPartialSource, '/suneditor.min.js')
+    && str_contains($richTextEditorPartialSource, 'data-editor-content')
+    && str_contains($richTextEditorJsSource, 'SUNEDITOR.create')
+    && str_contains($richTextEditorJsSource, "['p', 'h2', 'h3', 'h4', 'blockquote', 'pre']")
+    && str_contains($richTextEditorJsSource, 'editor.save()')
+    && !str_contains($richTextEditorJsSource, 'document.execCommand')
+    && !str_contains($richTextEditorPartialSource, 'contenteditable="true"')
+    && str_contains($richTextEditorCssSource, '.sun-editor'));
+$check('SunEditor editor config includes required plugins, safe new-tab defaults and semantic format configuration',
+    str_contains($richTextEditorJsSource, "['undo', 'redo']")
+    && str_contains($richTextEditorJsSource, "['formatBlock']")
+    && str_contains($richTextEditorJsSource, 'onImageUploadBefore')
+    && str_contains($richTextEditorJsSource, 'linkTargetNewWindow: true')
+    && str_contains($richTextEditorJsSource, "linkRel: ['nofollow', 'sponsored', 'noopener', 'noreferrer']")
+    && str_contains($richTextEditorJsSource, "linkRelDefault: { default: 'noopener noreferrer' }")
+    && str_contains($richTextEditorJsSource, 'MutationObserver'));
+$composerManifest = json_decode((string) file_get_contents($root . '/composer.json'), true);
+$composerLock = json_decode((string) file_get_contents($root . '/composer.lock'), true);
+$thirdPartyLicenseDocument = (string) file_get_contents($root . '/docs/third-party-licenses.md');
+$check('HTMLPurifier is pinned and its LGPL license is inventoried with the full license text',
+    ($composerManifest['require']['ezyang/htmlpurifier'] ?? '') === '4.19.1'
+    && ($composerLock['packages'][0]['name'] ?? '') === 'ezyang/htmlpurifier'
+    && ($composerLock['packages'][0]['version'] ?? '') === 'v4.19.1'
+    && in_array('LGPL-2.1-or-later', $composerLock['packages'][0]['license'] ?? [], true)
+    && is_file($root . '/docs/licenses/LGPL-2.1.txt')
+    && filesize($root . '/docs/licenses/LGPL-2.1.txt') > 10000
+    && str_contains($thirdPartyLicenseDocument, 'SunEditor')
+    && str_contains($thirdPartyLicenseDocument, 'ezyang/htmlpurifier'));
+$sunEditorVendorDirectory = $root . '/public/assets/vendor/suneditor';
+$check('SunEditor 2.47.12 MIT runtime, stylesheet and license are bundled and TinyMCE is removed',
+    is_file($sunEditorVendorDirectory . '/suneditor.min.js')
+    && is_file($sunEditorVendorDirectory . '/suneditor.min.css')
+    && is_file($sunEditorVendorDirectory . '/LICENSE')
+    && trim((string) file_get_contents($sunEditorVendorDirectory . '/VERSION')) === '2.47.12'
+    && str_contains((string) file_get_contents($sunEditorVendorDirectory . '/LICENSE'), 'MIT License')
+    && !is_dir($root . '/public/assets/vendor/tinymce'));
+$check('SunEditor editor partial applies CSP nonces to both external asset script tags',
+    substr_count($richTextEditorPartialSource, 'nonce=') >= 2
+    && str_contains($richTextEditorPartialSource, '$richTextVendorUrl')
+    && str_contains($richTextEditorPartialSource, '/suneditor.min.js')
+    && str_contains($richTextEditorPartialSource, '/suneditor.min.css'));
+$check('SunEditor image upload preserves CSRF and required alternative text',
+    str_contains($richTextEditorJsSource, 'onImageUploadBefore')
+    && str_contains($richTextEditorJsSource, "data.append('_csrf'")
+    && str_contains($richTextEditorJsSource, "data.append('alt'")
+    && str_contains($richTextEditorJsSource, 'uploadHandler({'));
+$check('SunEditor admin dark mode overrides are scoped to the active dark theme',
+    str_contains($richTextEditorCssSource, 'html[data-theme="dark"]')
+    && str_contains($richTextEditorCssSource, '.sun-editor-editable')
+    && str_contains($richTextEditorJsSource, "document.documentElement.dataset.theme === 'dark'"));
 $check('Tools Management is linked from the admin dashboard and sidebar', str_contains($dashboardSource, 'href="/admin/tools"')
     && str_contains((string) file_get_contents($root . '/resources/views/admin/layout.php'), '/admin/tools'));
 $check('Tool editor persists category, visibility, access, CAPTCHA and SEO content', str_contains($toolsAdminSource, 'category_id=?,name=?,slug=?')
@@ -3089,6 +3184,16 @@ $check(
         && str_contains($adminAccountViewSource, '$adminPath("/admin/account/avatar")')
         && $accountPathPrefix === '/subdir'
         && $accountAvatarUrl === '/subdir/uploads/admin-avatars/avatar.webp'
+);
+
+
+$initialSeederSource = (string) file_get_contents($root . '/database/seeds/InitialSeeder.php');
+$expectedToolNamespacePrefix = "'App" . str_repeat("\\", 2) . "Tools" . str_repeat("\\", 2) . "'";
+$legacyToolNamespacePrefix = "'App" . str_repeat("\\", 4) . "Tools" . str_repeat("\\", 4) . "'";
+$check(
+    'Initial tool seeder stores resolvable core tool class namespaces',
+    str_contains($initialSeederSource, $expectedToolNamespacePrefix)
+        && !str_contains($initialSeederSource, $legacyToolNamespacePrefix)
 );
 
 echo "\nPassed: {$passed}\n";

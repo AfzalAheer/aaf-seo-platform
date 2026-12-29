@@ -14,6 +14,43 @@ if ($path === '/__ci/turnstile' && getenv('AAF_CI_TURNSTILE') === '1') {
     return true;
 }
 
+$publicRoot = realpath($root . DIRECTORY_SEPARATOR . 'public');
+$publicCandidate = $publicRoot !== false
+    ? realpath($publicRoot . DIRECTORY_SEPARATOR . ltrim($path, '/'))
+    : false;
+$publicExtensions = [
+    'css' => 'text/css; charset=utf-8',
+    'js' => 'application/javascript; charset=utf-8',
+    'mjs' => 'application/javascript; charset=utf-8',
+    'json' => 'application/json; charset=utf-8',
+    'svg' => 'image/svg+xml',
+    'png' => 'image/png',
+    'jpg' => 'image/jpeg',
+    'jpeg' => 'image/jpeg',
+    'gif' => 'image/gif',
+    'webp' => 'image/webp',
+    'ico' => 'image/x-icon',
+    'woff' => 'font/woff',
+    'woff2' => 'font/woff2',
+    'ttf' => 'font/ttf',
+    'otf' => 'font/otf',
+    'txt' => 'text/plain; charset=utf-8',
+    'xml' => 'application/xml; charset=utf-8',
+];
+
+if ($publicCandidate !== false && $publicRoot !== false
+    && is_file($publicCandidate)
+    && str_starts_with($publicCandidate, $publicRoot . DIRECTORY_SEPARATOR)) {
+    $extension = strtolower(pathinfo($publicCandidate, PATHINFO_EXTENSION));
+    if (isset($publicExtensions[$extension])) {
+        header('Content-Type: ' . $publicExtensions[$extension]);
+        header('X-Content-Type-Options: nosniff');
+        header('Content-Length: ' . (string) filesize($publicCandidate));
+        readfile($publicCandidate);
+        return true;
+    }
+}
+
 $candidate = realpath($root . DIRECTORY_SEPARATOR . ltrim($path, '/'));
 $rootReal = realpath($root);
 

@@ -231,6 +231,56 @@ const { chromium } = require('playwright');
     // Authenticated Super Admin workflow against the real MySQL-backed app.
     {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+      const adminBrowserErrors = [];
+      const adminHttpFailures = [];
+      const editorResourceFailures = [];
+      let editorDocumentCsp = '';
+      page.on('response', response => {
+        const url = response.url();
+        if (/suneditor|tool-rich-editor/i.test(url) && response.status() >= 400) {
+          editorResourceFailures.push(url + ' returned HTTP ' + response.status());
+        }
+        if (response.request().resourceType() === 'document' && url.includes('/admin/tools/edit')) {
+          const headers = response.headers();
+          editorDocumentCsp = headers['content-security-policy'] || '';
+        }
+      });
+      await page.addInitScript(() => {
+        window.__aafCspViolations = [];
+        document.addEventListener('securitypolicyviolation', event => {
+          window.__aafCspViolations.push({
+            directive: event.violatedDirective,
+            blockedURI: event.blockedURI,
+            sourceFile: event.sourceFile
+          });
+        });
+      });
+      page.on('response', async response => {
+        if (response.status() < 400) return;
+        const request = response.request();
+        const failure = {
+          status: response.status(),
+          method: request.method(),
+          url: response.url(),
+          resourceType: request.resourceType(),
+          contentType: response.headers()['content-type'] || ''
+        };
+        try {
+          failure.body = (await response.text()).slice(0, 1200);
+        } catch (error) {
+          failure.body = 'Response body unavailable: ' + error.message;
+        }
+        adminHttpFailures.push(failure);
+      });
+      page.on('pageerror', error => adminBrowserErrors.push(error.message));
+      page.on('console', message => {
+        if (message.type() === 'error') adminBrowserErrors.push(message.text());
+      });
+      page.on('requestfailed', request => {
+        if (/suneditor|tool-rich-editor/i.test(request.url())) {
+          adminBrowserErrors.push(request.url() + ': ' + (request.failure()?.errorText || 'request failed'));
+        }
+      });
       const adminLoginResponse = await page.goto(baseURL + '/admin/login', { waitUntil: 'domcontentloaded' });
       const adminLoginHtml = await page.locator('body').innerText().catch(() => '(no response body)');
       record(!!adminLoginResponse && adminLoginResponse.status() === 200,
@@ -435,12 +485,150 @@ const { chromium } = require('playwright');
       const editLink = row.locator('a[href*="/admin/tools/edit"]');
       await editLink.click();
       await page.waitForURL('**/admin/tools/edit?id=*', { timeout: 15000 });
+      await page.waitForLoadState('networkidle');
       const editForm = page.locator('form[action="/admin/tools/update"]');
       await editForm.locator('input[name="name"]').fill('Word Counter CI QA');
       await editForm.locator('input[name="slug"]').fill('word-counter-ci-check');
       await editForm.locator('input[name="meta_title"]').fill('Word Counter CI QA | AAF');
       await editForm.locator('input[name="meta_keywords"]').fill('word counter, CI test');
-      await editForm.locator('[data-editor-content][contenteditable="true"]').fill('<p>CI browser QA content.</p>');
+      await page.waitForFunction(() => {
+        const editor = document.querySelector('[data-rich-editor]');
+        return !!(editor && (editor.dataset.editorReady === '1' || editor.dataset.editorError));
+      }, { timeout: 20000 }).catch(() => null);
+      const editorDiagnostics = await page.evaluate(() => {
+        const editor = document.querySelector('[data-rich-editor]');
+        return {
+          pageUrl: location.href,
+          runtimePresent: !!window.SUNEDITOR,
+          editorReady: editor?.dataset.editorReady || null,
+          editorLoading: editor?.dataset.editorLoading || null,
+          editorError: editor?.dataset.editorError || null,
+          editorMarkup: !!document.querySelector('.sun-editor'),
+          runtimeScripts: Array.from(document.scripts).filter(script => /suneditor|tool-rich-editor/.test(script.src))
+            .map(script => ({ src: script.src, loaded: performance.getEntriesByName(script.src).length > 0 })),
+          cspViolations: window.__aafCspViolations || []
+        };
+      });
+      const editorReady = editorDiagnostics.editorReady === '1' && editorDiagnostics.editorMarkup;
+      if (!editorReady) {
+        throw new Error('SunEditor failed to initialize: ' + JSON.stringify({
+          ...editorDiagnostics,
+          cspPolicy: editorDocumentCsp,
+          resourceFailures: editorResourceFailures,
+          browserErrors: adminBrowserErrors
+        }));
+      }
+      record(await page.locator('.sun-editor').isVisible().catch(() => false),
+        'SunEditor 2.47.12 container is not visible on /admin/tools/edit: ' + JSON.stringify(editorDiagnostics));
+      record(await page.locator('.sun-editor .se-toolbar button').count() > 0, 'suneditor toolbar icons/buttons did not render.');
+      const tinyPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEklEQVR4nGP4z8DwHwyBNBgAAEnICff5q7YNAAAAAElFTkSuQmCC', 'base64');
+      const csrfRejectedUpload = await page.request.post(baseURL + '/admin/tools/upload-image', {
+        multipart: {
+          image: { name: 'csrf-check.png', mimeType: 'image/png', buffer: tinyPng },
+          alt: 'CSRF rejection check'
+        }
+      });
+      record(csrfRejectedUpload.status() === 419,
+        'CSRF middleware did not reject an image upload without a CSRF token with HTTP 419; HTTP=' + csrfRejectedUpload.status());
+
+      const uploadResult = await page.evaluate(async (bytes) => {
+        const root = document.querySelector('[data-rich-editor]');
+        const formData = new FormData();
+        formData.append('image', new Blob([new Uint8Array(bytes)], { type: 'image/png' }), 'suneditor-ci.png');
+        formData.append('_csrf', root?.dataset.csrf || '');
+        formData.append('alt', 'SunEditor uploaded image alt text');
+        const response = await fetch(root?.dataset.uploadUrl || '', {
+          method: 'POST',
+          body: formData,
+          credentials: 'same-origin',
+          headers: { Accept: 'application/json' }
+        });
+        return { status: response.status, body: await response.json().catch(() => ({})) };
+      }, Array.from(tinyPng));
+      record(uploadResult.status === 201 && typeof uploadResult.body.location === 'string',
+        'ToolContentUploadController did not accept a valid CSRF-protected image upload: ' + JSON.stringify(uploadResult));
+
+      await page.evaluate((imageLocation) => {
+        const root = document.querySelector('[data-rich-editor]');
+        const editor = root && root._aafSunEditor;
+        if (!editor) throw new Error('SunEditor editor instance #aboutTool is unavailable.');
+        const safeImageUrl = String(imageLocation).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+        editor.setContents(
+          '<p>CI browser QA content.</p>'
+          + '<p><img src="' + safeImageUrl + '" alt="SunEditor uploaded image alt text"></p>'
+        );
+        const editable = root.querySelector('.sun-editor-editable');
+        const text = editable?.querySelector('p')?.firstChild;
+        if (text) {
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          const selection = window.getSelection();
+          selection?.removeAllRanges();
+          selection?.addRange(range);
+        }
+      }, uploadResult.body.location);
+
+      // Create a link through SunEditor's actual link dialog, including its
+      // default new-window checkbox and selectable nofollow rel option.
+      const linkToolbarButton = page.locator('.sun-editor .se-btn[data-command="link"]').first();
+      record(await linkToolbarButton.count() === 1, 'SunEditor link toolbar button is missing.');
+      await linkToolbarButton.click();
+      const linkUrlInput = page.locator('.se-dialog .se-input-url').first();
+      await linkUrlInput.waitFor({ state: 'visible', timeout: 10000 });
+      await linkUrlInput.fill('https://example.com/suneditor-ci');
+      const newWindowCheckbox = page.locator('.se-dialog ._se_anchor_check').first();
+      record(await newWindowCheckbox.isChecked(),
+        'SunEditor new-tab checkbox is not enabled by default.');
+      const relButton = page.locator('.se-dialog .se-anchor-rel-btn').first();
+      await relButton.click();
+      const nofollowOption = page.locator('.se-dialog .se-anchor-rel .se-list-layer button[data-command="nofollow"]').first();
+      record(await nofollowOption.count() >= 1, 'SunEditor nofollow rel option is missing.');
+      await nofollowOption.click();
+      const linkSaveButton = page.locator('.se-dialog:visible .se-dialog-footer .se-btn-primary:visible');
+      record(await linkSaveButton.count() === 1,
+        'SunEditor link dialog must expose exactly one visible primary Save button.');
+      await linkSaveButton.click();
+      await page.evaluate(() => {
+        const editor = document.querySelector('[data-rich-editor]')?._aafSunEditor;
+        if (!editor) throw new Error('SunEditor editor instance is unavailable after link creation.');
+        editor.save();
+      });
+      const editorTextareaAfterSave = await editForm.locator('[data-editor-content]').inputValue();
+      record(editorTextareaAfterSave.includes('CI browser QA content.')
+        && editorTextareaAfterSave.includes('SunEditor uploaded image alt text')
+        && editorTextareaAfterSave.includes('target="_blank"'),
+        'SunEditor did not synchronize the uploaded image alt text and safe link markup to the form textarea.');
+
+      // Exercise the actual admin theme toggle while the editor is mounted.
+      await page.locator('#themeToggle').click();
+      await page.waitForFunction(() => document.querySelector('[data-rich-editor]')?.dataset.editorMode === 'dark');
+      const darkEditorStyle = await page.locator('.sun-editor-editable').evaluate(element => ({
+        color: getComputedStyle(element).color,
+        background: getComputedStyle(element).backgroundColor,
+        mode: document.querySelector('[data-rich-editor]')?.dataset.editorMode
+      }));
+      record(darkEditorStyle.mode === 'dark'
+        && darkEditorStyle.color === 'rgb(229, 231, 235)'
+        && darkEditorStyle.background === 'rgb(17, 24, 39)',
+        'SunEditor did not switch to the expected dark styling: ' + JSON.stringify(darkEditorStyle));
+      await page.locator('#themeToggle').click();
+      await page.waitForFunction(() => document.querySelector('[data-rich-editor]')?.dataset.editorMode === 'light');
+
+      const cspStylePolicyIsTight = /style-src\s+'self'\s+'nonce-[^']+'/.test(editorDocumentCsp)
+        && !/style-src\s+[^;]*'unsafe-inline'/.test(editorDocumentCsp)
+        && /style-src-attr\s+'unsafe-inline'/.test(editorDocumentCsp);
+      record(cspStylePolicyIsTight,
+        'Editor CSP must keep style elements nonce-protected and allow style attributes only through style-src-attr: ' + editorDocumentCsp);
+      const editorCspViolations = await page.evaluate(() => window.__aafCspViolations || []);
+      record(editorCspViolations.length === 0,
+        'suneditor editor generated Content Security Policy violations: ' + JSON.stringify(editorCspViolations));
+      record(adminHttpFailures.length === 0,
+        'HTTP error responses occurred in the administrator workflow: ' + JSON.stringify(adminHttpFailures));
+      record(adminBrowserErrors.length === 0,
+        'Browser console/runtime errors occurred in the administrator workflow: ' + JSON.stringify({
+          errors: adminBrowserErrors,
+          httpFailures: adminHttpFailures
+        }));
       // Match the actual POST response and final catalogue URL. A broad
       // '**/admin/tools**' pattern also matches the current /edit URL and can
       // let the test navigate away before the save request finishes.
@@ -460,6 +648,38 @@ const { chromium } = require('playwright');
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
       record(await row.locator('a[href*="/admin/tools/edit"]').count() === 1, 'Tool edit/save did not persist updated name and slug.');
       record((await row.textContent().catch(() => '')).includes('/tools/word-counter-ci-check'), 'Updated public slug is not shown.');
+
+      // Re-open the record from the database and verify the sanitizer's persisted output.
+      await row.locator('a[href*="/admin/tools/edit"]').click();
+      await page.waitForURL('**/admin/tools/edit?id=*', { timeout: 15000 });
+      await page.waitForLoadState('networkidle');
+      await page.waitForFunction(() => {
+        const editor = document.querySelector('[data-rich-editor]');
+        return !!(editor && editor.dataset.editorReady === '1');
+      }, { timeout: 20000 });
+      const persistedArticle = await page.locator('[data-editor-content]').evaluate(textarea => {
+        const documentFragment = new DOMParser().parseFromString(textarea.value, 'text/html');
+        const image = documentFragment.querySelector('img');
+        const link = documentFragment.querySelector('a[href="https://example.com/suneditor-ci"]');
+        return {
+          imageAlt: image?.getAttribute('alt') || '',
+          imageSrc: image?.getAttribute('src') || '',
+          linkTarget: link?.getAttribute('target') || '',
+          linkRel: (link?.getAttribute('rel') || '').split(/\s+/).filter(Boolean)
+        };
+      });
+      record(persistedArticle.imageAlt === 'SunEditor uploaded image alt text'
+        && persistedArticle.imageSrc.startsWith('/uploads/tool-content/')
+        && persistedArticle.linkTarget === '_blank'
+        && persistedArticle.linkRel.includes('nofollow')
+        && persistedArticle.linkRel.includes('noopener')
+        && persistedArticle.linkRel.includes('noreferrer')
+        && !persistedArticle.linkRel.includes('sponsored'),
+        'Saved tool article did not preserve sanitized image alt text and selected safe-link rel values: '
+          + JSON.stringify(persistedArticle));
+      const persistedCspViolations = await page.evaluate(() => window.__aafCspViolations || []);
+      record(persistedCspViolations.length === 0,
+        'CSP violations occurred after reopening the saved SunEditor article: ' + JSON.stringify(persistedCspViolations));
 
       const oldSlug = await page.request.get(baseURL + '/tools/word-counter', { maxRedirects: 0 });
       record(oldSlug.status() === 301, 'Old public slug did not return a 301 redirect; status=' + oldSlug.status());

@@ -7,7 +7,7 @@ namespace App\Services;
 /** Strict allowlist sanitizer for administrator-authored tool articles. */
 final class ToolContentSanitizer
 {
-    private const TAGS = ['h2','h3','h4','p','ul','ol','li','a','img','table','thead','tbody','tr','th','td','blockquote','strong','em','u','s','code','pre'];
+    private const TAGS = ['h2','h3','h4','p','ul','ol','li','a','img','figure','figcaption','table','thead','tbody','tr','th','td','blockquote','strong','em','u','s','code','pre','details','summary'];
 
     public static function sanitize(string $html): string
     {
@@ -27,10 +27,25 @@ final class ToolContentSanitizer
                 // Avoid cache-directory warnings on read-only/shared hosting.
                 $config->set('Cache.DefinitionImpl', null);
             }
-            $config->set('HTML.Allowed', 'h2[id|class],h3[id|class],h4[id|class],p[class],ul,ol,li,a[href|title|target|rel],img[src|alt|width|height|class],table[class],thead,tbody,tr,th[class],td[class],blockquote,strong,em,u,s,code,pre');
+            $config->set('HTML.Allowed', 'h2[id|class],h3[id|class],h4[id|class],p[class],ul,ol,li,a[href|title|target|rel],img[src|alt|width|height|class],figure[class],figcaption,table[class],thead,tbody,tr,th[class],td[class],blockquote,strong,em,u,s,code,pre,details,summary');
             $config->set('URI.AllowedSchemes', ['http'=>true,'https'=>true,'mailto'=>true]);
             $config->set('Attr.AllowedFrameTargets', ['_blank']);
+            // HTML Purifier disables rel tokens by default; explicitly permit the
+            // safe relationship values exposed by SunEditor's link dialog.
+            $config->set('Attr.AllowedRel', [
+                'nofollow' => true,
+                'sponsored' => true,
+                'noopener' => true,
+                'noreferrer' => true,
+            ]);
             $config->set('AutoFormat.RemoveEmpty', true);
+            // HTMLPurifier finalizes config when the custom HTML definition is requested,
+            // so register the editor's semantic subset only after all directives are configured.
+            $definition = $config->getHTMLDefinition(true);
+            $definition->addElement('figure', 'Block', 'Flow', 'Common');
+            $definition->addElement('figcaption', 'Block', 'Inline', 'Common');
+            $definition->addElement('details', 'Block', 'Flow', 'Common');
+            $definition->addElement('summary', 'Block', 'Inline', 'Common');
             $clean = (new \HTMLPurifier($config))->purify($html);
             return self::normalize($clean);
         }
@@ -131,13 +146,17 @@ final class ToolContentSanitizer
                 $link->removeAttribute('rel');
                 continue;
             }
+            $relTokens = preg_split('/\\s+/', strtolower(trim($link->getAttribute('rel')))) ?: [];
+            $relTokens = array_values(array_intersect(['nofollow', 'sponsored'], $relTokens));
             if ($link->getAttribute('target') === '_blank') {
-                $rel = preg_match('/\bnofollow\b/',$link->getAttribute('rel')) ? 'nofollow sponsored noopener noreferrer' : 'noopener noreferrer';
-                $link->setAttribute('rel',$rel);
+                $relTokens[] = 'noopener';
+                $relTokens[] = 'noreferrer';
+            }
+            $relTokens = array_values(array_unique($relTokens));
+            if ($relTokens !== []) {
+                $link->setAttribute('rel', implode(' ', $relTokens));
             } else {
-                $rel = preg_match('/\bnofollow\b/',$link->getAttribute('rel')) ? 'nofollow sponsored' : '';
-                if ($rel !== '') $link->setAttribute('rel',$rel);
-                else $link->removeAttribute('rel');
+                $link->removeAttribute('rel');
             }
         }
         $result = '';
@@ -180,8 +199,14 @@ final class ToolContentSanitizer
                     if($tag==='a' && isset($attrs['href']) && self::safeUrl($attrs['href'])) {
                         $node->setAttribute('href',$attrs['href']);
                         if(($attrs['target']??'')==='_blank')$node->setAttribute('target','_blank');
-                        if(preg_match('/\bnofollow\b/',$attrs['rel']??''))$node->setAttribute('rel',($attrs['target']??'')==='_blank'?'nofollow sponsored noopener noreferrer':'nofollow sponsored');
-                        elseif(($attrs['target']??'')==='_blank')$node->setAttribute('rel','noopener noreferrer');
+                        $relTokens = preg_split('/\\s+/', strtolower(trim((string) ($attrs['rel'] ?? '')))) ?: [];
+                        $relTokens = array_values(array_intersect(['nofollow', 'sponsored'], $relTokens));
+                        if (($attrs['target'] ?? '') === '_blank') {
+                            $relTokens[] = 'noopener';
+                            $relTokens[] = 'noreferrer';
+                        }
+                        $relTokens = array_values(array_unique($relTokens));
+                        if ($relTokens !== []) $node->setAttribute('rel', implode(' ', $relTokens));
                         if(isset($attrs['title']))$node->setAttribute('title',substr($attrs['title'],0,180));
                     } elseif($tag==='img' && isset($attrs['src'],$attrs['alt']) && trim($attrs['alt'])!=='' && self::safeImageUrl($attrs['src'])) {
                         $node->setAttribute('src',$attrs['src']);$node->setAttribute('alt',substr(trim($attrs['alt']),0,250));

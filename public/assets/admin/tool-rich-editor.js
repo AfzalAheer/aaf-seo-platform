@@ -1,58 +1,156 @@
 (function () {
- 'use strict';
- const boot = (root) => {
-  if (root.dataset.editorReady === '1') return;
-  const content = root.querySelector('[data-editor-content]');
-  const source = root.querySelector('[data-editor-source-input]');
-  const output = root.querySelector('[data-editor-output]');
-  const form = root.closest('form');
-  if (!content || !source || !output || !form) return;
-  root.dataset.editorReady = '1';
-  content.innerHTML = source.value;
-  document.execCommand('defaultParagraphSeparator', false, 'p');
-  let savedRange = null;
-  let savedText = '';
-  const saveRange = () => { const selection=window.getSelection(); if(selection&&selection.rangeCount&&content.contains(selection.anchorNode)){savedRange=selection.getRangeAt(0).cloneRange();savedText=selection.toString();} };
-  const restoreRange = () => { if(!savedRange)return; const selection=window.getSelection(); selection.removeAllRanges(); selection.addRange(savedRange); content.focus(); };
-  const insert = (html) => { restoreRange(); document.execCommand('insertHTML',false,html); saveRange(); update(); };
-  const update = () => {
-   const text = source.hidden ? (content.innerText||content.textContent||'') : (new DOMParser().parseFromString(source.value,'text/html').body.textContent||'');
-   const words=(text.trim().match(/\S+/g)||[]).length;
-   root.querySelector('[data-editor-count]').textContent=words+' words · '+text.length+' characters';
-   root.querySelector('[data-editor-reading]').textContent=Math.max(1,Math.ceil(words/200))+' min read';
-   output.value=source.hidden?content.innerHTML:source.value;
-  };
-  const slugify = (text) => text.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'section';
-  const headings = () => { const used=new Set(); content.querySelectorAll('h2,h3,h4').forEach(h=>{let id=slugify(h.textContent||'');let n=2;while(used.has(id))id=slugify(h.textContent||'')+'-'+n++;used.add(id);h.id=id;}); };
-  const escapeHtml = value => String(value).replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));
-  const normalizeFormatting = () => { content.querySelectorAll('p,h2,h3,h4,th,td').forEach(node=>{const align=node.style.textAlign;if(['left','center','right'].includes(align)){node.classList.remove('text-align-left','text-align-center','text-align-right');node.classList.add('text-align-'+align);}node.removeAttribute('style');}); };
-  const cleanPaste = (html) => {
-   const doc=new DOMParser().parseFromString(html,'text/html');
-   doc.querySelectorAll('script,style,meta,link,iframe,object,embed').forEach(n=>n.remove());
-   doc.querySelectorAll('*').forEach(n=>{Array.from(n.attributes).forEach(a=>{if(a.name==='style'||a.name.startsWith('on')||a.name==='class')n.removeAttribute(a.name);});if(n.tagName==='SPAN'&&!n.attributes.length){n.replaceWith(...n.childNodes);}});
-   return doc.body.innerHTML;
-  };
-  content.addEventListener('paste',e=>{const html=e.clipboardData&&e.clipboardData.getData('text/html');if(html){e.preventDefault();insert(cleanPaste(html));}});
-  content.addEventListener('input',()=>{headings();saveRange();update();});
-  content.addEventListener('keyup',saveRange); content.addEventListener('mouseup',saveRange);
-  root.querySelectorAll('[data-command]').forEach(button=>button.addEventListener('click',()=>{content.focus();const command=button.dataset.command;if(['justifyLeft','justifyCenter','justifyRight'].includes(command)){let node=window.getSelection()?.anchorNode;node=node?.nodeType===3?node.parentElement:node;if(node&&!content.contains(node))node=content;const block=node?.closest('p,h2,h3,h4,th,td')||content.querySelector('p,h2,h3,h4');if(block){block.classList.remove('text-align-left','text-align-center','text-align-right');block.classList.add('text-align-'+command.replace('justify','').toLowerCase());}}else document.execCommand(command,false,button.dataset.value||null);headings();update();}));
-  root.querySelector('[data-editor-block]').addEventListener('change',e=>{content.focus();document.execCommand('formatBlock',false,e.target.value);headings();update();});
-  root.querySelector('[data-editor-code="inline"]').addEventListener('click',()=>{const selection=window.getSelection();const value=selection?selection.toString():'code';insert('<code>'+value.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</code>');});
-  root.querySelector('[data-editor-code="block"]').addEventListener('click',()=>insert('<pre><code>Code block</code></pre>'));
-  const openDialog=name=>{saveRange();root.querySelector('[data-editor-dialog-panel="'+name+'"]').hidden=false;};
-  root.querySelectorAll('[data-editor-dialog]').forEach(b=>b.addEventListener('click',()=>openDialog(b.dataset.editorDialog)));
-  root.querySelectorAll('[data-dialog-cancel]').forEach(b=>b.addEventListener('click',()=>b.closest('[data-editor-dialog-panel]').hidden=true));
-  root.querySelector('[data-link-insert]').addEventListener('click',()=>{const panel=root.querySelector('[data-editor-dialog-panel="link"]');const url=panel.querySelector('[data-link-url]').value.trim();if(!/^https?:\/\/|^mailto:|^\/(?!\/)|^#/.test(url)){panel.querySelector('[data-link-url]').focus();return;}const title=panel.querySelector('[data-link-title]').value.trim();const blank=panel.querySelector('[data-link-newtab]').checked;const sponsored=panel.querySelector('[data-link-sponsored]').checked;const attrs=' href="'+url.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"'+(title?' title="'+escapeHtml(title)+'"':'')+(blank?' target="_blank"':'')+(sponsored?' rel="nofollow sponsored'+(blank?' noopener':'')+'"':'');insert('<a'+attrs+'>'+(savedText||url).replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]))+'</a>');panel.hidden=true;});
-  root.querySelector('[data-table-insert]').addEventListener('click',()=>{const panel=root.querySelector('[data-editor-dialog-panel="table"]');const rows=Math.min(20,Math.max(1,Number(panel.querySelector('[data-table-rows]').value)||1));const cols=Math.min(8,Math.max(1,Number(panel.querySelector('[data-table-cols]').value)||1));let html='<table><thead><tr>';for(let c=0;c<cols;c++)html+='<th scope="col">Heading '+(c+1)+'</th>';html+='</tr></thead><tbody>';for(let r=1;r<rows;r++){html+='<tr>';for(let c=0;c<cols;c++)html+='<td>Cell</td>';html+='</tr>';}insert(html+'</tbody></table><p></p>');panel.hidden=true;});
-  root.querySelector('[data-image-upload]').addEventListener('click',async()=>{const panel=root.querySelector('[data-editor-dialog-panel="image"]');const file=panel.querySelector('[data-image-file]').files[0];const alt=panel.querySelector('[data-image-alt]').value.trim();const caption=panel.querySelector('[data-image-caption]').value.trim();const button=panel.querySelector('[data-image-upload]');if(!file||!alt){panel.querySelector(!file?'[data-image-file]':'[data-image-alt]').focus();return;}const data=new FormData();data.append('image',file);data.append('_csrf',root.dataset.csrf);data.append('alt',alt);button.disabled=true;button.textContent='Uploading…';try{const response=await fetch(root.dataset.uploadUrl,{method:'POST',body:data,credentials:'same-origin',headers:{'Accept':'application/json'}});const result=await response.json();if(!response.ok||!result.location)throw new Error(result.error||'Image upload failed');const image='<img src="'+escapeHtml(result.location)+'" alt="'+escapeHtml(alt)+'" loading="lazy" decoding="async">';insert('<p>'+image+'</p>'+(caption?'<p>'+escapeHtml(caption)+'</p>':''));panel.hidden=true;panel.querySelector('[data-image-file]').value='';panel.querySelector('[data-image-alt]').value='';panel.querySelector('[data-image-caption]').value='';}catch(error){window.alert(error.message||'Image upload failed');}finally{button.disabled=false;button.textContent='Upload & insert';}});
-  source.addEventListener('input',update);
-  root.querySelector('[data-editor-source]').addEventListener('click',()=>{if(source.hidden){source.value=content.innerHTML;source.hidden=false;content.hidden=true;source.focus();}else{content.innerHTML=source.value;source.hidden=true;content.hidden=false;headings();content.focus();}update();});
-  root.querySelector('[data-editor-fullscreen]').addEventListener('click',()=>root.classList.toggle('is-fullscreen'));
-  const syncTheme=()=>{root.dataset.theme=document.documentElement.dataset.theme||'light';};
-  syncTheme();new MutationObserver(syncTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-  form.addEventListener('submit',()=>{if(source.hidden){headings();normalizeFormatting();}output.value=source.hidden?content.innerHTML:source.value;});
-  update();
- };
- const init=()=>{document.addEventListener('submit',event=>{const editor=event.target.querySelector&&event.target.querySelector('[data-rich-editor]');if(editor&&editor.dataset.editorReady!=='1')boot(editor);},true);const editors=document.querySelectorAll('[data-rich-editor]:not([data-editor-ready="1"])');if(!editors.length)return;if('IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){boot(entry.target);observer.unobserve(entry.target);}}),{rootMargin:'240px'});editors.forEach(editor=>observer.observe(editor));}else editors.forEach(boot);};
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+  'use strict';
+
+  const FORMATS = ['p', 'h2', 'h3', 'h4', 'blockquote', 'pre'];
+  const BUTTONS = [
+    ['undo', 'redo'],
+    ['formatBlock'],
+    ['bold', 'underline', 'italic', 'strike'],
+    ['list'],
+    ['align'],
+    ['table'],
+    ['link', 'image'],
+    ['codeView', 'fullScreen', 'removeFormat']
+  ];
+
+  function uploadImage(root, files, info, core, uploadHandler) {
+    const file = files && files[0];
+    if (!file) {
+      uploadHandler({ errorMessage: 'Please choose an image.' });
+      return;
+    }
+
+    // SunEditor exposes the Alt Text field in its image dialog. Read its value
+    // before the dialog closes; the prompt is a safe fallback for theme variants.
+    const altField = document.querySelector(
+      '.se-dialog input[name="alt"], .se-dialog input[placeholder*="alt" i], .se-dialog input[aria-label*="alt" i]'
+    );
+    const alt = (altField && altField.value ? altField.value : '').trim()
+      || window.prompt('Enter descriptive image alt text:', file.name)
+      || '';
+    if (!alt.trim()) {
+      uploadHandler({ errorMessage: 'Alternative text is required for uploaded images.' });
+      return;
+    }
+
+    const data = new FormData();
+    data.append('image', file, file.name);
+    data.append('_csrf', root.dataset.csrf || '');
+    data.append('alt', alt.trim());
+
+    fetch(root.dataset.uploadUrl || '', {
+      method: 'POST',
+      body: data,
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' }
+    }).then(async (response) => {
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.location) {
+        throw new Error(result.error || 'Image upload failed.');
+      }
+      uploadHandler({
+        result: [{
+          url: result.location,
+          name: file.name,
+          size: file.size,
+          alt: alt.trim()
+        }]
+      });
+    }).catch((error) => {
+      uploadHandler({ errorMessage: error.message || 'Image upload failed.' });
+    });
+  }
+
+  function boot(root) {
+    if (root.dataset.editorReady === '1' || root.dataset.editorLoading === '1') return;
+    const textarea = root.querySelector('[data-editor-content]');
+    const form = root.closest('form');
+    if (!textarea || !form) return;
+
+    if (!window.SUNEDITOR || typeof window.SUNEDITOR.create !== 'function') {
+      root.dataset.editorError = 'The self-hosted SunEditor runtime could not be loaded.';
+      return;
+    }
+
+    root.dataset.editorLoading = '1';
+    const dark = document.documentElement.dataset.theme === 'dark';
+    try {
+      const editor = window.SUNEDITOR.create(textarea, {
+        width: '100%',
+        height: '320px',
+        minHeight: '260px',
+        maxHeight: '65vh',
+        resizingBar: true,
+        showPathLabel: true,
+        charCounter: false,
+        formats: FORMATS,
+        buttonList: BUTTONS,
+        defaultTag: 'p',
+        allowedClassNames: '.*',
+        attributesWhitelist: {
+          all: 'style|class|id|href|target|rel|src|alt|width|height|colspan|rowspan|scope'
+        },
+        linkTargetNewWindow: true,
+        linkRel: ['nofollow', 'sponsored', 'noopener', 'noreferrer'],
+        linkRelDefault: { default: 'noopener noreferrer' },
+        image: {
+          // Keep SunEditor's built-in alternative-text input enabled.
+          url: false,
+          uploadHeader: { 'X-Requested-With': 'XMLHttpRequest' }
+        },
+        onImageUploadBefore: (files, info, core, uploadHandler) => {
+          uploadImage(root, files, info, core, uploadHandler);
+          return undefined;
+        },
+        callBackSave: (contents) => {
+          textarea.value = contents;
+        },
+        defaultStyle: dark
+          ? 'font-family:system-ui,sans-serif;font-size:15px;line-height:1.7;color:#e5e7eb;background-color:#111827;'
+          : 'font-family:system-ui,sans-serif;font-size:15px;line-height:1.7;color:#1f2937;background-color:#ffffff;'
+      });
+
+      root.dataset.editorReady = '1';
+      root.dataset.editorLoading = '0';
+      root.dataset.editorError = '';
+      root.dataset.editorMode = dark ? 'dark' : 'light';
+
+      form.addEventListener('submit', () => {
+        if (editor && typeof editor.save === 'function') editor.save();
+        textarea.value = editor.getContents();
+      });
+
+      const observer = new MutationObserver(() => {
+        const nextDark = document.documentElement.dataset.theme === 'dark';
+        const mode = nextDark ? 'dark' : 'light';
+        root.dataset.theme = mode;
+        root.dataset.editorMode = mode;
+        const editable = root.querySelector('.sun-editor-editable');
+        if (editable) {
+          editable.style.color = nextDark ? '#e5e7eb' : '#1f2937';
+          editable.style.backgroundColor = nextDark ? '#111827' : '#ffffff';
+        }
+      });
+      observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-theme']
+      });
+      root._aafSunEditor = editor;
+    } catch (error) {
+      root.dataset.editorLoading = '0';
+      root.dataset.editorError = error && error.message ? error.message : String(error);
+      console.error('SunEditor initialization failed:', error);
+    }
+  }
+
+  function init() {
+    document.querySelectorAll('[data-rich-editor]').forEach(boot);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+  window.addEventListener('load', init, { once: true });
 })();
