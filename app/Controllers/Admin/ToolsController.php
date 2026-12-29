@@ -65,7 +65,7 @@ final class ToolsController extends AdminControllerBase
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
         $tools = $stmt->fetchAll();
-        $categories = $this->pdo->query('SELECT id,name FROM tool_categories ORDER BY sort_order,name')->fetchAll();
+        $categories = $this->pdo->query('SELECT id,name FROM tool_categories WHERE is_active=1 ORDER BY sort_order,name')->fetchAll();
         $addonSyncReport = $this->addonSyncReport;
         $csrf = htmlspecialchars($this->security?->csrfToken() ?? '', ENT_QUOTES, 'UTF-8');
         $returnFilters = [];
