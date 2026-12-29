@@ -30,17 +30,15 @@ jobs:
           echo "Downloaded npm archive: ${ARCHIVE}"
           tar -tzf "$ARCHIVE" | grep -E '^package/dist/suneditor.min.js$'
           CSS_PATH="$(tar -tzf "$ARCHIVE" | grep -E '^package/dist/(css/)?suneditor.min.css$' | head -n 1)"
-          LICENSE_PATH="$(tar -tzf "$ARCHIVE" | grep -Ei '^package/(LICENSE|LICENSE\.md|license)$' | head -n 1)"
           test -n "$CSS_PATH"
-          test -n "$LICENSE_PATH"
           mkdir -p public/assets/vendor/suneditor
           tar -xzf "$ARCHIVE"
           test -s package/dist/suneditor.min.js
           test -s "$CSS_PATH"
-          test -s "$LICENSE_PATH"
           cp package/dist/suneditor.min.js public/assets/vendor/suneditor/suneditor.min.js
           cp "$CSS_PATH" public/assets/vendor/suneditor/suneditor.min.css
-          cp "$LICENSE_PATH" public/assets/vendor/suneditor/LICENSE
+          curl -fsSL "https://raw.githubusercontent.com/JiHong88/SunEditor/master/LICENSE.txt" -o public/assets/vendor/suneditor/LICENSE
+          grep -q "MIT License" public/assets/vendor/suneditor/LICENSE
           printf '%s\n' "$VERSION" > public/assets/vendor/suneditor/VERSION
           rm -rf package "$ARCHIVE" public/assets/vendor/tinymce
           rm -f .github/workflows/vendor-suneditor.yml
