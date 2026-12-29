@@ -43,6 +43,14 @@ final class EnvLoader
             } elseif (strlen($value) >= 2 && $value[0] === "'" && $value[strlen($value) - 1] === "'") {
                 $value = substr($value, 1, -1);
             }
+            // Explicit process environment values (for example, a deployment-specific
+            // APP_URL supplied by PHP-FPM, a container or the test runner) must take
+            // precedence over values in the dotenv file.
+            $processValue = getenv($key);
+            if ($processValue !== false) {
+                $_ENV[$key] = $processValue;
+                continue;
+            }
             if (!array_key_exists($key, $_ENV)) {
                 $_ENV[$key] = $value;
                 putenv($key . '=' . $value);
