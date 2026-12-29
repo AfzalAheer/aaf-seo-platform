@@ -98,6 +98,7 @@ $menuItems = [
         'type' => 'accordion', 'key' => 'seo-tools', 'label' => 'SEO Tools', 'icon' => 'box',
         'children' => [
             ['key' => 'tools-management', 'label' => 'Manage Tools', 'href' => '/admin/tools', 'permission' => 'tools.view'],
+            ['key' => 'bulk-tool-controls', 'label' => 'Bulk Tool Controls', 'href' => '/admin/tools#bulkTools', 'permission' => 'tools.manage'],
             ['key' => 'categories', 'label' => 'Tool Categories', 'href' => '/admin/categories', 'permission' => 'categories.view'],
         ],
     ],
