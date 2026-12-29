@@ -598,7 +598,7 @@ const { chromium } = require('playwright');
       await editForm.locator('input[name="meta_title"]').fill('Word Counter CI QA | AAF');
       await editForm.locator('input[name="meta_keywords"]').fill('word counter, CI test');
       await editForm.locator('input[name="daily_limit"]').fill('75');
-      record(await editForm.locator('[data-title-count]').innerText().then(text => text.includes('25')),
+      record(await editForm.locator('[data-title-count]').innerText().then(text => text.includes('24')),
         'Meta title character counter did not update from the current value.');
       record(await editForm.locator('[data-serp-preview-title]').innerText() === 'Word Counter CI QA | AAF',
         'SERP preview title did not reflect the editor input.');
