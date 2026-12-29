@@ -191,6 +191,31 @@ final class ToolsController extends AdminControllerBase
         return $this->toolsRedirect($request);
     }
 
+    public function toggle(Request $request): Response
+    {
+        if (!$this->security || !$this->verifyCsrf($this->security, $request->input('_csrf', ''))) {
+            return $this->forbidden();
+        }
+        $id = filter_var($request->input('id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $enabled = $this->checked($request->input('enabled', false));
+        if (!$id) {
+            return (new Response())->status(422)->json(['error' => 'A valid tool ID is required.']);
+        }
+        $statement = $this->pdo->prepare('UPDATE tools SET is_active = ? WHERE id = ?');
+        $statement->execute([$enabled, $id]);
+        if ($statement->rowCount() < 1) {
+            $exists = $this->pdo->prepare('SELECT id FROM tools WHERE id = ? LIMIT 1');
+            $exists->execute([$id]);
+            if (!$exists->fetchColumn()) {
+                return (new Response())->status(404)->json(['error' => 'Tool not found.']);
+            }
+        }
+        $this->audit($enabled === 1 ? 'enable' : 'disable', 'tool', (int) $id);
+        return (new Response())
+            ->header('Cache-Control', 'no-store')
+            ->json(['success' => true, 'id' => (int) $id, 'enabled' => $enabled === 1]);
+    }
+
     public function bulk(Request $request): Response
     {
         if (!$this->security || !$this->verifyCsrf($this->security, $request->input('_csrf', ''))) {
