@@ -847,8 +847,13 @@ const { chromium } = require('playwright');
       }
       await row.locator('[data-tool-select]').check();
       await page.locator('#bulkAction').selectOption('disable');
+      const bulkDisableResponsePromise = page.waitForResponse(response =>
+        response.request().method() === 'POST'
+        && new URL(response.url()).pathname === '/admin/tools/bulk', { timeout: 15000 });
       await page.locator('#bulkTools button[type="submit"]').click();
-      await page.waitForURL('**/admin/tools**', { timeout: 15000 });
+      const bulkDisableResponse = await bulkDisableResponsePromise;
+      record(bulkDisableResponse.status() === 303, 'Bulk disable did not complete with HTTP 303.');
+      await page.waitForURL(url => url.pathname === '/admin/tools' && !url.searchParams.has('status'), { timeout: 15000 });
       await page.waitForLoadState('networkidle');
       // Change to the inactive view before asserting and selecting it for re-enablement.
       await page.locator('#toolStatus').selectOption('inactive');
