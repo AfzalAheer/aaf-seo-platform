@@ -90,7 +90,8 @@ final class AnalyticsService
             $rows = array_values(array_filter($rows, static function ($row) use ($cutoff): bool {
                 $timestamp = is_array($row) ? strtotime((string) ($row['created_at'] ?? '')) : false;
                 return $timestamp !== false && $timestamp >= $cutoff
-                && !$this->isExcludedPath((string) ($row['path'] ?? '/'));
+                && !in_array((string) ($row['path'] ?? '/'), ['/health', '/favicon.ico', '/dashboard', '/login', '/register', '/email/verify'], true)
+                && !str_starts_with((string) ($row['path'] ?? '/'), '/uploads/');
             }));
             $rows[] = [
                 'created_at' => gmdate(DATE_ATOM, $now),
