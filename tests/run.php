@@ -2675,6 +2675,15 @@ $check(
         && str_contains($dashboardViewSource, 'Create backup')
 );
 $check(
+    'Admin dashboard uses the external theme-aware stylesheet with subfolder-safe URL and CSP-compatible self hosting',
+    str_contains($adminLayoutSource, "admin-dashboard.css")
+        && str_contains($adminLayoutSource, "\$layoutBasePath . '/assets/admin/admin-dashboard.css'")
+        && !str_contains($dashboardViewSource, '<style nonce=')
+        && is_file($root . '/public/assets/admin/admin-dashboard.css')
+        && str_contains((string) file_get_contents($root . '/public/assets/admin/admin-dashboard.css'), '[data-theme="dark"]')
+);
+
+$check(
     'Admin sidebar follows the AtoZ v4 group order while retaining only implemented AAF destinations',
     strpos($adminLayoutSource, "'label' => 'Manage Site'") < strpos($adminLayoutSource, "'label' => 'Analytics'")
         && strpos($adminLayoutSource, "'label' => 'Analytics'") < strpos($adminLayoutSource, "'label' => 'SEO Tools'")
