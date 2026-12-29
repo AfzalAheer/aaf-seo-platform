@@ -1864,7 +1864,7 @@ $check('File-based redirects preserve safe same-site targets', ($redirectManager
 $inactiveCategoryDb = new PDO('sqlite::memory:');
 $inactiveCategoryDb->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $inactiveCategoryDb->exec('CREATE TABLE tool_categories (id INTEGER PRIMARY KEY, is_active INTEGER NOT NULL)');
-$inactiveCategoryDb->exec('CREATE TABLE tools (id INTEGER PRIMARY KEY, category_id INTEGER, slug TEXT, name TEXT, class_name TEXT, is_active INTEGER, maintenance_mode INTEGER, access_level TEXT, captcha_enabled INTEGER)');
+$inactiveCategoryDb->exec('CREATE TABLE tools (id INTEGER PRIMARY KEY, category_id INTEGER, slug TEXT, name TEXT, class_name TEXT, is_active INTEGER, maintenance_mode INTEGER, access_level TEXT, captcha_enabled INTEGER, daily_limit INTEGER NOT NULL DEFAULT 0)');
 $inactiveCategoryDb->exec("INSERT INTO tool_categories (id, is_active) VALUES (1, 0)");
 $inactiveCategoryInsert = $inactiveCategoryDb->prepare('INSERT INTO tools (id, category_id, slug, name, class_name, is_active, maintenance_mode, access_level, captcha_enabled) VALUES (1, 1, ?, ?, ?, 1, 0, ?, 0)');
 $inactiveCategoryInsert->execute(['word-counter', 'Word Counter', App\Tools\Text\WordCounter::class, 'public']);
