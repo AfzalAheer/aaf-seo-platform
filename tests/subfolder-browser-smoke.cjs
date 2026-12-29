@@ -64,7 +64,7 @@ const { chromium } = require('playwright');
 
     const liveAnalytics = await page.evaluate(async endpoint => {
       const response = await fetch(endpoint, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
-      return { status: response.status, path: new URL(response.url()).pathname, body: await response.json().catch(() => null) };
+      return { status: response.status, path: new URL(response.url).pathname, body: await response.json().catch(() => null) };
     }, prefix + '/admin/analytics/live');
     record(liveAnalytics.status === 200 && liveAnalytics.path === prefix + '/admin/analytics/live'
       && liveAnalytics.body && typeof liveAnalytics.body === 'object',
@@ -133,7 +133,7 @@ const saveResult = await page.evaluate(async form => {
       });
       return { status: response.status, path: new URL(action, location.href).pathname };
     }, await editForm.elementHandle());
-    record.status(saveResult.status === 303 && saveResult.path === prefix + '/admin/tools/update',
+    record(saveResult.status === 303 && saveResult.path === prefix + '/admin/tools/update',
       'Tool edit save failed under the subfolder: ' + JSON.stringify(saveResult));
     await page.goto(baseURL + '/admin/tools', { waitUntil: 'networkidle' });
 
