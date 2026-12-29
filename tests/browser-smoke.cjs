@@ -508,10 +508,10 @@ const { chromium } = require('playwright');
         const toggleOffBody = await toggleOffResponse.json().catch(() => ({}));
         record(toggleOffResponse.status() === 200 && toggleOffBody.success === true && toggleOffBody.enabled === false,
           'AJAX tool disable did not return a successful JSON result: ' + JSON.stringify(toggleOffBody));
-        record((await row.locator('[data-tool-status]').innerText()).trim() === 'Disabled',
-          'AJAX tool disable did not update the row status label.');
         await page.locator('#toolStatus').selectOption('inactive');
         record(await row.isVisible(), 'Disabled tool row was not visible under the inactive live filter.');
+        record((await row.locator('[data-tool-status]').innerText()).trim() === 'Disabled',
+          'AJAX tool disable did not update the row status label.');
         const toggleOnResponsePromise = page.waitForResponse(response =>
           response.request().method() === 'POST'
           && new URL(response.url()).pathname === '/admin/tools/toggle', { timeout: 10000 });
