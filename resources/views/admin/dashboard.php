@@ -11,7 +11,13 @@ $releaseAnnouncementState = $releaseAnnouncementState ?? '';
 $adminLoginHistory = $adminLoginHistory ?? [];
 $dailyTrend = $analytics['daily_trend'] ?? [];
 $maxTrend = max(1, ...array_map(static fn (array $day): int => max((int) ($day['pageviews'] ?? 0), (int) ($day['unique_visitors'] ?? 0)), $dailyTrend));
-$dashboardBasePath = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), PHP_URL_PATH) ?: ''), '/');
+$dashboardScriptPath = parse_url((string) ($_SERVER['SCRIPT_NAME'] ?? ''), PHP_URL_PATH);
+$dashboardBasePath = '';
+if (is_string($dashboardScriptPath) && preg_match('~^(.*?)/index\.php$~D', $dashboardScriptPath, $dashboardScriptMatch) === 1) {
+    $dashboardBasePath = rtrim((string) $dashboardScriptMatch[1], '/');
+} else {
+    $dashboardBasePath = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), PHP_URL_PATH) ?: ''), '/');
+}
 if ($dashboardBasePath !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $dashboardBasePath) !== 1) {
     $dashboardBasePath = '';
 }
