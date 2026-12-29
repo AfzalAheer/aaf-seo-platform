@@ -749,50 +749,62 @@ const { chromium } = require('playwright');
 
       // Maintenance mode: guests receive a 503 while an active administrator can
       // browse the frontend and sees the CSP-safe maintenance notice.
-      const maintenancePage = await page.context().newPage();
-      await maintenancePage.goto(baseURL + '/admin/maintenance-mode', { waitUntil: 'networkidle' });
-      if (!(await maintenancePage.locator('#maintenance_enabled').isChecked())) {
-        await maintenancePage.locator('#maintenance_enabled').check();
-        await maintenancePage.locator('button[type="submit"]').click();
-        await maintenancePage.waitForURL('**/admin/maintenance-mode', { timeout: 15000 });
+      // browser.newPage() creates an isolated context; BrowserContext.newPage()
+      // is intentionally not available on Playwright's persistent default context.
+      const maintenancePage = await browser.newPage();
+      try {
+        await maintenancePage.goto(baseURL + '/admin/maintenance-mode', { waitUntil: 'networkidle' });
+        if (!(await maintenancePage.locator('#maintenance_enabled').isChecked())) {
+          await maintenancePage.locator('#maintenance_enabled').check();
+          await maintenancePage.locator('button[type="submit"]').click();
+          await maintenancePage.waitForURL('**/admin/maintenance-mode', { timeout: 15000 });
+        }
+
+        const guestMaintenanceContext = await browser.newContext();
+        try {
+          const guestMaintenanceResponse = await guestMaintenanceContext.request.get(baseURL + '/tools');
+          record(guestMaintenanceResponse.status() === 503,
+            'Guest visitor did not receive HTTP 503 while maintenance mode was enabled.');
+          record(guestMaintenanceResponse.headers()['retry-after'] === '3600',
+            'Guest maintenance response did not include Retry-After: 3600.');
+          record((await guestMaintenanceResponse.text()).includes('We’ll Be Back Shortly'),
+            'Guest visitor did not receive the maintenance screen.');
+          const guestThemeAsset = await guestMaintenanceContext.request.get(baseURL + '/themes/aaf-default/assets/theme.css');
+          record(guestThemeAsset.status() === 200, 'Theme assets were blocked during maintenance mode.');
+          const guestAdminLogin = await guestMaintenanceContext.request.get(baseURL + '/admin/login');
+          record(guestAdminLogin.status() === 200, 'Admin login route was blocked during maintenance mode.');
+        } finally {
+          await guestMaintenanceContext.close();
+        }
+
+        const adminFrontendResponse = await page.goto(baseURL + '/tools', { waitUntil: 'networkidle' });
+        record(!!adminFrontendResponse && adminFrontendResponse.status() === 200,
+          'Authenticated administrator could not browse the frontend during maintenance mode.');
+        record(await page.locator('.aaf-maintenance-admin-notice').count() === 1
+          && await page.getByText('Maintenance Mode is ON (Visible only to admins)', { exact: true }).count() === 1,
+          'Authenticated administrator did not see the maintenance status notice.');
+        record(await page.locator('.aaf-maintenance-admin-notice a[href="/admin/maintenance-mode"]').count() === 1,
+          'Maintenance notice is missing its admin maintenance settings link.');
+        const noticeStyleNonce = await page.locator('.aaf-maintenance-admin-notice').evaluate(el => {
+          const style = el.previousElementSibling;
+          return style && style.tagName === 'STYLE' ? style.getAttribute('nonce') : null;
+        });
+        record(typeof noticeStyleNonce === 'string' && noticeStyleNonce.length > 0,
+          'Admin maintenance notice styles are missing their CSP nonce.');
+      } finally {
+        // Always disable maintenance, even if a browser assertion or navigation throws.
+        try {
+          await maintenancePage.goto(baseURL + '/admin/maintenance-mode', { waitUntil: 'networkidle' });
+          if (await maintenancePage.locator('#maintenance_enabled').isChecked()) {
+            await maintenancePage.locator('#maintenance_enabled').uncheck();
+            await maintenancePage.locator('button[type="submit"]').click();
+            await maintenancePage.waitForURL('**/admin/maintenance-mode', { timeout: 15000 });
+          }
+        } catch (cleanupError) {
+          console.error('Maintenance-mode cleanup failed:', cleanupError);
+        }
+        await maintenancePage.close();
       }
-
-      const guestMaintenanceContext = await browser.newContext();
-      const guestMaintenanceResponse = await guestMaintenanceContext.request.get(baseURL + '/tools');
-      record(guestMaintenanceResponse.status() === 503,
-        'Guest visitor did not receive HTTP 503 while maintenance mode was enabled.');
-      record(guestMaintenanceResponse.headers()['retry-after'] === '3600',
-        'Guest maintenance response did not include Retry-After: 3600.');
-      record((await guestMaintenanceResponse.text()).includes('We’ll Be Back Shortly'),
-        'Guest visitor did not receive the maintenance screen.');
-      const guestThemeAsset = await guestMaintenanceContext.request.get(baseURL + '/themes/aaf-default/assets/theme.css');
-      record(guestThemeAsset.status() === 200, 'Theme assets were blocked during maintenance mode.');
-      const guestAdminLogin = await guestMaintenanceContext.request.get(baseURL + '/admin/login');
-      record(guestAdminLogin.status() === 200, 'Admin login route was blocked during maintenance mode.');
-      await guestMaintenanceContext.close();
-
-      const adminFrontendResponse = await page.goto(baseURL + '/tools', { waitUntil: 'networkidle' });
-      record(!!adminFrontendResponse && adminFrontendResponse.status() === 200,
-        'Authenticated administrator could not browse the frontend during maintenance mode.');
-      record(await page.locator('.aaf-maintenance-admin-notice').count() === 1
-        && await page.getByText('Maintenance Mode is ON (Visible only to admins)', { exact: true }).count() === 1,
-        'Authenticated administrator did not see the maintenance status notice.');
-      record(await page.locator('.aaf-maintenance-admin-notice a[href="/admin/maintenance-mode"]').count() === 1,
-        'Maintenance notice is missing its admin maintenance settings link.');
-      const noticeStyleNonce = await page.locator('.aaf-maintenance-admin-notice').evaluate(el => {
-        const style = el.previousElementSibling;
-        return style && style.tagName === 'STYLE' ? style.getAttribute('nonce') : null;
-      });
-      record(typeof noticeStyleNonce === 'string' && noticeStyleNonce.length > 0,
-        'Admin maintenance notice styles are missing their CSP nonce.');
-
-      await maintenancePage.goto(baseURL + '/admin/maintenance-mode', { waitUntil: 'networkidle' });
-      if (await maintenancePage.locator('#maintenance_enabled').isChecked()) {
-        await maintenancePage.locator('#maintenance_enabled').uncheck();
-        await maintenancePage.locator('button[type="submit"]').click();
-        await maintenancePage.waitForURL('**/admin/maintenance-mode', { timeout: 15000 });
-      }
-      await maintenancePage.close();
 
       // Mobile Admin Tools page must fit viewport; table may scroll inside its own wrapper.
       await page.setViewportSize({ width: 360, height: 820 });
