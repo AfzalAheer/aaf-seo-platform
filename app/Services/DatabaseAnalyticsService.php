@@ -21,6 +21,7 @@ final class DatabaseAnalyticsService
     public function record(string $path, array $context = []): bool
     {
         if (($context['method'] ?? 'GET') !== 'GET' || $this->appKey === '' || empty($context['session_id'])) return false;
+        if (!empty($context['authenticated_user'])) return false;
         if ($this->isExcludedPath($path)) return false;
 
         $path = '/' . ltrim((string) (parse_url($path, PHP_URL_PATH) ?: '/'), '/');
@@ -178,9 +179,10 @@ final class DatabaseAnalyticsService
 
     private function isExcludedPath(string $path): bool
     {
-        return $path === '/health' || $path === '/favicon.ico'
+        return in_array($path, ['/health', '/favicon.ico', '/login', '/register', '/email/verify'], true)
             || str_starts_with($path, '/admin') || str_starts_with($path, '/api/')
             || str_starts_with($path, '/auth/') || str_starts_with($path, '/assets/')
-            || str_starts_with($path, '/themes/') || str_starts_with($path, '/analytics/');
+            || str_starts_with($path, '/themes/') || str_starts_with($path, '/uploads/')
+            || str_starts_with($path, '/analytics/');
     }
 }
