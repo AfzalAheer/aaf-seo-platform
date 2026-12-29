@@ -199,6 +199,7 @@ $pipeline->use(static function (Request $request, callable $next) use ($basePath
     if (!is_file($maintenancePath)) {
         return $next($request);
     }
+    $maintenance = true;
 
     // Only an active administrator session with dashboard permission bypasses maintenance.
     $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
