@@ -186,17 +186,42 @@ $pipeline->use(static function (Request $request, callable $next) use ($basePath
     // Operational locks affect public traffic only. Administrators retain access
     // to the control panel so they can diagnose and reverse the lock.
     $path = $request->path();
-    $isAdminLoginEndpoint = in_array($path, ['/auth/admin-login'], true);
+    $isAdminLoginEndpoint = $path === '/auth/admin-login';
+    $isStaticAsset = str_starts_with($path, '/assets/') || str_starts_with($path, '/themes/');
     if (($GLOBALS['AAF_INSTALL_BOOT_VERIFY'] ?? false) === true
         || str_starts_with($path, '/admin')
-        || $isAdminLoginEndpoint) {
+        || $isAdminLoginEndpoint
+        || $isStaticAsset) {
         return $next($request);
     }
 
     $maintenancePath = $basePath . '/storage/maintenance.lock';
-    $maintenance = is_file($maintenancePath);
-    if (!$maintenance) {
+    if (!is_file($maintenancePath)) {
         return $next($request);
+    }
+
+    // Only an active administrator session with dashboard permission bypasses maintenance.
+    $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
+    if ($userId > 0) {
+        try {
+            $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+            $userQuery = $pdo->prepare('SELECT role_id, status FROM users WHERE id = ? LIMIT 1');
+            $userQuery->execute([$userId]);
+            $user = $userQuery->fetch(\PDO::FETCH_ASSOC);
+            $roleId = is_array($user) && ($user['status'] ?? '') === 'active'
+                ? (int) ($user['role_id'] ?? 0)
+                : 0;
+            $sessionActive = $roleId > 0
+                && $container->get(\AAF\Security\SessionManager::class)->isActive($userId, session_id());
+            $isAdministrator = $sessionActive
+                && (new \AAF\Security\RbacManager($pdo))->hasPermission($roleId, 'dashboard.view');
+            if ($isAdministrator) {
+                $GLOBALS['AAF_MAINTENANCE_MODE_ADMIN_NOTICE'] = true;
+                return $next($request);
+            }
+        } catch (Throwable $exception) {
+            error_log('[AAF maintenance admin bypass] ' . $exception->getMessage());
+        }
     }
 
     $message = 'We expect to be back within the hour. Sorry for the inconvenience.';
@@ -254,7 +279,7 @@ h1{max-width:540px;margin:0 auto;color:#f0fdf4;font-size:clamp(32px,6vw,48px);fo
         ->status(503)
         ->header('Cache-Control', 'no-store, no-cache, must-revalidate')
         ->header('Content-Type', 'text/html; charset=utf-8')
-        ->header('Retry-After', '300')
+        ->header('Retry-After', '3600')
         ->body($body);
 });
 
