@@ -21,7 +21,7 @@ final class AnalyticsService
 
     public function record(string $path, array $context = []): void
     {
-        if (($context['method'] ?? 'GET') !== 'GET') {
+        if (($context['method'] ?? 'GET') !== 'GET' || !empty($context['authenticated_user'])) {
             return;
         }
 
@@ -293,13 +293,13 @@ final class AnalyticsService
 
     private function isExcludedPath(string $path): bool
     {
-        return $path === '/health'
-            || $path === '/favicon.ico'
+        return in_array($path, ['/health', '/favicon.ico', '/login', '/register', '/email/verify'], true)
             || str_starts_with($path, '/admin')
             || str_starts_with($path, '/api/')
             || str_starts_with($path, '/auth/')
             || str_starts_with($path, '/assets/')
             || str_starts_with($path, '/themes/')
+            || str_starts_with($path, '/uploads/')
             || str_starts_with($path, '/analytics/');
     }
 }
