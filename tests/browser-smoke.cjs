@@ -581,7 +581,7 @@ const { chromium } = require('playwright');
         'SunEditor new-tab checkbox is not enabled by default.');
       const relButton = page.locator('.se-dialog .se-anchor-rel-btn').first();
       await relButton.click();
-      await page.locator('.se-dialog .se-list-layer button[data-command="nofollow"]').click();
+      await page.locator('.se-dialog .se-anchor-rel .se-list-layer button[data-command="nofollow"]').click();
       await page.locator('.se-dialog .se-dialog-footer .se-btn-primary').click();
       await page.evaluate(() => {
         const editor = document.querySelector('[data-rich-editor]')?._aafSunEditor;
