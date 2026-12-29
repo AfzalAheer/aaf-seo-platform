@@ -65,7 +65,12 @@ final class DatabaseAnalyticsService
         $countries = $this->grouped("SELECT country_code AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%' AND country_code IS NOT NULL GROUP BY country_code ORDER BY total DESC LIMIT 8", [$todayStart]);
         $devices = $this->grouped("SELECT device_type AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%' GROUP BY device_type", [$todayStart]);
         $referrers = $this->grouped("SELECT referrer_host AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%' AND referrer_host IS NOT NULL GROUP BY referrer_host ORDER BY total DESC LIMIT 8", [$todayStart]);
-        $recent = $this->rows("SELECT e.path, e.tool_slug, e.country_code, e.device_type, e.referrer_host, e.created_at, e.visitor_hash, c.name AS category_name FROM analytics_events e LEFT JOIN tools t ON t.slug = e.tool_slug LEFT JOIN tool_categories c ON c.id = t.category_id WHERE e.path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND e.path NOT LIKE '/uploads/%' ORDER BY e.id DESC LIMIT 12");
+        try {
+            $recent = $this->rows("SELECT e.path, e.tool_slug, e.country_code, e.device_type, e.referrer_host, e.created_at, e.visitor_hash, c.name AS category_name FROM analytics_events e LEFT JOIN tools t ON t.slug = e.tool_slug LEFT JOIN tool_categories c ON c.id = t.category_id WHERE e.path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND e.path NOT LIKE '/uploads/%' ORDER BY e.id DESC LIMIT 12");
+        } catch (\\Throwable) {
+            // Analytics can be exercised independently in isolated tests or partial installs.
+            $recent = $this->rows("SELECT path, tool_slug, country_code, device_type, referrer_host, created_at, visitor_hash, '' AS category_name FROM analytics_events WHERE path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%' ORDER BY id DESC LIMIT 12");
+        }
         $dailyTrend = $this->dailyTrend();
         $deviceMap = ['desktop' => 0, 'mobile' => 0, 'tablet' => 0];
         foreach ($devices as $row) if (isset($deviceMap[$row['label']])) $deviceMap[$row['label']] = (int) $row['total'];
