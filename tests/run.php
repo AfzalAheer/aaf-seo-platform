@@ -107,10 +107,30 @@ $check(
         && str_contains($frontControllerSource, '|| $isAdminLoginEndpoint')
 );
 $check(
-    'Maintenance mode continues to protect public routes outside the admin login exception',
+    'Maintenance mode returns HTTP 503 with a one-hour Retry-After header to public visitors',
     $maintenanceLockPosition !== false
         && str_contains($frontControllerSource, "->status(503)")
+        && str_contains($frontControllerSource, "->header('Retry-After', '3600')")
         && str_contains($frontControllerSource, "We’ll Be Back Shortly")
+);
+$check(
+    'Maintenance mode exempts admin routes and public static assets',
+    str_contains($frontControllerSource, "str_starts_with(\$path, '/admin')")
+        && str_contains($frontControllerSource, "str_starts_with(\$path, '/assets/')")
+        && str_contains($frontControllerSource, "str_starts_with(\$path, '/themes/')")
+);
+$check(
+    'Maintenance bypass requires an active administrator session with dashboard permission',
+    str_contains($frontControllerSource, 'SessionManager::class)->isActive')
+        && str_contains($frontControllerSource, "hasPermission(\$roleId, 'dashboard.view')")
+        && str_contains($frontControllerSource, "AAF_MAINTENANCE_MODE_ADMIN_NOTICE")
+);
+$layoutSource = (string) file_get_contents($root . '/themes/aaf-default/templates/layout.php');
+$check(
+    'Admin maintenance notice is CSP-nonced and links to maintenance settings',
+    str_contains($layoutSource, 'nonce="' . "' . '$maintenanceNonce' . '")
+        && str_contains($layoutSource, 'Maintenance Mode is ON (Visible only to admins)')
+        && str_contains($layoutSource, '/admin/maintenance-mode')
 );
 $markerGatePosition = strpos($frontControllerSource, "'/.installation_status'");
 $frontControllerBootstrapPosition = strpos($frontControllerSource, "require \$basePath . '/vendor/autoload.php';");
