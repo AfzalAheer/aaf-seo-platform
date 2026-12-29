@@ -367,11 +367,19 @@ const { chromium } = require('playwright');
       // The dashboard must show the real sign-in event written by AuthController.
       const dashboardResponse = await page.goto(baseURL + '/admin', { waitUntil: 'networkidle' });
       record(!!dashboardResponse && dashboardResponse.status() === 200, 'Super Admin could not open the Admin Dashboard.');
+      record(await page.locator('.dashboard-welcome').isVisible()
+        && await page.getByRole('heading', { name: 'Welcome Back, Admin' }).isVisible()
+        && await page.locator('.dashboard-welcome-actions a').count() >= 2,
+        'Premium dashboard welcome strip or quick actions are missing.');
+      record(await page.locator('.dashboard-kpi-grid .dashboard-kpi').count() === 4
+        && await page.locator('.dashboard-kpi-grid').innerText().then(text =>
+          ['Today Pageviews', 'Unique Visitors', 'Active Tools', 'Registered Users'].every(label => text.includes(label))),
+        'Dashboard does not render all four primary KPI cards.');
       record(await page.locator('.dashboard-page-header').isVisible()
         && await page.locator('.dashboard-subtitle').innerText().then(text => text.includes('website performance')),
         'Premium dashboard workspace header is missing or incomplete.');
       // The grouped navigation and theme switch must work without CSP or runtime errors.
-      for (const groupName of ['Manage Site', 'Analytics', 'SEO Tools', 'Email Setup']) {
+      for (const groupName of ['Manage Site', 'Analytics', 'SEO Tools', 'Blog & Pages', 'Google Search & AI', 'Email Setup', 'Users & Admins', 'Interface & SEO', 'System & Addons']) {
         record(await page.locator('.nav-accordion').filter({ hasText: groupName }).count() === 1,
           'Expected grouped sidebar navigation section is missing: ' + groupName);
       }
@@ -483,7 +491,7 @@ const { chromium } = require('playwright');
       await page.locator('#toolQuery').fill('Word Counter');
       await page.locator('#toolStatus').selectOption('active');
       await page.locator('#toolCategory').selectOption({ label: 'Text' });
-      await page.getByRole('button', { name: 'Filter' }).click();
+      await page.getByRole('button', { name: 'Apply on server' }).click();
       await page.waitForLoadState('networkidle');
       let row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter' }).first();
       const initialRowCount = await page.locator('.tools-table tbody tr').count();
@@ -507,11 +515,51 @@ const { chromium } = require('playwright');
         await ajaxToolToggle.check();
         const toggleOnResponse = await toggleOnResponsePromise;
         const toggleOnBody = await toggleOnResponse.json().catch(() => ({}));
-        record(toggleOnResponse.status() === 200 && toggleOnBody.success === true && toggleOnBody.enabled === true,
+        record(toggleOnResponse.status() === 200 && toggleOnBody.success === true && toggleOnBody.enabled === true && toggleOnBody.field === 'is_active',
           'AJAX tool enable did not return a successful JSON result: ' + JSON.stringify(toggleOnBody));
-        record((await row.locator('[data-tool-status]').innerText()).trim() === 'Enabled',
+        record((await row.locator('[data-tool-status]').innerText()).trim() === 'Active',
           'AJAX tool enable did not update the row status label.');
       }
+      // Client-side search/status/category filters should update rows without a navigation.
+      await page.locator('#toolQuery').fill('definitely-no-matching-tool');
+      record(await page.locator('[data-tools-empty]').isVisible(),
+        'Live tool search did not show its empty state for a non-matching query.');
+      await page.locator('#toolQuery').fill('Word Counter');
+      record(await row.isVisible(), 'Live tool search did not restore the matching tool row.');
+      // Featured AJAX control must work in Dark mode, then restore the initial state.
+      await page.locator('#themeToggle').click();
+      await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+      const featuredToggle = row.locator('[data-tool-field="is_featured"]');
+      const featuredResponsePromise = page.waitForResponse(response =>
+        response.request().method() === 'POST'
+        && new URL(response.url()).pathname === '/admin/tools/toggle', { timeout: 10000 });
+      await featuredToggle.check();
+      const featuredResponse = await featuredResponsePromise;
+      const featuredBody = await featuredResponse.json().catch(() => ({}));
+      record(featuredResponse.status() === 200 && featuredBody.success === true
+        && featuredBody.field === 'is_featured' && featuredBody.enabled === true,
+        'Featured AJAX toggle failed in Dark mode: ' + JSON.stringify(featuredBody));
+      const unfeatureResponsePromise = page.waitForResponse(response =>
+        response.request().method() === 'POST'
+        && new URL(response.url()).pathname === '/admin/tools/toggle', { timeout: 10000 });
+      await featuredToggle.uncheck();
+      const unfeatureResponse = await unfeatureResponsePromise;
+      record(unfeatureResponse.status() === 200
+        && (await unfeatureResponse.json().catch(() => ({}))).enabled === false,
+        'Featured AJAX toggle could not restore the original state in Dark mode.');
+      await page.locator('#themeToggle').click();
+      await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+      // CAPTCHA activation must fail closed with a clear message until Turnstile is configured.
+      const captchaToggle = row.locator('[data-tool-field="captcha_enabled"]');
+      const captchaResponsePromise = page.waitForResponse(response =>
+        response.request().method() === 'POST'
+        && new URL(response.url()).pathname === '/admin/tools/toggle', { timeout: 10000 });
+      await captchaToggle.check();
+      const captchaResponse = await captchaResponsePromise;
+      const captchaBody = await captchaResponse.json().catch(() => ({}));
+      record(captchaResponse.status() === 422 && typeof captchaBody.error === 'string',
+        'CAPTCHA AJAX toggle did not fail closed with a configuration message.');
+      record(!(await captchaToggle.isChecked()), 'Rejected CAPTCHA toggle was not restored to disabled state.');
       const rowHasEdit = await row.locator('a[href*="/admin/tools/edit"]').count();
       if (rowHasEdit !== 1) {
         throw new Error('Admin Tools filter diagnostic: URL=' + page.url()
@@ -532,6 +580,11 @@ const { chromium } = require('playwright');
       await editForm.locator('input[name="slug"]').fill('word-counter-ci-check');
       await editForm.locator('input[name="meta_title"]').fill('Word Counter CI QA | AAF');
       await editForm.locator('input[name="meta_keywords"]').fill('word counter, CI test');
+      await editForm.locator('input[name="daily_limit"]').fill('75');
+      record(await editForm.locator('[data-title-count]').innerText().then(text => text.includes('25')),
+        'Meta title character counter did not update from the current value.');
+      record(await editForm.locator('[data-serp-preview-title]').innerText() === 'Word Counter CI QA | AAF',
+        'SERP preview title did not reflect the editor input.');
       await page.waitForFunction(() => {
         const editor = document.querySelector('[data-rich-editor]');
         return !!(editor && (editor.dataset.editorReady === '1' || editor.dataset.editorError));
@@ -786,7 +839,7 @@ const { chromium } = require('playwright');
         row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
       }
       record(await row.count() === 1, 'Re-enabled tool is not visible in the active catalogue pages.');
-      record((await row.locator('.status').textContent().catch(() => '')).trim() === 'Enabled', 'Bulk enable did not restore tool status.');
+      record((await row.locator('.status').textContent().catch(() => '')).trim() === 'Active', 'Bulk enable did not restore tool status.');
 
       // Maintenance mode: guests receive a 503 while an active administrator can
       // browse the frontend and sees the CSP-safe maintenance notice.
