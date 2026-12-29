@@ -583,7 +583,7 @@ const { chromium } = require('playwright');
       const bulkCategoryResponsePromise = page.waitForResponse(response =>
         response.request().method() === 'POST'
         && new URL(response.url()).pathname === '/admin/tools/bulk', { timeout: 15000 });
-      await page.locator('button[form="bulkTools"]').click();
+      await page.locator('#bulkTools button[type="submit"]').click();
       const bulkCategoryResponse = await bulkCategoryResponsePromise;
       record(bulkCategoryResponse.status() === 303, 'Bulk category assignment did not complete with HTTP 303.');
       await page.waitForLoadState('networkidle');
