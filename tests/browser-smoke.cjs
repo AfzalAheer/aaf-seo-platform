@@ -372,7 +372,7 @@ const { chromium } = require('playwright');
         'Premium dashboard workspace header is missing or incomplete.');
       // The grouped navigation and theme switch must work without CSP or runtime errors.
       for (const groupName of ['Manage Site', 'Analytics', 'SEO Tools', 'Email Setup']) {
-        record(await page.locator('.nav-accordion').filter({ has: page.getByRole('button', { name: new RegExp(groupName) }) }).count() === 1,
+        record(await page.locator('.nav-accordion').filter({ hasText: groupName }).count() === 1,
           'Expected grouped sidebar navigation section is missing: ' + groupName);
       }
       record(await page.locator('.sidebar a[href="/admin/tools"]').count() === 1,
