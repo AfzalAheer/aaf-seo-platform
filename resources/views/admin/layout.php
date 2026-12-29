@@ -96,10 +96,10 @@ $menuItems = [
         'type' => 'accordion', 'key' => 'seo-tools', 'label' => 'SEO Tools', 'icon' => 'box',
         'children' => [
             ['key' => 'tools-management', 'label' => 'Manage Tools', 'href' => '/admin/tools', 'permission' => 'tools.view'],
-            ['key' => 'tool-categories', 'label' => 'Additional Options / Categories', 'href' => '/admin/categories', 'permission' => 'categories.view'],
-            ['key' => 'google-search-api', 'label' => 'Google Custom Search API', 'href' => '/admin/google-search', 'permission' => 'google_search.view'],
+            ['key' => 'tool-settings', 'label' => 'Additional Options', 'href' => '/admin/seo', 'permission' => 'seo.view'],
         ],
     ],
+    ['type' => 'link', 'key' => 'google-search-api', 'label' => 'Google Custom Search API', 'href' => '/admin/google-search', 'icon' => 'search', 'permission' => 'google_search.view'],
     ['type' => 'link', 'key' => 'ads', 'label' => 'Advertisements', 'href' => '/admin/ads', 'icon' => 'megaphone', 'permission' => 'ads.view'],
     [
         'type' => 'accordion', 'key' => 'email-setup', 'label' => 'Email Setup', 'icon' => 'mail',
