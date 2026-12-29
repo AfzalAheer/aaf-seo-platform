@@ -32,7 +32,7 @@ final class ToolContentSanitizer
             $config->set('Attr.AllowedFrameTargets', ['_blank']);
             $config->set('AutoFormat.RemoveEmpty', true);
             // HTMLPurifier finalizes config when the custom HTML definition is requested,
-            // so register TinyMCE's semantic subset only after all directives are configured.
+            // so register the editor's semantic subset only after all directives are configured.
             $definition = $config->getHTMLDefinition(true);
             $definition->addElement('figure', 'Block', 'Flow', 'Common');
             $definition->addElement('figcaption', 'Block', 'Inline', 'Common');
@@ -138,13 +138,17 @@ final class ToolContentSanitizer
                 $link->removeAttribute('rel');
                 continue;
             }
+            $relTokens = preg_split('/\\s+/', strtolower(trim($link->getAttribute('rel')))) ?: [];
+            $relTokens = array_values(array_intersect(['nofollow', 'sponsored'], $relTokens));
             if ($link->getAttribute('target') === '_blank') {
-                $rel = preg_match('/\bnofollow\b/',$link->getAttribute('rel')) ? 'nofollow sponsored noopener noreferrer' : 'noopener noreferrer';
-                $link->setAttribute('rel',$rel);
+                $relTokens[] = 'noopener';
+                $relTokens[] = 'noreferrer';
+            }
+            $relTokens = array_values(array_unique($relTokens));
+            if ($relTokens !== []) {
+                $link->setAttribute('rel', implode(' ', $relTokens));
             } else {
-                $rel = preg_match('/\bnofollow\b/',$link->getAttribute('rel')) ? 'nofollow sponsored' : '';
-                if ($rel !== '') $link->setAttribute('rel',$rel);
-                else $link->removeAttribute('rel');
+                $link->removeAttribute('rel');
             }
         }
         $result = '';
@@ -187,8 +191,14 @@ final class ToolContentSanitizer
                     if($tag==='a' && isset($attrs['href']) && self::safeUrl($attrs['href'])) {
                         $node->setAttribute('href',$attrs['href']);
                         if(($attrs['target']??'')==='_blank')$node->setAttribute('target','_blank');
-                        if(preg_match('/\bnofollow\b/',$attrs['rel']??''))$node->setAttribute('rel',($attrs['target']??'')==='_blank'?'nofollow sponsored noopener noreferrer':'nofollow sponsored');
-                        elseif(($attrs['target']??'')==='_blank')$node->setAttribute('rel','noopener noreferrer');
+                        $relTokens = preg_split('/\\s+/', strtolower(trim((string) ($attrs['rel'] ?? '')))) ?: [];
+                        $relTokens = array_values(array_intersect(['nofollow', 'sponsored'], $relTokens));
+                        if (($attrs['target'] ?? '') === '_blank') {
+                            $relTokens[] = 'noopener';
+                            $relTokens[] = 'noreferrer';
+                        }
+                        $relTokens = array_values(array_unique($relTokens));
+                        if ($relTokens !== []) $node->setAttribute('rel', implode(' ', $relTokens));
                         if(isset($attrs['title']))$node->setAttribute('title',substr($attrs['title'],0,180));
                     } elseif($tag==='img' && isset($attrs['src'],$attrs['alt']) && trim($attrs['alt'])!=='' && self::safeImageUrl($attrs['src'])) {
                         $node->setAttribute('src',$attrs['src']);$node->setAttribute('alt',substr(trim($attrs['alt']),0,250));
