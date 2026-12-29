@@ -37,33 +37,30 @@ final class SecurityManager
         $cspNonce = base64_encode(random_bytes(18));
         $_SERVER['AAF_CSP_NONCE'] = $cspNonce;
 
-        $isSunEditorEditorRequest = $request->path() === '/admin/tools/edit';
+        $requestPath = rtrim($request->path(), '/');
+        $richEditorRoutes = ['/admin/tools/edit', '/admin/tools/manage', '/admin/blog'];
+        $isRichEditorRoute = in_array($requestPath, $richEditorRoutes, true)
+            || str_starts_with($requestPath, '/admin/blog/');
+
         foreach ((array) $this->config->get('security.headers', []) as $name => $value) {
             if (strcasecmp((string) $name, 'Content-Security-Policy') === 0 && is_string($value)) {
                 $value = str_replace('%NONCE%', $cspNonce, $value);
-                if ($isSunEditorEditorRequest) {
-                    // SunEditor 2.47.12 injects style elements into its UI and uses blob
-                    // URLs for local image previews. Keep these allowances limited
-                    // to the dedicated editor route; all other pages retain the
-                    // stricter nonce-based style policy.
-                    $value = preg_replace(
-                        "/style-src\\s+[^;]+/",
-                        "style-src 'self' 'unsafe-inline'",
+                if ($isRichEditorRoute) {
+                    // Keep style elements protected by the per-response nonce.
+                    // SunEditor uses inline style attributes for live layout and blob
+                    // image previews; style-src-attr is the narrowly scoped CSP
+                    // directive for those attributes and does not authorize <style> blocks.
+                    $value = preg_replace_callback(
+                        '/(?<![a-z-])img-src\\s+([^;]+)/',
+                        static function (array $matches): string {
+                            $sources = preg_split('/\\s+/', trim($matches[1])) ?: [];
+                            if (!in_array('blob:', $sources, true)) {
+                                $sources[] = 'blob:';
+                            }
+                            return 'img-src ' . implode(' ', $sources);
+                        },
                         $value
                     ) ?? $value;
-                    foreach (['connect-src', 'img-src'] as $directive) {
-                        $value = preg_replace_callback(
-                            '/(?<![a-z-])' . preg_quote($directive, '/') . '\\s+([^;]+)/',
-                            static function (array $matches) use ($directive): string {
-                                $sources = preg_split('/\\s+/', trim($matches[1])) ?: [];
-                                if (!in_array('blob:', $sources, true)) {
-                                    $sources[] = 'blob:';
-                                }
-                                return $directive . ' ' . implode(' ', $sources);
-                            },
-                            $value
-                        ) ?? $value;
-                    }
                 }
             }
             header($name . ': ' . $value);
