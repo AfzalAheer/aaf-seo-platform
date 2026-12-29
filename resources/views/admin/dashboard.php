@@ -775,8 +775,6 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         </div>
     </section>
     <?php endif; ?>
-<?php if (!empty($canViewAnalytics)): ?>
-
 <section class="grid-2">
     <?php if (!empty($canViewDiagnostics)): ?>
     <article class="afzalaheer-box box-danger">
@@ -947,6 +945,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
 </section>
 
 
+<?php if (!empty($canViewAnalytics)): ?>
 <section class="dashboard-section-heading" aria-label="Additional analytics"><span>ADDITIONAL INSIGHTS</span><h2>Audience &amp; Content Performance</h2><p>Explore your most visited pages, popular SEO tools and traffic sources.</p></section>
 <section class="grid-2" id="top-analytics">
     <article class="afzalaheer-box">
