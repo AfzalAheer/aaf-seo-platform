@@ -237,7 +237,7 @@ const { chromium } = require('playwright');
       let editorDocumentCsp = '';
       page.on('response', response => {
         const url = response.url();
-        if (/tinymce|tool-rich-editor/i.test(url) && response.status() >= 400) {
+        if (/suneditor|tool-rich-editor/i.test(url) && response.status() >= 400) {
           editorResourceFailures.push(url + ' returned HTTP ' + response.status());
         }
         if (response.request().resourceType() === 'document' && url.includes('/admin/tools/edit')) {
@@ -277,7 +277,7 @@ const { chromium } = require('playwright');
         if (message.type() === 'error') adminBrowserErrors.push(message.text());
       });
       page.on('requestfailed', request => {
-        if (/tinymce|tool-rich-editor/i.test(request.url())) {
+        if (/suneditor|tool-rich-editor/i.test(request.url())) {
           adminBrowserErrors.push(request.url() + ': ' + (request.failure()?.errorText || 'request failed'));
         }
       });
@@ -499,39 +499,39 @@ const { chromium } = require('playwright');
         const editor = document.querySelector('[data-rich-editor]');
         return {
           pageUrl: location.href,
-          runtimePresent: !!window.tinymce,
+          runtimePresent: !!window.suneditor,
           editorReady: editor?.dataset.editorReady || null,
           editorLoading: editor?.dataset.editorLoading || null,
           editorError: editor?.dataset.editorError || null,
-          editorMarkup: !!document.querySelector('.tox-tinymce'),
-          runtimeScripts: Array.from(document.scripts).filter(script => /tinymce|tool-rich-editor/.test(script.src))
+          editorMarkup: !!document.querySelector('.tox-suneditor'),
+          runtimeScripts: Array.from(document.scripts).filter(script => /suneditor|tool-rich-editor/.test(script.src))
             .map(script => ({ src: script.src, loaded: performance.getEntriesByName(script.src).length > 0 })),
           cspViolations: window.__aafCspViolations || []
         };
       });
       const editorReady = editorDiagnostics.editorReady === '1' && editorDiagnostics.editorMarkup;
       if (!editorReady) {
-        throw new Error('TinyMCE failed to initialize: ' + JSON.stringify({
+        throw new Error('suneditor failed to initialize: ' + JSON.stringify({
           ...editorDiagnostics,
           cspPolicy: editorDocumentCsp,
           resourceFailures: editorResourceFailures,
           browserErrors: adminBrowserErrors
         }));
       }
-      record(await page.locator('.tox-tinymce').isVisible().catch(() => false),
-        'TinyMCE 8 editor container is not visible on /admin/tools/edit: ' + JSON.stringify(editorDiagnostics));
-      record(await page.locator('.tox-toolbar__group button').count() > 0, 'TinyMCE toolbar icons/buttons did not render.');
+      record(await page.locator('.tox-suneditor').isVisible().catch(() => false),
+        'suneditor 8 editor container is not visible on /admin/tools/edit: ' + JSON.stringify(editorDiagnostics));
+      record(await page.locator('.sun-editor .se-toolbar button').count() > 0, 'suneditor toolbar icons/buttons did not render.');
       await page.evaluate(() => {
-        const editor = window.tinymce && window.tinymce.get('aboutTool');
-        if (!editor) throw new Error('TinyMCE editor instance #aboutTool is unavailable.');
+        const editor = window.suneditor && window.suneditor.get('aboutTool');
+        if (!editor) throw new Error('suneditor editor instance #aboutTool is unavailable.');
         editor.setContent('<p>CI browser QA content.</p>');
-        window.tinymce.triggerSave();
+        window.suneditor.triggerSave();
       });
       record((await editForm.locator('[data-editor-content]').inputValue()).includes('CI browser QA content.'),
-        'TinyMCE triggerSave did not synchronize content to the form textarea.');
+        'suneditor triggerSave did not synchronize content to the form textarea.');
       const editorCspViolations = await page.evaluate(() => window.__aafCspViolations || []);
       record(editorCspViolations.length === 0,
-        'TinyMCE editor generated Content Security Policy violations: ' + JSON.stringify(editorCspViolations));
+        'suneditor editor generated Content Security Policy violations: ' + JSON.stringify(editorCspViolations));
       record(adminHttpFailures.length === 0,
         'HTTP error responses occurred in the administrator workflow: ' + JSON.stringify(adminHttpFailures));
       record(adminBrowserErrors.length === 0,
