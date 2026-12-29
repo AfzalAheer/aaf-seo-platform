@@ -3,6 +3,8 @@
 
 declare(strict_types=1);
 
+use AAF\Support\EnvLoader;
+
 ob_start();
 $root = dirname(__DIR__);
 require $root . '/vendor/autoload.php';
@@ -34,7 +36,7 @@ $previousEnvOverrideSuperglobal = $_ENV[$envOverrideKey] ?? null;
 putenv($envOverrideKey . '=' . $envOverrideValue);
 unset($_ENV[$envOverrideKey]);
 file_put_contents($envOverrideFile, $envOverrideKey . '=dotenv-value' . PHP_EOL);
-(new AAF\Support\EnvLoader())->load($envOverrideFile);
+(new EnvLoader())->load($envOverrideFile);
 $check(
     'EnvLoader preserves process environment overrides when $_ENV is not populated',
     getenv($envOverrideKey) === $envOverrideValue && ($_ENV[$envOverrideKey] ?? null) === $envOverrideValue
