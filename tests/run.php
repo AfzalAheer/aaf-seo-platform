@@ -3136,6 +3136,16 @@ $check(
         && $accountAvatarUrl === '/subdir/uploads/admin-avatars/avatar.webp'
 );
 
+
+$initialSeederSource = (string) file_get_contents($root . '/database/seeds/InitialSeeder.php');
+$expectedToolNamespacePrefix = "'App" . str_repeat("\\", 2) . "Tools" . str_repeat("\\", 2) . "'";
+$legacyToolNamespacePrefix = "'App" . str_repeat("\\", 4) . "Tools" . str_repeat("\\", 4) . "'";
+$check(
+    'Initial tool seeder stores resolvable core tool class namespaces',
+    str_contains($initialSeederSource, $expectedToolNamespacePrefix)
+        && !str_contains($initialSeederSource, $legacyToolNamespacePrefix)
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
