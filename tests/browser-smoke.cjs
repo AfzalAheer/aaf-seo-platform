@@ -555,17 +555,40 @@ const { chromium } = require('playwright');
         'Featured AJAX toggle could not restore the original state in Dark mode.');
       await page.locator('#themeToggle').click();
       await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
-      // CAPTCHA activation must fail closed with a clear message until Turnstile is configured.
+      // CAPTCHA toggle must either activate with configured CI test keys or fail closed with a clear message.
       const captchaToggle = row.locator('[data-tool-field="captcha_enabled"]');
-      const captchaResponsePromise = page.waitForResponse(response =>
-        response.request().method() === 'POST'
-        && new URL(response.url()).pathname === '/admin/tools/toggle', { timeout: 10000 });
-      await captchaToggle.check();
-      const captchaResponse = await captchaResponsePromise;
-      const captchaBody = await captchaResponse.json().catch(() => ({}));
-      record(captchaResponse.status() === 422 && typeof captchaBody.error === 'string',
-        'CAPTCHA AJAX toggle did not fail closed with a configuration message.');
-      record(!(await captchaToggle.isChecked()), 'Rejected CAPTCHA toggle was not restored to disabled state.');
+      const captchaWasEnabled = await captchaToggle.isChecked();
+      if (captchaWasEnabled) {
+        const captchaOffPromise = page.waitForResponse(response =>
+          response.request().method() === 'POST'
+          && new URL(response.url()).pathname === '/admin/tools/toggle', { timeout: 10000 });
+        await captchaToggle.uncheck();
+        const captchaOff = await captchaOffPromise;
+        record(captchaOff.status() === 200
+          && (await captchaOff.json().catch(() => ({}))).enabled === false,
+          'CAPTCHA AJAX disable did not complete successfully.');
+      } else {
+        const captchaResponsePromise = page.waitForResponse(response =>
+          response.request().method() === 'POST'
+          && new URL(response.url()).pathname === '/admin/tools/toggle', { timeout: 10000 });
+        await captchaToggle.check();
+        const captchaResponse = await captchaResponsePromise;
+        const captchaBody = await captchaResponse.json().catch(() => ({}));
+        if (captchaResponse.status() === 200 && captchaBody.success === true && captchaBody.enabled === true) {
+          const captchaOffPromise = page.waitForResponse(response =>
+            response.request().method() === 'POST'
+            && new URL(response.url()).pathname === '/admin/tools/toggle', { timeout: 10000 });
+          await captchaToggle.uncheck();
+          const captchaOff = await captchaOffPromise;
+          record(captchaOff.status() === 200
+            && (await captchaOff.json().catch(() => ({}))).enabled === false,
+            'CAPTCHA AJAX toggle could not restore the original disabled state.');
+        } else {
+          record(captchaResponse.status() === 422 && typeof captchaBody.error === 'string',
+            'CAPTCHA AJAX toggle did not activate or fail closed with a configuration message.');
+          record(!(await captchaToggle.isChecked()), 'Rejected CAPTCHA toggle was not restored to disabled state.');
+        }
+      }
       const rowHasEdit = await row.locator('a[href*="/admin/tools/edit"]').count();
       if (rowHasEdit !== 1) {
         throw new Error('Admin Tools filter diagnostic: URL=' + page.url()
@@ -931,9 +954,11 @@ const { chromium } = require('playwright');
         const adminFrontendResponse = await page.goto(baseURL + '/tools', { waitUntil: 'networkidle' });
         record(!!adminFrontendResponse && adminFrontendResponse.status() === 200,
           'Authenticated administrator could not browse the frontend during maintenance mode.');
+        const maintenanceNoticeText = await page.locator('.aaf-maintenance-admin-notice').innerText().catch(() => '');
         record(await page.locator('.aaf-maintenance-admin-notice').count() === 1
-          && await page.getByText('Maintenance Mode is ON (Visible only to admins)', { exact: true }).count() === 1,
-          'Authenticated administrator did not see the maintenance status notice.');
+          && maintenanceNoticeText.includes('Maintenance Mode is active')
+          && maintenanceNoticeText.includes('viewing the live site as Admin'),
+          'Authenticated administrator did not see the maintenance status notice: ' + maintenanceNoticeText);
         const maintenanceSettingsLink = page.locator('.aaf-maintenance-admin-notice a');
         const maintenanceSettingsPath = await maintenanceSettingsLink.evaluate(link => new URL(link.href).pathname).catch(() => '');
         record(await maintenanceSettingsLink.count() === 1 && maintenanceSettingsPath === '/admin/maintenance-mode',
