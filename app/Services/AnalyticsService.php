@@ -141,7 +141,10 @@ final class AnalyticsService
                     return false;
                 }
                 $timestamp = strtotime((string) ($row['created_at'] ?? ''));
-                return $timestamp !== false && $timestamp >= $cutoff;
+                $path = (string) ($row['path'] ?? '/');
+                return $timestamp !== false && $timestamp >= $cutoff
+                    && !in_array($path, ['/health', '/favicon.ico', '/dashboard', '/login', '/register', '/email/verify'], true)
+                    && !str_starts_with($path, '/uploads/');
             }));
 
             if (!is_array($decoded) || count($retained) !== count($rows)) {
