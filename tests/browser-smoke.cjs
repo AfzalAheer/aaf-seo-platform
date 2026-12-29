@@ -556,10 +556,38 @@ const { chromium } = require('playwright');
         editor.setContents(
           '<p>CI browser QA content.</p>'
           + '<p><img src="' + safeImageUrl + '" alt="SunEditor uploaded image alt text"></p>'
-          + '<p><a href="https://example.com/suneditor-ci" target="_blank" rel="nofollow">Safe CI link</a></p>'
         );
-        editor.save();
+        const editable = root.querySelector('.sun-editor-editable');
+        const text = editable?.querySelector('p')?.firstChild;
+        if (text) {
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          const selection = window.getSelection();
+          selection?.removeAllRanges();
+          selection?.addRange(range);
+        }
       }, uploadResult.body.location);
+
+      // Create a link through SunEditor's actual link dialog, including its
+      // default new-window checkbox and selectable nofollow rel option.
+      const linkToolbarButton = page.locator('.sun-editor .se-btn[data-command="link"]').first();
+      record(await linkToolbarButton.count() === 1, 'SunEditor link toolbar button is missing.');
+      await linkToolbarButton.click();
+      const linkUrlInput = page.locator('.se-dialog .se-input-url').first();
+      await linkUrlInput.waitFor({ state: 'visible', timeout: 10000 });
+      await linkUrlInput.fill('https://example.com/suneditor-ci');
+      const newWindowCheckbox = page.locator('.se-dialog ._se_anchor_check').first();
+      record(await newWindowCheckbox.isChecked(),
+        'SunEditor new-tab checkbox is not enabled by default.');
+      const relButton = page.locator('.se-dialog .se-anchor-rel-btn').first();
+      await relButton.click();
+      await page.locator('.se-dialog .se-list-layer button[data-command="nofollow"]').click();
+      await page.locator('.se-dialog .se-dialog-footer .se-btn-primary').click();
+      await page.evaluate(() => {
+        const editor = document.querySelector('[data-rich-editor]')?._aafSunEditor;
+        if (!editor) throw new Error('SunEditor editor instance is unavailable after link creation.');
+        editor.save();
+      });
       const editorTextareaAfterSave = await editForm.locator('[data-editor-content]').inputValue();
       record(editorTextareaAfterSave.includes('CI browser QA content.')
         && editorTextareaAfterSave.includes('SunEditor uploaded image alt text')
