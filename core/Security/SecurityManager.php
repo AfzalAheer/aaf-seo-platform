@@ -42,7 +42,7 @@ final class SecurityManager
             if (strcasecmp((string) $name, 'Content-Security-Policy') === 0 && is_string($value)) {
                 $value = str_replace('%NONCE%', $cspNonce, $value);
                 if ($isSunEditorEditorRequest) {
-                    // SunEditor 8 injects style elements into its UI and uses blob
+                    // SunEditor 2.47.12 injects style elements into its UI and uses blob
                     // URLs for local image previews. Keep these allowances limited
                     // to the dedicated editor route; all other pages retain the
                     // stricter nonce-based style policy.
