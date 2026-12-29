@@ -48,7 +48,7 @@ A mapping is not proof of complete behavioral parity. Every implemented module s
 | `dashboard.php` | `AdminController::dashboard()`, dashboard view | Implemented | Premium dashboard, KPIs, 7-day chart, recent activity, users, server snapshot, signed release status and login history are in the dashboard implementation branch. |
 | `database-backup.php` | `BackupController`, `/admin/backups` | Implemented | AAF backup/restore workflow. |
 | `ddos-protection.php` | `SecurityPolicyController`, `/admin/security/policies` | Implemented | Bounded DB-backed limits now drive login, registration, password-reset and two-factor throttles; this remains application-level protection, not CDN/WAF mitigation. |
-| `edit-tools.php` | `ToolsController::edit()`, `/admin/tools/edit` | Implemented | Dedicated responsive editor for tool identity, category, access, visibility, CAPTCHA, ordering, SEO metadata and safe About content. |
+| `edit-tools.php` | `ToolsController::edit()`, `/admin/tools/edit` | Implemented | Dedicated responsive editor for tool identity, category, access, visibility, CAPTCHA, ordering, SEO metadata and safe About content; catalogue availability can also be toggled through a CSRF-protected, permission-gated JSON endpoint. |
 | `error-log-viewer.php` | `LogsController`, `/admin/logs` | Implemented | AAF log viewer. |
 | `error.php` | centralized error handling, `DiagnosticsController`, redacted `LogsController` | Implemented | Centralized error responses, diagnostics and bounded/redacted log review provide the safe admin error workflow. |
 | `google-custom-search-api.php` | `GoogleSearchController`, `SearchController`, encrypted settings and public search | Implemented | Admin-managed encrypted API credentials, verified HTTPS connection test, rate-limited public search and cached/sanitized results are implemented. |
@@ -108,3 +108,6 @@ The dashboard CI run last inspected: `52097028999`, conclusion `success`. This i
 - Never expose raw IP addresses, raw user-agent strings, passwords, OTPs, tokens, cookies, server paths or phpinfo output in dashboard UI.
 - Dashboard GET requests must remain read-only; cleanup and maintenance mutations require separately authorized POST/CLI paths.
 - Never mark a mapped feature complete based only on a matching filename. Require a working route, permission enforcement, persistence, view and tests.
+
+
+Admin dashboard and tool management deployment-prefix coverage is exercised by `tests/subfolder-browser-smoke.cjs` using the isolated `/MYOWNSCRIPT` CI mount. The smoke verifies sidebar destinations, dashboard and tool assets, live analytics AJAX, tool availability AJAX, editor save redirects, both theme modes, CSP violations and browser console errors.
