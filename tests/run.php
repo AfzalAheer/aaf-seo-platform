@@ -2683,6 +2683,30 @@ $check(
         && str_contains((string) file_get_contents($root . '/public/assets/admin/admin-dashboard.css'), '[data-theme="dark"]')
 );
 
+$toolsManagementViewSource = (string) file_get_contents($root . '/resources/views/admin/tools-management.php');
+$toolEditViewSource = (string) file_get_contents($root . '/resources/views/admin/tool-edit.php');
+$toolsControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/ToolsController.php');
+$toolsManagementScriptSource = (string) file_get_contents($root . '/public/assets/admin/tools-management.js');
+$check(
+    'Admin navigation, dashboard AJAX, tool list/editor actions and tool assets are deployment-prefix aware',
+    str_contains($adminLayoutSource, '$layoutHref($item[\'href\'])')
+        && str_contains($adminLayoutSource, '$layoutHref($child[\'href\'])')
+        && str_contains($dashboardViewSource, '$dashboardHref(\'/admin/analytics/live\')')
+        && str_contains($toolsManagementViewSource, '$toolsHref(\'/admin/tools/toggle\')')
+        && str_contains($toolsManagementViewSource, '$toolsAssetBasePath . \'/assets/admin/tools-management.js\'')
+        && str_contains($toolEditViewSource, '$toolEditHref(\'/admin/tools/update\')')
+        && str_contains($toolsManagementScriptSource, 'credentials: \'same-origin\'')
+        && str_contains($toolsManagementScriptSource, 'data-tool-toggle')
+);
+$check(
+    'Tool availability AJAX endpoint is CSRF-protected, audited and restricted to tools.manage',
+    str_contains($toolsControllerSource, 'public function toggle(Request $request)')
+        && str_contains($toolsControllerSource, 'verifyCsrf($this->security')
+        && str_contains($toolsControllerSource, "UPDATE tools SET is_active = ? WHERE id = ?")
+        && AAF\\Security\\AdminPermissionMap::resolve('POST', '/admin/tools/toggle') === 'tools.manage'
+        && str_contains($adminRoutesSource, "'/admin/tools/toggle'")
+);
+
 $check(
     'Admin sidebar follows the AtoZ v4 group order while retaining only implemented AAF destinations',
     strpos($adminLayoutSource, "'label' => 'Manage Site'") < strpos($adminLayoutSource, "'label' => 'Analytics'")
