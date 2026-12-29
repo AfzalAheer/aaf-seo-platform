@@ -682,7 +682,7 @@ $check(
         && str_contains($toolArticle, 'id="quick-start"')
         && str_contains($toolArticle, '<strong>Safe content</strong>')
 );
-$safeBlankTargetLinks = App\\Services\\ToolContentSanitizer::sanitize('<a href="https://example.com/nofollow" target="_blank" rel="nofollow">No follow</a><a href="https://example.com/sponsored" target="_blank" rel="sponsored">Sponsored</a>');
+$safeBlankTargetLinks = App\Services\ToolContentSanitizer::sanitize('<a href="https://example.com/nofollow" target="_blank" rel="nofollow">No follow</a><a href="https://example.com/sponsored" target="_blank" rel="sponsored">Sponsored</a>');
 $check(
     'Tool article sanitizer preserves selected nofollow and sponsored rel values while enforcing noopener noreferrer',
     str_contains($safeBlankTargetLinks, 'target="_blank" rel="nofollow noopener noreferrer"')
