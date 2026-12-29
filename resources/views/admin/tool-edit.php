@@ -6,7 +6,7 @@ if (is_string($toolEditScriptPath) && preg_match('~^(.*?)/index\.php$~D', $toolE
 } else {
     $toolEditBasePath = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), PHP_URL_PATH) ?: ''), '/');
 }
-if ($toolEditBasePath !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $toolEditBasePath) !== 1) {
+if ($toolEditBasePath !== '' && preg_match('#^(?:/[A-Za-z0-9._~-]+)+$#D', $toolEditBasePath) !== 1) {
     $toolEditBasePath = '';
 }
 $toolEditHref = static fn (string $path): string => $toolEditBasePath . (str_starts_with($path, '/') ? $path : '/' . $path);
