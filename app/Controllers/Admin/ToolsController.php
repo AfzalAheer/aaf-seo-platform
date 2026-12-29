@@ -251,7 +251,7 @@ final class ToolsController extends AdminControllerBase
     private function applicationBasePath(): string
     {
         $path = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), PHP_URL_PATH) ?: ''), '/');
-        if ($path !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $path) === 1) {
+        if ($path !== '' && preg_match('#^(?:/[A-Za-z0-9._~-]+)+$#D', $path) === 1) {
             return $path;
         }
 
@@ -263,7 +263,7 @@ final class ToolsController extends AdminControllerBase
             return '';
         }
         $scriptBasePath = rtrim(dirname($scriptName), '/.');
-        return $scriptBasePath !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $scriptBasePath) === 1
+        return $scriptBasePath !== '' && preg_match('#^(?:/[A-Za-z0-9._~-]+)+$#D', $scriptBasePath) === 1
             ? $scriptBasePath
             : '';
     }
