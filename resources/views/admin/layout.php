@@ -411,8 +411,12 @@ $renderNavIcon = static function (string $name): string {
         .nav-accordion.open > .nav-accordion-btn .nav-chevron { transform: rotate(90deg); }
         [dir="rtl"] .nav-chevron { transform: rotate(180deg); }
         [dir="rtl"] .nav-accordion.open > .nav-accordion-btn .nav-chevron { transform: rotate(90deg); }
-        .nav-submenu { display: none; background: var(--sidebar-sub); padding: 4px 0; }
-        .nav-accordion.open > .nav-submenu { display: block; }
+        .nav-submenu { display: block; background: var(--sidebar-sub); padding: 0; max-height: 0; overflow: hidden; opacity: 0; transition: max-height .24s ease, opacity .18s ease, padding .2s ease; }
+        .nav-accordion.open > .nav-submenu { max-height: 560px; padding: 4px 0; opacity: 1; }
+        .sidebar.collapsed .nav-accordion { position: relative; }
+        .sidebar.collapsed .nav-accordion-btn[title]:hover::after, .sidebar.collapsed .nav-link[title]:hover::after { content: attr(title); position: fixed; inset-inline-start: calc(var(--sidebar-collapsed-width) + 8px); z-index: 120; padding: 7px 10px; border: 1px solid rgba(255,255,255,.12); border-radius: 7px; background: #0f172a; color: #fff; font-size: 12px; white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,.22); pointer-events: none; }
+        .nav-sublink.active { position: relative; color: #fff; background: rgba(16,185,129,.12); }
+        .nav-sublink.active::before { content: ''; position: absolute; inset-block: 7px; inset-inline-start: 17px; width: 3px; border-radius: 9px; background: #34d399; box-shadow: 0 0 12px rgba(52,211,153,.55); }
         .nav-sublink {
             display: flex;
             align-items: center;
