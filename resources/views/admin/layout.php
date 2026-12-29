@@ -32,7 +32,7 @@ if (is_string($layoutScriptPath) && preg_match('~^(.*?)/index\.php$~D', $layoutS
         $layoutBasePath = rtrim($layoutUrlPath, '/');
     }
 }
-if ($layoutBasePath !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $layoutBasePath) !== 1) {
+if ($layoutBasePath !== '' && preg_match('#^(?:/[A-Za-z0-9._~-]+)+$#D', $layoutBasePath) !== 1) {
     $layoutBasePath = '';
 }
 $layoutUserAvatarSafe = preg_match('~^/uploads/admin-avatars/[a-f0-9]{40}\\.webp$~', $layoutUserAvatar)
