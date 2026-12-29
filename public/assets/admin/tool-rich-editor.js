@@ -91,10 +91,10 @@
           all: 'style|class|id|href|target|rel|src|alt|width|height|colspan|rowspan|scope'
         },
         link: {
-          openNewWindow: false,
+          openNewWindow: true,
           noAutoPrefix: true,
           relList: ['nofollow', 'sponsored', 'noopener', 'noreferrer'],
-          defaultRel: ''
+          defaultRel: 'noopener noreferrer'
         },
         image: {
           // Keep SunEditor's built-in alternative-text input enabled.
