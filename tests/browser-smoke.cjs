@@ -570,6 +570,19 @@ const { chromium } = require('playwright');
           + '; table=' + filteredText.slice(0, 2500));
       }
 
+      // Bulk category assignment uses the CSRF-protected bulk endpoint.
+      await row.locator('[data-tool-select]').check();
+      await page.locator('#bulkAction').selectOption('category');
+      await page.locator('#bulkCategory').selectOption({ label: 'Text' });
+      const bulkCategoryResponsePromise = page.waitForResponse(response =>
+        response.request().method() === 'POST'
+        && new URL(response.url()).pathname === '/admin/tools/bulk', { timeout: 15000 });
+      await page.locator('button[form="bulkTools"]').click();
+      const bulkCategoryResponse = await bulkCategoryResponsePromise;
+      record(bulkCategoryResponse.status() === 303, 'Bulk category assignment did not complete with HTTP 303.');
+      await page.waitForLoadState('networkidle');
+      row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter' }).first();
+      record(await row.count() === 1, 'Tool row disappeared after bulk category assignment.');
       // Open and save the dedicated full-page editor, changing a slug and SEO fields.
       const editLink = row.locator('a[href*="/admin/tools/edit"]');
       await editLink.click();
@@ -751,6 +764,8 @@ const { chromium } = require('playwright');
         const editor = document.querySelector('[data-rich-editor]');
         return !!(editor && editor.dataset.editorReady === '1');
       }, { timeout: 20000 });
+      record(await page.locator('input[name="daily_limit"]').inputValue() === '75',
+        'Saved daily usage limit did not persist when reopening the tool editor.');
       const persistedArticle = await page.locator('[data-editor-content]').evaluate(textarea => {
         const documentFragment = new DOMParser().parseFromString(textarea.value, 'text/html');
         const image = documentFragment.querySelector('img');
