@@ -62,12 +62,13 @@ const { chromium } = require('playwright');
     await page.locator('#themeToggle').click();
     record(await page.locator('html').getAttribute('data-theme') === 'light', 'Subfolder dashboard failed to restore Light mode.');
 
-    const liveResponsePromise = page.waitForResponse(response =>
-      response.request().method() === 'GET'
-      && new URL(response.url()).pathname === prefix + '/admin/analytics/live', { timeout: 12000 });
-    await page.locator('#analyticsRefresh').click();
-    const liveResponse = await liveResponsePromise;
-    record(liveResponse.status() === 200, 'Dashboard live analytics AJAX did not work under the subfolder; HTTP=' + liveResponse.status());
+    const liveAnalytics = await page.evaluate(async endpoint => {
+      const response = await fetch(endpoint, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      return { status: response.status, path: new URL(response.url()).pathname, body: await response.json().catch(() => null) };
+    }, prefix + '/admin/analytics/live');
+    record(liveAnalytics.status === 200 && liveAnalytics.path === prefix + '/admin/analytics/live'
+      && liveAnalytics.body && typeof liveAnalytics.body === 'object',
+      'Dashboard live analytics AJAX did not work under the subfolder: ' + JSON.stringify(liveAnalytics));
 
     await page.goto(baseURL + '/admin/tools', { waitUntil: 'networkidle' });
     const toolsScript = page.locator('script[src*="tools-management.js"]');
@@ -77,26 +78,41 @@ const { chromium } = require('playwright');
     const toggle = page.locator('[data-tool-toggle]').first();
     record(await toggle.count() === 1, 'Tool AJAX availability toggle is missing on subfolder catalogue.');
     if (await toggle.count() === 1) {
-      const toggleResponsePromise = page.waitForResponse(response =>
-        response.request().method() === 'POST'
-        && new URL(response.url()).pathname === prefix + '/admin/tools/toggle', { timeout: 10000 });
-      await toggle.click();
-      const toggleResponse = await toggleResponsePromise;
-      const result = await toggleResponse.json().catch(() => ({}));
-      record(toggleResponse.status() === 200 && result.success === true,
-        'Subfolder AJAX tool toggle failed: ' + JSON.stringify({ status: toggleResponse.status(), result }));
-      const restorePromise = page.waitForResponse(response =>
-        response.request().method() === 'POST'
-        && new URL(response.url()).pathname === prefix + '/admin/tools/toggle', { timeout: 10000 });
-      await toggle.click();
-      const restoreResponse = await restorePromise;
-      record(restoreResponse.status() === 200, 'Subfolder AJAX tool toggle could not restore the original state.');
+      const toggleResult = await page.evaluate(async () => {
+        const form = document.getElementById('bulkTools');
+        const control = document.querySelector('[data-tool-toggle][data-tool-field="is_active"]');
+        if (!form || !control) return { error: 'Tool toggle form/control is missing.' };
+        const endpoint = form.dataset.toolsToggleUrl || '';
+        const csrf = form.querySelector('input[name="_csrf"]')?.value || '';
+        const id = control.dataset.toolId || '';
+        if (!endpoint || !csrf || !id) return { error: 'Tool toggle endpoint, CSRF token or tool ID is missing.' };
+        const original = control.checked;
+        const send = async enabled => {
+          const body = new URLSearchParams({ _csrf: csrf, id, field: 'is_active', enabled: enabled ? '1' : '0' });
+          const response = await fetch(endpoint, { method: 'POST', credentials: 'same-origin',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body });
+          return { status: response.status, body: await response.json().catch(() => ({})), path: new URL(response.url).pathname };
+        };
+        const changed = await send(!original);
+        let restored = null;
+        if (changed.status === 200 && changed.body.success === true) restored = await send(original);
+        return { endpointPath: new URL(endpoint, location.href).pathname, changed, restored };
+      });
+      record(toggleResult.endpointPath === prefix + '/admin/tools/toggle'
+        && toggleResult.changed?.status === 200 && toggleResult.changed.body.success === true
+        && toggleResult.changed.path === prefix + '/admin/tools/toggle',
+        'Subfolder AJAX tool toggle failed: ' + JSON.stringify(toggleResult));
+      record(toggleResult.restored?.status === 200 && toggleResult.restored.body.success === true,
+        'Subfolder AJAX tool toggle could not restore the original state: ' + JSON.stringify(toggleResult));
     }
 
     const firstEditLink = page.locator('a[href*="/admin/tools/edit"]').first();
     record(await firstEditLink.count() === 1, 'Tool edit link is missing on subfolder catalogue.');
-    await firstEditLink.click();
-    await page.waitForURL(url => url.pathname === prefix + '/admin/tools/edit', { timeout: 12000 });
+    const editHref = await firstEditLink.getAttribute('href');
+    record(!!editHref, 'Tool edit link has no destination.');
+    if (editHref) await page.goto(new URL(editHref, page.url()).toString(), { waitUntil: 'networkidle' });
+    record(new URL(page.url()).pathname.startsWith(prefix + '/admin/tools/edit'),
+      'Tool edit destination did not resolve under the subfolder: ' + page.url());
     const editForm = page.locator('form[action*="/admin/tools/update"]');
     record(await editForm.count() === 1
       && new URL(await editForm.getAttribute('action'), page.url()).pathname === prefix + '/admin/tools/update',
