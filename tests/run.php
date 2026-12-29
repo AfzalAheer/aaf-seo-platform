@@ -2689,6 +2689,13 @@ $check(
         && strpos($dashboardViewSource, 'Latest New Users &amp; Platform Snapshot') < strpos($dashboardViewSource, 'ADDITIONAL INSIGHTS')
         && str_contains($dashboardViewSource, 'dashboard-section-heading')
 );
+$check(
+    'Dashboard supplemental analytics remain permission-gated and all visible admin destinations are implemented',
+    str_contains($dashboardViewSource, "<?php if (!empty(\$canViewAnalytics)): ?>\n<section class=\"dashboard-section-heading\"")
+        && !str_contains($dashboardViewSource, '/admin/diagnostics')
+        && str_contains($dashboardViewSource, 'href="/admin/miscellaneous">Operations</a>')
+);
+
 
 $check(
     'Admin dashboard section search navigates to same-page anchors without a full reload',
