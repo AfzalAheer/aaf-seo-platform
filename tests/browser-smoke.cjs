@@ -499,11 +499,11 @@ const { chromium } = require('playwright');
         const editor = document.querySelector('[data-rich-editor]');
         return {
           pageUrl: location.href,
-          runtimePresent: !!window.suneditor,
+          runtimePresent: !!window.SUNEDITOR,
           editorReady: editor?.dataset.editorReady || null,
           editorLoading: editor?.dataset.editorLoading || null,
           editorError: editor?.dataset.editorError || null,
-          editorMarkup: !!document.querySelector('.tox-suneditor'),
+          editorMarkup: !!document.querySelector('.sun-editor'),
           runtimeScripts: Array.from(document.scripts).filter(script => /suneditor|tool-rich-editor/.test(script.src))
             .map(script => ({ src: script.src, loaded: performance.getEntriesByName(script.src).length > 0 })),
           cspViolations: window.__aafCspViolations || []
@@ -511,21 +511,22 @@ const { chromium } = require('playwright');
       });
       const editorReady = editorDiagnostics.editorReady === '1' && editorDiagnostics.editorMarkup;
       if (!editorReady) {
-        throw new Error('suneditor failed to initialize: ' + JSON.stringify({
+        throw new Error('SunEditor failed to initialize: ' + JSON.stringify({
           ...editorDiagnostics,
           cspPolicy: editorDocumentCsp,
           resourceFailures: editorResourceFailures,
           browserErrors: adminBrowserErrors
         }));
       }
-      record(await page.locator('.tox-suneditor').isVisible().catch(() => false),
-        'suneditor 8 editor container is not visible on /admin/tools/edit: ' + JSON.stringify(editorDiagnostics));
+      record(await page.locator('.sun-editor').isVisible().catch(() => false),
+        'SunEditor 2.47.12 container is not visible on /admin/tools/edit: ' + JSON.stringify(editorDiagnostics));
       record(await page.locator('.sun-editor .se-toolbar button').count() > 0, 'suneditor toolbar icons/buttons did not render.');
       await page.evaluate(() => {
-        const editor = window.suneditor && window.suneditor.get('aboutTool');
-        if (!editor) throw new Error('suneditor editor instance #aboutTool is unavailable.');
-        editor.setContent('<p>CI browser QA content.</p>');
-        window.suneditor.triggerSave();
+        const root = document.querySelector('[data-rich-editor]');
+        const editor = root && root._aafSunEditor;
+        if (!editor) throw new Error('SunEditor editor instance #aboutTool is unavailable.');
+        editor.setContents('<p>CI browser QA content.</p>');
+        editor.save();
       });
       record((await editForm.locator('[data-editor-content]').inputValue()).includes('CI browser QA content.'),
         'suneditor triggerSave did not synchronize content to the form textarea.');
