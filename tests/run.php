@@ -682,6 +682,13 @@ $check(
         && str_contains($toolArticle, 'id="quick-start"')
         && str_contains($toolArticle, '<strong>Safe content</strong>')
 );
+$safeBlankTargetLinks = App\\Services\\ToolContentSanitizer::sanitize('<a href="https://example.com/nofollow" target="_blank" rel="nofollow">No follow</a><a href="https://example.com/sponsored" target="_blank" rel="sponsored">Sponsored</a>');
+$check(
+    'Tool article sanitizer preserves selected nofollow and sponsored rel values while enforcing noopener noreferrer',
+    str_contains($safeBlankTargetLinks, 'target="_blank" rel="nofollow noopener noreferrer"')
+        && str_contains($safeBlankTargetLinks, 'target="_blank" rel="sponsored noopener noreferrer')
+        && !str_contains($safeBlankTargetLinks, 'nofollow sponsored noopener noreferrer')
+);
 $semanticToolArticle = App\Services\ToolContentSanitizer::sanitize('<figure class="tool-image" onclick="alert(1)"><img src="/uploads/tool-content/sample.webp" alt="Sample image"><figcaption>Image caption</figcaption></figure><details><summary>More information</summary><p>Accessible details.</p></details>');
 $check(
     'Tool article sanitizer preserves approved semantic figure and disclosure markup while stripping handlers',
@@ -1905,10 +1912,15 @@ $check('CI browser router serves self-hosted public assets from the public docum
     && str_contains($ciServerRouterSource, '$publicExtensions')
     && str_contains($ciServerRouterSource, 'readfile($publicCandidate)'));
 $securityManagerSource = (string) file_get_contents($root . '/core/Security/SecurityManager.php');
-$check('SunEditor CSP allowances are restricted to the dedicated tool editor route',
-    str_contains($securityManagerSource, "path() === '/admin/tools/edit'")
-    && str_contains($securityManagerSource, "style-src 'self' 'unsafe-inline'")
-    && str_contains($securityManagerSource, "['connect-src', 'img-src']")
+$securityConfigSource = (string) file_get_contents($root . '/config/security.php');
+$check('SunEditor routes retain nonce-protected style elements and use style-src-attr for inline attributes',
+    str_contains($securityManagerSource, "'/admin/tools/edit'")
+    && str_contains($securityManagerSource, "'/admin/tools/manage'")
+    && str_contains($securityManagerSource, "'/admin/blog'")
+    && !str_contains($securityManagerSource, "style-src 'self' 'unsafe-inline'")
+    && str_contains($securityConfigSource, "style-src 'self' 'nonce-%NONCE%'")
+    && str_contains($securityConfigSource, "style-src-attr 'unsafe-inline'")
+    && str_contains($securityManagerSource, "img-src ")
     && str_contains($securityManagerSource, "'blob:'"));
 $check('Admin rich text editor uses self-hosted SunEditor 2.47.12 instead of contenteditable commands',
     str_contains($richTextEditorPartialSource, '/assets/vendor/suneditor')
@@ -1920,11 +1932,13 @@ $check('Admin rich text editor uses self-hosted SunEditor 2.47.12 instead of con
     && !str_contains($richTextEditorJsSource, 'document.execCommand')
     && !str_contains($richTextEditorPartialSource, 'contenteditable="true"')
     && str_contains($richTextEditorCssSource, '.sun-editor'));
-$check('SunEditor editor config includes required plugin and semantic format configuration',
+$check('SunEditor editor config includes required plugins, safe new-tab defaults and semantic format configuration',
     str_contains($richTextEditorJsSource, "['undo', 'redo']")
     && str_contains($richTextEditorJsSource, "['formatBlock']")
     && str_contains($richTextEditorJsSource, 'onImageUploadBefore')
+    && str_contains($richTextEditorJsSource, 'openNewWindow: true')
     && str_contains($richTextEditorJsSource, "relList: ['nofollow', 'sponsored', 'noopener', 'noreferrer']")
+    && str_contains($richTextEditorJsSource, "defaultRel: 'noopener noreferrer'")
     && str_contains($richTextEditorJsSource, 'MutationObserver'));
 $sunEditorVendorDirectory = $root . '/public/assets/vendor/suneditor';
 $check('SunEditor 2.47.12 MIT runtime, stylesheet and license are bundled and TinyMCE is removed',
