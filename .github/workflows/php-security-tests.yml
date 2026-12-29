@@ -145,8 +145,8 @@ jobs:
       - name: Print PHP server diagnostics on failure
         if: failure()
         run: |
-          cat /tmp/aaf-php-server.log
-          cat /tmp/aaf-installer-server.log
+          if [ -f /tmp/aaf-php-server.log ]; then cat /tmp/aaf-php-server.log; fi
+          if [ -f /tmp/aaf-installer-server.log ]; then cat /tmp/aaf-installer-server.log; fi
 
   mariadb-migrations:
     name: MariaDB 10.11 migration integration
