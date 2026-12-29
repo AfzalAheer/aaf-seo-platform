@@ -93,6 +93,24 @@ const { chromium } = require('playwright');
       record(restoreResponse.status() === 200, 'Subfolder AJAX tool toggle could not restore the original state.');
     }
 
+    await page.locator('#themeToggle').click();
+    const featuredToggle = page.locator('[data-tool-field="is_featured"]').first();
+    const featuredResponsePromise = page.waitForResponse(response =>
+      response.request().method() === 'POST'
+      && new URL(response.url()).pathname === prefix + '/admin/tools/toggle', { timeout: 10000 });
+    await featuredToggle.check();
+    const featuredResponse = await featuredResponsePromise;
+    const featuredBody = await featuredResponse.json().catch(() => ({}));
+    record(featuredResponse.status() === 200 && featuredBody.field === 'is_featured' && featuredBody.enabled === true,
+      'Featured toggle did not work in Dark mode under the deployment prefix.');
+    const unfeatureResponsePromise = page.waitForResponse(response =>
+      response.request().method() === 'POST'
+      && new URL(response.url()).pathname === prefix + '/admin/tools/toggle', { timeout: 10000 });
+    await featuredToggle.uncheck();
+    const unfeatureResponse = await unfeatureResponsePromise;
+    record(unfeatureResponse.status() === 200, 'Featured toggle could not be restored under the deployment prefix.');
+    await page.locator('#themeToggle').click();
+
     const firstEditLink = page.locator('a[href*="/admin/tools/edit"]').first();
     record(await firstEditLink.count() === 1, 'Tool edit link is missing on subfolder catalogue.');
     await firstEditLink.click();
@@ -102,6 +120,7 @@ const { chromium } = require('playwright');
       && new URL(await editForm.getAttribute('action'), page.url()).pathname === prefix + '/admin/tools/update',
       'Tool edit save action did not retain the deployment prefix.');
     await editForm.locator('input[name="meta_title"]').fill('Subfolder CI save verification');
+    await editForm.locator('input[name="daily_limit"]').fill('35');
     const savePromise = page.waitForResponse(response =>
       response.request().method() === 'POST'
       && new URL(response.url()).pathname === prefix + '/admin/tools/update', { timeout: 15000 });
