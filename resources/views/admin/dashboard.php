@@ -432,6 +432,36 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         border-color: rgba(110, 231, 183, .2);
         background: rgba(16, 185, 129, .12);
     }
+
+    .dashboard-section-heading {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        margin: 24px 2px 13px;
+        padding: 0 2px 10px;
+        border-bottom: 1px solid var(--border-light, var(--border));
+    }
+    .dashboard-section-heading span {
+        color: var(--brand);
+        font-size: 10px;
+        font-weight: 850;
+        letter-spacing: .14em;
+    }
+    .dashboard-section-heading h2 {
+        margin: 0;
+        color: var(--text);
+        font-size: 17px;
+        font-weight: 800;
+        letter-spacing: -.025em;
+    }
+    .dashboard-section-heading p {
+        flex-basis: 100%;
+        margin: -2px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+    }
+    [data-theme="dark"] .dashboard-section-heading { border-color: var(--border); }
 </style>
 
 <?php if (is_array($updateNotice) && !empty($updateNotice['available'])): ?>
@@ -745,70 +775,13 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         </div>
     </section>
     <?php endif; ?>
-<?php if (!empty($canViewAnalytics)): ?>
-<section class="grid-2" id="top-analytics">
-    <article class="afzalaheer-box">
-        <header class="afzalaheer-box-header">
-            <div class="afzalaheer-box-title"><h2>Top Pages &amp; Tools Today</h2></div>
-            <div class="afzalaheer-box-tools">
-                <span class="afzalaheer-badge">Today</span>
-                <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
-            </div>
-        </header>
-        <div class="afzalaheer-box-body">
-            <h3 class="mini-heading">Most visited pages</h3>
-            <?php if (!empty($analytics['top_pages'])): ?>
-                <div class="rank-list" style="margin-bottom:18px">
-                <?php $maxPage = max(1, ...array_values($analytics['top_pages'])); foreach ($analytics['top_pages'] as $path => $views): ?>
-                    <div class="rank-row"><div class="rank-label"><span><?= htmlspecialchars((string) $path, ENT_QUOTES, 'UTF-8') ?></span><strong><?= number_format((int) $views) ?></strong></div><div class="rank-track"><span style="width:<?= min(100, (int) round(((int) $views / $maxPage) * 100)) ?>%"></span></div></div>
-                <?php endforeach; ?>
-                </div>
-            <?php else: ?><p class="empty-state" style="margin-bottom:16px">No public pageviews recorded yet.</p><?php endif; ?>
-
-            <h3 class="mini-heading">Top SEO tools today</h3>
-            <?php if (!empty($analytics['top_tools'])): ?>
-                <div class="rank-list">
-                <?php $maxTool = max(1, ...array_values($analytics['top_tools'])); foreach ($analytics['top_tools'] as $tool => $uses): ?>
-                    <div class="rank-row"><div class="rank-label"><span><?= htmlspecialchars((string) $tool, ENT_QUOTES, 'UTF-8') ?></span><strong><?= number_format((int) $uses) ?></strong></div><div class="rank-track"><span style="width:<?= min(100, (int) round(((int) $uses / $maxTool) * 100)) ?>%"></span></div></div>
-                <?php endforeach; ?>
-                </div>
-            <?php else: ?><p class="empty-state">No tool visits recorded today.</p><?php endif; ?>
-        </div>
-    </article>
-
-    <article class="afzalaheer-box">
-        <header class="afzalaheer-box-header">
-            <div class="afzalaheer-box-title"><h2>Audience &amp; Traffic Sources</h2></div>
-            <div class="afzalaheer-box-tools">
-                <span class="afzalaheer-badge aqua">Today</span>
-                <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
-            </div>
-        </header>
-        <div class="afzalaheer-box-body">
-            <h3 class="mini-heading">Top countries</h3>
-            <?php if (!empty($analytics['countries'])): ?>
-                <div class="country-list"><?php foreach ($analytics['countries'] as $country => $count): ?><div><span><?= htmlspecialchars((string) $country, ENT_QUOTES, 'UTF-8') ?></span><strong><?= number_format((int) $count) ?></strong></div><?php endforeach; ?></div>
-            <?php else: ?><p class="muted-copy">Country attribution is unavailable until a trusted Cloudflare country header is configured.</p><?php endif; ?>
-
-            <h3 class="mini-heading device-heading">Devices</h3>
-            <div class="device-grid"><?php foreach (($analytics['devices'] ?? []) as $device => $count): ?><div class="device-stat"><span><?= htmlspecialchars(ucfirst((string) $device), ENT_QUOTES, 'UTF-8') ?></span><strong><?= number_format((int) $count) ?></strong></div><?php endforeach; ?></div>
-
-            <h3 class="mini-heading device-heading">Traffic sources</h3>
-            <?php if (!empty($analytics['referrers'])): ?>
-                <div class="country-list"><?php foreach ($analytics['referrers'] as $host => $count): ?><div><span><?= htmlspecialchars((string) $host, ENT_QUOTES, 'UTF-8') ?></span><strong><?= number_format((int) $count) ?></strong></div><?php endforeach; ?></div>
-            <?php else: ?><p class="empty-state">No external referrers recorded today.</p><?php endif; ?>
-        </div>
-    </article>
-</section>
-<?php endif; ?>
-
 <section class="grid-2">
     <?php if (!empty($canViewDiagnostics)): ?>
     <article class="afzalaheer-box box-danger">
         <header class="afzalaheer-box-header">
             <div class="afzalaheer-box-title"><h2>Runtime environment</h2></div>
             <div class="afzalaheer-box-tools">
-                <a class="button secondary" style="min-height:28px;font-size:12px" href="/admin/diagnostics">PHP Information</a>
+                <a class="button secondary" style="min-height:28px;font-size:12px" href="/admin/miscellaneous">Operations</a>
                 <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
             </div>
         </header>
@@ -898,7 +871,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                 <?php if (!empty($canViewAds)): ?><a class="dashboard-quick-link" href="/admin/ads"><strong>Advertisements</strong><small>Ad slots &amp; GDPR</small></a><?php endif; ?>
                 <?php if (!empty($canViewBlog)): ?><a class="dashboard-quick-link" href="/admin/blog"><strong>Pages &amp; Blog</strong><small>Content management</small></a><?php endif; ?>
                 <?php if (!empty($canViewSettings)): ?><a class="dashboard-quick-link" href="/admin/basic-settings"><strong>Basic Settings</strong><small>Site identity, SEO &amp; social links</small></a><?php endif; ?>
-                <?php if (!empty($canViewDiagnostics)): ?><a class="dashboard-quick-link" href="/admin/diagnostics"><strong>PHP Information</strong><small>Diagnostics &amp; health</small></a><a class="dashboard-quick-link" href="/admin/adblock-diagnostics"><strong>Adblock Detection</strong><small>Ad delivery browser check</small></a><?php endif; ?>
+                <?php if (!empty($canViewDiagnostics)): ?><a class="dashboard-quick-link" href="/admin/miscellaneous"><strong>Operations</strong><small>Platform diagnostics &amp; health</small></a><a class="dashboard-quick-link" href="/admin/adblock-diagnostics"><strong>Adblock Detection</strong><small>Ad delivery browser check</small></a><?php endif; ?>
             </div>
         </div>
     </article>
@@ -970,6 +943,65 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         </div>
     </article>
 </section>
+
+
+<?php if (!empty($canViewAnalytics)): ?>
+<section class="dashboard-section-heading" aria-label="Additional analytics"><span>ADDITIONAL INSIGHTS</span><h2>Audience &amp; Content Performance</h2><p>Explore your most visited pages, popular SEO tools and traffic sources.</p></section>
+<section class="grid-2" id="top-analytics">
+    <article class="afzalaheer-box">
+        <header class="afzalaheer-box-header">
+            <div class="afzalaheer-box-title"><h2>Top Pages &amp; Tools Today</h2></div>
+            <div class="afzalaheer-box-tools">
+                <span class="afzalaheer-badge">Today</span>
+                <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
+            </div>
+        </header>
+        <div class="afzalaheer-box-body">
+            <h3 class="mini-heading">Most visited pages</h3>
+            <?php if (!empty($analytics['top_pages'])): ?>
+                <div class="rank-list" style="margin-bottom:18px">
+                <?php $maxPage = max(1, ...array_values($analytics['top_pages'])); foreach ($analytics['top_pages'] as $path => $views): ?>
+                    <div class="rank-row"><div class="rank-label"><span><?= htmlspecialchars((string) $path, ENT_QUOTES, 'UTF-8') ?></span><strong><?= number_format((int) $views) ?></strong></div><div class="rank-track"><span style="width:<?= min(100, (int) round(((int) $views / $maxPage) * 100)) ?>%"></span></div></div>
+                <?php endforeach; ?>
+                </div>
+            <?php else: ?><p class="empty-state" style="margin-bottom:16px">No public pageviews recorded yet.</p><?php endif; ?>
+
+            <h3 class="mini-heading">Top SEO tools today</h3>
+            <?php if (!empty($analytics['top_tools'])): ?>
+                <div class="rank-list">
+                <?php $maxTool = max(1, ...array_values($analytics['top_tools'])); foreach ($analytics['top_tools'] as $tool => $uses): ?>
+                    <div class="rank-row"><div class="rank-label"><span><?= htmlspecialchars((string) $tool, ENT_QUOTES, 'UTF-8') ?></span><strong><?= number_format((int) $uses) ?></strong></div><div class="rank-track"><span style="width:<?= min(100, (int) round(((int) $uses / $maxTool) * 100)) ?>%"></span></div></div>
+                <?php endforeach; ?>
+                </div>
+            <?php else: ?><p class="empty-state">No tool visits recorded today.</p><?php endif; ?>
+        </div>
+    </article>
+
+    <article class="afzalaheer-box">
+        <header class="afzalaheer-box-header">
+            <div class="afzalaheer-box-title"><h2>Audience &amp; Traffic Sources</h2></div>
+            <div class="afzalaheer-box-tools">
+                <span class="afzalaheer-badge aqua">Today</span>
+                <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
+            </div>
+        </header>
+        <div class="afzalaheer-box-body">
+            <h3 class="mini-heading">Top countries</h3>
+            <?php if (!empty($analytics['countries'])): ?>
+                <div class="country-list"><?php foreach ($analytics['countries'] as $country => $count): ?><div><span><?= htmlspecialchars((string) $country, ENT_QUOTES, 'UTF-8') ?></span><strong><?= number_format((int) $count) ?></strong></div><?php endforeach; ?></div>
+            <?php else: ?><p class="muted-copy">Country attribution is unavailable until a trusted Cloudflare country header is configured.</p><?php endif; ?>
+
+            <h3 class="mini-heading device-heading">Devices</h3>
+            <div class="device-grid"><?php foreach (($analytics['devices'] ?? []) as $device => $count): ?><div class="device-stat"><span><?= htmlspecialchars(ucfirst((string) $device), ENT_QUOTES, 'UTF-8') ?></span><strong><?= number_format((int) $count) ?></strong></div><?php endforeach; ?></div>
+
+            <h3 class="mini-heading device-heading">Traffic sources</h3>
+            <?php if (!empty($analytics['referrers'])): ?>
+                <div class="country-list"><?php foreach ($analytics['referrers'] as $host => $count): ?><div><span><?= htmlspecialchars((string) $host, ENT_QUOTES, 'UTF-8') ?></span><strong><?= number_format((int) $count) ?></strong></div><?php endforeach; ?></div>
+            <?php else: ?><p class="empty-state">No external referrers recorded today.</p><?php endif; ?>
+        </div>
+    </article>
+</section>
+<?php endif; ?>
 
 <script nonce="<?= $cspNonce ?>">
 (() => {
