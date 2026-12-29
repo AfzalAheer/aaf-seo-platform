@@ -22,7 +22,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
         $appUrl = rtrim((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), '/');
         $applicationPath = (string) (parse_url($appUrl, PHP_URL_PATH) ?: '');
         if ($applicationPath === '') {
-            $scriptDir = str_replace('\\\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/')));
+            $scriptDir = str_replace(DIRECTORY_SEPARATOR, '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/')));
             $applicationPath = ($scriptDir === '/' || $scriptDir === '.') ? '' : rtrim($scriptDir, '/');
         }
         $maintenanceHref = htmlspecialchars($applicationPath . '/admin/maintenance-mode', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
