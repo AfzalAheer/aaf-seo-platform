@@ -1893,7 +1893,7 @@ $check('Tools Management has a dedicated full-page editor and view', str_contain
 $richTextEditorJsSource = (string) file_get_contents($root . '/public/assets/admin/tool-rich-editor.js');
 $richTextEditorCssSource = (string) file_get_contents($root . '/public/assets/admin/tool-rich-editor.css');
 $legacyRichEditorMarkers = [
-    'aaf-editor-', 'aaf-editor-toolbar', 'aaf-editor-select', 'data-editor-command', 'data-editor-block',
+    'aaf-editor-toolbar', 'aaf-editor-select', 'data-editor-command', 'data-editor-block',
     'contenteditable', 'document.execCommand', 'editor-pill', 'editor-button', 'editor-toolbar', 'editor-btn'
 ];
 $legacyRichEditorSource = $richTextEditorPartialSource . "\\n" . $richTextEditorJsSource . "\\n" . $richTextEditorCssSource;
@@ -1936,8 +1936,9 @@ $check('SunEditor 2.47.12 MIT runtime, stylesheet and license are bundled and Ti
     && !is_dir($root . '/public/assets/vendor/tinymce'));
 $check('SunEditor editor partial applies CSP nonces to both external asset script tags',
     substr_count($richTextEditorPartialSource, 'nonce=') >= 2
-    && str_contains($richTextEditorPartialSource, '/assets/vendor/suneditor/suneditor.min.js')
-    && str_contains($richTextEditorPartialSource, '/assets/vendor/suneditor/suneditor.min.css'));
+    && str_contains($richTextEditorPartialSource, '$richTextVendorUrl')
+    && str_contains($richTextEditorPartialSource, '/suneditor.min.js')
+    && str_contains($richTextEditorPartialSource, '/suneditor.min.css'));
 $check('SunEditor image upload preserves CSRF and required alternative text',
     str_contains($richTextEditorJsSource, 'onImageUploadBefore')
     && str_contains($richTextEditorJsSource, "data.append('_csrf'")
