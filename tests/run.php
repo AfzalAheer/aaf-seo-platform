@@ -392,6 +392,13 @@ $sanitizedAbout = (string) $sanitizeAbout->invoke(
         . '<a href="/docs" target="_blank" rel="opener">Safe link</a>'
         . '<script>alert(3)</script><img src=x onerror=alert(4)>'
 );
+$renderedToolArticle = App\Services\ToolArticleRenderer::render('<h2>Overview</h2><p>Safe article text.</p><h3>How it works</h3>');
+$check(
+    'Public tool article renderer preserves a safe H2/H3 content hierarchy',
+    str_contains($renderedToolArticle, '<h2>Overview</h2>')
+        && str_contains($renderedToolArticle, '<h3>How it works</h3>')
+        && str_contains($renderedToolArticle, 'Safe article text.')
+);
 $check(
     'Tool About sanitizer strips scriptable tags, encoded javascript URLs and unapproved attributes',
     !str_contains(strtolower($sanitizedAbout), '<script')
@@ -2736,6 +2743,9 @@ $check(
         && str_contains($dashboardViewSource, 'Unique Visitors')
         && str_contains($dashboardViewSource, 'Active Tools')
         && str_contains($dashboardViewSource, 'Registered Users')
+        && str_contains($dashboardViewSource, 'Cache Status')
+        && str_contains($dashboardViewSource, 'Scheduler Heartbeat')
+        && str_contains((string) file_get_contents($root . '/app/Controllers/Admin/AdminController.php'), 'scheduler_runs')
 );
 $check(
     'Tool editor exposes daily limit and live SERP metadata preview while preserving SunEditor sanitizer',
