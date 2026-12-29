@@ -114,6 +114,96 @@ final class ToolsController extends AdminControllerBase
             return $this->forbidden();
         }
         $id = filter_var($request->input('id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $categoryId = filter_var($request->input('category_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $name = trim((string) $request->input('name', ''));
+        $slug = strtolower(trim((string) $request->input('slug', '')));
+        $icon = trim((string) $request->input('icon', ''));
+        $sortOrder = filter_var($request->input('sort_order', 0), FILTER_VALIDATE_INT);
+        $access = (string) $request->input('access_level', 'public');
+        $dailyLimit = filter_var($request->input('daily_limit', 0), FILTER_VALIDATE_INT);
+        $metaTitle = trim((string) $request->input('meta_title', ''));
+        $metaDescription = trim((string) $request->input('meta_description', ''));
+        $metaKeywords = trim((string) $request->input('meta_keywords', ''));
+        $canonical = trim((string) $request->input('canonical_url', ''));
+        $rawAbout = (string) $request->input('long_article_html', '');
+        if (strlen($rawAbout) > 100000) {
+            return (new Response())->status(422)->json(['error' => 'Tool article content must be 100 KB or less.']);
+        }
+        $about = $this->sanitizeAbout($rawAbout);
+        $captchaEnabled = $this->checked($request->input('captcha_enabled', false));
+        $isFeatured = $this->checked($request->input('is_featured', false));
+        $isActive = $this->checked($request->input('is_active', false));
+        $maintenanceMode = $this->checked($request->input('maintenance_mode', false));
+        if ($captchaEnabled === 1 && (trim((string) getenv('TURNSTILE_SITE_KEY')) === ''
+            || trim((string) getenv('TURNSTILE_SECRET_KEY')) === ''
+            || trim((string) (parse_url((string) (getenv('APP_URL') ?: ''), PHP_URL_HOST) ?: '')) === '')) {
+            return (new Response())->status(422)->json(['error' => 'Configure APP_URL, TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY before enabling CAPTCHA.']);
+        }
+
+        if (!$id || !$categoryId || $name === '' || mb_strlen($name) > 150 || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) || strlen($slug) > 150
+            || $sortOrder === false || $sortOrder < 0 || $sortOrder > 1000000
+            || $dailyLimit === false || $dailyLimit < 0 || $dailyLimit > 1000000
+            || !in_array($access, self::ACCESS_LEVELS, true)
+            || mb_strlen($icon) > 100 || mb_strlen($metaTitle) > 255
+            || mb_strlen($metaDescription) > 500 || mb_strlen($metaKeywords) > 500
+            || mb_strlen($canonical) > 500 || mb_strlen($about) > 100000) {
+            return (new Response())->status(422)->json(['error' => 'Please check the tool fields and try again.']);
+        }
+        if ($canonical !== '' && (!str_starts_with($canonical, '/') || str_starts_with($canonical, '//') || str_contains($canonical, "\\") || preg_match('/[\r\n]/', $canonical))) {
+            return (new Response())->status(422)->json(['error' => 'Canonical URL must be a safe site-relative path.']);
+        }
+        $categoryExists = $this->pdo->prepare('SELECT id FROM tool_categories WHERE id=? AND is_active=1');
+        $categoryExists->execute([$categoryId]);
+        if (!$categoryExists->fetchColumn()) {
+            return (new Response())->status(422)->json(['error' => 'Choose an active tool category.']);
+        }
+        $exists = $this->pdo->prepare('SELECT id,slug FROM tools WHERE id=?');
+        $exists->execute([$id]);
+        $current = $exists->fetch();
+        if (!$current) {
+            return (new Response())->status(404)->json(['error' => 'Tool not found.']);
+        }
+        $duplicate = $this->pdo->prepare('SELECT id FROM tools WHERE slug=? AND id<>?');
+        $duplicate->execute([$slug, $id]);
+        if ($duplicate->fetchColumn()) {
+            return (new Response())->status(409)->json(['error' => 'That public slug is already assigned to another tool.']);
+        }
+
+        $this->pdo->beginTransaction();
+        try {
+            if ($current['slug'] !== $slug) {
+                $history = $this->pdo->prepare('INSERT INTO tool_slug_history (tool_id,old_slug,new_slug) VALUES (?,?,?)');
+                $history->execute([$id, $current['slug'], $slug]);
+                $redirect = $this->pdo->prepare('INSERT INTO redirects (source_path,target_url,status_code,is_active) VALUES (?,?,301,1) ON DUPLICATE KEY UPDATE target_url=VALUES(target_url),status_code=301,is_active=1');
+                $redirect->execute(['/tools/' . $current['slug'], '/tools/' . $slug]);
+            }
+            $save = $this->pdo->prepare('UPDATE tools SET category_id=?,name=?,slug=?,icon=?,sort_order=?,is_featured=?,is_active=?,maintenance_mode=?,captcha_enabled=?,access_level=?,daily_limit=?,meta_title=?,meta_description=?,meta_keywords=?,canonical_url=?,long_article_html=? WHERE id=?');
+            $save->execute([
+                $categoryId, $name, $slug, $icon !== '' ? $icon : null, $sortOrder,
+                $isFeatured, $isActive, $maintenanceMode, $captchaEnabled,
+                $access, $dailyLimit, $metaTitle, $metaDescription, $metaKeywords,
+                $canonical !== '' ? $canonical : null, $about, $id,
+            ]);
+            $this->audit('update', 'tool', (int) $id);
+            $this->pdo->commit();
+        } catch (\Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            if ($exception instanceof \PDOException && (string) $exception->getCode() === '23000') {
+                return (new Response())->status(409)->json(['error' => 'The slug conflicts with an existing route.']);
+            }
+            throw $exception;
+        }
+        return $this->toolsRedirect($request);
+    }
+
+    public function toggle(Request $request): Response
+    {
+        if (!$this->security || !$this->verifyCsrf($this->security, $request->input('_csrf', ''))) {
+            return $this->forbidden();
+        }
+        $id = filter_var($request->input('id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $field = (string) $request->input('field', 'is_active');
         $enabled = $this->checked($request->input('enabled', false));
         $allowedFields = ['is_active', 'is_featured', 'captcha_enabled'];
