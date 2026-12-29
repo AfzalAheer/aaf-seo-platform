@@ -797,7 +797,7 @@ const { chromium } = require('playwright');
           await maintenancePage.goto(baseURL + '/admin/maintenance-mode', { waitUntil: 'networkidle' });
           if (await maintenancePage.locator('#maintenance_enabled').isChecked()) {
             await maintenancePage.locator('#maintenance_enabled').uncheck();
-            await maintenancePage.locator('button[type="submit"]').click();
+            await maintenancePage.getByRole('button', { name: 'Save Settings' }).click();
             await maintenancePage.waitForURL('**/admin/maintenance-mode', { timeout: 15000 });
           }
         } catch (cleanupError) {
