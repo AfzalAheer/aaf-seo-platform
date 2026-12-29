@@ -11,6 +11,11 @@ $releaseAnnouncementState = $releaseAnnouncementState ?? '';
 $adminLoginHistory = $adminLoginHistory ?? [];
 $dailyTrend = $analytics['daily_trend'] ?? [];
 $maxTrend = max(1, ...array_map(static fn (array $day): int => max((int) ($day['pageviews'] ?? 0), (int) ($day['unique_visitors'] ?? 0)), $dailyTrend));
+$dashboardBasePath = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), PHP_URL_PATH) ?: ''), '/');
+if ($dashboardBasePath !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $dashboardBasePath) !== 1) {
+    $dashboardBasePath = '';
+}
+$dashboardHref = static fn (string $path): string => $dashboardBasePath . (str_starts_with($path, '/') ? $path : '/' . $path);
 $cspNonce = htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES, 'UTF-8');
 
 $formatDashboardBytes = static function (mixed $bytes): string {
@@ -100,7 +105,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         <?php endif; ?>
     </div>
     <?php if (!empty($canViewLicense)): ?>
-        <a class="button" href="/admin/license">Review signed update</a>
+        <a class="button" href="<?= htmlspecialchars($dashboardHref('/admin/license'), ENT_QUOTES, 'UTF-8') ?>">Review signed update</a>
     <?php endif; ?>
 </section>
 <?php endif; ?>
@@ -114,14 +119,14 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         </div>
         <p class="dashboard-subtitle">A clear view of your website performance, audience activity and platform operations.</p>
         <div class="afzalaheer-breadcrumb">
-            <a href="/admin">Home</a>
+            <a href="<?= htmlspecialchars($dashboardHref('/admin'), ENT_QUOTES, 'UTF-8') ?>">Home</a>
             <span aria-hidden="true">&rsaquo;</span>
             <span>Dashboard</span>
         </div>
     </div>
     <div class="page-actions">
-        <?php if (!empty($canViewAudit)): ?><a class="button secondary" href="/admin/audit">View audit trail</a><?php endif; ?>
-        <?php if (!empty($canViewBackups)): ?><a class="button" href="/admin/backups">Create backup</a><?php endif; ?>
+        <?php if (!empty($canViewAudit)): ?><a class="button secondary" href="<?= htmlspecialchars($dashboardHref('/admin/audit'), ENT_QUOTES, 'UTF-8') ?>">View audit trail</a><?php endif; ?>
+        <?php if (!empty($canViewBackups)): ?><a class="button" href="<?= htmlspecialchars($dashboardHref('/admin/backups'), ENT_QUOTES, 'UTF-8') ?>">Create backup</a><?php endif; ?>
     </div>
 </div>
 
@@ -163,7 +168,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         <div class="icon-watermark" aria-hidden="true">
             <svg width="68" height="68" viewBox="0 0 24 24" fill="currentColor"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
         </div>
-        <a class="small-box-footer" href="/admin/users">Manage users <span aria-hidden="true">&rarr;</span></a>
+        <a class="small-box-footer" href="<?= htmlspecialchars($dashboardHref('/admin/users'), ENT_QUOTES, 'UTF-8') ?>">Manage users <span aria-hidden="true">&rarr;</span></a>
     </article>
     <?php endif; ?>
 
@@ -407,7 +412,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         <header class="afzalaheer-box-header">
             <div class="afzalaheer-box-title"><h2>Runtime environment</h2></div>
             <div class="afzalaheer-box-tools">
-                <a class="button secondary" style="min-height:28px;font-size:12px" href="/admin/miscellaneous">Operations</a>
+                <a class="button secondary" style="min-height:28px;font-size:12px" href="<?= htmlspecialchars($dashboardHref('/admin/miscellaneous'), ENT_QUOTES, 'UTF-8') ?>">Operations</a>
                 <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
             </div>
         </header>
@@ -439,8 +444,8 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         <header class="afzalaheer-box-header">
             <div class="afzalaheer-box-title"><h2>Latest New Users &amp; Platform Snapshot</h2></div>
             <div class="afzalaheer-box-tools">
-                <?php if (!empty($canViewTools)): ?><a class="button secondary" style="min-height:28px;font-size:12px" href="/admin/tools">Tools Management</a><?php endif; ?>
-                <?php if (!empty($canViewUsers)): ?><a class="button secondary" style="min-height:28px;font-size:12px" href="/admin/users">Manage users</a><?php endif; ?>
+                <?php if (!empty($canViewTools)): ?><a class="button secondary" style="min-height:28px;font-size:12px" href="<?= htmlspecialchars($dashboardHref('/admin/tools'), ENT_QUOTES, 'UTF-8') ?>">Tools Management</a><?php endif; ?>
+                <?php if (!empty($canViewUsers)): ?><a class="button secondary" style="min-height:28px;font-size:12px" href="<?= htmlspecialchars($dashboardHref('/admin/users'), ENT_QUOTES, 'UTF-8') ?>">Manage users</a><?php endif; ?>
                 <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
             </div>
         </header>
@@ -489,15 +494,15 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
 
             <h3 class="mini-heading">Quick access</h3>
             <div class="dashboard-quick-grid">
-                <?php if (!empty($canViewTools)): ?><a class="dashboard-quick-link" href="/admin/tools"><strong>SEO Tools</strong><small>Manage tools &amp; status</small></a><?php endif; ?>
-                <?php if (!empty($canViewUsers)): ?><a class="dashboard-quick-link" href="/admin/users"><strong>Users</strong><small>Accounts and access</small></a><?php endif; ?>
-                <?php if (!empty($canViewThemes)): ?><a class="dashboard-quick-link" href="/admin/themes"><strong>Interface</strong><small>Themes &amp; branding</small></a><?php endif; ?>
-                <?php if (!empty($canViewAddons)): ?><a class="dashboard-quick-link" href="/admin/addons"><strong>Addons</strong><small>Extension packages</small></a><?php endif; ?>
-                <?php if (!empty($canViewSeo)): ?><a class="dashboard-quick-link" href="/admin/seo"><strong>Sitemap &amp; SEO</strong><small>Indexing and redirects</small></a><?php endif; ?>
-                <?php if (!empty($canViewAds)): ?><a class="dashboard-quick-link" href="/admin/ads"><strong>Advertisements</strong><small>Ad slots &amp; GDPR</small></a><?php endif; ?>
-                <?php if (!empty($canViewBlog)): ?><a class="dashboard-quick-link" href="/admin/blog"><strong>Pages &amp; Blog</strong><small>Content management</small></a><?php endif; ?>
-                <?php if (!empty($canViewSettings)): ?><a class="dashboard-quick-link" href="/admin/basic-settings"><strong>Basic Settings</strong><small>Site identity, SEO &amp; social links</small></a><?php endif; ?>
-                <?php if (!empty($canViewDiagnostics)): ?><a class="dashboard-quick-link" href="/admin/miscellaneous"><strong>Operations</strong><small>Platform diagnostics &amp; health</small></a><a class="dashboard-quick-link" href="/admin/adblock-diagnostics"><strong>Adblock Detection</strong><small>Ad delivery browser check</small></a><?php endif; ?>
+                <?php if (!empty($canViewTools)): ?><a class="dashboard-quick-link" href="<?= htmlspecialchars($dashboardHref('/admin/tools'), ENT_QUOTES, 'UTF-8') ?>"><strong>SEO Tools</strong><small>Manage tools &amp; status</small></a><?php endif; ?>
+                <?php if (!empty($canViewUsers)): ?><a class="dashboard-quick-link" href="<?= htmlspecialchars($dashboardHref('/admin/users'), ENT_QUOTES, 'UTF-8') ?>"><strong>Users</strong><small>Accounts and access</small></a><?php endif; ?>
+                <?php if (!empty($canViewThemes)): ?><a class="dashboard-quick-link" href="<?= htmlspecialchars($dashboardHref('/admin/themes'), ENT_QUOTES, 'UTF-8') ?>"><strong>Interface</strong><small>Themes &amp; branding</small></a><?php endif; ?>
+                <?php if (!empty($canViewAddons)): ?><a class="dashboard-quick-link" href="<?= htmlspecialchars($dashboardHref('/admin/addons'), ENT_QUOTES, 'UTF-8') ?>"><strong>Addons</strong><small>Extension packages</small></a><?php endif; ?>
+                <?php if (!empty($canViewSeo)): ?><a class="dashboard-quick-link" href="<?= htmlspecialchars($dashboardHref('/admin/seo'), ENT_QUOTES, 'UTF-8') ?>"><strong>Sitemap &amp; SEO</strong><small>Indexing and redirects</small></a><?php endif; ?>
+                <?php if (!empty($canViewAds)): ?><a class="dashboard-quick-link" href="<?= htmlspecialchars($dashboardHref('/admin/ads'), ENT_QUOTES, 'UTF-8') ?>"><strong>Advertisements</strong><small>Ad slots &amp; GDPR</small></a><?php endif; ?>
+                <?php if (!empty($canViewBlog)): ?><a class="dashboard-quick-link" href="<?= htmlspecialchars($dashboardHref('/admin/blog'), ENT_QUOTES, 'UTF-8') ?>"><strong>Pages &amp; Blog</strong><small>Content management</small></a><?php endif; ?>
+                <?php if (!empty($canViewSettings)): ?><a class="dashboard-quick-link" href="<?= htmlspecialchars($dashboardHref('/admin/basic-settings'), ENT_QUOTES, 'UTF-8') ?>"><strong>Basic Settings</strong><small>Site identity, SEO &amp; social links</small></a><?php endif; ?>
+                <?php if (!empty($canViewDiagnostics)): ?><a class="dashboard-quick-link" href="<?= htmlspecialchars($dashboardHref('/admin/miscellaneous'), ENT_QUOTES, 'UTF-8') ?>"><strong>Operations</strong><small>Platform diagnostics &amp; health</small></a><a class="dashboard-quick-link" href="/admin/adblock-diagnostics"><strong>Adblock Detection</strong><small>Ad delivery browser check</small></a><?php endif; ?>
             </div>
         </div>
     </article>
@@ -509,7 +514,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         <header class="afzalaheer-box-header">
             <div class="afzalaheer-box-title"><h2>Recent Admin Activity</h2></div>
             <div class="afzalaheer-box-tools">
-                <a class="button secondary" style="min-height:28px;font-size:12px" href="/admin/audit">View all</a>
+                <a class="button secondary" style="min-height:28px;font-size:12px" href="<?= htmlspecialchars($dashboardHref('/admin/audit'), ENT_QUOTES, 'UTF-8') ?>">View all</a>
                 <button type="button" class="box-collapse-btn" data-box-collapse aria-label="Minimize panel" aria-expanded="true">&minus;</button>
             </div>
         </header>
@@ -551,7 +556,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                 <?php endif; ?>
                 <p style="margin:10px 0 0;color:var(--muted);font-size:12px">Last verified check: <?= htmlspecialchars((string) ($releaseAnnouncement['checked_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?> UTC</p>
                 <?php if (!empty($canViewLicense) && is_array($updateNotice) && !empty($updateNotice['available'])): ?>
-                    <div style="margin-top:12px"><a class="button" href="/admin/license">Review signed update</a></div>
+                    <div style="margin-top:12px"><a class="button" href="<?= htmlspecialchars($dashboardHref('/admin/license'), ENT_QUOTES, 'UTF-8') ?>">Review signed update</a></div>
                 <?php endif; ?>
             <?php elseif ($releaseAnnouncementState === 'stale'): ?>
                 <p class="empty-state">The cached signed release check is older than seven days. Refresh it with the scheduled update-check task.</p>
@@ -694,7 +699,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 8000);
     try {
-      const response = await fetch('/admin/analytics/live', {
+      const response = await fetch(<?= json_encode($dashboardHref('/admin/analytics/live'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>, {
         credentials: 'same-origin',
         headers: {'Accept': 'application/json'},
         signal: controller.signal
