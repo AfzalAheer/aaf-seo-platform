@@ -851,7 +851,7 @@ const { chromium } = require('playwright');
       await page.waitForLoadState('networkidle');
       // Change to the inactive view before asserting and selecting it for re-enablement.
       await page.locator('#toolStatus').selectOption('inactive');
-      await page.getByRole('button', { name: 'Filter' }).click();
+      await page.getByRole('button', { name: 'Apply on server' }).click();
       await page.waitForLoadState('networkidle');
       record(new URL(page.url()).searchParams.get('status') === 'inactive', 'Inactive status filter was not applied after bulk disable.');
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
@@ -875,7 +875,7 @@ const { chromium } = require('playwright');
       await page.waitForLoadState('networkidle');
       // The preserved inactive-only filter now correctly hides the re-enabled row.
       await page.locator('#toolStatus').selectOption('active');
-      await page.getByRole('button', { name: 'Filter' }).click();
+      await page.getByRole('button', { name: 'Apply on server' }).click();
       await page.waitForURL(url => url.pathname === '/admin/tools'
         && url.searchParams.get('status') === 'active', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
