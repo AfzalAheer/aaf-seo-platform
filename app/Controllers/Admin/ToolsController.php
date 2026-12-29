@@ -289,7 +289,7 @@ final class ToolsController extends AdminControllerBase
             $path = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), PHP_URL_PATH) ?: ''), '/');
         }
 
-        return $path !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $path) === 1 ? $path : '';
+        return $path !== '' && preg_match('#^(?:/[A-Za-z0-9._~-]+)+$#D', $path) === 1 ? $path : '';
     }
 
     private function checked(mixed $value): int
