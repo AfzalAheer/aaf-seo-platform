@@ -1,5 +1,11 @@
 <?php
-$toolEditBasePath = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), PHP_URL_PATH) ?: ''), '/');
+$toolEditScriptPath = parse_url((string) ($_SERVER['SCRIPT_NAME'] ?? ''), PHP_URL_PATH);
+$toolEditBasePath = '';
+if (is_string($toolEditScriptPath) && preg_match('~^(.*?)/index\.php$~D', $toolEditScriptPath, $toolEditScriptMatch) === 1) {
+    $toolEditBasePath = rtrim((string) $toolEditScriptMatch[1], '/');
+} else {
+    $toolEditBasePath = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), PHP_URL_PATH) ?: ''), '/');
+}
 if ($toolEditBasePath !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $toolEditBasePath) !== 1) {
     $toolEditBasePath = '';
 }
