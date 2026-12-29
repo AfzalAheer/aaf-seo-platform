@@ -3236,6 +3236,27 @@ $check(
         && !str_contains($initialSeederSource, $legacyToolNamespacePrefix)
 );
 
+$apiAuthRoutesSource = (string) file_get_contents($root . '/routes/api.php');
+$webAuthRoutesSource = (string) file_get_contents($root . '/routes/web.php');
+$defaultThemeAuthSource = (string) file_get_contents($root . '/themes/aaf-default/assets/theme.js');
+$proGridThemeAuthSource = (string) file_get_contents($root . '/themes/aaf-pro-grid/assets/theme.js');
+$check(
+    'JSON authentication routes do not collide with browser form routes',
+    str_contains($apiAuthRoutesSource, "\$router->post('/api/auth/login'")
+        && str_contains($apiAuthRoutesSource, "\$router->post('/api/auth/logout'")
+        && str_contains($apiAuthRoutesSource, "X-CSRF-Token")
+        && !str_contains($apiAuthRoutesSource, "\$router->post('/auth/login'")
+        && !str_contains($apiAuthRoutesSource, "\$router->post('/auth/register'")
+        && !str_contains($apiAuthRoutesSource, "\$router->post('/auth/logout'")
+        && str_contains($webAuthRoutesSource, "\$router->post('/auth/login'")
+        && str_contains($webAuthRoutesSource, "\$router->post('/auth/register'")
+        && str_contains($webAuthRoutesSource, "\$router->post('/auth/logout'")
+        && str_contains($defaultThemeAuthSource, 'apiRequest("/api/auth/login"')
+        && str_contains($proGridThemeAuthSource, 'apiRequest("/api/auth/login"')
+        && !str_contains($defaultThemeAuthSource, 'apiRequest("/auth/login"')
+        && !str_contains($proGridThemeAuthSource, 'apiRequest("/auth/login"')
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";

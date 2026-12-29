@@ -179,7 +179,7 @@
       if (button) button.disabled = true;
       try {
         const payload = Object.fromEntries(new FormData(loginForm).entries());
-        const result = await apiRequest("/auth/login", { method: "POST", body: JSON.stringify(payload) });
+        const result = await apiRequest("/api/auth/login", { method: "POST", body: JSON.stringify(payload) });
         if (result.status === "two_factor_required") {
           loginForm.hidden = true;
           twoFactorForm.hidden = false;

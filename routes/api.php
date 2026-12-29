@@ -16,8 +16,8 @@ $router->get('/auth/status', static function (): Response {
         'password_hasher' => defined('PASSWORD_ARGON2ID') ? 'argon2id' : 'unavailable',
     ], $pdoMysql ? 200 : 503);
 });
-$router->post('/auth/login', static function (Request $request) use ($container, $security): Response {
-    if (!$security->validateCsrf((string) $request->input('_csrf', ''))) return (new Response())->json(['error' => 'Invalid CSRF token'], 419);
+$router->post('/api/auth/login', static function (Request $request) use ($container, $security): Response {
+    if (!$security->validateCsrf((string) ($request->header('X-CSRF-Token') ?: $request->input('_csrf', '')))) return (new Response())->json(['error' => 'Invalid CSRF token'], 419);
     if (!in_array('mysql', PDO::getAvailableDrivers(), true)) return (new Response())->json(['error' => 'PDO MySQL is unavailable in this runtime'], 503);
     $email = strtolower(trim((string) $request->input('email', '')));
     $password = (string) $request->input('password', '');
@@ -45,28 +45,8 @@ $router->post('/auth/login', static function (Request $request) use ($container,
         return (new Response())->json(['error' => 'Authentication temporarily unavailable'], 503);
     }
 });
-$router->post('/auth/register', static function (Request $request) use ($container, $security): Response {
-    $token = (string) $request->input('_csrf', '');
-    if (!$security->validateCsrf($token)) return (new Response())->json(['error' => 'Invalid CSRF token'], 419);
-    $name = trim((string) $request->input('name', ''));
-    $email = strtolower(trim((string) $request->input('email', '')));
-    $password = (string) $request->input('password', '');
-    if ($name === '' || strlen($name) > 150 || filter_var($email, FILTER_VALIDATE_EMAIL) === false || strlen($password) < 12) {
-        return (new Response())->json(['error' => 'Valid name, email, and 12-character password are required'], 422);
-    }
-    try {
-        $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
-        $statement = $pdo->prepare('INSERT INTO users (name,email,password_hash,status) VALUES (?, ?, ?, ?)');
-        $statement->execute([$name, $email, password_hash($password, PASSWORD_ARGON2ID), 'active']);
-        session_regenerate_id(true);
-        $_SESSION['aaf_user_id'] = (int) $pdo->lastInsertId();
-        $container->get(\AAF\Security\SessionManager::class)->track((int) $_SESSION['aaf_user_id'], session_id(), (string) ($_SERVER['REMOTE_ADDR'] ?? ''), substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? 'Unknown device'), 0, 255));
-        return (new Response())->json(['status' => 'registered']);
-    } catch (\Throwable $e) {
-        return (new Response())->json(['error' => 'Registration temporarily unavailable'], 409);
-    }
-});
-$router->post('/auth/logout', static function () use ($container): Response {
+$router->post('/api/auth/logout', static function (Request $request) use ($container, $security): Response {
+    if (!$security->validateCsrf((string) $request->input('_csrf', ''))) return (new Response())->json(['error' => 'Invalid CSRF token'], 419);
     $userId = (int) ($_SESSION['aaf_user_id'] ?? 0);
     if ($userId > 0) $container->get(\AAF\Security\SessionManager::class)->revokeCurrent($userId, session_id());
     $_SESSION = [];
