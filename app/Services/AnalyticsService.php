@@ -21,7 +21,7 @@ final class AnalyticsService
 
     public function record(string $path, array $context = []): void
     {
-        if (($context['method'] ?? 'GET') !== 'GET') {
+        if (($context['method'] ?? 'GET') !== 'GET' || !empty($context['authenticated_user'])) {
             return;
         }
 
@@ -89,7 +89,9 @@ final class AnalyticsService
             $cutoff = $this->now() - (30 * 86400);
             $rows = array_values(array_filter($rows, static function ($row) use ($cutoff): bool {
                 $timestamp = is_array($row) ? strtotime((string) ($row['created_at'] ?? '')) : false;
-                return $timestamp !== false && $timestamp >= $cutoff;
+                return $timestamp !== false && $timestamp >= $cutoff
+                && !in_array((string) ($row['path'] ?? '/'), ['/health', '/favicon.ico', '/dashboard', '/login', '/register', '/email/verify'], true)
+                && !str_starts_with((string) ($row['path'] ?? '/'), '/uploads/');
             }));
             $rows[] = [
                 'created_at' => gmdate(DATE_ATOM, $now),
@@ -139,7 +141,10 @@ final class AnalyticsService
                     return false;
                 }
                 $timestamp = strtotime((string) ($row['created_at'] ?? ''));
-                return $timestamp !== false && $timestamp >= $cutoff;
+                $path = (string) ($row['path'] ?? '/');
+                return $timestamp !== false && $timestamp >= $cutoff
+                    && !in_array($path, ['/health', '/favicon.ico', '/dashboard', '/login', '/register', '/email/verify'], true)
+                    && !str_starts_with($path, '/uploads/');
             }));
 
             if (!is_array($decoded) || count($retained) !== count($rows)) {
@@ -293,13 +298,13 @@ final class AnalyticsService
 
     private function isExcludedPath(string $path): bool
     {
-        return $path === '/health'
-            || $path === '/favicon.ico'
+        return in_array($path, ['/health', '/favicon.ico', '/dashboard', '/login', '/register', '/email/verify'], true)
             || str_starts_with($path, '/admin')
             || str_starts_with($path, '/api/')
             || str_starts_with($path, '/auth/')
             || str_starts_with($path, '/assets/')
             || str_starts_with($path, '/themes/')
+            || str_starts_with($path, '/uploads/')
             || str_starts_with($path, '/analytics/');
     }
 }
