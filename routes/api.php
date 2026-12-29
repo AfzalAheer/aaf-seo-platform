@@ -17,7 +17,7 @@ $router->get('/auth/status', static function (): Response {
     ], $pdoMysql ? 200 : 503);
 });
 $router->post('/api/auth/login', static function (Request $request) use ($container, $security): Response {
-    if (!$security->validateCsrf((string) $request->input('_csrf', ''))) return (new Response())->json(['error' => 'Invalid CSRF token'], 419);
+    if (!$security->validateCsrf((string) ($request->header('X-CSRF-Token') ?: $request->input('_csrf', '')))) return (new Response())->json(['error' => 'Invalid CSRF token'], 419);
     if (!in_array('mysql', PDO::getAvailableDrivers(), true)) return (new Response())->json(['error' => 'PDO MySQL is unavailable in this runtime'], 503);
     $email = strtolower(trim((string) $request->input('email', '')));
     $password = (string) $request->input('password', '');
