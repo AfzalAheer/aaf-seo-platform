@@ -110,6 +110,24 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
 </section>
 <?php endif; ?>
 
+<section class="dashboard-welcome" aria-label="Welcome and quick actions">
+    <div class="dashboard-welcome-copy">
+        <span class="dashboard-welcome-kicker">YOUR WORKSPACE AT A GLANCE</span>
+        <h1>Welcome Back, Admin</h1>
+        <p>Monitor traffic, manage your SEO tools and keep your platform running smoothly.</p>
+    </div>
+    <div class="dashboard-welcome-actions">
+        <?php if (!empty($canViewTools)): ?><a class="dashboard-action-pill primary" href="<?= htmlspecialchars($dashboardHref('/admin/tools'), ENT_QUOTES, 'UTF-8') ?>">＋ Manage Tools</a><?php endif; ?>
+        <?php if (!empty($canViewSeo)): ?><a class="dashboard-action-pill" href="<?= htmlspecialchars($dashboardHref('/admin/seo'), ENT_QUOTES, 'UTF-8') ?>">Rebuild Sitemap</a><?php endif; ?>
+        <?php if (!empty($canViewDiagnostics)): ?><a class="dashboard-action-pill" href="<?= htmlspecialchars($dashboardHref('/admin/cache'), ENT_QUOTES, 'UTF-8') ?>">Clear Cache</a><?php endif; ?>
+        <a class="dashboard-action-pill" href="<?= htmlspecialchars(rtrim((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '/')), '/') . '/', ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">View Live Site ↗</a>
+    </div>
+    <div class="dashboard-health <?= (($serverSnapshot['database_status'] ?? '') === 'available' && !empty($serverSnapshot['storage_writable'])) ? 'is-healthy' : 'is-attention' ?>">
+        <span class="dashboard-health-dot" aria-hidden="true"></span>
+        <span>System <?= (($serverSnapshot['database_status'] ?? '') === 'available' && !empty($serverSnapshot['storage_writable'])) ? 'Healthy' : 'Needs attention' ?></span>
+    </div>
+</section>
+
 <div class="page-header dashboard-page-header">
     <div class="dashboard-heading">
         <span class="dashboard-eyebrow">AAF CONTROL CENTER <span aria-hidden="true">/</span> OVERVIEW</span>
@@ -131,58 +149,31 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
 </div>
 
 <?php if (!empty($canViewAnalytics) || !empty($canViewUsers)): ?>
-<section class="afzalaheer-kpi-grid" id="live-stats" aria-label="Website and account metrics">
+<section class="afzalaheer-kpi-grid dashboard-kpi-grid" id="live-stats" aria-label="Key website metrics">
     <?php if (!empty($canViewAnalytics)): ?>
-    <article class="small-box bg-aqua">
-        <div class="inner">
-            <h3 id="liveOnline"><?= number_format((int) ($analytics['online'] ?? 0)) ?></h3>
-            <p>Users Online</p>
-            <span class="small-box-sub"><span class="live-dot" style="background:#fff;box-shadow:none" aria-hidden="true"></span> Active in last 5 minutes</span>
-        </div>
-        <div class="icon-watermark" aria-hidden="true">
-            <svg width="68" height="68" viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
-        </div>
-        <a class="small-box-footer" href="#analytics">More info <span aria-hidden="true">&rarr;</span></a>
+    <article class="small-box dashboard-kpi kpi-indigo">
+        <div class="dashboard-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 3 3 6-7"/></svg></div>
+        <div class="inner"><h3 id="livePageviews"><?= number_format((int) ($analytics['pageviews_today'] ?? 0)) ?></h3><p>Today Pageviews</p><span class="small-box-sub">Public pages · UTC day</span></div>
+        <a class="small-box-footer" href="#analytics">View traffic history <span aria-hidden="true">→</span></a>
     </article>
-
-    <article class="small-box bg-green">
-        <div class="inner">
-            <h3 id="livePageviews"><?= number_format((int) ($analytics['pageviews_today'] ?? 0)) ?></h3>
-            <p>Today Pageviews</p>
-            <span class="small-box-sub">UTC day · public pages</span>
-        </div>
-        <div class="icon-watermark" aria-hidden="true">
-            <svg width="68" height="68" viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h2v8H3v-8zm4-6h2v14H7V7zm4 4h2v10h-2V11zm4-8h2v18h-2V3zm4 9h2v9h-2v-9z"/></svg>
-        </div>
-        <a class="small-box-footer" href="#analytics">More info <span aria-hidden="true">&rarr;</span></a>
+    <article class="small-box dashboard-kpi kpi-violet">
+        <div class="dashboard-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></div>
+        <div class="inner"><h3 id="liveUnique"><?= number_format((int) ($analytics['unique_visitors_today'] ?? 0)) ?></h3><p>Unique Visitors</p><span class="small-box-sub">Privacy-preserving daily estimate</span></div>
+        <a class="small-box-footer" href="#analytics">Explore audience <span aria-hidden="true">→</span></a>
     </article>
     <?php endif; ?>
-
+    <?php if (!empty($canViewTools)): ?>
+    <article class="small-box dashboard-kpi kpi-emerald">
+        <div class="dashboard-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg></div>
+        <div class="inner"><h3><?= number_format((int) ($kpis['active_tools'] ?? 0)) ?></h3><p>Active Tools</p><span class="small-box-sub"><?= number_format((int) ($kpis['tools'] ?? 0)) ?> built-in &amp; add-on tools registered</span></div>
+        <a class="small-box-footer" href="<?= htmlspecialchars($dashboardHref('/admin/tools'), ENT_QUOTES, 'UTF-8') ?>">Manage tools <span aria-hidden="true">→</span></a>
+    </article>
+    <?php endif; ?>
     <?php if (!empty($canViewUsers)): ?>
-    <article class="small-box bg-yellow">
-        <div class="inner">
-            <h3><?= number_format((int) ($kpis['new_users_today'] ?? 0)) ?></h3>
-            <p>New users today</p>
-            <span class="small-box-sub"><?= number_format((int) ($kpis['users'] ?? 0)) ?> total registered accounts</span>
-        </div>
-        <div class="icon-watermark" aria-hidden="true">
-            <svg width="68" height="68" viewBox="0 0 24 24" fill="currentColor"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-        </div>
-        <a class="small-box-footer" href="<?= htmlspecialchars($dashboardHref('/admin/users'), ENT_QUOTES, 'UTF-8') ?>">Manage users <span aria-hidden="true">&rarr;</span></a>
-    </article>
-    <?php endif; ?>
-
-    <?php if (!empty($canViewAnalytics)): ?>
-    <article class="small-box bg-red">
-        <div class="inner">
-            <h3 id="liveUnique"><?= number_format((int) ($analytics['unique_visitors_today'] ?? 0)) ?></h3>
-            <p>Today Unique Visitors</p>
-            <span class="small-box-sub">Privacy-preserving estimate</span>
-        </div>
-        <div class="icon-watermark" aria-hidden="true">
-            <svg width="68" height="68" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
-        </div>
-        <a class="small-box-footer" href="#top-analytics">Audience &amp; tools <span aria-hidden="true">&rarr;</span></a>
+    <article class="small-box dashboard-kpi kpi-sky">
+        <div class="dashboard-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+        <div class="inner"><h3><?= number_format((int) ($kpis['users'] ?? 0)) ?></h3><p>Registered Users</p><span class="small-box-sub"><?= number_format((int) ($kpis['new_users_today'] ?? 0)) ?> new today</span></div>
+        <a class="small-box-footer" href="<?= htmlspecialchars($dashboardHref('/admin/users'), ENT_QUOTES, 'UTF-8') ?>">Manage users <span aria-hidden="true">→</span></a>
     </article>
     <?php endif; ?>
 </section>
