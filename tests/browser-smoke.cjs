@@ -584,7 +584,10 @@ const { chromium } = require('playwright');
       const nofollowOption = page.locator('.se-dialog .se-anchor-rel .se-list-layer button[data-command="nofollow"]').first();
       record(await nofollowOption.count() >= 1, 'SunEditor nofollow rel option is missing.');
       await nofollowOption.click();
-      await page.locator('.se-dialog .se-dialog-footer .se-btn-primary').click();
+      const linkSaveButton = page.locator('.se-dialog:visible .se-dialog-footer .se-btn-primary:visible');
+      record(await linkSaveButton.count() === 1,
+        'SunEditor link dialog must expose exactly one visible primary Save button.');
+      await linkSaveButton.click();
       await page.evaluate(() => {
         const editor = document.querySelector('[data-rich-editor]')?._aafSunEditor;
         if (!editor) throw new Error('SunEditor editor instance is unavailable after link creation.');
