@@ -240,7 +240,8 @@ const { chromium } = require('playwright');
           editorResourceFailures.push(url + ' returned HTTP ' + response.status());
         }
         if (response.request().resourceType() === 'document' && url.includes('/admin/tools/edit')) {
-          response.headers().then(headers => { editorDocumentCsp = headers['content-security-policy'] || ''; });
+          const headers = response.headers();
+          editorDocumentCsp = headers['content-security-policy'] || '';
         }
       });
       await page.addInitScript(() => {
