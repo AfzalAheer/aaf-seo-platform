@@ -1937,9 +1937,9 @@ $check('SunEditor editor config includes required plugins, safe new-tab defaults
     str_contains($richTextEditorJsSource, "['undo', 'redo']")
     && str_contains($richTextEditorJsSource, "['formatBlock']")
     && str_contains($richTextEditorJsSource, 'onImageUploadBefore')
-    && str_contains($richTextEditorJsSource, 'openNewWindow: true')
-    && str_contains($richTextEditorJsSource, "relList: ['nofollow', 'sponsored', 'noopener', 'noreferrer']")
-    && str_contains($richTextEditorJsSource, "defaultRel: 'noopener noreferrer'")
+    && str_contains($richTextEditorJsSource, 'linkTargetNewWindow: true')
+    && str_contains($richTextEditorJsSource, "linkRel: ['nofollow', 'sponsored', 'noopener', 'noreferrer']")
+    && str_contains($richTextEditorJsSource, "linkRelDefault: { default: 'noopener noreferrer' }")
     && str_contains($richTextEditorJsSource, 'MutationObserver'));
 $composerManifest = json_decode((string) file_get_contents($root . '/composer.json'), true);
 $composerLock = json_decode((string) file_get_contents($root . '/composer.lock'), true);
