@@ -140,7 +140,7 @@ const saveResult = await page.evaluate(async form => {
         });
         return { status: response.status, path: new URL(action, location.href).pathname };
       }, await form.elementHandle());
-      check.status(saveResult.status === 303 && saveResult.path === prefix + '/admin/tools/update',
+      check(saveResult.status === 303 && saveResult.path === prefix + '/admin/tools/update',
         'Tool edit save failed under the subfolder: ' + JSON.stringify(saveResult));
       await page.goto(baseURL + '/admin/tools', { waitUntil: 'networkidle' });
     }
