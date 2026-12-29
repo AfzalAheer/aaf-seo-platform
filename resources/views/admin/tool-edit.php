@@ -1,3 +1,10 @@
+<?php
+$toolEditBasePath = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), PHP_URL_PATH) ?: ''), '/');
+if ($toolEditBasePath !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $toolEditBasePath) !== 1) {
+    $toolEditBasePath = '';
+}
+$toolEditHref = static fn (string $path): string => $toolEditBasePath . (str_starts_with($path, '/') ? $path : '/' . $path);
+?>
 <style nonce="<?= htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
 .tool-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .tool-editor .field{min-width:0}.tool-editor .wide{grid-column:1/-1}
@@ -20,7 +27,7 @@
 <section class="panel"><div class="panel-body"><strong>Registered by add-on:</strong> <?= htmlspecialchars((string)$tool['addon_slug'],ENT_QUOTES,'UTF-8') ?>
 <p class="muted">The add-on owns the implementation class. You can manage its public listing, access rules and SEO content here; implementation code remains protected.</p></div></section>
 <?php endif; ?>
-<form method="post" action="/admin/tools/update" class="panel">
+<form method="post" action="<?= htmlspecialchars($toolEditHref('/admin/tools/update'), ENT_QUOTES, 'UTF-8') ?>" class="panel">
  <input type="hidden" name="_csrf" value="<?= $csrf ?>">
  <input type="hidden" name="id" value="<?= (int)$tool['id'] ?>">
  <input type="hidden" name="return_to" value="<?= htmlspecialchars($returnTo,ENT_QUOTES,'UTF-8') ?>">
