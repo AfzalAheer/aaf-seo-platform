@@ -68,7 +68,7 @@ final class ToolsController extends AdminControllerBase
         if ($status === 'active' || $status === 'inactive') $returnFilters['status'] = $status;
         if ($category > 0) $returnFilters['category'] = $category;
         if ($page > 1) $returnFilters['page'] = $page;
-        $returnTo = '/admin/tools' . ($returnFilters ? '?' . http_build_query($returnFilters) : '');
+        $returnTo = $this->applicationBasePath() . '/admin/tools' . ($returnFilters ? '?' . http_build_query($returnFilters) : '');
         ob_start();
         include dirname(__DIR__, 3) . '/resources/views/admin/tools-management.php';
         return $this->html('Tools Management', 'tools', (string) ob_get_clean());
@@ -93,10 +93,10 @@ final class ToolsController extends AdminControllerBase
         $tool['long_article_html'] = $this->sanitizeAbout((string) ($tool['long_article_html'] ?? ''));
         $categories = $this->pdo->query('SELECT id,name FROM tool_categories WHERE is_active=1 ORDER BY sort_order,name')->fetchAll();
         $csrf = htmlspecialchars($this->security?->csrfToken() ?? '', ENT_QUOTES, 'UTF-8');
-        $returnTo = (string) $request->query('return_to', '/admin/tools');
+        $returnTo = (string) $request->query('return_to', $this->applicationBasePath() . '/admin/tools');
         $returnPath = parse_url($returnTo, PHP_URL_PATH);
-        if (!is_string($returnPath) || $returnPath !== '/admin/tools' || str_starts_with($returnTo, '//')) {
-            $returnTo = '/admin/tools';
+        if (!is_string($returnPath) || $returnPath !== $this->applicationBasePath() . '/admin/tools' || str_starts_with($returnTo, '//')) {
+            $returnTo = $this->applicationBasePath() . '/admin/tools';
         }
         ob_start();
         include dirname(__DIR__, 3) . '/resources/views/admin/tool-edit.php';
@@ -246,6 +246,12 @@ final class ToolsController extends AdminControllerBase
             $target = '/admin/tools';
         }
         return (new Response())->header('Location', $target)->status(303)->body('');
+    }
+
+    private function applicationBasePath(): string
+    {
+        $path = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), PHP_URL_PATH) ?: ''), '/');
+        return $path !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $path) === 1 ? $path : '';
     }
 
     private function checked(mixed $value): int
