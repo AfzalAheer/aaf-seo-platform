@@ -1,3 +1,10 @@
+<?php
+$toolsBasePath = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), PHP_URL_PATH) ?: ''), '/');
+if ($toolsBasePath !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $toolsBasePath) !== 1) {
+    $toolsBasePath = '';
+}
+$toolsHref = static fn (string $path): string => $toolsBasePath . (str_starts_with($path, '/') ? $path : '/' . $path);
+?>
 <style nonce="<?= htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
 .tools-toolbar{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.tools-toolbar .field{min-width:180px;flex:1}.tools-table{width:100%;border-collapse:collapse}.tools-table th,.tools-table td{padding:13px 12px;border-bottom:1px solid var(--border,#e5e7eb);text-align:left;vertical-align:middle}.tools-table th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#64748b)}.tools-table code{overflow-wrap:anywhere}.tool-edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.tool-edit-grid .field{min-width:0}.tool-edit-grid .wide{grid-column:1/-1}.tool-edit-grid input,.tool-edit-grid select,.tool-edit-grid textarea{width:100%;max-width:100%}.tool-edit-grid textarea{min-height:100px}.tool-edit-grid .about-editor{min-height:190px}.tools-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tools-summary{display:flex;gap:10px;flex-wrap:wrap}.tools-summary span{padding:7px 11px;border:1px solid var(--border,#e5e7eb);border-radius:999px;font-size:.82rem}.tool-pagination{display:flex;gap:10px;align-items:center;justify-content:flex-end;padding:16px 0}.tool-pagination a{padding:7px 11px;border:1px solid var(--border,#e5e7eb);border-radius:8px;text-decoration:none}@media(max-width:700px){.tool-edit-grid{grid-template-columns:1fr}.tool-edit-grid .wide{grid-column:auto}.tools-table{min-width:760px}.tools-table-wrap{overflow-x:auto}.tools-toolbar .field{min-width:100%}}
 </style>
@@ -10,14 +17,14 @@
   <?php if (($addonSyncReport['registered'] ?? 0) > 0): ?><p class="status active"><?= (int)$addonSyncReport['registered'] ?> add-on tool declaration(s) synchronized automatically.</p><?php endif; ?>
   <?php if (!empty($addonSyncReport['errors'])): ?><p class="status suspended">Some add-on tools could not be synchronized. Review the application log for details.</p><?php endif; ?>
   <div class="tools-summary"><span><?= (int)$total ?> registered tools</span><span><?= (int)array_sum(array_map(static fn($t)=>(int)$t['is_active'],$tools)) ?> enabled on this page</span><span>25 tools per page</span></div>
-  <form class="tools-toolbar" method="get" action="/admin/tools" style="margin:18px 0">
+  <form class="tools-toolbar" method="get" action="<?= htmlspecialchars($toolsHref('/admin/tools'), ENT_QUOTES, 'UTF-8') ?>" style="margin:18px 0">
    <div class="field"><label for="toolQuery">Search</label><input id="toolQuery" name="q" type="search" value="<?= htmlspecialchars($query,ENT_QUOTES,'UTF-8') ?>" placeholder="Tool name, slug or implementation"></div>
    <div class="field"><label for="toolStatus">Status</label><select id="toolStatus" name="status"><option value="">All statuses</option><option value="active" <?= $status==='active'?'selected':'' ?>>Enabled</option><option value="inactive" <?= $status==='inactive'?'selected':'' ?>>Disabled</option></select></div>
    <div class="field"><label for="toolCategory">Category</label><select id="toolCategory" name="category"><option value="0">All categories</option><?php foreach($categories as $cat): ?><option value="<?= (int)$cat['id'] ?>" <?= $category===(int)$cat['id']?'selected':'' ?>><?= htmlspecialchars((string)$cat['name'],ENT_QUOTES,'UTF-8') ?></option><?php endforeach; ?></select></div>
-   <button class="button" type="submit">Filter</button><a class="button secondary" href="/admin/tools">Reset</a>
+   <button class="button" type="submit">Filter</button><a class="button secondary" href="<?= htmlspecialchars($toolsHref('/admin/tools'), ENT_QUOTES, 'UTF-8') ?>">Reset</a>
   </form>
  </div>
- <form id="bulkTools" method="post" action="/admin/tools/bulk">
+ <form id="bulkTools" method="post" action="<?= htmlspecialchars($toolsHref('/admin/tools/bulk'), ENT_QUOTES, 'UTF-8') ?>">
   <input type="hidden" name="_csrf" value="<?= $csrf ?>">
   <input type="hidden" name="return_to" value="<?= htmlspecialchars($returnTo,ENT_QUOTES,'UTF-8') ?>">
   <div class="panel-body tools-actions"><label for="bulkAction">Selected tools:</label><select id="bulkAction" name="action"><option value="enable">Enable</option><option value="disable">Disable</option></select><span class="muted">Select rows below, then apply.</span></div>
@@ -32,7 +39,7 @@
     <td><?= (int)$tool['sort_order'] ?></td>
     <td><span class="status <?= (int)$tool['is_active']?'active':'suspended' ?>"><?= (int)$tool['is_active']?'Enabled':'Disabled' ?></span><?= (int)$tool['maintenance_mode']?'<br><small>Maintenance</small>':'' ?></td>
     <td><?= htmlspecialchars((string)$tool['access_level'],ENT_QUOTES,'UTF-8') ?></td>
-    <td><a class="button secondary" href="/admin/tools/edit?id=<?= (int)$tool['id'] ?>&amp;return_to=<?= rawurlencode($returnTo) ?>">Edit settings</a></td>
+    <td><a class="button secondary" href="<?= htmlspecialchars($toolsHref('/admin/tools/edit'), ENT_QUOTES, 'UTF-8') ?>?id=<?= (int)$tool['id'] ?>&amp;return_to=<?= rawurlencode($returnTo) ?>">Edit settings</a></td>
    </tr><?php endforeach; ?>
    <?php if(!$tools): ?><tr><td colspan="8">No tools match these filters.</td></tr><?php endif; ?>
    </tbody>
@@ -44,11 +51,5 @@
   <?php if($page<$pages): ?><a href="?<?= http_build_query(['q'=>$query,'status'=>$status,'category'=>$category,'page'=>$page+1]) ?>">Next</a><?php endif; ?>
  </nav>
 </section>
-<?php
-$toolsAssetBasePath = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ''), PHP_URL_PATH) ?: ''), '/');
-if ($toolsAssetBasePath === '' && basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) === 'index.php') {
-    $toolsScriptDirectory = str_replace(chr(92), '/', dirname((string) $_SERVER['SCRIPT_NAME']));
-    $toolsAssetBasePath = $toolsScriptDirectory === '.' ? '' : rtrim($toolsScriptDirectory, '/');
-}
-?>
+<?php $toolsAssetBasePath = $toolsBasePath; ?>
 <script defer nonce="<?= htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" src="<?= htmlspecialchars($toolsAssetBasePath, ENT_QUOTES, 'UTF-8') ?>/assets/admin/tools-management.js"></script>
