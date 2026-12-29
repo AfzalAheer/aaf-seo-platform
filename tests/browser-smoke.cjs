@@ -257,6 +257,7 @@ const { chromium } = require('playwright');
       });
       page.on('response', async response => {
         if (response.status() < 400) return;
+        if (response.status() === 422 && new URL(response.url()).pathname === '/admin/tools/toggle') return; // Expected fail-closed CAPTCHA configuration test.
         const request = response.request();
         const failure = {
           status: response.status(),
