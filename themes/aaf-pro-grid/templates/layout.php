@@ -16,6 +16,12 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
     $titleText = htmlspecialchars($title, ENT_QUOTES, 'UTF-8');
     $descriptionText = htmlspecialchars($description, ENT_QUOTES, 'UTF-8');
     $csrfToken = htmlspecialchars((string) ($_SESSION['_aaf_csrf'] ?? ''), ENT_QUOTES, 'UTF-8');
+    $maintenanceNoticeMarkup = '';
+    if (($GLOBALS['AAF_MAINTENANCE_MODE_ADMIN_NOTICE'] ?? false) === true) {
+        $maintenanceNonce = htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $maintenanceNoticeMarkup = '<style nonce="' . $maintenanceNonce . '">.aaf-maintenance-admin-notice{display:flex;align-items:center;justify-content:center;gap:.55rem;padding:.7rem 1rem;background:#fff7d6;color:#633f08;border-bottom:1px solid #f0d58a;font:600 13px/1.5 system-ui,sans-serif;text-align:center}.aaf-maintenance-admin-notice a{color:inherit;font-weight:800;text-decoration:underline;text-underline-offset:2px}@media(max-width:520px){.aaf-maintenance-admin-notice{align-items:flex-start;flex-direction:column;gap:.2rem}}</style>'
+            . '<div class="aaf-maintenance-admin-notice" role="status" aria-live="polite"><span>Maintenance Mode is ON (Visible only to admins)</span><a href="/admin/maintenance-mode">Manage maintenance mode</a></div>';
+    }
     $year = date('Y');
     $schemaJson = $schema === [] ? '' : '<script type="application/ld+json">' . json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';
 
@@ -36,6 +42,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
   <script src="/themes/aaf-pro-grid/assets/theme.js" defer></script>
 </head>
 <body>
+  $maintenanceNoticeMarkup
   <a class="skip-link" href="#main">Skip to main content</a>
   <div class="drawer-overlay" aria-hidden="true"></div>
   <header class="site-header">
