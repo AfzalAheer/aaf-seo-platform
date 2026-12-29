@@ -1,6 +1,6 @@
 <?php
 $toolsBasePath = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), PHP_URL_PATH) ?: ''), '/');
-if ($toolsBasePath !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $toolsBasePath) !== 1) {
+if ($toolsBasePath !== '' && preg_match('#^(?:/[A-Za-z0-9._~-]+)+$#D', $toolsBasePath) !== 1) {
     $toolsBasePath = '';
 }
 if ($toolsBasePath === '') {
@@ -9,7 +9,7 @@ if ($toolsBasePath === '') {
     $toolsScriptName = (string) (parse_url((string) ($_SERVER['SCRIPT_NAME'] ?? ''), PHP_URL_PATH) ?: '');
     if (str_ends_with($toolsScriptName, '/index.php')) {
         $toolsScriptBasePath = rtrim(dirname($toolsScriptName), '/.');
-        if ($toolsScriptBasePath !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $toolsScriptBasePath) === 1) {
+        if ($toolsScriptBasePath !== '' && preg_match('#^(?:/[A-Za-z0-9._~-]+)+$#D', $toolsScriptBasePath) === 1) {
             $toolsBasePath = $toolsScriptBasePath;
         }
     }
