@@ -39,6 +39,9 @@ $cpuLoadValue = $extraServerStats['cpu_load'] ?? (
         : 'Not reported'
 );
 $databaseSizeBytes = $extraServerStats['database_size_bytes'] ?? null;
+$dashboardHealthKnown = $serverSnapshot !== [];
+$dashboardHealthOk = ($serverSnapshot['database_status'] ?? '') === 'available' && !empty($serverSnapshot['storage_writable']);
+$dashboardHealthLabel = !$dashboardHealthKnown ? 'Restricted' : ($dashboardHealthOk ? 'Healthy' : 'Needs attention');
 
 // Build SVG coordinates for the 7-day Pageviews History area chart
 $svgW = 700;
@@ -122,9 +125,9 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         <?php if (!empty($canViewDiagnostics)): ?><a class="dashboard-action-pill" href="<?= htmlspecialchars($dashboardHref('/admin/cache'), ENT_QUOTES, 'UTF-8') ?>">Cache Management</a><?php endif; ?>
         <a class="dashboard-action-pill" href="<?= htmlspecialchars(rtrim((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '/')), '/') . '/', ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">View Live Site ↗</a>
     </div>
-    <div class="dashboard-health <?= (($serverSnapshot['database_status'] ?? '') === 'available' && !empty($serverSnapshot['storage_writable'])) ? 'is-healthy' : 'is-attention' ?>">
+    <div class="dashboard-health <?= !$dashboardHealthKnown ? 'is-restricted' : ($dashboardHealthOk ? 'is-healthy' : 'is-attention') ?>">
         <span class="dashboard-health-dot" aria-hidden="true"></span>
-        <span>System <?= (($serverSnapshot['database_status'] ?? '') === 'available' && !empty($serverSnapshot['storage_writable'])) ? 'Healthy' : 'Needs attention' ?></span>
+        <span>System <?= htmlspecialchars($dashboardHealthLabel, ENT_QUOTES, 'UTF-8') ?></span>
     </div>
 </section>
 
