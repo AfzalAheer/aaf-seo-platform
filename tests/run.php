@@ -2411,7 +2411,8 @@ include $root . '/resources/views/admin/dashboard.php';
 $userOnlyDashboardHtml = (string) ob_get_clean();
 $check(
     'A users-only dashboard role sees user metrics without gaining analytics or runtime details',
-    str_contains($userOnlyDashboardHtml, 'New users today')
+    str_contains($userOnlyDashboardHtml, 'Registered Users')
+        && str_contains($userOnlyDashboardHtml, '2 new today')
         && str_contains($userOnlyDashboardHtml, 'Visible User Fixture')
         && !str_contains($userOnlyDashboardHtml, 'Traffic overview')
         && !str_contains($userOnlyDashboardHtml, 'Runtime environment')
@@ -2768,7 +2769,7 @@ $check(
         && str_contains($toolsManagementViewSource, 'data-tool-field="captcha_enabled"')
         && str_contains($toolsManagementViewSource, 'value="category"')
         && str_contains($toolsManagementScriptSource, 'applyFilters()')
-        && str_contains($toolsManagementScriptSource, 'data-tool-field')
+        && str_contains($toolsManagementScriptSource, 'dataset.toolField')
 );
 $check(
     'Recent dashboard activity exposes tool categories and privacy-preserving visitor fingerprints',
