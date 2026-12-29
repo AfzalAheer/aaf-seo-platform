@@ -821,9 +821,12 @@ const { chromium } = require('playwright');
         const adminFrontendResponse = await page.goto(baseURL + '/tools', { waitUntil: 'networkidle' });
         record(!!adminFrontendResponse && adminFrontendResponse.status() === 200,
           'Authenticated administrator could not browse the frontend during maintenance mode.');
-        record(await page.locator('.aaf-maintenance-admin-notice').count() === 1
-          && await page.getByText('Maintenance Mode is ON (Visible only to admins)', { exact: true }).count() === 1,
-          'Authenticated administrator did not see the maintenance status notice.');
+        const maintenanceNotice = page.locator('.aaf-maintenance-admin-notice');
+        const maintenanceNoticeText = (await maintenanceNotice.innerText().catch(() => '')).replace(/\\s+/g, ' ').trim();
+        record(await maintenanceNotice.count() === 1
+          && maintenanceNoticeText.includes('Maintenance Mode is active')
+          && maintenanceNoticeText.includes('viewing the live site as Admin'),
+          'Authenticated administrator did not see the expected maintenance status notice: ' + maintenanceNoticeText);
         const maintenanceSettingsLink = page.locator('.aaf-maintenance-admin-notice a');
         const maintenanceSettingsPath = await maintenanceSettingsLink.evaluate(link => new URL(link.href).pathname).catch(() => '');
         record(await maintenanceSettingsLink.count() === 1 && maintenanceSettingsPath === '/admin/maintenance-mode',
