@@ -534,22 +534,24 @@ const { chromium } = require('playwright');
       await page.locator('#themeToggle').click();
       await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
       const featuredToggle = row.locator('[data-tool-field="is_featured"]');
+      const originalFeatured = await featuredToggle.isChecked();
+      const nextFeatured = !originalFeatured;
       const featuredResponsePromise = page.waitForResponse(response =>
         response.request().method() === 'POST'
         && new URL(response.url()).pathname === '/admin/tools/toggle', { timeout: 10000 });
-      await featuredToggle.check();
+      if (nextFeatured) await featuredToggle.check(); else await featuredToggle.uncheck();
       const featuredResponse = await featuredResponsePromise;
       const featuredBody = await featuredResponse.json().catch(() => ({}));
       record(featuredResponse.status() === 200 && featuredBody.success === true
-        && featuredBody.field === 'is_featured' && featuredBody.enabled === true,
+        && featuredBody.field === 'is_featured' && featuredBody.enabled === nextFeatured,
         'Featured AJAX toggle failed in Dark mode: ' + JSON.stringify(featuredBody));
       const unfeatureResponsePromise = page.waitForResponse(response =>
         response.request().method() === 'POST'
         && new URL(response.url()).pathname === '/admin/tools/toggle', { timeout: 10000 });
-      await featuredToggle.uncheck();
+      if (originalFeatured) await featuredToggle.check(); else await featuredToggle.uncheck();
       const unfeatureResponse = await unfeatureResponsePromise;
       record(unfeatureResponse.status() === 200
-        && (await unfeatureResponse.json().catch(() => ({}))).enabled === false,
+        && (await unfeatureResponse.json().catch(() => ({}))).enabled === originalFeatured,
         'Featured AJAX toggle could not restore the original state in Dark mode.');
       await page.locator('#themeToggle').click();
       await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
