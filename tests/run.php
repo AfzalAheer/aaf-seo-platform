@@ -932,7 +932,7 @@ $check(
         && str_contains($basicSettingsControllerSource, 'parse_url($url, PHP_URL_SCHEME)')
         && str_contains($basicSettingsViewSource, 'site[google_analytics_id]')
         && str_contains($basicSettingsViewSource, 'site[social][')
-        && str_contains($dashboardViewSource, 'href="/admin/basic-settings"')
+        && str_contains($dashboardViewSource, '$dashboardHref(\'/admin/basic-settings\')')
 );
 $check(
     'Basic settings reject arbitrary analytics scripts and explain live canonical URL enforcement',
@@ -2006,7 +2006,7 @@ $check('SunEditor admin dark mode overrides are scoped to the active dark theme'
     str_contains($richTextEditorCssSource, 'html[data-theme="dark"]')
     && str_contains($richTextEditorCssSource, '.sun-editor-editable')
     && str_contains($richTextEditorJsSource, "document.documentElement.dataset.theme === 'dark'"));
-$check('Tools Management is linked from the admin dashboard and sidebar', str_contains($dashboardSource, 'href="/admin/tools"')
+$check('Tools Management is linked from the admin dashboard and sidebar', str_contains($dashboardSource, '$dashboardHref(\'/admin/tools\')')
     && str_contains((string) file_get_contents($root . '/resources/views/admin/layout.php'), '/admin/tools'));
 $check('Tool editor persists category, visibility, access, CAPTCHA and SEO content', str_contains($toolsAdminSource, 'category_id=?,name=?,slug=?')
     && str_contains($toolEditViewSource, 'name="access_level"')
@@ -2737,7 +2737,7 @@ $check(
     'Dashboard supplemental analytics remain permission-gated and all visible admin destinations are implemented',
     str_contains($dashboardViewSource, "<?php if (!empty(\$canViewAnalytics)): ?>\n<section class=\"dashboard-section-heading\"")
         && !str_contains($dashboardViewSource, '/admin/diagnostics')
-        && str_contains($dashboardViewSource, 'href="/admin/miscellaneous">Operations</a>')
+        && str_contains($dashboardViewSource, '$dashboardHref(\'/admin/miscellaneous\')')
 );
 
 
