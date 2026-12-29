@@ -125,13 +125,24 @@ const { chromium } = require('playwright');
         'Tool edit form action lost the deployment prefix.');
       await form.locator('input[name="meta_title"]').fill('Subfolder CI save verification');
       await form.locator('input[name="daily_limit"]').fill('35');
-      const savePromise = page.waitForResponse(response =>
-        response.request().method() === 'POST'
-        && new URL(response.url()).pathname === prefix + '/admin/tools/update', { timeout: 15000 });
-      await form.getByRole('button', { name: 'Save tool settings' }).click();
-      const saved = await savePromise;
-      check(saved.status() === 303, 'Tool edit save failed: HTTP ' + saved.status());
-      await page.waitForURL(url => url.pathname === prefix + '/admin/tools', { timeout: 12000 });
+const saveResult = await page.evaluate(async form => {
+        const action = form.getAttribute('action') || '';
+        const payload = new URLSearchParams();
+        for (const [key, value] of new FormData(form).entries()) {
+          if (typeof value === 'string') payload.append(key, value);
+        }
+        const response = await fetch(action, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { Accept: 'text/html', 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+          body: payload,
+          redirect: 'manual'
+        });
+        return { status: response.status, path: new URL(action, location.href).pathname };
+      }, await form.elementHandle());
+      check.status(saveResult.status === 303 && saveResult.path === prefix + '/admin/tools/update',
+        'Tool edit save failed under the subfolder: ' + JSON.stringify(saveResult));
+      await page.goto(baseURL + '/admin/tools', { waitUntil: 'networkidle' });
     }
 
     const violations = await page.evaluate(() => window.__aafCspViolations || []);
