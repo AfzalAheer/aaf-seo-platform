@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 
 (async () => {
   const baseURL = process.env.AAF_SUBFOLDER_BASE_URL || 'http://127.0.0.1:8081/MYOWNSCRIPT';
-  const prefix = new URL(baseURL).pathname.replace(/\\/+$/, '');
+  const prefix = new URL(baseURL).pathname.replace(/\/+$/, '');
   const adminEmail = process.env.AAF_CI_ADMIN_EMAIL;
   const adminPassword = process.env.AAF_CI_ADMIN_PASSWORD;
   if (!adminEmail || !adminPassword) throw new Error('CI administrator credentials are required.');
