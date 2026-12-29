@@ -239,11 +239,11 @@ final class ToolsController extends AdminControllerBase
 
     private function toolsRedirect(Request $request): Response
     {
-        $target = (string) $request->input('return_to', '/admin/tools');
+        $target = (string) $request->input('return_to', $this->applicationBasePath() . '/admin/tools');
         $path = parse_url($target, PHP_URL_PATH);
-        if (!is_string($path) || $path !== '/admin/tools' || str_starts_with($target, '//')
+        if (!is_string($path) || $path !== $this->applicationBasePath() . '/admin/tools' || str_starts_with($target, '//')
             || str_contains($target, '\\') || preg_match('/[\r\n]/', $target)) {
-            $target = '/admin/tools';
+            $target = $this->applicationBasePath() . '/admin/tools';
         }
         return (new Response())->header('Location', $target)->status(303)->body('');
     }
