@@ -831,7 +831,7 @@ const { chromium } = require('playwright');
       }
       await row.locator('[data-tool-select]').check();
       await page.locator('#bulkAction').selectOption('disable');
-      await page.locator('button[form="bulkTools"]').click();
+      await page.locator('#bulkTools button[type="submit"]').click();
       await page.waitForURL('**/admin/tools**', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
       // Change to the inactive view before asserting and selecting it for re-enablement.
@@ -851,7 +851,7 @@ const { chromium } = require('playwright');
         return request.method() === 'POST'
           && new URL(response.url()).pathname === '/admin/tools/bulk';
       }, { timeout: 15000 });
-      await page.locator('button[form="bulkTools"]').click();
+      await page.locator('#bulkTools button[type="submit"]').click();
       const bulkEnableResponse = await bulkEnableResponsePromise;
       record(bulkEnableResponse.status() === 303,
         'Bulk enable request did not complete with the expected redirect; HTTP=' + bulkEnableResponse.status());
