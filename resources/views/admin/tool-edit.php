@@ -3,6 +3,17 @@ $toolEditBasePath = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_
 if ($toolEditBasePath !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $toolEditBasePath) !== 1) {
     $toolEditBasePath = '';
 }
+if ($toolEditBasePath === '') {
+    // APP_URL may describe the canonical root URL while this request is served
+    // through a subdirectory. SCRIPT_NAME reflects the executing front controller.
+    $toolEditScriptName = (string) (parse_url((string) ($_SERVER['SCRIPT_NAME'] ?? ''), PHP_URL_PATH) ?: '');
+    if (str_ends_with($toolEditScriptName, '/index.php')) {
+        $toolEditScriptBasePath = rtrim(dirname($toolEditScriptName), '/.');
+        if ($toolEditScriptBasePath !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $toolEditScriptBasePath) === 1) {
+            $toolEditBasePath = $toolEditScriptBasePath;
+        }
+    }
+}
 $toolEditHref = static fn (string $path): string => $toolEditBasePath . (str_starts_with($path, '/') ? $path : '/' . $path);
 ?>
 <style nonce="<?= htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
