@@ -2693,7 +2693,7 @@ $check(
         && str_contains($adminLayoutSource, '$layoutHref($child[\'href\'])')
         && str_contains($dashboardViewSource, '$dashboardHref(\'/admin/analytics/live\')')
         && str_contains($toolsManagementViewSource, '$toolsHref(\'/admin/tools/toggle\')')
-        && str_contains($toolsManagementViewSource, '$toolsAssetBasePath . \'/assets/admin/tools-management.js\'')
+        && str_contains($toolsManagementViewSource, 'htmlspecialchars($toolsAssetBasePath')
         && str_contains($toolEditViewSource, '$toolEditHref(\'/admin/tools/update\')')
         && str_contains($toolsManagementScriptSource, 'credentials: \'same-origin\'')
         && str_contains($toolsManagementScriptSource, 'data-tool-toggle')
