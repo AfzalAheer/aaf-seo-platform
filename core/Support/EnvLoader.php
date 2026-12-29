@@ -43,10 +43,20 @@ final class EnvLoader
             } elseif (strlen($value) >= 2 && $value[0] === "'" && $value[strlen($value) - 1] === "'") {
                 $value = substr($value, 1, -1);
             }
-            if (!array_key_exists($key, $_ENV)) {
-                $_ENV[$key] = $value;
-                putenv($key . '=' . $value);
+            if (array_key_exists($key, $_ENV)) {
+                continue;
             }
+
+            // Process-level environment variables take precedence over .env values,
+            // even when PHP was started without populating the $_ENV superglobal.
+            $existingValue = getenv($key);
+            if ($existingValue !== false) {
+                $_ENV[$key] = $existingValue;
+                continue;
+            }
+
+            $_ENV[$key] = $value;
+            putenv($key . '=' . $value);
         }
     }
 }
