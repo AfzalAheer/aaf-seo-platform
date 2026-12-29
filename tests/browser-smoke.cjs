@@ -232,6 +232,7 @@ const { chromium } = require('playwright');
     {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
       const adminBrowserErrors = [];
+      const adminHttpFailures = [];
       const editorResourceFailures = [];
       let editorDocumentCsp = '';
       page.on('response', response => {
@@ -253,6 +254,23 @@ const { chromium } = require('playwright');
             sourceFile: event.sourceFile
           });
         });
+      });
+      page.on('response', async response => {
+        if (response.status() < 400) return;
+        const request = response.request();
+        const failure = {
+          status: response.status(),
+          method: request.method(),
+          url: response.url(),
+          resourceType: request.resourceType(),
+          contentType: response.headers()['content-type'] || ''
+        };
+        try {
+          failure.body = (await response.text()).slice(0, 1200);
+        } catch (error) {
+          failure.body = 'Response body unavailable: ' + error.message;
+        }
+        adminHttpFailures.push(failure);
       });
       page.on('pageerror', error => adminBrowserErrors.push(error.message));
       page.on('console', message => {
@@ -514,8 +532,13 @@ const { chromium } = require('playwright');
       const editorCspViolations = await page.evaluate(() => window.__aafCspViolations || []);
       record(editorCspViolations.length === 0,
         'TinyMCE editor generated Content Security Policy violations: ' + JSON.stringify(editorCspViolations));
+      record(adminHttpFailures.length === 0,
+        'HTTP error responses occurred in the administrator workflow: ' + JSON.stringify(adminHttpFailures));
       record(adminBrowserErrors.length === 0,
-        'Browser console/runtime errors occurred in the administrator workflow: ' + JSON.stringify(adminBrowserErrors));
+        'Browser console/runtime errors occurred in the administrator workflow: ' + JSON.stringify({
+          errors: adminBrowserErrors,
+          httpFailures: adminHttpFailures
+        }));
       // Match the actual POST response and final catalogue URL. A broad
       // '**/admin/tools**' pattern also matches the current /edit URL and can
       // let the test navigate away before the save request finishes.
