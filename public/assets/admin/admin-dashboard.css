@@ -596,3 +596,7 @@ body { background:var(--bg); color:var(--text); }
 @media(max-width:1100px) { .dashboard-kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .dashboard-welcome { grid-template-columns:1fr; } .dashboard-welcome-actions { justify-content:flex-start; max-width:none; } }
 @media(max-width:600px) { .dashboard-welcome { padding:18px; border-radius:14px; } .dashboard-welcome-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); } .dashboard-action-pill { padding-inline:8px; text-align:center; } .dashboard-kpi-grid { grid-template-columns:1fr; gap:12px; } .dashboard-kpi { min-height:142px; } }
 @media(prefers-reduced-motion:reduce) { .dashboard-kpi,.dashboard-action-pill { transition:none; } .dashboard-kpi:hover,.dashboard-action-pill:hover { transform:none; } }
+
+.dashboard-health.is-restricted { color:#64748b; border-color:rgba(100,116,139,.22); }
+.dashboard-health.is-restricted .dashboard-health-dot { background:#94a3b8; box-shadow:0 0 0 4px rgba(148,163,184,.14); }
+[data-theme="dark"] .dashboard-health.is-restricted { color:#cbd5e1; }
