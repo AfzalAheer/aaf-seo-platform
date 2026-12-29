@@ -145,6 +145,7 @@ $menuItems = [
     [
         'type' => 'accordion', 'key' => 'system-addons', 'label' => 'System & Addons', 'icon' => 'database',
         'children' => [
+            ['key' => 'addons-manager', 'label' => 'Addons Manager', 'href' => '/admin/addons', 'permission' => 'addons.view'],
             ['key' => 'scheduler', 'label' => 'Cron Job / Scheduler', 'href' => '/admin/scheduler', 'permission' => 'scheduler.view'],
             ['key' => 'backups', 'label' => 'Backups', 'href' => '/admin/backups', 'permission' => 'backups.view'],
             ['key' => 'cache', 'label' => 'Cache', 'href' => '/admin/cache', 'permission' => 'cache.view'],
