@@ -89,7 +89,8 @@ final class AnalyticsService
             $cutoff = $this->now() - (30 * 86400);
             $rows = array_values(array_filter($rows, static function ($row) use ($cutoff): bool {
                 $timestamp = is_array($row) ? strtotime((string) ($row['created_at'] ?? '')) : false;
-                return $timestamp !== false && $timestamp >= $cutoff;
+                return $timestamp !== false && $timestamp >= $cutoff
+                && !$this->isExcludedPath((string) ($row['path'] ?? '/'));
             }));
             $rows[] = [
                 'created_at' => gmdate(DATE_ATOM, $now),
@@ -293,7 +294,7 @@ final class AnalyticsService
 
     private function isExcludedPath(string $path): bool
     {
-        return in_array($path, ['/health', '/favicon.ico', '/login', '/register', '/email/verify'], true)
+        return in_array($path, ['/health', '/favicon.ico', '/dashboard', '/login', '/register', '/email/verify'], true)
             || str_starts_with($path, '/admin')
             || str_starts_with($path, '/api/')
             || str_starts_with($path, '/auth/')
