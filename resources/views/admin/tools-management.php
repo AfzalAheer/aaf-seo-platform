@@ -1,5 +1,11 @@
 <?php
-$toolsBasePath = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), PHP_URL_PATH) ?: ''), '/');
+$toolsScriptPath = parse_url((string) ($_SERVER['SCRIPT_NAME'] ?? ''), PHP_URL_PATH);
+$toolsBasePath = '';
+if (is_string($toolsScriptPath) && preg_match('~^(.*?)/index\.php$~D', $toolsScriptPath, $toolsScriptMatch) === 1) {
+    $toolsBasePath = rtrim((string) $toolsScriptMatch[1], '/');
+} else {
+    $toolsBasePath = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), PHP_URL_PATH) ?: ''), '/');
+}
 if ($toolsBasePath !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $toolsBasePath) !== 1) {
     $toolsBasePath = '';
 }
