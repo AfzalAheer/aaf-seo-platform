@@ -3240,14 +3240,14 @@ $apiAuthRoutesSource = (string) file_get_contents($root . '/routes/api.php');
 $webAuthRoutesSource = (string) file_get_contents($root . '/routes/web.php');
 $check(
     'JSON authentication routes do not collide with browser form routes',
-    str_contains($apiAuthRoutesSource, "\\$router->post('/api/auth/login'")
-        && str_contains($apiAuthRoutesSource, "\\$router->post('/api/auth/logout'")
-        && !str_contains($apiAuthRoutesSource, "\\$router->post('/auth/login'")
-        && !str_contains($apiAuthRoutesSource, "\\$router->post('/auth/register'")
-        && !str_contains($apiAuthRoutesSource, "\\$router->post('/auth/logout'")
-        && str_contains($webAuthRoutesSource, "\\$router->post('/auth/login'")
-        && str_contains($webAuthRoutesSource, "\\$router->post('/auth/register'")
-        && str_contains($webAuthRoutesSource, "\\$router->post('/auth/logout'")
+    str_contains($apiAuthRoutesSource, "\$router->post('/api/auth/login'")
+        && str_contains($apiAuthRoutesSource, "\$router->post('/api/auth/logout'")
+        && !str_contains($apiAuthRoutesSource, "\$router->post('/auth/login'")
+        && !str_contains($apiAuthRoutesSource, "\$router->post('/auth/register'")
+        && !str_contains($apiAuthRoutesSource, "\$router->post('/auth/logout'")
+        && str_contains($webAuthRoutesSource, "\$router->post('/auth/login'")
+        && str_contains($webAuthRoutesSource, "\$router->post('/auth/register'")
+        && str_contains($webAuthRoutesSource, "\$router->post('/auth/logout'")
 );
 
 echo "\nPassed: {$passed}\n";
