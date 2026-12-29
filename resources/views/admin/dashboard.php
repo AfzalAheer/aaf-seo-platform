@@ -317,7 +317,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         </header>
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Tool Name</th><th>Username</th><th>User Location</th><th>Time</th></tr></thead>
+                <thead><tr><th>Tool / Page</th><th>Category</th><th>Visitor</th><th>Visitor ID</th><th>Time</th><th>Action</th></tr></thead>
                 <tbody>
                 <?php foreach (($analytics['recent'] ?? []) as $visit): ?>
                     <?php
@@ -332,20 +332,22 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                     ?>
                     <tr>
                         <td><a class="tool-link" href="<?= htmlspecialchars($toolHref, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($displayTool, ENT_QUOTES, 'UTF-8') ?></a></td>
+                        <td><span class="afzalaheer-badge aqua"><?= htmlspecialchars((string) (($visit['category_name'] ?? '') !== '' ? $visit['category_name'] : 'Page'), ENT_QUOTES, 'UTF-8') ?></span></td>
                         <td><span class="afzalaheer-badge neutral"><?= htmlspecialchars($username !== '' ? $username : 'Guest', ENT_QUOTES, 'UTF-8') ?></span></td>
-                        <td><span class="afzalaheer-badge aqua"><?= htmlspecialchars($country !== '' ? $country : '—', ENT_QUOTES, 'UTF-8') ?></span></td>
+                        <td><code title="Privacy-preserving daily visitor fingerprint"><?= htmlspecialchars((string) (($visit['visitor_id'] ?? '') !== '' ? $visit['visitor_id'] : 'Protected'), ENT_QUOTES, 'UTF-8') ?></code></td>
                         <td><?= htmlspecialchars((string) ($visit['created_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><a class="button secondary" href="<?= htmlspecialchars($toolHref, ENT_QUOTES, 'UTF-8') ?>">View</a></td>
                     </tr>
                 <?php endforeach; ?>
                 <?php if (empty($analytics['recent'])): ?>
-                    <tr><td colspan="4" class="empty-state">No visitor activity yet.</td></tr>
+                    <tr><td colspan="6" class="empty-state">No visitor activity yet.</td></tr>
                 <?php endif; ?>
                 </tbody>
             </table>
         </div>
         <div class="afzalaheer-box-footer">
             <span>Public page &amp; SEO tool visits</span>
-            <span>Visitor IPs redacted</span>
+            <span>Raw IPs are not retained; daily HMAC visitor IDs are shown instead.</span>
         </div>
     </article>
     <?php endif; ?>
