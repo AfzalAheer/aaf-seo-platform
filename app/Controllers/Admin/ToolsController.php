@@ -251,7 +251,21 @@ final class ToolsController extends AdminControllerBase
     private function applicationBasePath(): string
     {
         $path = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), PHP_URL_PATH) ?: ''), '/');
-        return $path !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $path) === 1 ? $path : '';
+        if ($path !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $path) === 1) {
+            return $path;
+        }
+
+        // APP_URL can be the canonical root URL even when the app is mounted
+        // below a path prefix. The executing front controller is authoritative
+        // for the current request in that deployment mode.
+        $scriptName = (string) (parse_url((string) ($_SERVER['SCRIPT_NAME'] ?? ''), PHP_URL_PATH) ?: '');
+        if (!str_ends_with($scriptName, '/index.php')) {
+            return '';
+        }
+        $scriptBasePath = rtrim(dirname($scriptName), '/.');
+        return $scriptBasePath !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $scriptBasePath) === 1
+            ? $scriptBasePath
+            : '';
     }
 
     private function checked(mixed $value): int
