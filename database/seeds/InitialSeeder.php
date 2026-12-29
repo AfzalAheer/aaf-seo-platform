@@ -98,7 +98,7 @@ final class InitialSeeder
             $toolStatement = $pdo->prepare('INSERT INTO tools (category_id,slug,name,class_name,is_active) VALUES (?, ?, ?, ?, 1) ON DUPLICATE KEY UPDATE category_id=VALUES(category_id),name=VALUES(name),class_name=VALUES(class_name),is_active=1');
             foreach ($tools as $category => $entries) {
                 foreach ($entries as $slug => $name) {
-                    $toolStatement->execute([$categoryIds[$category], $slug, $name, 'App\\\\Tools\\\\' . ucfirst($category) . '\\\\' . str_replace(' ', '', ucwords(str_replace('-', ' ', $slug)))]);
+                    $toolStatement->execute([$categoryIds[$category], $slug, $name, 'App\\Tools\\' . ucfirst($category) . '\\' . str_replace(' ', '', ucwords(str_replace('-', ' ', $slug)))]);
                 }
             }
             $pdo->commit();
