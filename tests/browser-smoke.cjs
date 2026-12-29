@@ -749,9 +749,9 @@ const { chromium } = require('playwright');
 
       // Maintenance mode: guests receive a 503 while an active administrator can
       // browse the frontend and sees the CSP-safe maintenance notice.
-      // browser.newPage() creates an isolated context; BrowserContext.newPage()
-      // is intentionally not available on Playwright's persistent default context.
-      const maintenancePage = await browser.newPage();
+      // Reuse the authenticated administrator page so maintenance settings and
+      // frontend bypass are tested with the same live admin session/cookies.
+      const maintenancePage = page;
       try {
         await maintenancePage.goto(baseURL + '/admin/maintenance-mode', { waitUntil: 'networkidle' });
         if (!(await maintenancePage.locator('#maintenance_enabled').isChecked())) {
@@ -803,7 +803,6 @@ const { chromium } = require('playwright');
         } catch (cleanupError) {
           console.error('Maintenance-mode cleanup failed:', cleanupError);
         }
-        await maintenancePage.close();
       }
 
       // Mobile Admin Tools page must fit viewport; table may scroll inside its own wrapper.
