@@ -18,7 +18,7 @@ if (is_string($dashboardScriptPath) && preg_match('~^(.*?)/index\.php$~D', $dash
 } else {
     $dashboardBasePath = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), PHP_URL_PATH) ?: ''), '/');
 }
-if ($dashboardBasePath !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $dashboardBasePath) !== 1) {
+if ($dashboardBasePath !== '' && preg_match('#^(?:/[A-Za-z0-9._~-]+)+$#D', $dashboardBasePath) !== 1) {
     $dashboardBasePath = '';
 }
 $dashboardHref = static fn (string $path): string => $dashboardBasePath . (str_starts_with($path, '/') ? $path : '/' . $path);
