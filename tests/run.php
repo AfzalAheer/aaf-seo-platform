@@ -687,9 +687,9 @@ $securityRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'POST'], [], ['_csr
 $validCsrf = $csrf($securityRequest, static fn(): AAF\Http\Response => (new AAF\Http\Response())->json(['ok' => true]));
 $check('Auth CSRF accepts valid session token', $validCsrf->statusCode() === 200);
 
-$statusPreservingJson = (new AAF\\Http\\Response())->status(422)->json(['error' => 'invalid']);
+$statusPreservingJson = (new AAF\Http\Response())->status(422)->json(['error' => 'invalid']);
 $check('JSON response preserves a previously configured non-200 status', $statusPreservingJson->statusCode() === 422);
-$check('JSON response accepts an explicit status argument', (new AAF\\Http\\Response())->json(['error' => 'invalid'], 409)->statusCode() === 409);
+$check('JSON response accepts an explicit status argument', (new AAF\Http\Response())->json(['error' => 'invalid'], 409)->statusCode() === 409);
 
 $twoFactor = new AAF\Security\TwoFactorManager();
 $secret = $twoFactor->generateSecret();
