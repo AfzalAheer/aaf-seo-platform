@@ -106,6 +106,8 @@ try {
         [
             'method' => $request->method(),
             'session_id' => session_id(),
+            // Authenticated account traffic is not public visitor activity.
+            'authenticated_user' => (int) ($_SESSION['aaf_user_id'] ?? 0) > 0,
             'user_agent' => (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''),
             'trusted_cloudflare_country' => filter_var(getenv('TRUST_CLOUDFLARE_COUNTRY') ?: 'false', FILTER_VALIDATE_BOOLEAN),
             'country_code' => (string) ($_SERVER['HTTP_CF_IPCOUNTRY'] ?? ''),
