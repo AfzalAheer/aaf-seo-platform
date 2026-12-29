@@ -21,6 +21,17 @@ try {
 $layoutUserName = (string) ($layoutUser['name'] ?: 'Administrator');
 $layoutUserInitial = strtoupper(substr($layoutUserName, 0, 1));
 $layoutUserAvatar = (string) ($layoutUser['avatar'] ?? '');
+if ($layoutBasePath === '') {
+    // APP_URL may describe the canonical root URL while this request is served
+    // through a subdirectory. SCRIPT_NAME reflects the executing front controller.
+    $layoutScriptName = (string) (parse_url((string) ($_SERVER['SCRIPT_NAME'] ?? ''), PHP_URL_PATH) ?: '');
+    if (str_ends_with($layoutScriptName, '/index.php')) {
+        $layoutScriptBasePath = rtrim(dirname($layoutScriptName), '/.');
+        if ($layoutScriptBasePath !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $layoutScriptBasePath) === 1) {
+            $layoutBasePath = $layoutScriptBasePath;
+        }
+    }
+}
 $layoutAppUrl = trim((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')));
 $layoutUrlPath = parse_url($layoutAppUrl, PHP_URL_PATH);
 $layoutBasePath = '';
