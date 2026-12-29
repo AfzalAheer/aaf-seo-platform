@@ -57,15 +57,15 @@ final class DatabaseAnalyticsService
         $now = $this->now();
         $todayStart = gmdate('Y-m-d 00:00:00', $now);
         $liveSince = gmdate('Y-m-d H:i:s', $now - $liveWindowSeconds);
-        $views = $this->scalar('SELECT COUNT(*) FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%'', [$todayStart]);
-        $visitors = $this->scalar('SELECT COUNT(DISTINCT visitor_hash) FROM analytics_events WHERE created_at >= ?', [$todayStart]);
-        $online = $this->scalar('SELECT COUNT(DISTINCT visitor_hash) FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%'', [$liveSince]);
-        $topPages = $this->grouped('SELECT path AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%' GROUP BY path ORDER BY total DESC LIMIT 8', [$todayStart]);
-        $topTools = $this->grouped('SELECT tool_slug AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%' AND tool_slug IS NOT NULL GROUP BY tool_slug ORDER BY total DESC LIMIT 8', [$todayStart]);
-        $countries = $this->grouped('SELECT country_code AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%' AND country_code IS NOT NULL GROUP BY country_code ORDER BY total DESC LIMIT 8', [$todayStart]);
-        $devices = $this->grouped('SELECT device_type AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%' GROUP BY device_type', [$todayStart]);
-        $referrers = $this->grouped('SELECT referrer_host AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%' AND referrer_host IS NOT NULL GROUP BY referrer_host ORDER BY total DESC LIMIT 8', [$todayStart]);
-        $recent = $this->rows('SELECT path, tool_slug, country_code, device_type, referrer_host, created_at FROM analytics_events WHERE path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%' ORDER BY id DESC LIMIT 12');
+        $views = $this->scalar("SELECT COUNT(*) FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%'", [$todayStart]);
+        $visitors = $this->scalar("SELECT COUNT(DISTINCT visitor_hash) FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%'", [$todayStart]);
+        $online = $this->scalar("SELECT COUNT(DISTINCT visitor_hash) FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%'", [$liveSince]);
+        $topPages = $this->grouped("SELECT path AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%' GROUP BY path ORDER BY total DESC LIMIT 8", [$todayStart]);
+        $topTools = $this->grouped("SELECT tool_slug AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%' AND tool_slug IS NOT NULL GROUP BY tool_slug ORDER BY total DESC LIMIT 8", [$todayStart]);
+        $countries = $this->grouped("SELECT country_code AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%' AND country_code IS NOT NULL GROUP BY country_code ORDER BY total DESC LIMIT 8", [$todayStart]);
+        $devices = $this->grouped("SELECT device_type AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%' GROUP BY device_type", [$todayStart]);
+        $referrers = $this->grouped("SELECT referrer_host AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%' AND referrer_host IS NOT NULL GROUP BY referrer_host ORDER BY total DESC LIMIT 8", [$todayStart]);
+        $recent = $this->rows("SELECT path, tool_slug, country_code, device_type, referrer_host, created_at FROM analytics_events WHERE path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%' ORDER BY id DESC LIMIT 12");
         $dailyTrend = $this->dailyTrend();
         $deviceMap = ['desktop' => 0, 'mobile' => 0, 'tablet' => 0];
         foreach ($devices as $row) if (isset($deviceMap[$row['label']])) $deviceMap[$row['label']] = (int) $row['total'];
@@ -119,10 +119,10 @@ final class DatabaseAnalyticsService
             return [];
         }
         $statement = $this->pdo->prepare(
-            'SELECT DATE(created_at) AS day, COUNT(*) AS pageviews, COUNT(DISTINCT visitor_hash) AS unique_visitors
+            "SELECT DATE(created_at) AS day, COUNT(*) AS pageviews, COUNT(DISTINCT visitor_hash) AS unique_visitors
              FROM analytics_events
              WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%'
-             GROUP BY DATE(created_at)'
+             GROUP BY DATE(created_at)"
         );
         $statement->execute([$start . ' 00:00:00']);
         foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $row) {
