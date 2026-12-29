@@ -150,21 +150,23 @@ final class ToolController
 
         try {
             $result = $tool->execute($input);
-            $usage = $this->pdo->prepare('UPDATE tools SET uses_count = uses_count + 1 WHERE id = ?');
-            $usage->execute([(int) $record['id']]);
-            $log = $this->pdo->prepare(
-                'INSERT INTO tool_usage_logs (user_id, tool_id, ip_address) VALUES (?, ?, ?)'
-            );
-            $appKey = (string) (getenv('APP_KEY') ?: '');
-            $remoteAddress = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
-            $privacyHash = $appKey !== '' && $remoteAddress !== ''
-                ? substr(hash_hmac('sha256', 'tool-usage:' . $slug . ':' . $remoteAddress, $appKey), 0, 40)
-                : null;
-            $log->execute([
-                $userId > 0 ? $userId : null,
-                (int) $record['id'],
-                $privacyHash,
-            ]);
+            if ($result->success) {
+                $usage = $this->pdo->prepare('UPDATE tools SET uses_count = uses_count + 1 WHERE id = ?');
+                $usage->execute([(int) $record['id']]);
+                $log = $this->pdo->prepare(
+                    'INSERT INTO tool_usage_logs (user_id, tool_id, ip_address) VALUES (?, ?, ?)'
+                );
+                $appKey = (string) (getenv('APP_KEY') ?: '');
+                $remoteAddress = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+                $privacyHash = $appKey !== '' && $remoteAddress !== ''
+                    ? substr(hash_hmac('sha256', 'tool-usage:' . $slug . ':' . $remoteAddress, $appKey), 0, 40)
+                    : null;
+                $log->execute([
+                    $userId > 0 ? $userId : null,
+                    (int) $record['id'],
+                    $privacyHash,
+                ]);
+            }
             return (new Response())->json($result->toArray(), $result->success ? 200 : 422);
         } catch (Throwable) {
             return (new Response())->json(['error' => 'Tool execution failed'], 500);
