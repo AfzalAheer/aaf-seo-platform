@@ -62,9 +62,11 @@ $layoutHasPermission = static function (string $permission) use ($layoutPermissi
 };
 
 $currentAdminPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/admin'), PHP_URL_PATH) ?: '/admin';
-$navPathIsActive = static function (string $href) use ($currentAdminPath): bool {
-    return (parse_url($href, PHP_URL_PATH) ?: '/') === $currentAdminPath;
+$navPathIsActive = static function (string $href) use ($currentAdminPath, $layoutBasePath): bool {
+    $hrefPath = parse_url($href, PHP_URL_PATH) ?: '/';
+    return ($layoutBasePath . $hrefPath) === $currentAdminPath;
 };
+$layoutHref = static fn (string $href): string => $layoutBasePath . (str_starts_with($href, '/') ? $href : '/' . $href);
 
 $navPermissions = [];
 
@@ -627,7 +629,7 @@ $renderNavIcon = static function (string $name): string {
             <?php foreach ($menuItems as $item): ?>
                 <?php if ($item['type'] === 'link'): ?>
                     <?php if ($layoutHasPermission($navPermissions[$item['href']] ?? $item['permission'])): ?>
-                        <a class="nav-link <?= ($active === $item['key'] || $navPathIsActive($item['href'])) ? 'active' : '' ?>" href="<?= htmlspecialchars($item['href'], ENT_QUOTES, 'UTF-8') ?>" title="<?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?>">
+                        <a class="nav-link <?= ($active === $item['key'] || $navPathIsActive($item['href'])) ? 'active' : '' ?>" href="<?= htmlspecialchars($layoutHref($item['href']), ENT_QUOTES, 'UTF-8') ?>" title="<?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?>">
                             <span class="nav-icon"><?= $renderNavIcon($item['icon']) ?></span>
                             <span class="nav-label"><?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?></span>
                         </a>
@@ -651,7 +653,7 @@ $renderNavIcon = static function (string $name): string {
                         </button>
                         <div class="nav-submenu">
                             <?php foreach ($visibleChildren as $child): ?>
-                                <a class="nav-sublink <?= ($active === $child['key'] || $navPathIsActive($child['href'])) ? 'active' : '' ?>" href="<?= htmlspecialchars($child['href'], ENT_QUOTES, 'UTF-8') ?>">
+                                <a class="nav-sublink <?= ($active === $child['key'] || $navPathIsActive($child['href'])) ? 'active' : '' ?>" href="<?= htmlspecialchars($layoutHref($child['href']), ENT_QUOTES, 'UTF-8') ?>">
                                     <span aria-hidden="true">&#9675;</span>
                                     <span><?= htmlspecialchars($child['label'], ENT_QUOTES, 'UTF-8') ?></span>
                                 </a>
@@ -682,10 +684,10 @@ $renderNavIcon = static function (string $name): string {
                     <span class="quick-label">Theme</span>
                 </button>
                 <?php if ($layoutHasPermission('diagnostics.view')): ?>
-                    <a class="topbar-btn" href="/admin/maintenance-mode"><span class="quick-label">Maintenance</span></a>
+                    <a class="topbar-btn" href="<?= htmlspecialchars($layoutBasePath . '/admin/maintenance-mode', ENT_QUOTES, 'UTF-8') ?>"><span class="quick-label">Maintenance</span></a>
                 <?php endif; ?>
                 <?php if ($layoutHasPermission('backups.view')): ?>
-                    <a class="topbar-btn" href="/admin/backups"><span class="quick-label">Create backup</span></a>
+                    <a class="topbar-btn" href="<?= htmlspecialchars($layoutBasePath . '/admin/backups', ENT_QUOTES, 'UTF-8') ?>"><span class="quick-label">Create backup</span></a>
                 <?php endif; ?>
                 <details class="topbar-account">
                     <summary class="topbar-account-trigger" aria-label="Administrator account menu">
