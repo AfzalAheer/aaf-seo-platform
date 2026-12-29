@@ -118,8 +118,8 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
     </div>
     <div class="dashboard-welcome-actions">
         <?php if (!empty($canViewTools)): ?><a class="dashboard-action-pill primary" href="<?= htmlspecialchars($dashboardHref('/admin/tools'), ENT_QUOTES, 'UTF-8') ?>">＋ Manage Tools</a><?php endif; ?>
-        <?php if (!empty($canViewSeo)): ?><a class="dashboard-action-pill" href="<?= htmlspecialchars($dashboardHref('/admin/seo'), ENT_QUOTES, 'UTF-8') ?>">Rebuild Sitemap</a><?php endif; ?>
-        <?php if (!empty($canViewDiagnostics)): ?><a class="dashboard-action-pill" href="<?= htmlspecialchars($dashboardHref('/admin/cache'), ENT_QUOTES, 'UTF-8') ?>">Clear Cache</a><?php endif; ?>
+        <?php if (!empty($canViewSeo)): ?><a class="dashboard-action-pill" href="<?= htmlspecialchars($dashboardHref('/admin/seo'), ENT_QUOTES, 'UTF-8') ?>">Sitemap &amp; SEO</a><?php endif; ?>
+        <?php if (!empty($canViewDiagnostics)): ?><a class="dashboard-action-pill" href="<?= htmlspecialchars($dashboardHref('/admin/cache'), ENT_QUOTES, 'UTF-8') ?>">Cache Management</a><?php endif; ?>
         <a class="dashboard-action-pill" href="<?= htmlspecialchars(rtrim((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '/')), '/') . '/', ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">View Live Site ↗</a>
     </div>
     <div class="dashboard-health <?= (($serverSnapshot['database_status'] ?? '') === 'available' && !empty($serverSnapshot['storage_writable'])) ? 'is-healthy' : 'is-attention' ?>">
@@ -321,7 +321,9 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                     $toolSlug = trim((string) ($visit['tool_slug'] ?? ''));
                     $visitPath = (string) ($visit['path'] ?? '/');
                     $displayTool = $toolSlug !== '' ? ucwords(str_replace('-', ' ', $toolSlug)) : $visitPath;
-                    $toolHref = $toolSlug !== '' ? '/tools/' . rawurlencode($toolSlug) : $visitPath;
+                    $safeVisitPath = is_string($visitPath) && str_starts_with($visitPath, '/') && !str_starts_with($visitPath, '//') && !str_contains($visitPath, '\\\\') && preg_match('/[\\r\\n]/', $visitPath) !== 1 ? $visitPath : '/';
+                    $toolHref = $toolSlug !== '' && preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $toolSlug) === 1 ? '/tools/' . rawurlencode($toolSlug) : $safeVisitPath;
+                    $toolHref = $dashboardHref($toolHref);
                     $username = trim((string) ($visit['username'] ?? 'Guest'));
                     $country = (string) ($visit['country_code'] ?? '—');
                     ?>
