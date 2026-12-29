@@ -581,9 +581,9 @@ const { chromium } = require('playwright');
       await page.locator('#themeToggle').click();
       await page.waitForFunction(() => document.querySelector('[data-rich-editor]')?.dataset.editorMode === 'light');
 
-      const cspStylePolicyIsTight = /style-src\\s+'self'\\s+'nonce-[^']+'/.test(editorDocumentCsp)
-        && !/style-src\\s+[^;]*'unsafe-inline'/.test(editorDocumentCsp)
-        && /style-src-attr\\s+'unsafe-inline'/.test(editorDocumentCsp);
+      const cspStylePolicyIsTight = /style-src\s+'self'\s+'nonce-[^']+'/.test(editorDocumentCsp)
+        && !/style-src\s+[^;]*'unsafe-inline'/.test(editorDocumentCsp)
+        && /style-src-attr\s+'unsafe-inline'/.test(editorDocumentCsp);
       record(cspStylePolicyIsTight,
         'Editor CSP must keep style elements nonce-protected and allow style attributes only through style-src-attr: ' + editorDocumentCsp);
       const editorCspViolations = await page.evaluate(() => window.__aafCspViolations || []);
@@ -632,7 +632,7 @@ const { chromium } = require('playwright');
           imageAlt: image?.getAttribute('alt') || '',
           imageSrc: image?.getAttribute('src') || '',
           linkTarget: link?.getAttribute('target') || '',
-          linkRel: (link?.getAttribute('rel') || '').split(/\\s+/).filter(Boolean)
+          linkRel: (link?.getAttribute('rel') || '').split(/\s+/).filter(Boolean)
         };
       });
       record(persistedArticle.imageAlt === 'SunEditor uploaded image alt text'
