@@ -42,6 +42,14 @@ $databaseSizeBytes = $extraServerStats['database_size_bytes'] ?? null;
 $dashboardHealthKnown = $serverSnapshot !== [];
 $dashboardHealthOk = ($serverSnapshot['database_status'] ?? '') === 'available' && !empty($serverSnapshot['storage_writable']);
 $dashboardHealthLabel = !$dashboardHealthKnown ? 'Restricted' : ($dashboardHealthOk ? 'Healthy' : 'Needs attention');
+$dashboardTrendRows = array_values(is_array($analytics['daily_trend'] ?? null) ? $analytics['daily_trend'] : []);
+$dashboardYesterday = $dashboardTrendRows[count($dashboardTrendRows) - 2] ?? [];
+$dashboardTrendLabel = static function (int $current, int $previous): string {
+    if ($previous < 1) return $current > 0 ? 'New today' : 'No change';
+    $change = (int) round((($current - $previous) / $previous) * 100);
+    return ($change > 0 ? '+' : '') . $change . '% vs yesterday';
+};
+$dashboardTrendClass = static fn (int $current, int $previous): string => $current >= $previous ? 'is-up' : 'is-down';
 
 // Build SVG coordinates for the 7-day Pageviews History area chart
 $svgW = 700;
@@ -156,12 +164,12 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
     <?php if (!empty($canViewAnalytics)): ?>
     <article class="small-box dashboard-kpi kpi-indigo">
         <div class="dashboard-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 3 3 6-7"/></svg></div>
-        <div class="inner"><h3 id="livePageviews"><?= number_format((int) ($analytics['pageviews_today'] ?? 0)) ?></h3><p>Today Pageviews</p><span class="small-box-sub">Public pages · UTC day</span></div>
+        <div class="inner"><h3 id="livePageviews"><?= number_format((int) ($analytics['pageviews_today'] ?? 0)) ?></h3><p>Today Pageviews</p><span class="small-box-sub">Public pages · UTC day</span><span class="dashboard-kpi-trend <?= $dashboardTrendClass((int)($analytics['pageviews_today'] ?? 0), (int)($dashboardYesterday['pageviews'] ?? 0)) ?>"><?= htmlspecialchars($dashboardTrendLabel((int)($analytics['pageviews_today'] ?? 0), (int)($dashboardYesterday['pageviews'] ?? 0)), ENT_QUOTES, 'UTF-8') ?></span></div>
         <a class="small-box-footer" href="#analytics">View traffic history <span aria-hidden="true">→</span></a>
     </article>
     <article class="small-box dashboard-kpi kpi-violet">
         <div class="dashboard-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></div>
-        <div class="inner"><h3 id="liveUnique"><?= number_format((int) ($analytics['unique_visitors_today'] ?? 0)) ?></h3><p>Unique Visitors</p><span class="small-box-sub">Privacy-preserving daily estimate</span></div>
+        <div class="inner"><h3 id="liveUnique"><?= number_format((int) ($analytics['unique_visitors_today'] ?? 0)) ?></h3><p>Unique Visitors</p><span class="small-box-sub">Privacy-preserving daily estimate</span><span class="dashboard-kpi-trend <?= $dashboardTrendClass((int)($analytics['unique_visitors_today'] ?? 0), (int)($dashboardYesterday['unique_visitors'] ?? 0)) ?>"><?= htmlspecialchars($dashboardTrendLabel((int)($analytics['unique_visitors_today'] ?? 0), (int)($dashboardYesterday['unique_visitors'] ?? 0)), ENT_QUOTES, 'UTF-8') ?></span></div>
         <a class="small-box-footer" href="#analytics">Explore audience <span aria-hidden="true">→</span></a>
     </article>
     <?php endif; ?>
@@ -187,7 +195,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
     <header class="afzalaheer-box-header">
         <div class="afzalaheer-box-title">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-            <h2>Pageviews History</h2>
+            <h2>Pageviews History &amp; Tool Usage</h2>
         </div>
         <div class="afzalaheer-box-tools">
             <span class="panel-tag">Last 7 UTC Days</span>
