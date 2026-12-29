@@ -188,11 +188,14 @@ $pipeline->use(static function (Request $request, callable $next) use ($basePath
     // Operational locks affect public traffic only. Administrators retain access
     // to the control panel so they can diagnose and reverse the lock.
     $path = $request->path();
+    $isAdminRoute = $path === '/admin' || str_starts_with($path, '/admin/');
     $isAdminLoginEndpoint = $path === '/auth/admin-login';
+    $isHealthEndpoint = $path === '/api/health';
     $isStaticAsset = str_starts_with($path, '/assets/') || str_starts_with($path, '/themes/');
     if (($GLOBALS['AAF_INSTALL_BOOT_VERIFY'] ?? false) === true
-        || str_starts_with($path, '/admin')
+        || $isAdminRoute
         || $isAdminLoginEndpoint
+        || $isHealthEndpoint
         || $isStaticAsset) {
         return $next($request);
     }
