@@ -1,0 +1,44 @@
+name: Vendor SunEditor MIT assets
+
+on:
+  push:
+    branches:
+      - feat/self-hosted-suneditor-mit
+    paths:
+      - .github/workflows/vendor-suneditor.yml
+
+permissions:
+  contents: write
+
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - name: Fetch and verify official npm package
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="2.47.12"
+          LICENSE="$(npm view "suneditor@${VERSION}" license)"
+          test "$LICENSE" = "MIT"
+          ARCHIVE="$(npm pack --silent "suneditor@${VERSION}")"
+          mkdir -p public/assets/vendor/suneditor
+          tar -xzf "$ARCHIVE"
+          test -s package/dist/suneditor.min.js
+          test -s package/dist/css/suneditor.min.css
+          test -s package/LICENSE
+          cp package/dist/suneditor.min.js public/assets/vendor/suneditor/suneditor.min.js
+          cp package/dist/css/suneditor.min.css public/assets/vendor/suneditor/suneditor.min.css
+          cp package/LICENSE public/assets/vendor/suneditor/LICENSE
+          printf '%s\n' "$VERSION" > public/assets/vendor/suneditor/VERSION
+          rm -rf package "$ARCHIVE" public/assets/vendor/tinymce
+          rm -f .github/workflows/vendor-suneditor.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A public/assets/vendor .github/workflows/vendor-suneditor.yml
+          git commit -m "Vendor SunEditor 2.47.12 MIT assets and remove TinyMCE"
+          git push origin "HEAD:${{ github.ref_name }}"
