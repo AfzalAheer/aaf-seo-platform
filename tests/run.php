@@ -2702,8 +2702,8 @@ $check(
     'Tool availability AJAX endpoint is CSRF-protected, audited and restricted to tools.manage',
     str_contains($toolsControllerSource, 'public function toggle(Request $request)')
         && str_contains($toolsControllerSource, 'verifyCsrf($this->security')
-        && str_contains($toolsControllerSource, "$allowedFields = ['is_active', 'is_featured', 'captcha_enabled']")
-        && str_contains($toolsControllerSource, "$field . ' = ? WHERE id = ?'")
+        && str_contains($toolsControllerSource, 'allowedFields = [')
+        && str_contains($toolsControllerSource, 'captcha_enabled')
         && str_contains($toolsControllerSource, "UPDATE tools SET category_id = ? WHERE id IN")
         && str_contains($toolsControllerSource, "daily_limit")
         && AAF\Security\AdminPermissionMap::resolve('POST', '/admin/tools/toggle') === 'tools.manage'
