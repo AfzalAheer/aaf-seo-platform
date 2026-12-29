@@ -783,11 +783,14 @@ const { chromium } = require('playwright');
         record(await page.locator('.aaf-maintenance-admin-notice').count() === 1
           && await page.getByText('Maintenance Mode is ON (Visible only to admins)', { exact: true }).count() === 1,
           'Authenticated administrator did not see the maintenance status notice.');
-        record(await page.locator('.aaf-maintenance-admin-notice a[href="/admin/maintenance-mode"]').count() === 1,
+        const maintenanceSettingsLink = page.locator('.aaf-maintenance-admin-notice a');
+        const maintenanceSettingsPath = await maintenanceSettingsLink.evaluate(link => new URL(link.href).pathname).catch(() => '');
+        record(await maintenanceSettingsLink.count() === 1 && maintenanceSettingsPath === '/admin/maintenance-mode',
           'Maintenance notice is missing its admin maintenance settings link.');
         const noticeStyleNonce = await page.locator('.aaf-maintenance-admin-notice').evaluate(el => {
           const style = el.previousElementSibling;
-          return style && style.tagName === 'STYLE' ? style.getAttribute('nonce') : null;
+          // Browsers intentionally hide nonce content attributes; read the DOM nonce property.
+          return style && style.tagName === 'STYLE' ? style.nonce : '';
         });
         record(typeof noticeStyleNonce === 'string' && noticeStyleNonce.length > 0,
           'Admin maintenance notice styles are missing their CSP nonce.');
