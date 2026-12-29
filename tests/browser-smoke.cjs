@@ -234,9 +234,16 @@ const { chromium } = require('playwright');
       const adminBrowserErrors = [];
       const adminHttpFailures = [];
       const editorResourceFailures = [];
+      const expectedFailClosed422Urls = new Set();
       let editorDocumentCsp = '';
       page.on('response', response => {
         const url = response.url();
+        if (response.status() === 422 && new URL(url).pathname === '/admin/tools/toggle') {
+          // The CAPTCHA toggle intentionally returns 422 when Turnstile keys
+          // are not configured. Chromium also emits a generic console
+          // "Failed to load resource" message for that expected fetch response.
+          expectedFailClosed422Urls.add(url);
+        }
         if (/suneditor|tool-rich-editor/i.test(url) && response.status() >= 400) {
           editorResourceFailures.push(url + ' returned HTTP ' + response.status());
         }
@@ -275,7 +282,18 @@ const { chromium } = require('playwright');
       });
       page.on('pageerror', error => adminBrowserErrors.push(error.message));
       page.on('console', message => {
-        if (message.type() === 'error') adminBrowserErrors.push(message.text());
+        if (message.type() !== 'error') return;
+        const locationUrl = message.location()?.url || '';
+        const expected422Resource = message.text().includes('Failed to load resource')
+          && [...expectedFailClosed422Urls].some(url => {
+            try {
+              return new URL(url).pathname === new URL(locationUrl).pathname
+                && new URL(url).pathname === '/admin/tools/toggle';
+            } catch (error) {
+              return false;
+            }
+          });
+        if (!expected422Resource) adminBrowserErrors.push(message.text());
       });
       page.on('requestfailed', request => {
         if (/suneditor|tool-rich-editor/i.test(request.url())) {
