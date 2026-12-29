@@ -21,22 +21,19 @@ try {
 $layoutUserName = (string) ($layoutUser['name'] ?: 'Administrator');
 $layoutUserInitial = strtoupper(substr($layoutUserName, 0, 1));
 $layoutUserAvatar = (string) ($layoutUser['avatar'] ?? '');
-$layoutAppUrl = trim((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')));
-$layoutUrlPath = parse_url($layoutAppUrl, PHP_URL_PATH);
+$layoutScriptPath = parse_url((string) ($_SERVER['SCRIPT_NAME'] ?? ''), PHP_URL_PATH);
 $layoutBasePath = '';
-if (is_string($layoutUrlPath) && $layoutUrlPath !== '' && $layoutUrlPath !== '/') {
-    $layoutSegments = explode('/', trim($layoutUrlPath, '/'));
-    $validLayoutSegments = $layoutSegments !== [];
-    foreach ($layoutSegments as $layoutSegment) {
-        if ($layoutSegment === '' || $layoutSegment === '.' || $layoutSegment === '..'
-            || preg_match('/^[A-Za-z0-9._~-]+$/D', $layoutSegment) !== 1) {
-            $validLayoutSegments = false;
-            break;
-        }
+if (is_string($layoutScriptPath) && preg_match('~^(.*?)/index\.php$~D', $layoutScriptPath, $layoutScriptMatch) === 1) {
+    $layoutBasePath = rtrim((string) $layoutScriptMatch[1], '/');
+} else {
+    $layoutAppUrl = trim((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')));
+    $layoutUrlPath = parse_url($layoutAppUrl, PHP_URL_PATH);
+    if (is_string($layoutUrlPath) && $layoutUrlPath !== '' && $layoutUrlPath !== '/') {
+        $layoutBasePath = rtrim($layoutUrlPath, '/');
     }
-    if ($validLayoutSegments) {
-        $layoutBasePath = '/' . implode('/', $layoutSegments);
-    }
+}
+if ($layoutBasePath !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $layoutBasePath) !== 1) {
+    $layoutBasePath = '';
 }
 $layoutUserAvatarSafe = preg_match('~^/uploads/admin-avatars/[a-f0-9]{40}\\.webp$~', $layoutUserAvatar)
     ? $layoutBasePath . $layoutUserAvatar
