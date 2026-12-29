@@ -718,9 +718,7 @@ const { chromium } = require('playwright');
         && darkEditorStyle.color === 'rgb(229, 231, 235)'
         && darkEditorStyle.background === 'rgb(17, 24, 39)',
         'SunEditor did not switch to the expected dark styling: ' + JSON.stringify(darkEditorStyle));
-      await page.locator('#themeToggle').click();
-      await page.waitForFunction(() => document.querySelector('[data-rich-editor]')?.dataset.editorMode === 'light');
-
+      // Keep the editor in Dark mode for the first complete save round-trip.
       const cspStylePolicyIsTight = /style-src\s+'self'\s+'nonce-[^']+'/.test(editorDocumentCsp)
         && !/style-src\s+[^;]*'unsafe-inline'/.test(editorDocumentCsp)
         && /style-src-attr\s+'unsafe-inline'/.test(editorDocumentCsp);
@@ -789,6 +787,23 @@ const { chromium } = require('playwright');
       const persistedCspViolations = await page.evaluate(() => window.__aafCspViolations || []);
       record(persistedCspViolations.length === 0,
         'CSP violations occurred after reopening the saved SunEditor article: ' + JSON.stringify(persistedCspViolations));
+
+      // Re-save the same tool in Light mode to cover both theme states end-to-end.
+      await page.locator('#themeToggle').click();
+      await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+      await page.locator('a[href*="/admin/tools/edit"]').filter({ hasText: 'Edit' }).first().click();
+      await page.waitForURL('**/admin/tools/edit?id=*', { timeout: 15000 });
+      await page.waitForLoadState('networkidle');
+      const lightModeEditForm = page.locator('form[action="/admin/tools/update"]');
+      await lightModeEditForm.locator('input[name="meta_title"]').fill('Word Counter CI QA Light Mode | AAF');
+      const lightSaveResponsePromise = page.waitForResponse(response =>
+        response.request().method() === 'POST'
+        && new URL(response.url()).pathname === '/admin/tools/update', { timeout: 15000 });
+      await lightModeEditForm.getByRole('button', { name: 'Save tool settings' }).click();
+      const lightSaveResponse = await lightSaveResponsePromise;
+      record(lightSaveResponse.status() === 303, 'Tool editor save did not pass in Light mode.');
+      await page.waitForURL(url => url.pathname === '/admin/tools', { timeout: 15000 });
+      await page.waitForLoadState('networkidle');
 
       const oldSlug = await page.request.get(baseURL + '/tools/word-counter', { maxRedirects: 0 });
       record(oldSlug.status() === 301, 'Old public slug did not return a 301 redirect; status=' + oldSlug.status());
