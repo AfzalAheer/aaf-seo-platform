@@ -1905,25 +1905,26 @@ $check('CI browser router serves self-hosted public assets from the public docum
     && str_contains($ciServerRouterSource, '$publicExtensions')
     && str_contains($ciServerRouterSource, 'readfile($publicCandidate)'));
 $securityManagerSource = (string) file_get_contents($root . '/core/Security/SecurityManager.php');
-$check('TinyMCE CSP allowances are restricted to the dedicated tool editor route',
+$check('SunEditor CSP allowances are restricted to the dedicated tool editor route',
     str_contains($securityManagerSource, "path() === '/admin/tools/edit'")
     && str_contains($securityManagerSource, "style-src 'self' 'unsafe-inline'")
     && str_contains($securityManagerSource, "['connect-src', 'img-src']")
     && str_contains($securityManagerSource, "'blob:'"));
-$check('Admin rich text editor uses self-hosted TinyMCE 8 instead of contenteditable commands',
-    str_contains($richTextEditorPartialSource, '/assets/vendor/tinymce')
-    && str_contains($richTextEditorPartialSource, '/tinymce.min.js')
+$check('Admin rich text editor uses self-hosted SunEditor 8 instead of contenteditable commands',
+    str_contains($richTextEditorPartialSource, '/assets/vendor/suneditor')
+    && str_contains($richTextEditorPartialSource, '/suneditor.min.js')
     && str_contains($richTextEditorPartialSource, 'data-editor-content')
     && str_contains($richTextEditorJsSource, "license_key: 'gpl'")
     && str_contains($richTextEditorJsSource, "suffix: '.min'")
-    && str_contains($richTextEditorJsSource, 'tinymce.triggerSave()')
+    && str_contains($richTextEditorJsSource, 'suneditor.triggerSave()')
     && !str_contains($richTextEditorJsSource, 'document.execCommand')
     && !str_contains($richTextEditorPartialSource, 'contenteditable="true"')
-    && str_contains($richTextEditorCssSource, '.tox-tinymce'));
-$check('TinyMCE editor config includes required plugin and semantic format configuration',
-    str_contains($richTextEditorJsSource, 'accordion advlist autolink autoresize charmap code codesample fullscreen image link lists media preview quickbars searchreplace table wordcount')
-    && str_contains($richTextEditorJsSource, 'Heading 2=h2; Heading 3=h3; Heading 4=h4')
-    && str_contains($richTextEditorJsSource, 'images_upload_handler')
+    && str_contains($richTextEditorCssSource, '.tox-suneditor'));
+$check('SunEditor editor config includes required plugin and semantic format configuration',
+    str_contains($richTextEditorJsSource, "['undo', 'redo']")
+    && str_contains($richTextEditorJsSource, "['formatBlock']")
+    && str_contains($richTextEditorJsSource, 'onImageUploadBefore')
+    && str_contains($richTextEditorJsSource, "relList: ['nofollow', 'sponsored', 'noopener', 'noreferrer']")
     && str_contains($richTextEditorJsSource, 'MutationObserver'));
 $check('Tools Management is linked from the admin dashboard and sidebar', str_contains($dashboardSource, 'href="/admin/tools"')
     && str_contains((string) file_get_contents($root . '/resources/views/admin/layout.php'), '/admin/tools'));
