@@ -90,12 +90,9 @@
         attributesWhitelist: {
           all: 'style|class|id|href|target|rel|src|alt|width|height|colspan|rowspan|scope'
         },
-        link: {
-          openNewWindow: true,
-          noAutoPrefix: true,
-          relList: ['nofollow', 'sponsored', 'noopener', 'noreferrer'],
-          defaultRel: 'noopener noreferrer'
-        },
+        linkTargetNewWindow: true,
+        linkRel: ['nofollow', 'sponsored', 'noopener', 'noreferrer'],
+        linkRelDefault: { default: 'noopener noreferrer' },
         image: {
           // Keep SunEditor's built-in alternative-text input enabled.
           url: false,
