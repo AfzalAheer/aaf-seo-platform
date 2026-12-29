@@ -521,15 +521,15 @@ const { chromium } = require('playwright');
       record(await page.locator('.sun-editor').isVisible().catch(() => false),
         'SunEditor 2.47.12 container is not visible on /admin/tools/edit: ' + JSON.stringify(editorDiagnostics));
       record(await page.locator('.sun-editor .se-toolbar button').count() > 0, 'suneditor toolbar icons/buttons did not render.');
-      const tinyPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jqXcAAAAASUVORK5CYII=', 'base64');
+      const tinyPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEklEQVR4nGP4z8DwHwyBNBgAAEnICff5q7YNAAAAAElFTkSuQmCC', 'base64');
       const csrfRejectedUpload = await page.request.post(baseURL + '/admin/tools/upload-image', {
         multipart: {
           image: { name: 'csrf-check.png', mimeType: 'image/png', buffer: tinyPng },
           alt: 'CSRF rejection check'
         }
       });
-      record(csrfRejectedUpload.status() === 403,
-        'ToolContentUploadController did not reject an image upload without a CSRF token; HTTP=' + csrfRejectedUpload.status());
+      record(csrfRejectedUpload.status() === 419,
+        'CSRF middleware did not reject an image upload without a CSRF token with HTTP 419; HTTP=' + csrfRejectedUpload.status());
 
       const uploadResult = await page.evaluate(async (bytes) => {
         const root = document.querySelector('[data-rich-editor]');
