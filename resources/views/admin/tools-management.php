@@ -3,6 +3,17 @@ $toolsBasePath = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV
 if ($toolsBasePath !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $toolsBasePath) !== 1) {
     $toolsBasePath = '';
 }
+if ($toolsBasePath === '') {
+    // APP_URL may describe the canonical root URL while this request is served
+    // through a subdirectory. SCRIPT_NAME reflects the executing front controller.
+    $toolsScriptName = (string) (parse_url((string) ($_SERVER['SCRIPT_NAME'] ?? ''), PHP_URL_PATH) ?: '');
+    if (str_ends_with($toolsScriptName, '/index.php')) {
+        $toolsScriptBasePath = rtrim(dirname($toolsScriptName), '/.');
+        if ($toolsScriptBasePath !== '' && preg_match('~^(?:/[A-Za-z0-9._~-]+)+$~D', $toolsScriptBasePath) === 1) {
+            $toolsBasePath = $toolsScriptBasePath;
+        }
+    }
+}
 $toolsHref = static fn (string $path): string => $toolsBasePath . (str_starts_with($path, '/') ? $path : '/' . $path);
 ?>
 <style nonce="<?= htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
