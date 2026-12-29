@@ -600,3 +600,9 @@ body { background:var(--bg); color:var(--text); }
 .dashboard-health.is-restricted { color:#64748b; border-color:rgba(100,116,139,.22); }
 .dashboard-health.is-restricted .dashboard-health-dot { background:#94a3b8; box-shadow:0 0 0 4px rgba(148,163,184,.14); }
 [data-theme="dark"] .dashboard-health.is-restricted { color:#cbd5e1; }
+
+.dashboard-kpi-trend { display:inline-flex; align-items:center; gap:4px; margin-top:8px; font-size:10px; font-weight:750; }
+.dashboard-kpi-trend.is-up { color:#059669; }
+.dashboard-kpi-trend.is-down { color:#dc2626; }
+[data-theme="dark"] .dashboard-kpi-trend.is-up { color:#6ee7b7; }
+[data-theme="dark"] .dashboard-kpi-trend.is-down { color:#fca5a5; }
