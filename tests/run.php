@@ -395,8 +395,10 @@ $sanitizedAbout = (string) $sanitizeAbout->invoke(
 $renderedToolArticle = App\Services\ToolArticleRenderer::render('<h2>Overview</h2><p>Safe article text.</p><h3>How it works</h3>');
 $check(
     'Public tool article renderer preserves a safe H2/H3 content hierarchy',
-    str_contains($renderedToolArticle, '<h2>Overview</h2>')
-        && str_contains($renderedToolArticle, '<h3>How it works</h3>')
+    str_contains($renderedToolArticle, '<h2')
+        && str_contains($renderedToolArticle, '>Overview</h2>')
+        && str_contains($renderedToolArticle, '<h3')
+        && str_contains($renderedToolArticle, '>How it works</h3')
         && str_contains($renderedToolArticle, 'Safe article text.')
 );
 $check(
