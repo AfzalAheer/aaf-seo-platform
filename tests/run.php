@@ -2703,7 +2703,7 @@ $check(
     str_contains($toolsControllerSource, 'public function toggle(Request $request)')
         && str_contains($toolsControllerSource, 'verifyCsrf($this->security')
         && str_contains($toolsControllerSource, "UPDATE tools SET is_active = ? WHERE id = ?")
-        && AAF\\Security\\AdminPermissionMap::resolve('POST', '/admin/tools/toggle') === 'tools.manage'
+        && AAF\Security\AdminPermissionMap::resolve('POST', '/admin/tools/toggle') === 'tools.manage'
         && str_contains($adminRoutesSource, "'/admin/tools/toggle'")
 );
 
