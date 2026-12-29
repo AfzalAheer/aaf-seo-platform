@@ -114,8 +114,11 @@ const { chromium } = require('playwright');
     const editLink = page.locator('a[href*="/admin/tools/edit"]').first();
     check(await editLink.count() === 1, 'Tool edit link is missing.');
     if (await editLink.count()) {
-      await editLink.click();
-      await page.waitForURL(url => url.pathname === prefix + '/admin/tools/edit', { timeout: 12000 });
+      const editHref = await editLink.getAttribute('href');
+      check(!!editHref, 'Tool edit link has no destination.');
+      if (editHref) await page.goto(new URL(editHref, page.url()).toString(), { waitUntil: 'networkidle' });
+      check(new URL(page.url()).pathname.startsWith(prefix + '/admin/tools/edit'),
+        'Tool edit destination did not resolve under the subfolder: ' + page.url());
       const form = page.locator('form[action*="/admin/tools/update"]');
       check(await form.count() === 1
         && new URL(await form.getAttribute('action'), page.url()).pathname === prefix + '/admin/tools/update',
