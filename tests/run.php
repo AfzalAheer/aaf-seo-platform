@@ -114,8 +114,9 @@ $check(
         && str_contains($frontControllerSource, "We’ll Be Back Shortly")
 );
 $check(
-    'Maintenance mode exempts admin routes and public static assets',
-    str_contains($frontControllerSource, "str_starts_with(\$path, '/admin')")
+    'Maintenance mode exempts exact admin routes, health endpoint, and public static assets',
+    str_contains($frontControllerSource, "\$isAdminRoute = \$path === '/admin' || str_starts_with(\$path, '/admin/');")
+        && str_contains($frontControllerSource, "\$isHealthEndpoint = \$path === '/api/health';")
         && str_contains($frontControllerSource, "str_starts_with(\$path, '/assets/')")
         && str_contains($frontControllerSource, "str_starts_with(\$path, '/themes/')")
 );
@@ -127,10 +128,20 @@ $check(
 );
 $layoutSource = (string) file_get_contents($root . '/themes/aaf-default/templates/layout.php');
 $check(
-    'Admin maintenance notice is CSP-nonced and links to maintenance settings',
+    'Default theme admin maintenance notice is CSP-nonced, descriptive, and links to maintenance settings',
     str_contains($layoutSource, '$maintenanceNonce')
-        && str_contains($layoutSource, 'Maintenance Mode is ON (Visible only to admins)')
+        && str_contains($layoutSource, 'Visitors see the maintenance page, while you are viewing the live site as Admin.')
+        && str_contains($layoutSource, 'Manage Maintenance')
         && str_contains($layoutSource, '/admin/maintenance-mode')
+);
+$proGridLayoutSource = (string) file_get_contents($root . '/themes/aaf-pro-grid/templates/layout.php');
+$check(
+    'Pro Grid admin maintenance notice is CSP-nonced and keeps the application subfolder prefix',
+    str_contains($proGridLayoutSource, '$maintenanceNonce')
+        && str_contains($proGridLayoutSource, '$applicationPath')
+        && str_contains($proGridLayoutSource, 'Visitors see the maintenance page, while you are viewing the live site as Admin.')
+        && str_contains($proGridLayoutSource, 'Manage Maintenance')
+        && str_contains($proGridLayoutSource, '/admin/maintenance-mode')
 );
 $markerGatePosition = strpos($frontControllerSource, "'/.installation_status'");
 $frontControllerBootstrapPosition = strpos($frontControllerSource, "require \$basePath . '/vendor/autoload.php';");
