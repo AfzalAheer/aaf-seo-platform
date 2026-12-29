@@ -95,20 +95,24 @@ const { chromium } = require('playwright');
 
     await page.locator('#themeToggle').click();
     const featuredToggle = page.locator('[data-tool-field="is_featured"]').first();
+    const originalFeatured = await featuredToggle.isChecked();
+    const nextFeatured = !originalFeatured;
     const featuredResponsePromise = page.waitForResponse(response =>
       response.request().method() === 'POST'
       && new URL(response.url()).pathname === prefix + '/admin/tools/toggle', { timeout: 10000 });
-    await featuredToggle.check();
+    if (nextFeatured) await featuredToggle.check(); else await featuredToggle.uncheck();
     const featuredResponse = await featuredResponsePromise;
     const featuredBody = await featuredResponse.json().catch(() => ({}));
-    record(featuredResponse.status() === 200 && featuredBody.field === 'is_featured' && featuredBody.enabled === true,
+    record(featuredResponse.status() === 200 && featuredBody.field === 'is_featured' && featuredBody.enabled === nextFeatured,
       'Featured toggle did not work in Dark mode under the deployment prefix.');
     const unfeatureResponsePromise = page.waitForResponse(response =>
       response.request().method() === 'POST'
       && new URL(response.url()).pathname === prefix + '/admin/tools/toggle', { timeout: 10000 });
-    await featuredToggle.uncheck();
+    if (originalFeatured) await featuredToggle.check(); else await featuredToggle.uncheck();
     const unfeatureResponse = await unfeatureResponsePromise;
-    record(unfeatureResponse.status() === 200, 'Featured toggle could not be restored under the deployment prefix.');
+    record(unfeatureResponse.status() === 200
+      && (await unfeatureResponse.json().catch(() => ({}))).enabled === originalFeatured,
+      'Featured toggle could not be restored under the deployment prefix.');
     await page.locator('#themeToggle').click();
 
     const firstEditLink = page.locator('a[href*="/admin/tools/edit"]').first();
