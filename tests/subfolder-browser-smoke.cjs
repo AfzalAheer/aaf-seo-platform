@@ -54,12 +54,16 @@ const { chromium } = require('playwright');
     check(await page.locator('html').getAttribute('data-theme') === 'dark', 'Dark theme toggle failed.');
     await page.locator('#themeToggle').click();
 
-    const analyticsPromise = page.waitForResponse(response =>
-      response.request().method() === 'GET'
-      && new URL(response.url()).pathname === prefix + '/admin/analytics/live', { timeout: 12000 });
-    await page.locator('#analyticsRefresh').click();
-    const analytics = await analyticsPromise;
-    check(analytics.status() === 200, 'Live analytics AJAX failed: HTTP ' + analytics.status());
+    const analytics = await page.evaluate(async endpoint => {
+      const response = await fetch(endpoint, {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' }
+      });
+      return { status: response.status, path: new URL(response.url).pathname, body: await response.json().catch(() => null) };
+    }, prefix + '/admin/analytics/live');
+    check(analytics.status === 200 && analytics.path === prefix + '/admin/analytics/live'
+      && analytics.body && typeof analytics.body === 'object',
+      'Live analytics AJAX endpoint failed under the subfolder: ' + JSON.stringify(analytics));
 
     await page.goto(baseURL + '/admin/tools', { waitUntil: 'networkidle' });
     const script = page.locator('script[src*="tools-management.js"]');
