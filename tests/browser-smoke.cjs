@@ -812,6 +812,7 @@ const { chromium } = require('playwright');
       // Re-save the same tool in Light mode to cover both theme states end-to-end.
       await page.locator('#themeToggle').click();
       await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+      await page.goto(baseURL + '/admin/tools?q=Word%20Counter', { waitUntil: 'networkidle' });
       await page.locator('a[href*="/admin/tools/edit"]').filter({ hasText: 'Edit' }).first().click();
       await page.waitForURL('**/admin/tools/edit?id=*', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
