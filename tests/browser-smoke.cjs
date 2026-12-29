@@ -585,7 +585,8 @@ const { chromium } = require('playwright');
             'CAPTCHA AJAX toggle could not restore the original disabled state.');
         } else {
           record(captchaResponse.status() === 422 && typeof captchaBody.error === 'string',
-            'CAPTCHA AJAX toggle did not activate or fail closed with a configuration message.');
+            'CAPTCHA AJAX toggle did not activate or fail closed with a configuration message. HTTP '
+              + captchaResponse.status() + ' response: ' + JSON.stringify(captchaBody));
           record(!(await captchaToggle.isChecked()), 'Rejected CAPTCHA toggle was not restored to disabled state.');
         }
       }
