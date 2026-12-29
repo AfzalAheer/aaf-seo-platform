@@ -74,20 +74,41 @@ const { chromium } = require('playwright');
     const toggle = page.locator('[data-tool-toggle]').first();
     check(await toggle.count() === 1, 'Tool availability toggle is missing.');
     if (await toggle.count()) {
-      const togglePromise = page.waitForResponse(response =>
-        response.request().method() === 'POST'
-        && new URL(response.url()).pathname === prefix + '/admin/tools/toggle', { timeout: 10000 });
-      await toggle.click();
-      const changed = await togglePromise;
-      const changedBody = await changed.json().catch(() => ({}));
-      check(changed.status() === 200 && changedBody.success === true, 'Tool availability AJAX failed: ' + JSON.stringify(changedBody));
-
-      const restorePromise = page.waitForResponse(response =>
-        response.request().method() === 'POST'
-        && new URL(response.url()).pathname === prefix + '/admin/tools/toggle', { timeout: 10000 });
-      await toggle.click();
-      const restored = await restorePromise;
-      check(restored.status() === 200, 'Tool availability state could not be restored.');
+      // Exercise the subfolder-aware endpoint directly. The root browser smoke
+      // covers the checkbox interaction; this test verifies the generated URL,
+      // CSRF payload, response contract and restoration under a path prefix.
+      const toggleResult = await page.evaluate(async () => {
+        const form = document.getElementById('bulkTools');
+        const control = document.querySelector('[data-tool-toggle][data-tool-field="is_active"]');
+        if (!form || !control) return { error: 'Tool toggle form/control is missing.' };
+        const endpoint = form.dataset.toolsToggleUrl || '';
+        const csrf = form.querySelector('input[name="_csrf"]')?.value || '';
+        const id = control.dataset.toolId || '';
+        if (!endpoint || !csrf || !id) return { error: 'Tool toggle endpoint, CSRF token or tool ID is missing.' };
+        const original = control.checked;
+        const send = async enabled => {
+          const body = new URLSearchParams({ _csrf: csrf, id, field: 'is_active', enabled: enabled ? '1' : '0' });
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+            body
+          });
+          return { status: response.status, body: await response.json().catch(() => ({})), path: new URL(response.url).pathname };
+        };
+        const changed = await send(!original);
+        const restored = changed.status === 200 && changed.body.success === true
+          ? await send(original)
+          : null;
+        return { endpointPath: new URL(endpoint, location.href).pathname, changed, restored };
+      });
+      check(toggleResult.endpointPath === prefix + '/admin/tools/toggle',
+        'Tool toggle endpoint lost the deployment prefix: ' + JSON.stringify(toggleResult));
+      check(toggleResult.changed?.status === 200 && toggleResult.changed.body.success === true
+        && toggleResult.changed.path === prefix + '/admin/tools/toggle',
+        'Tool availability AJAX failed under the subfolder: ' + JSON.stringify(toggleResult));
+      check(toggleResult.restored?.status === 200 && toggleResult.restored.body.success === true,
+        'Tool availability state could not be restored under the subfolder: ' + JSON.stringify(toggleResult));
     }
 
     const editLink = page.locator('a[href*="/admin/tools/edit"]').first();
