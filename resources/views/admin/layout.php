@@ -74,64 +74,64 @@ $menuItems = [
         'type' => 'accordion', 'key' => 'manage-site', 'label' => 'Manage Site', 'icon' => 'settings',
         'children' => [
             ['key' => 'basic-settings', 'label' => 'Basic Settings', 'href' => '/admin/basic-settings', 'permission' => 'settings.view'],
-            ['key' => 'settings', 'label' => 'Settings Registry', 'href' => '/admin/settings', 'permission' => 'settings.view'],
+            ['key' => 'settings-registry', 'label' => 'Settings Registry', 'href' => '/admin/settings', 'permission' => 'settings.view'],
             ['key' => 'maintenance-mode', 'label' => 'Maintenance Mode', 'href' => '/admin/maintenance-mode', 'permission' => 'diagnostics.view'],
-            ['key' => 'adblock-diagnostics', 'label' => 'Ad Delivery Diagnostics', 'href' => '/admin/adblock-diagnostics', 'permission' => 'diagnostics.view'],
-            ['key' => 'ip-denylist', 'label' => 'IP Access Rules', 'href' => '/admin/ip-access', 'permission' => 'security.ip.view'],
-            ['key' => 'localization', 'label' => 'Language Catalog', 'href' => '/admin/localization', 'permission' => 'localization.view'],
-            ['key' => 'audit', 'label' => 'Security & Admin Audit', 'href' => '/admin/audit', 'permission' => 'audit.view'],
+            ['key' => 'adblock-diagnostics', 'label' => 'Adblock Detection', 'href' => '/admin/adblock-diagnostics', 'permission' => 'diagnostics.view'],
+            ['key' => 'ip-access', 'label' => 'Ban IP / Access Rules', 'href' => '/admin/ip-access', 'permission' => 'security.ip.view'],
+            ['key' => 'security-audit', 'label' => 'Security & Admin Audit', 'href' => '/admin/audit', 'permission' => 'audit.view'],
         ],
     ],
     [
         'type' => 'accordion', 'key' => 'analytics-group', 'label' => 'Analytics', 'icon' => 'chart',
         'children' => [
-            ['key' => 'analytics', 'label' => 'Dashboard Overview', 'href' => '/admin#analytics', 'permission' => 'analytics.view'],
-            ['key' => 'reports', 'label' => 'Analytics Reports', 'href' => '/admin/reports', 'permission' => 'analytics.view'],
-            ['key' => 'visitors', 'label' => 'Visitor Insights', 'href' => '/admin/visitors', 'permission' => 'analytics.view'],
-            ['key' => 'analytics', 'label' => 'Full Analytics Report', 'href' => '/admin/analytics', 'permission' => 'analytics.view'],
-            ['key' => 'analytics', 'label' => 'Recent Access History', 'href' => '/admin/analytics#recent-access', 'permission' => 'analytics.view'],
-            ['key' => 'analytics', 'label' => 'Live Visitors & Traffic', 'href' => '/admin/analytics#live-stats', 'permission' => 'analytics.view'],
+            ['key' => 'analytics-overview', 'label' => 'Overview', 'href' => '/admin#analytics', 'permission' => 'analytics.view'],
+            ['key' => 'analytics-report', 'label' => 'Overall Report', 'href' => '/admin/analytics', 'permission' => 'analytics.view'],
+            ['key' => 'analytics-reports', 'label' => 'Analytics Reports', 'href' => '/admin/reports', 'permission' => 'analytics.view'],
+            ['key' => 'visitor-log', 'label' => 'Visitors Log', 'href' => '/admin/visitors', 'permission' => 'analytics.view'],
+            ['key' => 'recent-history', 'label' => 'Recent History', 'href' => '/admin/analytics#recent-access', 'permission' => 'analytics.view'],
+            ['key' => 'who-is-online', 'label' => "Who's Online", 'href' => '/admin/analytics#live-stats', 'permission' => 'analytics.view'],
         ],
     ],
     [
         'type' => 'accordion', 'key' => 'seo-tools', 'label' => 'SEO Tools', 'icon' => 'box',
         'children' => [
-            ['key' => 'tools', 'label' => 'Tools Management', 'href' => '/admin/tools', 'permission' => 'tools.view'],
-            ['key' => 'categories', 'label' => 'Tool Categories', 'href' => '/admin/categories', 'permission' => 'categories.view'],
-            ['key' => 'seo', 'label' => 'SEO & Sitemap Settings', 'href' => '/admin/seo', 'permission' => 'seo.view'],
-            ['key' => 'google-search', 'label' => 'Google Custom Search', 'href' => '/admin/google-search', 'permission' => 'google_search.view'],
+            ['key' => 'tools-management', 'label' => 'Manage Tools', 'href' => '/admin/tools', 'permission' => 'tools.view'],
+            ['key' => 'tool-categories', 'label' => 'Additional Options / Categories', 'href' => '/admin/categories', 'permission' => 'categories.view'],
+            ['key' => 'google-search-api', 'label' => 'Google Custom Search API', 'href' => '/admin/google-search', 'permission' => 'google_search.view'],
         ],
     ],
     ['type' => 'link', 'key' => 'ads', 'label' => 'Advertisements', 'href' => '/admin/ads', 'icon' => 'megaphone', 'permission' => 'ads.view'],
     [
         'type' => 'accordion', 'key' => 'email-setup', 'label' => 'Email Setup', 'icon' => 'mail',
         'children' => [
-            ['key' => 'smtp', 'label' => 'Mail Server & SMTP', 'href' => '/admin/smtp', 'permission' => 'smtp.view'],
-            ['key' => 'mail-templates', 'label' => 'Mail Templates', 'href' => '/admin/mail-templates', 'permission' => 'mail.templates.view'],
             ['key' => 'send-email', 'label' => 'Send Email', 'href' => '/admin/send-email', 'permission' => 'mail.send'],
+            ['key' => 'mail-templates', 'label' => 'Email Templates', 'href' => '/admin/mail-templates', 'permission' => 'mail.templates.view'],
+            ['key' => 'mail-settings', 'label' => 'Mail Settings / SMTP', 'href' => '/admin/smtp', 'permission' => 'smtp.view'],
         ],
     ],
-    ['type' => 'link', 'key' => 'roles', 'label' => 'Administrators & Roles', 'href' => '/admin/roles', 'icon' => 'shield', 'permission' => 'roles.view'],
-    ['type' => 'link', 'key' => 'account', 'label' => 'Admin Account', 'href' => '/admin/account', 'icon' => 'shield', 'permission' => 'auth.account.view'],
+    ['type' => 'link', 'key' => 'administrators', 'label' => 'Administrators', 'href' => '/admin/roles', 'icon' => 'shield', 'permission' => 'roles.view'],
     [
         'type' => 'accordion', 'key' => 'users-group', 'label' => 'Users', 'icon' => 'users',
         'children' => [
             ['key' => 'users', 'label' => 'Manage Users', 'href' => '/admin/users', 'permission' => 'users.view'],
-            ['key' => 'user-settings', 'label' => 'User Preferences', 'href' => '/admin/user-settings', 'permission' => 'users.preferences.view'],
+            ['key' => 'user-settings', 'label' => 'User Settings', 'href' => '/admin/user-settings', 'permission' => 'users.preferences.view'],
             ['key' => 'features', 'label' => 'Feature Controls', 'href' => '/admin/features', 'permission' => 'features.view'],
         ],
     ],
-    [
-        'type' => 'accordion', 'key' => 'pages-group', 'label' => 'Pages', 'icon' => 'edit',
-        'children' => [
-            ['key' => 'blog', 'label' => 'Pages & Blog CMS', 'href' => '/admin/blog', 'permission' => 'blog.view'],
-        ],
-    ],
+    ['type' => 'link', 'key' => 'pages', 'label' => 'Pages', 'href' => '/admin/blog', 'icon' => 'edit', 'permission' => 'blog.view'],
     [
         'type' => 'accordion', 'key' => 'interface-group', 'label' => 'Interface', 'icon' => 'palette',
         'children' => [
-            ['key' => 'themes', 'label' => 'Themes & Branding', 'href' => '/admin/themes', 'permission' => 'themes.view'],
+            ['key' => 'themes', 'label' => 'Themes', 'href' => '/admin/themes', 'permission' => 'themes.view'],
             ['key' => 'theme-builder', 'label' => 'Homepage Builder', 'href' => '/admin/themes/builder', 'permission' => 'themes.builder.view'],
+            ['key' => 'languages', 'label' => 'Languages', 'href' => '/admin/localization', 'permission' => 'localization.view'],
+        ],
+    ],
+    [
+        'type' => 'accordion', 'key' => 'sitemap-group', 'label' => 'Sitemap / Homepage Categories', 'icon' => 'map',
+        'children' => [
+            ['key' => 'seo-settings', 'label' => 'SEO & Sitemap Settings', 'href' => '/admin/seo', 'permission' => 'seo.view'],
+            ['key' => 'homepage-categories', 'label' => 'Homepage Categories', 'href' => '/admin/categories', 'permission' => 'categories.view'],
         ],
     ],
     [
@@ -139,14 +139,21 @@ $menuItems = [
         'children' => [
             ['key' => 'miscellaneous', 'label' => 'Operations Overview', 'href' => '/admin/miscellaneous', 'permission' => 'diagnostics.view'],
             ['key' => 'cache', 'label' => 'Cache Management', 'href' => '/admin/cache', 'permission' => 'cache.view'],
-            ['key' => 'logs', 'label' => 'Error Log Viewer', 'href' => '/admin/logs', 'permission' => 'logs.view'],
-            ['key' => 'scheduler', 'label' => 'Scheduled Tasks', 'href' => '/admin/scheduler', 'permission' => 'scheduler.view'],
-            ['key' => 'security-policies', 'label' => 'Security & Rate Limits', 'href' => '/admin/security/policies', 'permission' => 'security.policy.view'],
+            ['key' => 'security-policies', 'label' => 'Security Policies & Rate Limits', 'href' => '/admin/security/policies', 'permission' => 'security.policy.view'],
+            ['key' => 'ip-access-rules', 'label' => 'IP Access Rules', 'href' => '/admin/ip-access', 'permission' => 'security.ip.view'],
         ],
     ],
     ['type' => 'link', 'key' => 'addons', 'label' => 'Addons', 'href' => '/admin/addons', 'icon' => 'puzzle', 'permission' => 'addons.view'],
-    ['type' => 'link', 'key' => 'backup', 'label' => 'Database Backup & Restore', 'href' => '/admin/backups', 'icon' => 'archive', 'permission' => 'backups.view'],
-    ['type' => 'link', 'key' => 'license', 'label' => 'License & Updates', 'href' => '/admin/license', 'icon' => 'key', 'permission' => 'license.view'],
+    ['type' => 'link', 'key' => 'cron-job', 'label' => 'Cron Job', 'href' => '/admin/scheduler', 'icon' => 'clock', 'permission' => 'scheduler.view'],
+    ['type' => 'link', 'key' => 'error-logs', 'label' => 'Error Log Viewer', 'href' => '/admin/logs', 'icon' => 'file', 'permission' => 'logs.view'],
+    ['type' => 'link', 'key' => 'admin-account', 'label' => 'Admin Account & Login History', 'href' => '/admin/account', 'icon' => 'shield', 'permission' => 'auth.account.view'],
+    [
+        'type' => 'accordion', 'key' => 'advanced-group', 'label' => 'Advanced / Beta', 'icon' => 'database',
+        'children' => [
+            ['key' => 'backup', 'label' => 'Database Backup & Restore', 'href' => '/admin/backups', 'permission' => 'backups.view'],
+            ['key' => 'license', 'label' => 'License & Updates', 'href' => '/admin/license', 'permission' => 'license.view'],
+        ],
+    ],
 ];
 
 $renderNavIcon = static function (string $name): string {
