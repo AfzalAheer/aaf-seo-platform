@@ -580,6 +580,21 @@ const { chromium } = require('playwright');
       await row.locator('[data-tool-select]').check();
       await page.locator('#bulkAction').selectOption('category');
       await page.locator('#bulkCategory').selectOption({ label: 'Text' });
+      const bulkCategoryState = await page.evaluate(() => {
+        const form = document.getElementById('bulkTools');
+        const category = document.getElementById('bulkCategory');
+        return {
+          selected: form?.querySelectorAll('[data-tool-select]:checked').length || 0,
+          action: document.getElementById('bulkAction')?.value || '',
+          category: category?.value || '',
+          categoryHidden: !!category?.hidden,
+          categoryRequired: !!category?.required
+        };
+      });
+      if (bulkCategoryState.selected !== 1 || bulkCategoryState.action !== 'category'
+        || !bulkCategoryState.category || bulkCategoryState.categoryHidden) {
+        throw new Error('Bulk category form was not ready to submit: ' + JSON.stringify(bulkCategoryState));
+      }
       const bulkCategoryResponsePromise = page.waitForResponse(response =>
         response.request().method() === 'POST'
         && new URL(response.url()).pathname === '/admin/tools/bulk', { timeout: 15000 });
