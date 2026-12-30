@@ -84,7 +84,7 @@ $menuItems = [
     [
         'type' => 'accordion', 'key' => 'analytics-group', 'label' => 'Analytics', 'icon' => 'chart',
         'children' => [
-            ['key' => 'analytics-overview', 'label' => 'Overview', 'href' => '/admin#analytics', 'permission' => 'analytics.view'],
+            ['key' => 'analytics-overview', 'label' => 'Overview', 'href' => '/admin/analytics#analytics', 'permission' => 'analytics.view'],
             ['key' => 'analytics-report', 'label' => 'Overall Report', 'href' => '/admin/analytics', 'permission' => 'analytics.view'],
             ['key' => 'visitor-log', 'label' => 'Visitors Log / Insights', 'href' => '/admin/visitors', 'permission' => 'analytics.view'],
             ['key' => 'audit-history', 'label' => 'Audit History', 'href' => '/admin/audit', 'permission' => 'audit.view'],
@@ -95,7 +95,7 @@ $menuItems = [
         'type' => 'accordion', 'key' => 'seo-tools', 'label' => 'SEO Tools', 'icon' => 'box',
         'children' => [
             ['key' => 'tools-management', 'label' => 'Manage Tools', 'href' => '/admin/tools', 'permission' => 'tools.view'],
-            ['key' => 'bulk-tool-controls', 'label' => 'Bulk Tool Controls', 'href' => '/admin/tools#bulkTools', 'permission' => 'tools.manage'],
+            ['key' => 'bulk-tool-controls', 'label' => 'Bulk Tool Controls', 'href' => '/admin/tools#bulkTools', 'permission' => 'tools.view'],
             ['key' => 'categories', 'label' => 'Tool Categories', 'href' => '/admin/categories', 'permission' => 'categories.view'],
         ],
     ],
@@ -109,10 +109,14 @@ $menuItems = [
         'type' => 'accordion', 'key' => 'google-ai', 'label' => 'Google Search & AI', 'icon' => 'search',
         'children' => [
             ['key' => 'google-search-api', 'label' => 'Google Custom Search API', 'href' => '/admin/google-search', 'permission' => 'google_search.view'],
-            ['key' => 'addons', 'label' => 'Addon Tools / AI Extensions', 'href' => '/admin/addons', 'permission' => 'addons.view'],
         ],
     ],
-    ['type' => 'link', 'key' => 'ads', 'label' => 'Advertisements', 'href' => '/admin/ads', 'icon' => 'megaphone', 'permission' => 'ads.view'],
+    [
+        'type' => 'accordion', 'key' => 'advertisements', 'label' => 'Advertisements', 'icon' => 'megaphone',
+        'children' => [
+            ['key' => 'ads', 'label' => 'Ad Placements & GDPR', 'href' => '/admin/ads', 'permission' => 'ads.view'],
+        ],
+    ],
     [
         'type' => 'accordion', 'key' => 'email-setup', 'label' => 'Email Setup', 'icon' => 'mail',
         'children' => [
