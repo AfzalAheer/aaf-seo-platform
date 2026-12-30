@@ -14,7 +14,7 @@ final class BlogCmsController extends AdminControllerBase {
   *
   * @return mixed
   */
- public function index(Request $request):Response{$posts=[];$categories=[];$tags=[];try{$posts=$this->pdo->query('SELECT p.*,u.name author_name,c.name category_name FROM posts p LEFT JOIN users u ON u.id=p.author_id LEFT JOIN blog_categories c ON c.id=p.category_id ORDER BY p.created_at DESC')->fetchAll();$categories=$this->pdo->query('SELECT * FROM blog_categories ORDER BY name')->fetchAll();$tags=$this->pdo->query('SELECT * FROM blog_tags ORDER BY name')->fetchAll();}catch(\Throwable){}
+ public function index(Request $request):Response{$posts=[];$categories=[];$tags=[];try{$posts=$this->pdo->query('SELECT p.*,u.name author_name,c.name category_name FROM posts p LEFT JOIN users u ON u.id=p.author_id LEFT JOIN blog_categories c ON c.id=p.category_id ORDER BY p.created_at DESC')->fetchAll();$categories=$this->pdo->query('SELECT * FROM blog_categories ORDER BY name')->fetchAll();$tags=$this->pdo->query('SELECT * FROM blog_tags ORDER BY name')->fetchAll();$comments=$this->pdo->query('SELECT * FROM public_comments ORDER BY created_at DESC LIMIT 200')->fetchAll();}catch(\Throwable){}
  $token=$this->security?->csrfToken()??'';$edit=null;$editId=(int)$request->query('edit',0);foreach($posts as$p){if((int)$p['id']===$editId)$edit=$p;}ob_start();include dirname(__DIR__,3).'/resources/views/admin/blog.php';return$this->html('Blog CMS','blog',(string)ob_get_clean());}
  /**
   * Execute the postSave operation.
@@ -55,4 +55,27 @@ final class BlogCmsController extends AdminControllerBase {
   * @return mixed
   */
  public function tagDelete(Request $request):Response{if(!$this->verifyCsrf($this->security,$request->input('_csrf','')))return$this->forbidden();$id=(int)$request->input('id',0);try{$this->pdo->prepare('DELETE FROM blog_tags WHERE id=?')->execute([$id]);}catch(\Throwable $e){return(new Response())->status(422)->json(['error'=>$e->getMessage()]);}$this->audit('delete','blog_tag',$id);return(new Response())->header('Location','/admin/blog')->status(302)->body('');}
+
+ /**
+  * Update a public comment moderation status.
+  */
+ public function commentStatus(Request $request):Response{
+  if(!$this->verifyCsrf($this->security,$request->input('_csrf','')))return$this->forbidden();
+  $id=(int)$request->input('id',0);$status=(string)$request->input('status','');
+  if($id<1||!in_array($status,['pending','approved','rejected'],true))return(new Response())->status(422)->json(['error'=>'Invalid comment or status']);
+  $this->pdo->prepare('UPDATE public_comments SET status=? WHERE id=?')->execute([$status,$id]);
+  $this->audit('moderate','public_comment',$id);
+  return(new Response())->header('Location','/admin/blog#community-comments')->status(302)->body('');
+ }
+ /**
+  * Delete a public comment.
+  */
+ public function commentDelete(Request $request):Response{
+  if(!$this->verifyCsrf($this->security,$request->input('_csrf','')))return$this->forbidden();
+  $id=(int)$request->input('id',0);if($id<1)return(new Response())->status(422)->json(['error'=>'Invalid comment']);
+  $this->pdo->prepare('DELETE FROM public_comments WHERE id=?')->execute([$id]);
+  $this->audit('delete','public_comment',$id);
+  return(new Response())->header('Location','/admin/blog#community-comments')->status(302)->body('');
+ }
+
 }
