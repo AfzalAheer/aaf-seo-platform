@@ -184,10 +184,12 @@ final class AnalyticsService
         $recent = [];
         $trend = [];
         $trendVisitors = [];
+        $trendTools = [];
         for ($offset = 6; $offset >= 0; $offset--) {
             $day = gmdate('Y-m-d', $now - ($offset * 86400));
             $trend[$day] = 0;
             $trendVisitors[$day] = [];
+            $trendTools[$day] = 0;
         }
 
         foreach ($rows as $row) {
@@ -203,6 +205,9 @@ final class AnalyticsService
             $day = gmdate('Y-m-d', $created);
             if (array_key_exists($day, $trend)) {
                 $trend[$day]++;
+                if ((string) ($row['tool_slug'] ?? '') !== '') {
+                    $trendTools[$day]++;
+                }
                 if ($hash !== '') {
                     $trendVisitors[$day][$hash] = true;
                 }
@@ -257,6 +262,7 @@ final class AnalyticsService
                     'date' => $day,
                     'pageviews' => $views,
                     'unique_visitors' => count($trendVisitors[$day] ?? []),
+                    'tool_usage' => (int) ($trendTools[$day] ?? 0),
                 ],
                 array_keys($trend),
                 array_values($trend)
