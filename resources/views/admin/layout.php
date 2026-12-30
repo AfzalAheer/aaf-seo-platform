@@ -752,6 +752,15 @@ $renderNavIcon = static function (string $name): string {
             .topbar.site-header > .topbar-actions {
                 margin-inline-start: 0 !important;
             }
+            .topbar-actions #themeToggle > .theme-toggle-icon {
+                width: 18px !important;
+                min-width: 18px !important;
+                max-width: 18px !important;
+                height: 18px !important;
+                min-height: 18px !important;
+                max-height: 18px !important;
+                stroke-width: 1.9 !important;
+            }
         }
     </style>
     <link rel="stylesheet" href="<?= htmlspecialchars($layoutBasePath . '/assets/admin/admin-dashboard.css', ENT_QUOTES, 'UTF-8') ?>">
@@ -827,7 +836,7 @@ $renderNavIcon = static function (string $name): string {
                     <span id="rtlLabel">LTR</span>
                 </button>
                 <button class="topbar-btn" id="themeToggle" type="button" aria-label="Toggle dark mode">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                    <svg class="theme-toggle-icon" id="themeToggleIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41-1.41"/></svg>
                     <span class="quick-label">Theme</span>
                 </button>
                 <?php if ($layoutHasPermission('diagnostics.view')): ?>
@@ -869,9 +878,21 @@ $renderNavIcon = static function (string $name): string {
 const root = document.documentElement;
 const savedTheme = localStorage.getItem('aaf-admin-theme');
 if (savedTheme === 'dark') root.dataset.theme = 'dark';
-document.getElementById('themeToggle').addEventListener('click', () => {
+const themeToggle = document.getElementById('themeToggle');
+const themeToggleIcon = document.getElementById('themeToggleIcon');
+const syncThemeToggle = () => {
+    const isDark = root.dataset.theme === 'dark';
+    themeToggle.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+    themeToggle.setAttribute('title', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+    themeToggleIcon.innerHTML = isDark
+        ? '<path d="M20.9 13A8.5 8.5 0 0 1 11 3.1 8.5 8.5 0 1 0 20.9 13Z"/>'
+        : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+};
+syncThemeToggle();
+themeToggle.addEventListener('click', () => {
     root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
     localStorage.setItem('aaf-admin-theme', root.dataset.theme);
+    syncThemeToggle();
 });
 
 const rtlToggle = document.getElementById('rtlToggle');
