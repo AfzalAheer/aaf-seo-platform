@@ -237,7 +237,7 @@ $toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[
                 <span><i class="tools" aria-hidden="true"></i> Tool page visits</span>
             </div>
             <div class="afzalaheer-chart-stage">
-                <svg class="afzalaheer-area-svg" viewBox="0 0 <?= $svgW ? width="700" height="220"> <?= $svgH ?>" role="img" aria-label="Seven-day SVG area chart of daily public pageviews, unique visitors and tool page visits">
+                <svg class="afzalaheer-area-svg" width="700" height="220" viewBox="0 0 <?= (int) $svgW ?> <?= (int) $svgH ?>" role="img" aria-label="Seven-day SVG area chart of daily public pageviews, unique visitors and tool page visits">
                     <defs>
                         <linearGradient id="afzalaheerViewsGrad" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stop-color="#00c0ef" stop-opacity="0.38"/>
