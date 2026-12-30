@@ -99,6 +99,8 @@ final class AdminPermissionMap
         'POST /admin/blog/category/delete' => 'blog.manage',
         'POST /admin/blog/tag/save' => 'blog.manage',
         'POST /admin/blog/tag/delete' => 'blog.manage',
+        'POST /admin/blog/comment/status' => 'blog.manage',
+        'POST /admin/blog/comment/delete' => 'blog.manage',
         'GET /admin/maintenance-mode' => 'diagnostics.view',
         'POST /admin/maintenance-mode/save' => 'system.maintenance.manage',
         'GET /admin/miscellaneous' => 'diagnostics.view',
