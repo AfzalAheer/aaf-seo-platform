@@ -10,7 +10,7 @@ $releaseAnnouncement = $releaseAnnouncement ?? null;
 $releaseAnnouncementState = $releaseAnnouncementState ?? '';
 $adminLoginHistory = $adminLoginHistory ?? [];
 $dailyTrend = $analytics['daily_trend'] ?? [];
-$maxTrend = max(1, ...array_map(static fn (array $day): int => max((int) ($day['pageviews'] ?? 0), (int) ($day['unique_visitors'] ?? 0)), $dailyTrend));
+$maxTrend = max(1, ...array_map(static fn (array $day): int => max((int) ($day['pageviews'] ?? 0), (int) ($day['unique_visitors'] ?? 0), (int) ($day['tool_usage'] ?? 0)), $dailyTrend));
 $dashboardScriptPath = parse_url((string) ($_SERVER['SCRIPT_NAME'] ?? ''), PHP_URL_PATH);
 $dashboardBasePath = '';
 if (is_string($dashboardScriptPath) && preg_match('~^(.*?)/index\.php$~D', $dashboardScriptPath, $dashboardScriptMatch) === 1) {
@@ -68,6 +68,7 @@ $plotW = $svgW - $padL - $padR;
 $plotH = $svgH - $padT - $padB;
 $chartPointsViews = [];
 $chartPointsUnique = [];
+$chartPointsTools = [];
 $trendCount = count($dailyTrend);
 if ($trendCount > 0) {
     foreach ($dailyTrend as $idx => $day) {
@@ -76,8 +77,10 @@ if ($trendCount > 0) {
             : $padL + (($idx / ($trendCount - 1)) * $plotW);
         $viewsVal = max(0, (int) ($day['pageviews'] ?? 0));
         $uniqueVal = max(0, (int) ($day['unique_visitors'] ?? 0));
+        $toolVal = max(0, (int) ($day['tool_usage'] ?? 0));
         $yViews = $padT + $plotH - (($viewsVal / $maxTrend) * $plotH);
         $yUnique = $padT + $plotH - (($uniqueVal / $maxTrend) * $plotH);
+        $yTools = $padT + $plotH - (($toolVal / $maxTrend) * $plotH);
         $chartPointsViews[] = [
             'x' => round($x, 1),
             'y' => round($yViews, 1),
@@ -90,6 +93,11 @@ if ($trendCount > 0) {
             'x' => round($x, 1),
             'y' => round($yUnique, 1),
             'val' => $uniqueVal,
+        ];
+        $chartPointsTools[] = [
+            'x' => round($x, 1),
+            'y' => round($yTools, 1),
+            'val' => $toolVal,
         ];
     }
 }
@@ -106,9 +114,11 @@ $buildSmoothPath = static function (array $pts): string {
 };
 $viewsLinePath = $buildSmoothPath($chartPointsViews);
 $uniqueLinePath = $buildSmoothPath($chartPointsUnique);
+$toolsLinePath = $buildSmoothPath($chartPointsTools);
 $baseLineY = $padT + $plotH;
 $viewsAreaPath = $viewsLinePath !== '' ? "{$viewsLinePath} L {$chartPointsViews[count($chartPointsViews) - 1]['x']} {$baseLineY} L {$chartPointsViews[0]['x']} {$baseLineY} Z" : '';
 $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUnique[count($chartPointsUnique) - 1]['x']} {$baseLineY} L {$chartPointsUnique[0]['x']} {$baseLineY} Z" : '';
+$toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[count($chartPointsTools) - 1]['x']} {$baseLineY} L {$chartPointsTools[0]['x']} {$baseLineY} Z" : '';
 ?>
 
 
