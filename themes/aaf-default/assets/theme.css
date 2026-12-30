@@ -1502,3 +1502,15 @@ html[data-theme="dark"] .notice.success {
     white-space: nowrap;
   }
 }
+/* Keep the desktop/tablet navigation layer non-interactive while closed.
+   Its links must never intercept header controls beneath it. */
+.mobile-navigation-layer .primary-nav[aria-hidden="true"] {
+  visibility: hidden;
+  pointer-events: none;
+}
+.mobile-navigation-layer .primary-nav[aria-hidden="true"] a {
+  pointer-events: none;
+}
+.mobile-navigation-layer .primary-nav[aria-hidden="false"] {
+  visibility: visible;
+}
