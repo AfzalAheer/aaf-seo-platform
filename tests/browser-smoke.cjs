@@ -397,6 +397,95 @@ const { chromium } = require('playwright');
       record(await page.locator('.dashboard-page-header').isVisible()
         && await page.locator('.dashboard-subtitle').innerText().then(text => text.includes('website performance')),
         'Premium dashboard workspace header is missing or incomplete.');
+
+      // Authenticated admin dashboard responsive rendering regression checks.
+      // Exercise actual CSS at narrow mobile widths, not just public-page overflow.
+      for (const width of [320, 360, 390, 430, 600]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const direction of ['ltr', 'rtl']) {
+          await page.evaluate(dir => document.documentElement.setAttribute('dir', dir), direction);
+          await page.waitForTimeout(40);
+          const mobileLayout = await page.evaluate(() => {
+            const rect = selector => {
+              const el = document.querySelector(selector);
+              if (!el) return null;
+              const r = el.getBoundingClientRect();
+              return { left: r.left, right: r.right, width: r.width, height: r.height };
+            };
+            const visibleSvg = [...document.querySelectorAll('.topbar-btn > svg, .icon-button > svg')]
+              .filter(svg => {
+                const r = svg.getBoundingClientRect();
+                return r.width > 0 && r.height > 0;
+              }).map(svg => {
+                const r = svg.getBoundingClientRect();
+                const style = getComputedStyle(svg);
+                const child = svg.querySelector('path,line,circle,rect,polyline,polygon');
+                const childStyle = child ? getComputedStyle(child) : null;
+                return {
+                  width: r.width, height: r.height,
+                  stroke: style.stroke,
+                  childStroke: childStyle ? childStyle.stroke : null,
+                  childStrokeWidth: childStyle ? childStyle.strokeWidth : null
+                };
+              });
+            const pseudoHidden = ['.dashboard-welcome', '.dashboard-page-header'].every(selector => {
+              const el = document.querySelector(selector);
+              if (!el) return true;
+              return ['::before', '::after'].every(pseudo => {
+                const style = getComputedStyle(el, pseudo);
+                return style.display === 'none' || style.content === 'none' || style.content === 'normal';
+              });
+            });
+            const chart = document.querySelector('.afzalaheer-area-svg');
+            const chartRect = chart ? chart.getBoundingClientRect() : null;
+            const content = document.querySelector('.content');
+            return {
+              viewport: document.documentElement.clientWidth,
+              documentWidth: document.documentElement.scrollWidth,
+              header: rect('.topbar.site-header'),
+              headerActions: rect('.topbar-actions'),
+              welcome: rect('.dashboard-welcome'),
+              pageHeader: rect('.dashboard-page-header'),
+              kpiGrid: rect('.dashboard-kpi-grid'),
+              kpiCards: [...document.querySelectorAll('.dashboard-kpi')].map(el => {
+                const r = el.getBoundingClientRect();
+                return { left:r.left, right:r.right, width:r.width };
+              }),
+              chart: chartRect ? { left:chartRect.left, right:chartRect.right, width:chartRect.width } : null,
+              contentWidth: content ? content.getBoundingClientRect().width : null,
+              pseudoHidden,
+              visibleSvg
+            };
+          });
+          record(mobileLayout.documentWidth <= mobileLayout.viewport + 1,
+            'Admin dashboard has horizontal overflow at ' + width + 'px (' + direction + '): ' + JSON.stringify(mobileLayout));
+          record(mobileLayout.header && mobileLayout.header.width <= width + 1,
+            'Admin toolbar exceeds viewport at ' + width + 'px (' + direction + ').');
+          record(mobileLayout.headerActions && mobileLayout.headerActions.right <= width + 1
+            && mobileLayout.headerActions.left >= -1,
+            'Admin toolbar action group is clipped at ' + width + 'px (' + direction + ').');
+          record(mobileLayout.pseudoHidden,
+            'Dashboard decorative pseudo-elements remain active on mobile at ' + width + 'px (' + direction + ').');
+          record(mobileLayout.kpiCards.length === 4
+            && mobileLayout.kpiCards.every(card => card.left >= -1 && card.right <= width + 1 && card.width > 0),
+            'Dashboard KPI cards do not fit the viewport at ' + width + 'px (' + direction + '): ' + JSON.stringify(mobileLayout.kpiCards));
+          if (mobileLayout.chart) {
+            record(mobileLayout.chart.width > 0 && mobileLayout.chart.left >= -1
+              && mobileLayout.chart.right <= width + 1,
+              'Dashboard SVG chart does not fit the viewport at ' + width + 'px (' + direction + '): ' + JSON.stringify(mobileLayout.chart));
+          }
+          record(mobileLayout.visibleSvg.length >= 3
+            && mobileLayout.visibleSvg.every(svg => Math.abs(svg.width - 16) <= 1
+              && Math.abs(svg.height - 16) <= 1
+              && svg.stroke !== 'none'
+              && svg.childStroke !== 'none'
+              && svg.childStrokeWidth !== '0px'),
+            'Admin toolbar SVG icons are missing, oversized or have invisible strokes at '
+              + width + 'px (' + direction + '): ' + JSON.stringify(mobileLayout.visibleSvg));
+        }
+      }
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.evaluate(() => document.documentElement.setAttribute('dir', 'ltr'));
       // The grouped navigation and theme switch must work without CSP or runtime errors.
       for (const groupName of ['Manage Site', 'Analytics', 'SEO Tools', 'Blog & Pages', 'Google Search & AI', 'Email Setup', 'Users & Admins', 'Interface & SEO', 'System & Addons']) {
         record(await page.locator('.nav-accordion').filter({ hasText: groupName }).count() === 1,
