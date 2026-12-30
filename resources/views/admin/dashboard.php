@@ -191,14 +191,14 @@ $toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[
     </article>
     <article class="small-box dashboard-kpi kpi-violet">
         <div class="dashboard-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></div>
-        <div class="inner"><h3 id="liveUnique"><?= number_format((int) ($analytics['unique_visitors_today'] ?? 0)) ?></h3><p>Unique Visitors</p><span class="small-box-sub">Privacy-preserving daily estimate</span><span class="dashboard-kpi-trend <?= $dashboardTrendClass((int)($analytics['unique_visitors_today'] ?? 0), (int)($dashboardYesterday['unique_visitors'] ?? 0)) ?>"><?= htmlspecialchars($dashboardTrendLabel((int)($analytics['unique_visitors_today'] ?? 0), (int)($dashboardYesterday['unique_visitors'] ?? 0)), ENT_QUOTES, 'UTF-8') ?></span></div>
+        <div class="inner"><h3 id="liveUnique"><?= number_format((int) ($analytics['unique_visitors_today'] ?? 0)) ?></h3><p>Today Unique Visitors</p><span class="small-box-sub">Privacy-preserving daily estimate</span><span class="dashboard-kpi-trend <?= $dashboardTrendClass((int)($analytics['unique_visitors_today'] ?? 0), (int)($dashboardYesterday['unique_visitors'] ?? 0)) ?>"><?= htmlspecialchars($dashboardTrendLabel((int)($analytics['unique_visitors_today'] ?? 0), (int)($dashboardYesterday['unique_visitors'] ?? 0)), ENT_QUOTES, 'UTF-8') ?></span></div>
         <a class="small-box-footer" href="#analytics">Explore audience <span aria-hidden="true">→</span></a>
     </article>
     <?php endif; ?>
     <?php if (!empty($canViewTools)): ?>
     <article class="small-box dashboard-kpi kpi-emerald">
         <div class="dashboard-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg></div>
-        <div class="inner"><h3><?= number_format((int) ($kpis['active_tools'] ?? 0)) ?></h3><p>Total Active Tools</p><span class="small-box-sub"><?= number_format((int) ($kpis['tools'] ?? 0)) ?> built-in &amp; add-on tools registered</span></div>
+        <div class="inner"><h3><?= number_format((int) ($kpis['active_tools'] ?? 0)) ?></h3><p>Active Tools</p><span class="small-box-sub"><?= number_format((int) ($kpis['tools'] ?? 0)) ?> built-in &amp; add-on tools registered</span></div>
         <a class="small-box-footer" href="<?= htmlspecialchars($dashboardHref('/admin/tools'), ENT_QUOTES, 'UTF-8') ?>">Manage tools <span aria-hidden="true">→</span></a>
     </article>
     <?php endif; ?>
