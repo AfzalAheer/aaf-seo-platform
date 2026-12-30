@@ -761,7 +761,7 @@ const { chromium } = require('playwright');
         'SunEditor toolbar did not initialize in Blog CMS.');
       const blogSlug = 'suneditor-ci-' + Date.now();
       await page.locator('input[name="title"]').fill('SunEditor CMS integration check');
-      await page.locator('input[name="slug"]').fill(blogSlug);
+      await page.locator('form[action="/admin/blog/post/save"] input[name="slug"]').fill(blogSlug);
       await page.locator('.sun-editor-editable').fill('SunEditor saves formatted blog content.');
       await page.getByRole('button', { name: 'Save post' }).click();
       await page.waitForURL('**/admin/blog', { timeout: 10000 }).catch(() => {});
