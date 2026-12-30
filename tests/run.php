@@ -2677,6 +2677,19 @@ $check(
         && str_contains($adminLayoutSource, "setMobileNavigation(false)")
 );
 
+$check(
+    'Admin mobile topbar maintenance and backup actions retain visible SVG icons when labels are hidden',
+    str_contains($adminLayoutSource, 'aria-label="Maintenance mode"')
+        && str_contains($adminLayoutSource, 'aria-label="Create backup"')
+        && str_contains($adminLayoutSource, '<svg width="16" height="16"')
+);
+$check(
+    'Admin sidebar and topbar avatars fall back to the account initial when the image cannot load',
+    str_contains($adminLayoutSource, 'data-fallback-initial=')
+        && str_contains($adminLayoutSource, 'image.naturalWidth === 0')
+        && str_contains($adminLayoutSource, 'image.replaceWith(fallback)')
+);
+
 $dashboardAnalyticsActionsSource = (string) file_get_contents($root . '/resources/views/admin/dashboard.php');
 $check(
     'Dashboard analytics exposes manual refresh, pause/resume and timestamped live status controls',
