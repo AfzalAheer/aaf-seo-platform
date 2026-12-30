@@ -1071,3 +1071,62 @@ body { background:var(--bg); color:var(--text); }
   .dashboard-welcome::before,
   .dashboard-welcome::after { content: none !important; display: none !important; }
 }
+
+
+/* AAF dashboard layout: preserve the reference's clear primary/secondary hierarchy. */
+.dashboard-main-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(320px, .92fr);
+  gap: 20px;
+  align-items: start;
+  width: 100%;
+  min-width: 0;
+}
+.dashboard-main-primary,
+.dashboard-main-secondary {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  width: 100%;
+}
+.dashboard-main-layout .dashboard-panel-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+}
+.dashboard-main-layout .dashboard-panel-stack > .afzalaheer-box,
+.dashboard-main-layout > .dashboard-main-primary > .afzalaheer-box,
+.dashboard-main-layout .dashboard-recent {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+.dashboard-main-layout .table-wrap {
+  min-width: 0;
+  max-width: 100%;
+}
+.dashboard-main-layout .table-wrap table {
+  min-width: 0;
+}
+@media (max-width: 1040px) {
+  .dashboard-main-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .dashboard-main-layout,
+  .dashboard-main-primary,
+  .dashboard-main-secondary,
+  .dashboard-main-layout .dashboard-panel-stack {
+    gap: 14px;
+  }
+  .dashboard-main-layout .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
