@@ -127,23 +127,30 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
 </section>
 <?php endif; ?>
 
-<section class="dashboard-welcome" aria-label="Welcome and quick actions">
-    <div class="dashboard-welcome-copy">
-        <span class="dashboard-welcome-kicker">YOUR WORKSPACE AT A GLANCE</span>
-        <h1>Welcome Back, Admin</h1>
-        <p>Monitor traffic, manage your SEO tools and keep your platform running smoothly.</p>
+<div class="page-header dashboard-page-header">
+    <div class="dashboard-heading">
+        <span class="dashboard-eyebrow">AAF CONTROL CENTER <span aria-hidden="true">/</span> OVERVIEW
+            <span class="dashboard-system-status <?= !$dashboardHealthKnown ? 'is-restricted' : ($dashboardHealthOk ? 'is-healthy' : 'is-attention') ?>">
+                <span class="dashboard-health-dot" aria-hidden="true"></span>
+                System <?= htmlspecialchars($dashboardHealthLabel, ENT_QUOTES, 'UTF-8') ?>
+            </span>
+        </span>
+        <div class="afzalaheer-page-title">
+            <h1>Dashboard</h1>
+            <small>Workspace overview</small>
+        </div>
+        <p class="dashboard-subtitle">A clear view of your website performance, audience activity and platform operations.</p>
+        <div class="afzalaheer-breadcrumb">
+            <a href="<?= htmlspecialchars($dashboardHref('/admin'), ENT_QUOTES, 'UTF-8') ?>">Home</a>
+            <span aria-hidden="true">&rsaquo;</span>
+            <span>Dashboard</span>
+        </div>
     </div>
-    <div class="dashboard-welcome-actions">
-        <?php if (!empty($canViewTools)): ?><a class="dashboard-action-pill primary" href="<?= htmlspecialchars($dashboardHref('/admin/tools'), ENT_QUOTES, 'UTF-8') ?>">＋ Manage Tools</a><?php endif; ?>
-        <?php if (!empty($canViewSeo)): ?><a class="dashboard-action-pill" href="<?= htmlspecialchars($dashboardHref('/admin/seo'), ENT_QUOTES, 'UTF-8') ?>">Sitemap &amp; SEO</a><?php endif; ?>
-        <?php if (!empty($canViewDiagnostics)): ?><a class="dashboard-action-pill" href="<?= htmlspecialchars($dashboardHref('/admin/cache'), ENT_QUOTES, 'UTF-8') ?>">Cache Management</a><?php endif; ?>
-        <a class="dashboard-action-pill" href="<?= htmlspecialchars(rtrim((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '/')), '/') . '/', ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">View Live Site ↗</a>
+    <div class="page-actions">
+        <?php if (!empty($canViewAudit)): ?><a class="button secondary" href="<?= htmlspecialchars($dashboardHref('/admin/audit'), ENT_QUOTES, 'UTF-8') ?>">View audit trail</a><?php endif; ?>
+        <?php if (!empty($canViewBackups)): ?><a class="button" href="<?= htmlspecialchars($dashboardHref('/admin/backups'), ENT_QUOTES, 'UTF-8') ?>">Create backup</a><?php endif; ?>
     </div>
-    <div class="dashboard-health <?= !$dashboardHealthKnown ? 'is-restricted' : ($dashboardHealthOk ? 'is-healthy' : 'is-attention') ?>">
-        <span class="dashboard-health-dot" aria-hidden="true"></span>
-        <span>System <?= htmlspecialchars($dashboardHealthLabel, ENT_QUOTES, 'UTF-8') ?></span>
-    </div>
-</section>
+</div>
 
 <div class="page-header dashboard-page-header">
     <div class="dashboard-heading">
