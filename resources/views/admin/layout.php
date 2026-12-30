@@ -735,6 +735,24 @@ $renderNavIcon = static function (string $name): string {
                 line-height: 1;
             }
         }
+        /* Keep the mobile menu toggle and toolbar controls together; the desktop
+           auto-margin otherwise leaves a conspicuous empty strip between them. */
+        @media (max-width: 600px) {
+            .topbar.site-header {
+                justify-content: flex-start;
+            }
+            .topbar.site-header > .topbar-search {
+                display: none !important;
+                flex: 0 0 0 !important;
+                width: 0 !important;
+                min-width: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .topbar.site-header > .topbar-actions {
+                margin-inline-start: 0 !important;
+            }
+        }
     </style>
     <link rel="stylesheet" href="<?= htmlspecialchars($layoutBasePath . '/assets/admin/admin-dashboard.css', ENT_QUOTES, 'UTF-8') ?>">
 </head>
