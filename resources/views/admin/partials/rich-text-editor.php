@@ -9,7 +9,11 @@ if ($appUrlPath === '' && basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) ===
     $scriptDirectory = str_replace(chr(92), '/', dirname((string) $_SERVER['SCRIPT_NAME']));
     $appUrlPath = $scriptDirectory === '.' ? '' : rtrim($scriptDirectory, '/');
 }
-$richTextUploadUrl = $appUrlPath . '/admin/tools/upload-image';
+$richTextUploadPath = (string) ($editorUploadPath ?? '/admin/tools/upload-image');
+if ($richTextUploadPath === '' || $richTextUploadPath[0] !== '/' || str_starts_with($richTextUploadPath, '//')) {
+    $richTextUploadPath = '/admin/tools/upload-image';
+}
+$richTextUploadUrl = $appUrlPath . $richTextUploadPath;
 $richTextVendorUrl = $appUrlPath . '/assets/vendor/suneditor';
 $richTextNonce = function_exists('csp_nonce') ? (string) csp_nonce() : (string) ($_SERVER['AAF_CSP_NONCE'] ?? '');
 ?>
