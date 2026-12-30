@@ -13,6 +13,12 @@ use App\Controllers\SearchController;
 use App\Services\AdManagerService;
 use App\Services\SitemapGenerator;
 
+$router->post('/comments/submit', static function (Request $request) use ($container, $basePath, $security): Response {
+    $pdo = $container->get(\\AAF\\Database\\Connection::class)->getPdo();
+    $limiter = new \\AAF\\Security\\RateLimiter($basePath . '/storage/rate-limits');
+    return (new CommentController($pdo, $security, $limiter))->submit($request);
+});
+
 $router->get('/assets/app.css', static function () use ($basePath): Response {
     return (new Response())->header('Content-Type', 'text/css')->body((string) @file_get_contents($basePath . '/public/assets/app.css'));
 });
@@ -270,6 +276,7 @@ $router->get('/tools/{slug}', static function (Request $request) use ($basePath,
         );
         $relatedStatement->execute([(int) ($toolRecord['category_id'] ?? 0), $slug]);
         $relatedTools = $relatedStatement->fetchAll(PDO::FETCH_ASSOC);
+        $communityMarkup = (new CommentController($pdo, $security, new \\AAF\\Security\\RateLimiter($basePath . '/storage/rate-limits')))->renderSection('tool', $slug);
         $toolSlug = $slug;
         $title = trim((string) ($toolRecord['meta_title'] ?: $toolRecord['name']));
         ob_start();
