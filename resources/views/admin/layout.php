@@ -612,7 +612,7 @@ $renderNavIcon = static function (string $name): string {
             .kpi-grid, .country-list, .device-grid, .quick-grid { grid-template-columns: 1fr; }
         }
     </style>
-    <link rel="stylesheet" href="<?= htmlspecialchars($layoutBasePath . '/assets/admin/admin-dashboard.css', ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($layoutBasePath . '/assets/admin/admin-dashboard.css?v=dashboard-css-svg-polish', ENT_QUOTES, 'UTF-8') ?>">
 </head>
 <body>
 <div class="mobile-overlay drawer-overlay" id="mobileOverlay"></div>
