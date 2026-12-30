@@ -30,9 +30,9 @@ $content=<<<'HTML'
 <aside class="ad-zone container" aria-label="Advertisement"><span>Advertisement · Article</span></aside>
 HTML;
 
-$authorAvatar = '/themes/aaf-pro-grid/assets/images/author-muhammad-afzal.svg';
+$authorAvatar = aaf_base_url('themes/aaf-pro-grid/assets/images/author-muhammad-afzal.svg');
 $authorAvatarSafe = htmlspecialchars($authorAvatar, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-$authorAvatarMarkup = $authorAvatarSafe !== '' ? '<img class="author-avatar" src="' . $authorAvatarSafe . '" alt="Muhammad Afzal, author" width="104" height="104" loading="lazy" decoding="async">' : '<div class="author-avatar-fallback" role="img" aria-label="Muhammad Afzal author avatar">MA</div>';
+$authorAvatarMarkup = $authorAvatarSafe !== '' ? '<img class="author-avatar" src="' . $authorAvatarSafe . '" alt="Illustrated author portrait placeholder" width="104" height="104" loading="lazy" decoding="async">' : '<div class="author-avatar-fallback" role="img" aria-label="Muhammad Afzal author avatar">MA</div>';
 $sharePath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
 $shareBase = rtrim((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), '/');
 if ($shareBase === '') { $shareScheme = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') ? 'https' : 'http'; $shareBase = $shareScheme . '://' . (string) ($_SERVER['HTTP_HOST'] ?? 'localhost'); }
