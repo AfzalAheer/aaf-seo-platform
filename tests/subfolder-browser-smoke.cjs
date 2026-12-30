@@ -63,7 +63,7 @@ const { chromium } = require('playwright');
     await page.setViewportSize({ width: 390, height: 844 });
     await page.locator('#sidebarToggle').click();
     check(await page.locator('#sidebar').evaluate(node => node.classList.contains('mobile-open')), 'Mobile navigation drawer did not open.');
-    await page.locator('#mobileOverlay').click({ position: { x: 10, y: 10 } });
+    // Click the exposed overlay area outside the 280px drawer; x=10 is covered by the sidebar itself.\n    await page.locator('#mobileOverlay').click({ position: { x: 350, y: 10 } });
     check(!(await page.locator('#sidebar').evaluate(node => node.classList.contains('mobile-open'))), 'Mobile navigation drawer did not close.');
     await page.setViewportSize({ width: 1440, height: 900 });
 
