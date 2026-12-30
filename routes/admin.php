@@ -139,6 +139,7 @@ $router->post('/admin/seo/redirect/save', static fn(): Response => (new SeoContr
 $router->post('/admin/seo/redirect/delete', static fn(): Response => (new SeoController($connection, $security))->redirectDelete(Request::fromGlobals()));
 $router->get('/admin/blog', static fn(): Response => (new BlogCmsController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/blog/post/save', static fn(): Response => (new BlogCmsController($connection, $security))->postSave(Request::fromGlobals()));
+$router->post('/admin/blog/upload-image', static fn(): Response => (new ToolContentUploadController($connection, $security))->upload(Request::fromGlobals()));
 $router->post('/admin/blog/post/delete', static fn(): Response => (new BlogCmsController($connection, $security))->postDelete(Request::fromGlobals()));
 $router->post('/admin/blog/category/save', static fn(): Response => (new BlogCmsController($connection, $security))->categorySave(Request::fromGlobals()));
 $router->post('/admin/blog/category/delete', static fn(): Response => (new BlogCmsController($connection, $security))->categoryDelete(Request::fromGlobals()));
