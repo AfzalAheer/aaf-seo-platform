@@ -607,3 +607,213 @@ body { background:var(--bg); color:var(--text); }
 .dashboard-kpi-trend.is-down { color:#dc2626; }
 [data-theme="dark"] .dashboard-kpi-trend.is-up { color:#6ee7b7; }
 [data-theme="dark"] .dashboard-kpi-trend.is-down { color:#fca5a5; }
+
+/* Mobile rendering hardening — dashboard welcome, page header, KPIs and chart. */
+@media (max-width: 700px) {
+  .dashboard-welcome,
+  .dashboard-page-header {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  /* Decorative rings can overlap content or render as oversized artifacts on mobile. */
+  .dashboard-welcome::before,
+  .dashboard-welcome::after,
+  .dashboard-page-header::before,
+  .dashboard-page-header::after {
+    content: none !important;
+    display: none !important;
+    box-shadow: none !important;
+  }
+
+  .dashboard-welcome {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 17px;
+    overflow: hidden;
+    background: linear-gradient(125deg, #eef2ff 0%, #f5f3ff 52%, #ecfdf5 100%);
+  }
+
+  .dashboard-welcome-copy,
+  .dashboard-welcome-actions,
+  .dashboard-health,
+  .dashboard-heading,
+  .dashboard-page-header .page-actions {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .dashboard-welcome h1,
+  .dashboard-welcome p,
+  .dashboard-subtitle {
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-welcome-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-content: stretch;
+    gap: 8px;
+  }
+
+  .dashboard-action-pill {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+
+  .dashboard-health {
+    justify-self: stretch;
+    flex-wrap: wrap;
+  }
+
+  .dashboard-page-header {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 14px;
+    padding: 18px;
+    overflow: hidden;
+  }
+
+  .dashboard-page-header .afzalaheer-page-title {
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 7px 10px;
+  }
+
+  .dashboard-page-header .afzalaheer-page-title h1 {
+    min-width: 0;
+    font-size: clamp(23px, 6vw, 29px);
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-page-header .page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: stretch;
+    gap: 8px;
+  }
+
+  .dashboard-page-header .page-actions .button {
+    flex: 1 1 135px;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .dashboard-kpi-grid,
+  .afzalaheer-kpi-grid,
+  .afzalaheer-box,
+  .afzalaheer-box-body,
+  .afzalaheer-chart-stage {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .dashboard-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .dashboard-kpi {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .dashboard-kpi .inner {
+    min-width: 0;
+    padding: 16px 58px 10px 14px;
+  }
+
+  .dashboard-kpi .inner h3 {
+    max-width: 100%;
+    font-size: clamp(23px, 6vw, 30px);
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-kpi .inner p,
+  .dashboard-kpi .small-box-sub,
+  .dashboard-kpi-trend {
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-kpi-icon {
+    width: 34px;
+    height: 34px;
+    inset-inline-end: 10px;
+    top: 12px;
+  }
+
+  .dashboard-kpi-icon svg {
+    display: block;
+    width: 19px;
+    height: 19px;
+    max-width: 19px;
+    stroke: currentColor;
+    stroke-width: 1.8;
+  }
+
+  .afzalaheer-chart-stage {
+    overflow: hidden;
+  }
+
+  .afzalaheer-area-svg {
+    display: block;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none;
+    aspect-ratio: 700 / 220;
+  }
+
+  .afzalaheer-chart-legend {
+    gap: 8px 14px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 380px) {
+  .dashboard-welcome {
+    padding: 14px;
+  }
+
+  .dashboard-welcome-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-page-header {
+    padding: 14px;
+  }
+
+  .dashboard-kpi-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-kpi .inner {
+    padding-inline-end: 58px;
+  }
+
+  .dashboard-page-header .page-actions .button {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-kpi,
+  .dashboard-action-pill {
+    transition: none !important;
+  }
+}
