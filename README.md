@@ -99,6 +99,19 @@ The buyer verifies signed release metadata and package SHA-256, checks compatibi
 
 ## Development and tests
 
+For local testing with PHP's built-in server, use the development router so existing
+CSS, JavaScript, image, and font files are served directly while application URLs
+continue through `public/index.php`:
+
+```sh
+APP_ENV=local AAF_LOCAL_INSTALL_MODE=true php -S 127.0.0.1:8081 -t public scripts/dev-router.php
+```
+
+This helper is only for local development. Production deployments should point the
+web-server document root at `public/` and use the appropriate Apache/Nginx front-controller
+configuration.
+
+
 ```sh
 composer dump-autoload
 php tests/run.php
