@@ -181,7 +181,7 @@ $toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[
     <?php if (!empty($canViewAnalytics)): ?>
     <article class="small-box dashboard-kpi kpi-teal">
         <div class="dashboard-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M5.6 5.6 4 4m14.4 1.6L20 4"/></svg></div>
-        <div class="inner"><h3 id="liveOnline"><?= number_format((int) ($analytics['online'] ?? 0)) ?></h3><p>Users Online</p><span class="small-box-sub">Active in the last <?= number_format((int) ($analytics['live_window_seconds'] ?? 300)) ?> seconds</span></div>
+        <div class="inner"><h3 id="liveOnline"><?= number_format((int) ($analytics['online'] ?? 0)) ?></h3><p>Users Online</p><span class="small-box-sub">Public visitors active in the last <?= number_format((int) ($analytics['live_window_seconds'] ?? 300)) ?> seconds</span></div>
         <a class="small-box-footer" href="<?= htmlspecialchars($dashboardHref('/admin/visitors'), ENT_QUOTES, 'UTF-8') ?>">View visitor insights <span aria-hidden="true">→</span></a>
     </article>
     <article class="small-box dashboard-kpi kpi-indigo">
@@ -230,14 +230,14 @@ $toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[
     </header>
     <div class="afzalaheer-box-body">
         <?php if (!empty($dailyTrend)): ?>
-            <p class="muted-copy">Seven-day comparison of public pageviews, unique visitors and SEO tool runs.</p>
+            <p class="muted-copy">Seven-day comparison of public pageviews, unique visitors and SEO tool page visits.</p>
             <div class="afzalaheer-chart-legend" aria-label="Chart legend">
                 <span><i aria-hidden="true"></i> Pageviews</span>
                 <span><i class="unique" aria-hidden="true"></i> Unique visitors</span>
-                <span><i class="tools" aria-hidden="true"></i> SEO tool usage</span>
+                <span><i class="tools" aria-hidden="true"></i> Tool page visits</span>
             </div>
             <div class="afzalaheer-chart-stage">
-                <svg class="afzalaheer-area-svg" viewBox="0 0 <?= $svgW ?> <?= $svgH ?>" role="img" aria-label="Seven-day SVG area chart of daily public pageviews, unique visitors and SEO tool usage">
+                <svg class="afzalaheer-area-svg" viewBox="0 0 <?= $svgW ?> <?= $svgH ?>" role="img" aria-label="Seven-day SVG area chart of daily public pageviews, unique visitors and tool page visits">
                     <defs>
                         <linearGradient id="afzalaheerViewsGrad" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stop-color="#00c0ef" stop-opacity="0.38"/>
@@ -292,7 +292,7 @@ $toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[
                             data-chart-unique="<?= (int) $pt['unique'] ?>"
                             data-chart-tools="<?= (int) $pt['tool_usage'] ?>"
                         >
-                            <title><?= htmlspecialchars($pt['date'] . ': ' . number_format($pt['val']) . ' pageviews, ' . number_format($pt['unique']) . ' unique visitors, ' . number_format($pt['tool_usage']) . ' tool uses', ENT_QUOTES, 'UTF-8') ?></title>
+                            <title><?= htmlspecialchars($pt['date'] . ': ' . number_format($pt['val']) . ' pageviews, ' . number_format($pt['unique']) . ' unique visitors, ' . number_format($pt['tool_usage']) . ' tool page visits', ENT_QUOTES, 'UTF-8') ?></title>
                         </circle>
                         <circle
                             class="afzalaheer-chart-dot"
@@ -309,7 +309,7 @@ $toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[
                             data-chart-unique="<?= (int) $pt['unique'] ?>"
                             data-chart-tools="<?= (int) $pt['tool_usage'] ?>"
                         >
-                            <title><?= htmlspecialchars($pt['date'] . ': ' . number_format($pt['val']) . ' pageviews, ' . number_format($pt['unique']) . ' unique visitors, ' . number_format($pt['tool_usage']) . ' tool uses', ENT_QUOTES, 'UTF-8') ?></title>
+                            <title><?= htmlspecialchars($pt['date'] . ': ' . number_format($pt['val']) . ' pageviews, ' . number_format($pt['unique']) . ' unique visitors, ' . number_format($pt['tool_usage']) . ' tool page visits', ENT_QUOTES, 'UTF-8') ?></title>
                         </circle>
                     <?php endforeach; ?>
                 </svg>
@@ -320,7 +320,7 @@ $toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[
                 <summary>Exact daily traffic totals (UTC)</summary>
                 <div class="table-wrap" style="margin-top:8px">
                     <table>
-                        <thead><tr><th scope="col">Date</th><th scope="col">Pageviews</th><th scope="col">Unique visitors</th><th scope="col">SEO tool usage</th></tr></thead>
+                        <thead><tr><th scope="col">Date</th><th scope="col">Pageviews</th><th scope="col">Unique visitors</th><th scope="col">Tool page visits</th></tr></thead>
                         <tbody>
                         <?php foreach ($dailyTrend as $day): ?>
                             <tr>
@@ -700,7 +700,7 @@ $toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[
       const views = new Intl.NumberFormat().format(Number(el.getAttribute('data-chart-views') || 0));
       const unique = new Intl.NumberFormat().format(Number(el.getAttribute('data-chart-unique') || 0));
       const tools = new Intl.NumberFormat().format(Number(el.getAttribute('data-chart-tools') || 0));
-      tooltip.innerHTML = '<strong>' + date.replace(/[<>&"]/g, '') + '</strong><br>Pageviews: ' + views + '<br>Unique: ' + unique + '<br>Tool usage: ' + tools;
+      tooltip.innerHTML = '<strong>' + date.replace(/[<>&"]/g, '') + '</strong><br>Pageviews: ' + views + '<br>Unique: ' + unique + '<br>Tool page visits: ' + tools;
       const rect = el.getBoundingClientRect();
       const stageRect = stage.getBoundingClientRect();
       const left = Math.min(Math.max(8, rect.left - stageRect.left - 40), Math.max(8, stageRect.width - 150));
