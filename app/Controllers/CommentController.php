@@ -81,9 +81,9 @@ final class CommentController
         }
         if (!in_array($type, ['tool', 'article'], true)
             || $key === '' || strlen($key) > 191
-            || $name === '' || mb_strlen($name) > 80
+            || $name === '' || strlen($name) > 320
             || ($email !== '' && (filter_var($email, FILTER_VALIDATE_EMAIL) === false || strlen($email) > 190))
-            || $body === '' || mb_strlen($body) > 2000) {
+            || $body === '' || strlen($body) > 8000) {
             return (new Response())->status(422)->json(['error' => 'Please provide a valid name and comment (maximum 2,000 characters).']);
         }
 
