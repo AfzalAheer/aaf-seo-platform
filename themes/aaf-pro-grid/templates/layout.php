@@ -61,7 +61,8 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="$csrfToken">
   <meta name="description" content="$descriptionText">
-  <meta name="theme-color" content="#059669">\n  <meta property="og:title" content="$ogTitle">\n  <meta property="og:description" content="$ogDescription">\n  <meta property="og:url" content="$canonicalUrl">\n  <meta property="og:site_name" content="$siteNameText">\n  <meta property="og:type" content="website">\n  <meta name="twitter:card" content="summary">\n  <meta name="twitter:title" content="$ogTitle">\n  <meta name="twitter:description" content="$ogDescription">
+  <meta name="theme-color" content="#059669">
+  <meta property="og:title" content="$ogTitle">\n  <meta property="og:description" content="$ogDescription">\n  <meta property="og:url" content="$canonicalUrl">\n  <meta property="og:site_name" content="$siteNameText">\n  <meta property="og:type" content="website">\n  <meta name="twitter:card" content="summary">\n  <meta name="twitter:title" content="$ogTitle">\n  <meta name="twitter:description" content="$ogDescription">
   <title>$titleText · $siteNameText</title>
   <link rel="canonical" href="$canonicalUrl">
   <link rel="stylesheet" href="/themes/aaf-pro-grid/assets/theme.css">
