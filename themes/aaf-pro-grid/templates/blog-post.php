@@ -29,5 +29,18 @@ $content=<<<'HTML'
 {{AUTHOR_BLOCK}}
 <aside class="ad-zone container" aria-label="Advertisement"><span>Advertisement · Article</span></aside>
 HTML;
+
+$authorAvatar = trim((string) (getenv('AAF_AUTHOR_AVATAR_URL') ?: ''));
+$authorAvatarSafe = ($authorAvatar !== '' && ((str_starts_with($authorAvatar, '/') && !str_starts_with($authorAvatar, '//')) || (filter_var($authorAvatar, FILTER_VALIDATE_URL) !== false && strtolower((string) parse_url($authorAvatar, PHP_URL_SCHEME)) === 'https'))
+    ? htmlspecialchars($authorAvatar, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') : '';
+$authorAvatarMarkup = $authorAvatarSafe !== '' ? '<img class="author-avatar" src="' . $authorAvatarSafe . '" alt="Muhammad Afzal, author" width="104" height="104" loading="lazy" decoding="async">' : '<div class="author-avatar-fallback" role="img" aria-label="Muhammad Afzal author avatar">MA</div>';
+$sharePath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
+$shareBase = rtrim((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), '/');
+if ($shareBase === '') { $shareScheme = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') ? 'https' : 'http'; $shareBase = $shareScheme . '://' . (string) ($_SERVER['HTTP_HOST'] ?? 'localhost'); }
+$shareUrl = rawurlencode($shareBase . $sharePath);
+$shareTitle = rawurlencode('The practical guide to useful on-page SEO');
+$authorBlock = str_replace(['{{AUTHOR_AVATAR}}', '{{SHARE_URL}}', '{{SHARE_TITLE}}'], [$authorAvatarMarkup, $shareUrl, $shareTitle], "<section class=\"article-author-card\" aria-labelledby=\"article-author-heading\">\n  {{AUTHOR_AVATAR}}\n  <p class=\"eyebrow\">About the author</p>\n  <h2 class=\"author-name\" id=\"article-author-heading\">Muhammad Afzal</h2>\n  <p class=\"author-role\">Creator of SeoXTools · AAF Framework</p>\n  <p>Building practical, accessible tools and useful resources for the web.</p>\n  <div class=\"share-toolbar\" aria-label=\"Share this page\">\n    <a href=\"https://www.facebook.com/sharer/sharer.php?u={{SHARE_URL}}\" target=\"_blank\" rel=\"noopener noreferrer\">ⓕ Facebook</a>\n    <a href=\"https://twitter.com/intent/tweet?url={{SHARE_URL}}&amp;text={{SHARE_TITLE}}\" target=\"_blank\" rel=\"noopener noreferrer\">𝕏 Share</a>\n    <a href=\"https://wa.me/?text={{SHARE_TITLE}}%20{{SHARE_URL}}\" target=\"_blank\" rel=\"noopener noreferrer\">◉ WhatsApp</a>\n  </div>\n</section>\n<section class=\"community-panel\" aria-labelledby=\"article-author-heading-community\">\n  <p class=\"eyebrow\">Community</p>\n  <h2 id=\"article-author-heading-community\">Join the conversation</h2>\n  <p>Have a question or a useful perspective? Send feedback to the SeoXTools team.</p>\n  <a class=\"button secondary\" href=\"/contact\">Send feedback</a>\n</section>");
+$content = str_replace('{{AUTHOR_BLOCK}}', $authorBlock, $content);
+
 $schema=['@context' => 'https://schema.org','@type' => 'Article','headline' => 'The practical guide to useful on-page SEO','datePublished' => '2026-12-01','author' => ['@type' => 'Organization','name' => 'AAF Pro Grid'],'publisher' => ['@type' => 'Organization','name' => 'AAF Pro Grid']];
 echo aaf_pro_grid_layout($title??'The practical guide to useful on-page SEO',$content,'A practical on-page SEO process for clear, useful, search-ready pages.', $schema);
