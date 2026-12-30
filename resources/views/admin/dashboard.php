@@ -148,7 +148,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
     </div>
     <div class="page-actions">
         <?php if (!empty($canViewAudit)): ?><a class="button secondary" href="<?= htmlspecialchars($dashboardHref('/admin/audit'), ENT_QUOTES, 'UTF-8') ?>">View audit trail</a><?php endif; ?>
-        <?php if (!empty($canViewBackups)): ?><a class="button" href="<?= htmlspecialchars($dashboardHref('/admin/backups'), ENT_QUOTES, 'UTF-8') ?>">Create backup</a><?php endif; ?>
+        <?php if (!empty($canViewBackups)): ?><a class="button" href="<?= htmlspecialchars($dashboardHref('/admin/backups'), ENT_QUOTES, 'UTF-8') ?>"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 4v6h8V4M8 20v-6h8v6"/></svg><span>Create backup</span></a><?php endif; ?>
     </div>
 </div>
 
