@@ -639,6 +639,102 @@ $renderNavIcon = static function (string $name): string {
         @media (max-width: 560px) {
             .kpi-grid, .country-list, .device-grid, .quick-grid { grid-template-columns: 1fr; }
         }
+        /* Mobile toolbar sizing: keep every icon visible and prevent flex wrapping. */
+        @media (max-width: 600px) {
+            .topbar.site-header {
+                display: flex;
+                flex-wrap: nowrap;
+                align-items: center;
+                min-width: 0;
+                width: 100%;
+                overflow: hidden;
+            }
+            .topbar.site-header > .icon-button {
+                flex: 0 0 38px;
+                width: 38px;
+                min-width: 38px;
+                max-width: 38px;
+                height: 38px;
+                min-height: 38px;
+                padding: 0;
+            }
+            .topbar-actions {
+                display: flex;
+                flex: 0 0 auto;
+                flex-wrap: nowrap;
+                align-items: center;
+                gap: 4px;
+                min-width: 0;
+                margin-inline-start: auto;
+            }
+            .topbar-actions .topbar-btn,
+            .topbar-account-trigger {
+                box-sizing: border-box;
+                display: inline-flex;
+                flex: 0 0 36px;
+                align-items: center;
+                justify-content: center;
+                width: 36px;
+                min-width: 36px;
+                max-width: 36px;
+                height: 36px;
+                min-height: 36px;
+                max-height: 36px;
+                padding: 0;
+                overflow: hidden;
+            }
+            .topbar-btn > svg,
+            .icon-button > svg {
+                display: block !important;
+                box-sizing: content-box;
+                flex: 0 0 16px !important;
+                width: 16px !important;
+                min-width: 16px !important;
+                max-width: 16px !important;
+                height: 16px !important;
+                min-height: 16px !important;
+                max-height: 16px !important;
+                fill: none !important;
+                stroke: currentColor !important;
+                stroke-width: 2 !important;
+                stroke-linecap: round !important;
+                stroke-linejoin: round !important;
+                vector-effect: non-scaling-stroke;
+                overflow: visible;
+            }
+            .topbar-btn > svg *,
+            .icon-button > svg * {
+                fill: none !important;
+                stroke: currentColor !important;
+                stroke-width: 2 !important;
+                vector-effect: non-scaling-stroke;
+            }
+            .topbar-actions .quick-label,
+            .topbar-account-name,
+            .topbar-account-chevron {
+                display: none !important;
+            }
+            .topbar-account-avatar {
+                display: block;
+                flex: 0 0 28px;
+                width: 28px;
+                min-width: 28px;
+                max-width: 28px;
+                height: 28px;
+                min-height: 28px;
+                max-height: 28px;
+            }
+        }
+        @media (max-width: 360px) {
+            .topbar.site-header { padding-inline: 6px; gap: 5px; }
+            .topbar-actions { gap: 3px; }
+            .topbar-actions #rtlToggle { font-size: 0; }
+            .topbar-actions #rtlToggle::after {
+                content: "↔";
+                font-size: 16px;
+                line-height: 1;
+            }
+        }
     </style>
     <link rel="stylesheet" href="<?= htmlspecialchars($layoutBasePath . '/assets/admin/admin-dashboard.css', ENT_QUOTES, 'UTF-8') ?>">
 </head>
