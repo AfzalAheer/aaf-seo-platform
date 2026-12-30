@@ -399,6 +399,14 @@ $router->get('/sitemap-index.xml', static function (): Response {
     );
     return (new Response())->header('Content-Type', 'application/xml; charset=utf-8')->body((new SitemapGenerator())->index([$base . '/sitemap.xml']));
 });
+$router->get('/blog/on-page-seo-guide', static function () use ($basePath, $container, $security): Response {
+    $pdo = $container->get(\\AAF\\Database\\Connection::class)->getPdo();
+    $communityMarkup = (new CommentController($pdo, $security, new \\AAF\\Security\\RateLimiter($basePath . '/storage/rate-limits')))->renderSection('article', 'on-page-seo-guide');
+    ob_start();
+    $title = 'The practical guide to useful on-page SEO';
+    include $basePath . '/themes/aaf-default/templates/blog-post.php';
+    return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
+});
 $router->get('/blog', static fn(): Response => (new BlogController())->index(Request::fromGlobals()));
 $router->get('/blog-post', static fn(): Response => (new BlogController())->post(Request::fromGlobals()));
 $router->get('/blog-related', static fn(): Response => (new BlogController())->related(Request::fromGlobals()));
