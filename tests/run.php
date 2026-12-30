@@ -2716,7 +2716,7 @@ $check(
 $check(
     'Admin dashboard uses the external theme-aware stylesheet with subfolder-safe URL and CSP-compatible self hosting',
     str_contains($adminLayoutSource, "admin-dashboard.css")
-        && str_contains($adminLayoutSource, "\$layoutBasePath . '/assets/admin/admin-dashboard.css'")
+        && preg_match('~\\$layoutBasePath\\s*\\.\\s*\'/assets/admin/admin-dashboard\\.css(?:\\?[^\']*)?\'~', $adminLayoutSource) === 1
         && !str_contains($dashboardViewSource, '<style nonce=')
         && is_file($root . '/public/assets/admin/admin-dashboard.css')
         && str_contains((string) file_get_contents($root . '/public/assets/admin/admin-dashboard.css'), '[data-theme="dark"]')
