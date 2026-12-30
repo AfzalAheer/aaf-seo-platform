@@ -284,3 +284,37 @@ One preferred URL for syndicated or duplicate content</td>
     </div>
 
 </section>
+
+
+<section class="panel" id="community-comments" style="margin-top:1rem">
+ <header class="panel-header"><h2>Community comments</h2><p>New comments remain pending until approved.</p></header>
+ <?php if (empty($comments)): ?>
+  <p>No community comments have been submitted.</p>
+ <?php else: ?>
+  <div class="table-wrap"><table><thead><tr><th>Visitor</th><th>Page</th><th>Comment</th><th>Status</th><th>Moderation</th></tr></thead><tbody>
+  <?php foreach ($comments as $comment): ?>
+   <tr>
+    <td><strong><?= htmlspecialchars((string)$comment['author_name'],ENT_QUOTES,'UTF-8') ?></strong><br><small><?= htmlspecialchars((string)($comment['author_email']??''),ENT_QUOTES,'UTF-8') ?></small><br><small><?= htmlspecialchars((string)$comment['created_at'],ENT_QUOTES,'UTF-8') ?></small></td>
+    <td><?= htmlspecialchars((string)$comment['content_type'],ENT_QUOTES,'UTF-8') ?><br><?= htmlspecialchars((string)$comment['content_key'],ENT_QUOTES,'UTF-8') ?></td>
+    <td><?= nl2br(htmlspecialchars((string)$comment['body'],ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8'),false) ?></td>
+    <td><strong><?= htmlspecialchars((string)$comment['status'],ENT_QUOTES,'UTF-8') ?></strong></td>
+    <td>
+     <form method="post" action="/admin/blog/comment/status" class="inline">
+      <input type="hidden" name="_csrf" value="<?= htmlspecialchars($token,ENT_QUOTES,'UTF-8') ?>">
+      <input type="hidden" name="id" value="<?= (int)$comment['id'] ?>">
+      <select name="status" aria-label="Comment status">
+       <option value="pending" <?= $comment['status']==='pending'?'selected':'' ?>>Pending</option>
+       <option value="approved" <?= $comment['status']==='approved'?'selected':'' ?>>Approve</option>
+       <option value="rejected" <?= $comment['status']==='rejected'?'selected':'' ?>>Reject</option>
+      </select><button type="submit">Save</button>
+     </form>
+     <form method="post" action="/admin/blog/comment/delete" class="inline" onsubmit="return confirm('Delete this comment?')">
+      <input type="hidden" name="_csrf" value="<?= htmlspecialchars($token,ENT_QUOTES,'UTF-8') ?>">
+      <input type="hidden" name="id" value="<?= (int)$comment['id'] ?>"><button class="secondary" type="submit">Delete</button>
+     </form>
+    </td>
+   </tr>
+  <?php endforeach; ?>
+  </tbody></table></div>
+ <?php endif; ?>
+</section>
