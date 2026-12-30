@@ -168,6 +168,11 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
 <?php if (!empty($canViewAnalytics) || !empty($canViewUsers)): ?>
 <section class="afzalaheer-kpi-grid dashboard-kpi-grid" id="live-stats" aria-label="Key website metrics">
     <?php if (!empty($canViewAnalytics)): ?>
+    <article class="small-box dashboard-kpi kpi-teal">
+        <div class="dashboard-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M5.6 5.6 4 4m14.4 1.6L20 4"/></svg></div>
+        <div class="inner"><h3 id="liveOnline"><?= number_format((int) ($analytics['online'] ?? 0)) ?></h3><p>Users Online</p><span class="small-box-sub">Active in the last <?= number_format((int) ($analytics['live_window_seconds'] ?? 300)) ?> seconds</span></div>
+        <a class="small-box-footer" href="<?= htmlspecialchars($dashboardHref('/admin/visitors'), ENT_QUOTES, 'UTF-8') ?>">View visitor insights <span aria-hidden="true">→</span></a>
+    </article>
     <article class="small-box dashboard-kpi kpi-indigo">
         <div class="dashboard-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 3 3 6-7"/></svg></div>
         <div class="inner"><h3 id="livePageviews"><?= number_format((int) ($analytics['pageviews_today'] ?? 0)) ?></h3><p>Today Pageviews</p><span class="small-box-sub">Public pages · UTC day</span><span class="dashboard-kpi-trend <?= $dashboardTrendClass((int)($analytics['pageviews_today'] ?? 0), (int)($dashboardYesterday['pageviews'] ?? 0)) ?>"><?= htmlspecialchars($dashboardTrendLabel((int)($analytics['pageviews_today'] ?? 0), (int)($dashboardYesterday['pageviews'] ?? 0)), ENT_QUOTES, 'UTF-8') ?></span></div>
@@ -182,14 +187,14 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
     <?php if (!empty($canViewTools)): ?>
     <article class="small-box dashboard-kpi kpi-emerald">
         <div class="dashboard-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg></div>
-        <div class="inner"><h3><?= number_format((int) ($kpis['active_tools'] ?? 0)) ?></h3><p>Active Tools</p><span class="small-box-sub"><?= number_format((int) ($kpis['tools'] ?? 0)) ?> built-in &amp; add-on tools registered</span></div>
+        <div class="inner"><h3><?= number_format((int) ($kpis['active_tools'] ?? 0)) ?></h3><p>Total Active Tools</p><span class="small-box-sub"><?= number_format((int) ($kpis['tools'] ?? 0)) ?> built-in &amp; add-on tools registered</span></div>
         <a class="small-box-footer" href="<?= htmlspecialchars($dashboardHref('/admin/tools'), ENT_QUOTES, 'UTF-8') ?>">Manage tools <span aria-hidden="true">→</span></a>
     </article>
     <?php endif; ?>
     <?php if (!empty($canViewUsers)): ?>
     <article class="small-box dashboard-kpi kpi-sky">
         <div class="dashboard-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-        <div class="inner"><h3><?= number_format((int) ($kpis['users'] ?? 0)) ?></h3><p>Registered Users</p><span class="small-box-sub"><?= number_format((int) ($kpis['new_users_today'] ?? 0)) ?> new today</span></div>
+        <div class="inner"><h3><?= number_format((int) ($kpis['new_users_today'] ?? 0)) ?></h3><p>Today New Users</p><span class="small-box-sub">New registrations · UTC day</span></div>
         <a class="small-box-footer" href="<?= htmlspecialchars($dashboardHref('/admin/users'), ENT_QUOTES, 'UTF-8') ?>">Manage users <span aria-hidden="true">→</span></a>
     </article>
     <?php endif; ?>
