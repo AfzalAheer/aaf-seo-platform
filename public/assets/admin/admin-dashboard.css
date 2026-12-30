@@ -631,3 +631,5 @@ body { background:var(--bg); color:var(--text); }
 @media (max-width:380px) {
   .dashboard-kpi-grid { grid-template-columns:minmax(0,1fr); }
 }
+
+.afzalaheer-chart-legend span:nth-child(3) i { background:#8b5cf6; }
