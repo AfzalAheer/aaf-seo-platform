@@ -936,3 +936,31 @@ body { background:var(--bg); color:var(--text); }
   .dashboard-page-header .page-actions .button { flex-basis: 100%; }
 }
 
+/* Keep dashboard shortcuts anchored in the header's top-right action area. */
+.dashboard-page-header .page-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-inline-start: auto;
+}
+.dashboard-page-header .page-actions .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+}
+.dashboard-page-header .page-actions .button svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+}
+@media (max-width: 700px) {
+    .dashboard-page-header .page-actions {
+        width: 100%;
+        margin-inline-start: 0;
+        justify-content: flex-start;
+    }
+}
