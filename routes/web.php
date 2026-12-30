@@ -10,12 +10,13 @@ use App\Controllers\Blog\BlogController;
 use App\Controllers\Auth\AuthController;
 use App\Controllers\Auth\UserAccountController;
 use App\Controllers\SearchController;
+use App\Controllers\CommentController;
 use App\Services\AdManagerService;
 use App\Services\SitemapGenerator;
 
 $router->post('/comments/submit', static function (Request $request) use ($container, $basePath, $security): Response {
-    $pdo = $container->get(\\AAF\\Database\\Connection::class)->getPdo();
-    $limiter = new \\AAF\\Security\\RateLimiter($basePath . '/storage/rate-limits');
+    $pdo = $container->get(\AAF\Database\\Connection::class)->getPdo();
+    $limiter = new \AAF\Security\\RateLimiter($basePath . '/storage/rate-limits');
     return (new CommentController($pdo, $security, $limiter))->submit($request);
 });
 
