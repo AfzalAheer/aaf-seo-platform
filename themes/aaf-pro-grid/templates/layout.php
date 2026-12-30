@@ -30,6 +30,13 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
     $siteNameText = htmlspecialchars($siteName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $ogTitle = $titleText;
     $ogDescription = $descriptionText;
+    $orgSchema = json_encode([
+        '@context' => 'https://schema.org',
+        '@type' => 'Organization',
+        'name' => $siteName,
+        'url' => rtrim($appUrl, '/') . '/',
+        'logo' => rtrim($appUrl, '/') . '/themes/aaf-pro-grid/assets/logo.svg',
+    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
     $maintenanceNoticeMarkup = '';
     if (($GLOBALS['AAF_MAINTENANCE_MODE_ADMIN_NOTICE'] ?? false) === true) {
         $maintenanceNonce = htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -58,7 +65,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
   <title>$titleText · $siteNameText</title>
   <link rel="canonical" href="$canonicalUrl">
   <link rel="stylesheet" href="/themes/aaf-pro-grid/assets/theme.css">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"SeoXTools","url":"$appUrl/","logo":"$appUrl/themes/aaf-pro-grid/assets/logo.svg"}</script>
+  <script type="application/ld+json">$orgSchema</script>
   $schemaJson
   <script src="/themes/aaf-pro-grid/assets/theme.js" defer></script>
 </head>
