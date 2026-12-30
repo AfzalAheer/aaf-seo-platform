@@ -912,10 +912,12 @@ const { chromium } = require('playwright');
       record(await row.locator('a[href*="/admin/tools/edit"]').count() === 1, 'Tool edit/save did not persist updated name and slug.');
       record((await row.textContent().catch(() => '')).includes('/tools/word-counter-ci-check'), 'Updated public slug is not shown.');
 
-      // Re-open the record from the database and verify the sanitizer's persisted output.
-      await row.locator('a[href*="/admin/tools/edit"]').click();
-      await page.waitForURL('**/admin/tools/edit?id=*', { timeout: 15000 });
-      await page.waitForLoadState('networkidle');
+      // Re-open the same database record through its previously verified edit
+      // URL. This avoids depending on a table action link after a server-side
+      // filter redirect, while still performing a fresh GET from the database.
+      const persistedEditResponse = await page.goto(toolEditUrl, { waitUntil: 'networkidle' });
+      record(!!persistedEditResponse && persistedEditResponse.status() === 200,
+        'Could not reopen the saved tool record from its edit URL.');
       await page.waitForFunction(() => {
         const editor = document.querySelector('[data-rich-editor]');
         return !!(editor && editor.dataset.editorReady === '1');
