@@ -14,7 +14,7 @@ const { chromium } = require('playwright');
   const check = (ok, message) => { if (!ok) failures.push(message); };
 
   try {
-    const context = await browser.newContext();
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     await page.addInitScript(() => {
       window.__aafCspViolations = [];
@@ -50,9 +50,22 @@ const { chromium } = require('playwright');
       'A sidebar link escaped the deployment prefix: ' + JSON.stringify(links));
 
     check(await page.locator('html').getAttribute('data-theme') === 'light', 'Light theme did not initialize.');
+    check(await page.locator('#live-stats .dashboard-kpi').count() === 5, 'Dashboard must render all five KPI cards for the full-access CI administrator.');
+    check(await page.locator('.afzalaheer-chart-legend .tools').count() === 1, 'Dashboard tool-usage chart legend is missing.');
+    check(await page.locator('.afzalaheer-area-svg [fill="url(#afzalaheerToolsGrad)"]').count() === 1, 'Dashboard tool-usage area series is missing.');
     await page.locator('#themeToggle').click();
     check(await page.locator('html').getAttribute('data-theme') === 'dark', 'Dark theme toggle failed.');
     await page.locator('#themeToggle').click();
+    await page.locator('#rtlToggle').click();
+    check(await page.locator('html').getAttribute('dir') === 'rtl', 'RTL direction toggle failed.');
+    await page.locator('#rtlToggle').click();
+    check(await page.locator('html').getAttribute('dir') === 'ltr', 'LTR direction restore failed.');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('#sidebarToggle').click();
+    check(await page.locator('#sidebar').evaluate(node => node.classList.contains('mobile-open')), 'Mobile navigation drawer did not open.');
+    await page.locator('#mobileOverlay').click({ position: { x: 10, y: 10 } });
+    check(!(await page.locator('#sidebar').evaluate(node => node.classList.contains('mobile-open'))), 'Mobile navigation drawer did not close.');
+    await page.setViewportSize({ width: 1440, height: 900 });
 
     const analytics = await page.evaluate(async endpoint => {
       const response = await fetch(endpoint, {
