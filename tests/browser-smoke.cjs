@@ -386,10 +386,10 @@ const { chromium } = require('playwright');
       // The dashboard must show the real sign-in event written by AuthController.
       const dashboardResponse = await page.goto(baseURL + '/admin', { waitUntil: 'networkidle' });
       record(!!dashboardResponse && dashboardResponse.status() === 200, 'Super Admin could not open the Admin Dashboard.');
-      record(await page.locator('.dashboard-welcome').isVisible()
-        && await page.getByRole('heading', { name: 'Welcome Back, Admin' }).isVisible()
-        && await page.locator('.dashboard-welcome-actions a').count() >= 2,
-        'Premium dashboard welcome strip or quick actions are missing.');
+      record(await page.locator('.dashboard-welcome').count() === 0
+        && await page.locator('.dashboard-system-status').isVisible()
+        && await page.getByRole('heading', { name: 'Dashboard', exact: true }).isVisible(),
+        'Dashboard should use the single reference-style page header without a duplicate welcome hero.');
       record(await page.locator('.dashboard-kpi-grid .dashboard-kpi').count() === 4
         && await page.locator('.dashboard-kpi-grid').innerText().then(text =>
           ['Today Pageviews', 'Unique Visitors', 'Active Tools', 'Registered Users'].every(label => text.includes(label))),
@@ -456,6 +456,10 @@ const { chromium } = require('playwright');
               welcome: rect('.dashboard-welcome'),
               pageHeader: rect('.dashboard-page-header'),
               kpiGrid: rect('.dashboard-kpi-grid'),
+              kpiColumns: (() => {
+                const grid = document.querySelector('.dashboard-kpi-grid');
+                return grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').length : 0;
+              })(),
               kpiCards: [...document.querySelectorAll('.dashboard-kpi')].map(el => {
                 const r = el.getBoundingClientRect();
                 return { left:r.left, right:r.right, width:r.width };
@@ -480,7 +484,7 @@ const { chromium } = require('playwright');
               + width + 'px (' + direction + '): ' + mobileLayout.toolbarGap + 'px.');
           record(mobileLayout.pseudoHidden,
             'Dashboard decorative pseudo-elements remain active on mobile at ' + width + 'px (' + direction + ').');
-          record(mobileLayout.kpiCards.length === 4
+          record(mobileLayout.kpiColumns === 1 && mobileLayout.kpiCards.length === 4
             && mobileLayout.kpiCards.every(card => card.left >= -1 && card.right <= width + 1 && card.width > 0),
             'Dashboard KPI cards do not fit the viewport at ' + width + 'px (' + direction + '): ' + JSON.stringify(mobileLayout.kpiCards));
           if (mobileLayout.chart) {
