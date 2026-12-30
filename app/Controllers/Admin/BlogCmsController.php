@@ -14,7 +14,7 @@ final class BlogCmsController extends AdminControllerBase {
   *
   * @return mixed
   */
- public function index(Request $request):Response{$posts=[];$categories=[];$tags=[];try{$posts=$this->pdo->query('SELECT p.*,u.name author_name,c.name category_name FROM posts p LEFT JOIN users u ON u.id=p.author_id LEFT JOIN blog_categories c ON c.id=p.category_id ORDER BY p.created_at DESC')->fetchAll();$categories=$this->pdo->query('SELECT * FROM blog_categories ORDER BY name')->fetchAll();$tags=$this->pdo->query('SELECT * FROM blog_tags ORDER BY name')->fetchAll();$comments=$this->pdo->query('SELECT * FROM public_comments ORDER BY created_at DESC LIMIT 200')->fetchAll();}catch(\Throwable){}
+ public function index(Request $request):Response{$posts=[];$categories=[];$tags=[];$comments=[];try{$posts=$this->pdo->query('SELECT p.*,u.name author_name,c.name category_name FROM posts p LEFT JOIN users u ON u.id=p.author_id LEFT JOIN blog_categories c ON c.id=p.category_id ORDER BY p.created_at DESC')->fetchAll();$categories=$this->pdo->query('SELECT * FROM blog_categories ORDER BY name')->fetchAll();$tags=$this->pdo->query('SELECT * FROM blog_tags ORDER BY name')->fetchAll();$comments=$this->pdo->query('SELECT * FROM public_comments ORDER BY created_at DESC LIMIT 200')->fetchAll();}catch(\Throwable){}
  $token=$this->security?->csrfToken()??'';$edit=null;$editId=(int)$request->query('edit',0);foreach($posts as$p){if((int)$p['id']===$editId)$edit=$p;}ob_start();include dirname(__DIR__,3).'/resources/views/admin/blog.php';return$this->html('Blog CMS','blog',(string)ob_get_clean());}
  /**
   * Execute the postSave operation.
