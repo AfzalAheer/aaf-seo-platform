@@ -230,7 +230,7 @@ $router->get('/tools', static function () use ($basePath): Response {
     include $basePath . '/themes/aaf-default/templates/home.php';
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
-$router->get('/tools/{slug}', static function (Request $request) use ($basePath, $container): Response {
+$router->get('/tools/{slug}', static function (Request $request) use ($basePath, $container, $security): Response {
     $slug = trim((string) basename($request->path()));
     if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) {
         return (new Response())->status(404)->header('Content-Type', 'text/html; charset=utf-8')->body('Tool not found');
