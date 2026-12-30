@@ -2768,14 +2768,14 @@ $check(
         && !str_contains($adminLayoutSource, "'href' => '/admin/database-editor'")
 );
 $check(
-    'Dashboard welcome strip and four primary KPI cards use real permission-gated values',
+    'Dashboard welcome strip and five primary KPI cards use real permission-gated values',
     str_contains($dashboardViewSource, 'Welcome Back, Admin')
         && str_contains($dashboardViewSource, 'dashboard-welcome-actions')
-        && str_contains($dashboardViewSource, 'Today Pageviews')
-        && str_contains($dashboardViewSource, 'Unique Visitors')
-        && str_contains($dashboardViewSource, 'Total Active Tools')
-        && str_contains($dashboardViewSource, 'Today New Users')
         && str_contains($dashboardViewSource, 'Users Online')
+        && str_contains($dashboardViewSource, 'Today Pageviews')
+        && str_contains($dashboardViewSource, 'Today Unique Visitors')
+        && str_contains($dashboardViewSource, 'Today New Users')
+        && str_contains($dashboardViewSource, 'Active Tools')
         && str_contains($dashboardViewSource, 'Cache Status')
         && str_contains($dashboardViewSource, 'Scheduler Heartbeat')
         && str_contains((string) file_get_contents($root . '/app/Controllers/Admin/AdminController.php'), 'scheduler_runs')
