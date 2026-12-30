@@ -229,13 +229,14 @@ $toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[
     </header>
     <div class="afzalaheer-box-body">
         <?php if (!empty($dailyTrend)): ?>
-            <p class="muted-copy">Seven-day comparison of daily public pageviews and unique visitors.</p>
+            <p class="muted-copy">Seven-day comparison of public pageviews, unique visitors and SEO tool runs.</p>
             <div class="afzalaheer-chart-legend" aria-label="Chart legend">
                 <span><i aria-hidden="true"></i> Pageviews</span>
                 <span><i class="unique" aria-hidden="true"></i> Unique visitors</span>
+                <span><i class="tools" aria-hidden="true"></i> SEO tool usage</span>
             </div>
             <div class="afzalaheer-chart-stage">
-                <svg class="afzalaheer-area-svg" viewBox="0 0 <?= $svgW ?> <?= $svgH ?>" role="img" aria-label="Seven-day SVG area chart of daily public pageviews and unique visitors">
+                <svg class="afzalaheer-area-svg" viewBox="0 0 <?= $svgW ?> <?= $svgH ?>" role="img" aria-label="Seven-day SVG area chart of daily public pageviews, unique visitors and SEO tool usage">
                     <defs>
                         <linearGradient id="afzalaheerViewsGrad" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stop-color="#00c0ef" stop-opacity="0.38"/>
@@ -244,6 +245,10 @@ $toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[
                         <linearGradient id="afzalaheerUniqueGrad" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stop-color="#00a65a" stop-opacity="0.32"/>
                             <stop offset="100%" stop-color="#00a65a" stop-opacity="0.03"/>
+                        </linearGradient>
+                        <linearGradient id="afzalaheerToolsGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.28"/>
+                            <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.02"/>
                         </linearGradient>
                     </defs>
                     <?php for ($g = 0; $g <= 4; $g++): ?>
@@ -263,6 +268,10 @@ $toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[
                         <path d="<?= htmlspecialchars($uniqueAreaPath, ENT_QUOTES, 'UTF-8') ?>" fill="url(#afzalaheerUniqueGrad)"/>
                         <path d="<?= htmlspecialchars($uniqueLinePath, ENT_QUOTES, 'UTF-8') ?>" fill="none" stroke="#00a65a" stroke-width="2.5" stroke-linecap="round"/>
                     <?php endif; ?>
+                    <?php if ($toolsAreaPath !== ''): ?>
+                        <path d="<?= htmlspecialchars($toolsAreaPath, ENT_QUOTES, 'UTF-8') ?>" fill="url(#afzalaheerToolsGrad)"/>
+                        <path d="<?= htmlspecialchars($toolsLinePath, ENT_QUOTES, 'UTF-8') ?>" fill="none" stroke="#8b5cf6" stroke-width="2.5" stroke-linecap="round"/>
+                    <?php endif; ?>
 
                     <?php foreach ($chartPointsViews as $idx => $pt): ?>
                         <?php $ptU = $chartPointsUnique[$idx]; ?>
@@ -279,8 +288,9 @@ $toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[
                             data-chart-date="<?= htmlspecialchars($pt['date'], ENT_QUOTES, 'UTF-8') ?>"
                             data-chart-views="<?= (int) $pt['val'] ?>"
                             data-chart-unique="<?= (int) $pt['unique'] ?>"
+                            data-chart-tools="<?= (int) $pt['tool_usage'] ?>"
                         >
-                            <title><?= htmlspecialchars($pt['date'] . ': ' . number_format($pt['val']) . ' pageviews, ' . number_format($pt['unique']) . ' unique visitors', ENT_QUOTES, 'UTF-8') ?></title>
+                            <title><?= htmlspecialchars($pt['date'] . ': ' . number_format($pt['val']) . ' pageviews, ' . number_format($pt['unique']) . ' unique visitors, ' . number_format($pt['tool_usage']) . ' tool uses', ENT_QUOTES, 'UTF-8') ?></title>
                         </circle>
                         <circle
                             class="afzalaheer-chart-dot"
@@ -294,6 +304,7 @@ $toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[
                             data-chart-date="<?= htmlspecialchars($pt['date'], ENT_QUOTES, 'UTF-8') ?>"
                             data-chart-views="<?= (int) $pt['val'] ?>"
                             data-chart-unique="<?= (int) $pt['unique'] ?>"
+                            data-chart-tools="<?= (int) $pt['tool_usage'] ?>"
                         >
                             <title><?= htmlspecialchars($pt['date'] . ': ' . number_format($pt['val']) . ' pageviews, ' . number_format($pt['unique']) . ' unique visitors', ENT_QUOTES, 'UTF-8') ?></title>
                         </circle>
@@ -306,13 +317,14 @@ $toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[
                 <summary>Exact daily traffic totals (UTC)</summary>
                 <div class="table-wrap" style="margin-top:8px">
                     <table>
-                        <thead><tr><th scope="col">Date</th><th scope="col">Pageviews</th><th scope="col">Unique visitors</th></tr></thead>
+                        <thead><tr><th scope="col">Date</th><th scope="col">Pageviews</th><th scope="col">Unique visitors</th><th scope="col">SEO tool usage</th></tr></thead>
                         <tbody>
                         <?php foreach ($dailyTrend as $day): ?>
                             <tr>
                                 <th scope="row" style="background:transparent;border-bottom:1px solid var(--border-light, var(--border))"><?= htmlspecialchars((string) ($day['date'] ?? ''), ENT_QUOTES, 'UTF-8') ?></th>
                                 <td><?= number_format(max(0, (int) ($day['pageviews'] ?? 0))) ?></td>
                                 <td><?= number_format(max(0, (int) ($day['unique_visitors'] ?? 0))) ?></td>
+                                <td><?= number_format(max(0, (int) ($day['tool_usage'] ?? 0))) ?></td>
                             </tr>
                         <?php endforeach; ?>
                         </tbody>
@@ -684,7 +696,8 @@ $toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[
       const date = el.getAttribute('data-chart-date') || '';
       const views = new Intl.NumberFormat().format(Number(el.getAttribute('data-chart-views') || 0));
       const unique = new Intl.NumberFormat().format(Number(el.getAttribute('data-chart-unique') || 0));
-      tooltip.innerHTML = '<strong>' + date.replace(/[<>&"]/g, '') + '</strong><br>Pageviews: ' + views + '<br>Unique: ' + unique;
+      const tools = new Intl.NumberFormat().format(Number(el.getAttribute('data-chart-tools') || 0));
+      tooltip.innerHTML = '<strong>' + date.replace(/[<>&"]/g, '') + '</strong><br>Pageviews: ' + views + '<br>Unique: ' + unique + '<br>Tool usage: ' + tools;
       const rect = el.getBoundingClientRect();
       const stageRect = stage.getBoundingClientRect();
       const left = Math.min(Math.max(8, rect.left - stageRect.left - 40), Math.max(8, stageRect.width - 150));
@@ -767,11 +780,12 @@ $toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[
       return;
     }
     const quote = value => '"' + String(value ?? '').replace(/"/g, '""') + '"';
-    const rows = [['Date (UTC)', 'Pageviews', 'Unique visitors']];
+    const rows = [['Date (UTC)', 'Pageviews', 'Unique visitors', 'SEO tool usage']];
     points.forEach(point => rows.push([
       point.getAttribute('data-chart-date') || '',
       Number(point.getAttribute('data-chart-views') || 0),
-      Number(point.getAttribute('data-chart-unique') || 0)
+      Number(point.getAttribute('data-chart-unique') || 0),
+      Number(point.getAttribute('data-chart-tools') || 0)
     ]));
     const csv = '\uFEFF' + rows.map(row => row.map(quote).join(',')).join('\r\n');
     const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
