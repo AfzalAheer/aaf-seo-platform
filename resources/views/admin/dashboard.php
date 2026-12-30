@@ -184,6 +184,8 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
 <?php endif; ?>
 
 <?php if (!empty($canViewAnalytics)): ?>
+<div class="dashboard-main-layout">
+    <div class="dashboard-main-primary">
 <section class="afzalaheer-box box-info" id="analytics">
     <header class="afzalaheer-box-header">
         <div class="afzalaheer-box-title">
@@ -304,7 +306,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
 <section class="afzalaheer-box"><div class="afzalaheer-box-body"><p class="empty-state">Analytics details are not available to your administrator role.</p></div></section>
 <?php endif; ?>
 
-<section class="grid-2">
+<section class="dashboard-panel-stack">
     <?php if (!empty($canViewAnalytics)): ?>
     <article class="afzalaheer-box box-success" id="recent-access">
         <header class="afzalaheer-box-header">
@@ -405,7 +407,9 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         </div>
     </section>
     <?php endif; ?>
-<section class="grid-2">
+    </div>
+    <aside class="dashboard-main-secondary">
+<section class="dashboard-panel-stack">
     <?php if (!empty($canViewDiagnostics)): ?>
     <article class="afzalaheer-box box-danger">
         <header class="afzalaheer-box-header">
@@ -508,6 +512,8 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         </div>
     </article>
 </section>
+    </aside>
+</div>
 
 <section class="grid-2">
     <?php if (!empty($canViewAudit)): ?>
