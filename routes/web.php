@@ -15,9 +15,16 @@ use App\Services\AdManagerService;
 use App\Services\SitemapGenerator;
 
 $router->post('/comments/submit', static function (Request $request) use ($container, $basePath, $security): Response {
-    $pdo = $container->get(\AAF\Database\\Connection::class)->getPdo();
-    $limiter = new \AAF\Security\\RateLimiter($basePath . '/storage/rate-limits');
+    $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+    $limiter = new \AAF\Security\RateLimiter($basePath . '/storage/rate-limits');
     return (new CommentController($pdo, $security, $limiter))->submit($request);
+});
+
+$router->get('/themes/aaf-default/assets/images/author-muhammad-afzal.svg', static function () use ($basePath): Response {
+    return (new Response())->header('Content-Type', 'image/svg+xml; charset=utf-8')->header('Cache-Control', 'public, max-age=86400')->body((string) file_get_contents($basePath . '/themes/aaf-default/assets/images/author-muhammad-afzal.svg'));
+});
+$router->get('/themes/aaf-pro-grid/assets/images/author-muhammad-afzal.svg', static function () use ($basePath): Response {
+    return (new Response())->header('Content-Type', 'image/svg+xml; charset=utf-8')->header('Cache-Control', 'public, max-age=86400')->body((string) file_get_contents($basePath . '/themes/aaf-pro-grid/assets/images/author-muhammad-afzal.svg'));
 });
 
 $router->get('/assets/app.css', static function () use ($basePath): Response {
@@ -277,7 +284,7 @@ $router->get('/tools/{slug}', static function (Request $request) use ($basePath,
         );
         $relatedStatement->execute([(int) ($toolRecord['category_id'] ?? 0), $slug]);
         $relatedTools = $relatedStatement->fetchAll(PDO::FETCH_ASSOC);
-        $communityMarkup = (new CommentController($pdo, $security, new \\AAF\\Security\\RateLimiter($basePath . '/storage/rate-limits')))->renderSection('tool', $slug);
+        $communityMarkup = (new CommentController($pdo, $security, new \AAF\Security\RateLimiter($basePath . '/storage/rate-limits')))->renderSection('tool', $slug);
         $toolSlug = $slug;
         $title = trim((string) ($toolRecord['meta_title'] ?: $toolRecord['name']));
         ob_start();
@@ -401,8 +408,8 @@ $router->get('/sitemap-index.xml', static function (): Response {
     return (new Response())->header('Content-Type', 'application/xml; charset=utf-8')->body((new SitemapGenerator())->index([$base . '/sitemap.xml']));
 });
 $router->get('/blog/on-page-seo-guide', static function () use ($basePath, $container, $security): Response {
-    $pdo = $container->get(\\AAF\\Database\\Connection::class)->getPdo();
-    $communityMarkup = (new CommentController($pdo, $security, new \\AAF\\Security\\RateLimiter($basePath . '/storage/rate-limits')))->renderSection('article', 'on-page-seo-guide');
+    $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+    $communityMarkup = (new CommentController($pdo, $security, new \AAF\Security\RateLimiter($basePath . '/storage/rate-limits')))->renderSection('article', 'on-page-seo-guide');
     ob_start();
     $title = 'The practical guide to useful on-page SEO';
     include $basePath . '/themes/aaf-default/templates/blog-post.php';
