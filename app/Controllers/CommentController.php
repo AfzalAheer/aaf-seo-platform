@@ -46,6 +46,10 @@ final class CommentController
         }
 
         $returnTo = $escape((string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/'));
+        $appUrl = (string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? ''));
+        $appBasePath = parse_url($appUrl, PHP_URL_PATH);
+        $formAction = rtrim(is_string($appBasePath) ? $appBasePath : '', '/') . '/comments/submit';
+        $formAction = $escape($formAction);
         $typeValue = $escape($type);
         $keyValue = $escape($key);
 
@@ -53,7 +57,7 @@ final class CommentController
             . '<p class="eyebrow">Community</p><h2 id="community-heading">Community comments</h2>'
             . '<p class="community-note">Comments are reviewed before they appear publicly. Please keep your contribution relevant and respectful.</p>'
             . '<div class="community-comments" aria-live="polite">' . $items . '</div>'
-            . '<form class="community-form" method="post" action="/comments/submit">'
+            . '<form class="community-form" method="post" action="' . $formAction . '">'
             . '<input type="hidden" name="_csrf" value="' . $csrf . '"><input type="hidden" name="content_type" value="' . $typeValue . '">'
             . '<input type="hidden" name="content_key" value="' . $keyValue . '"><input type="hidden" name="return_to" value="' . $returnTo . '">'
             . '<label>Your name<input name="author_name" maxlength="80" autocomplete="name" required></label>'
