@@ -498,6 +498,15 @@ $renderNavIcon = static function (string $name): string {
             gap: 6px;
         }
         .topbar-btn:hover { background: rgba(255, 255, 255, 0.24); }
+        /* Keep inline toolbar SVGs independent of broad admin SVG rules. */
+        .topbar-btn > svg, .icon-button > svg {
+            display: block;
+            width: 16px;
+            height: 16px;
+            min-width: 16px;
+            max-width: 16px;
+            flex: 0 0 16px;
+        }
         .avatar {
             width: 32px;
             height: 32px;
@@ -603,6 +612,29 @@ $renderNavIcon = static function (string $name): string {
             /* Keep the compact account control inside narrow mobile topbars. */
             .topbar-account-trigger { min-width: 38px; padding: 4px; justify-content: center; }
             .topbar-account-name, .topbar-account-chevron { display: none; }
+        }
+        @media (max-width: 600px) {
+            .topbar.site-header { gap: 6px; padding-inline: 8px; }
+            .topbar-actions { gap: 4px; }
+            .topbar-actions .topbar-btn {
+                width: 36px;
+                min-width: 36px;
+                max-width: 36px;
+                padding-inline: 0;
+                justify-content: center;
+            }
+            .topbar-actions #rtlToggle { font-size: 11px; }
+            .topbar-account-trigger { width: 36px; min-width: 36px; min-height: 36px; }
+            .topbar-account-avatar { width: 28px; height: 28px; }
+            .topbar-actions .topbar-btn > svg { width: 16px; height: 16px; }
+        }
+        @media (max-width: 360px) {
+            .topbar-actions #rtlToggle { font-size: 0; }
+            .topbar-actions #rtlToggle::after {
+                content: "↔";
+                font-size: 16px;
+                line-height: 1;
+            }
         }
         @media (max-width: 560px) {
             .kpi-grid, .country-list, .device-grid, .quick-grid { grid-template-columns: 1fr; }
