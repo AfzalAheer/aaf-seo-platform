@@ -308,7 +308,7 @@ One preferred URL for syndicated or duplicate content</td>
        <option value="rejected" <?= $comment['status']==='rejected'?'selected':'' ?>>Reject</option>
       </select><button type="submit">Save</button>
      </form>
-     <form method="post" action="/admin/blog/comment/delete" class="inline" onsubmit="return confirm('Delete this comment?')">
+     <form method="post" action="/admin/blog/comment/delete" class="inline">
       <input type="hidden" name="_csrf" value="<?= htmlspecialchars($token,ENT_QUOTES,'UTF-8') ?>">
       <input type="hidden" name="id" value="<?= (int)$comment['id'] ?>"><button class="secondary" type="submit">Delete</button>
      </form>
