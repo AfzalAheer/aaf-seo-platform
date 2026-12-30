@@ -220,7 +220,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                 <span><i class="unique" aria-hidden="true"></i> Unique visitors</span>
             </div>
             <div class="afzalaheer-chart-stage">
-                <svg class="afzalaheer-area-svg" viewBox="0 0 <?= $svgW ?> <?= $svgH ?>" role="img" aria-label="Seven-day SVG area chart of daily public pageviews and unique visitors">
+                <svg class="afzalaheer-area-svg" width="<?= (int) $svgW ?>" height="<?= (int) $svgH ?>" viewBox="0 0 <?= (int) $svgW ?> <?= (int) $svgH ?>" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Seven-day SVG area chart of daily public pageviews and unique visitors">
                     <defs>
                         <linearGradient id="afzalaheerViewsGrad" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stop-color="#00c0ef" stop-opacity="0.38"/>
@@ -241,11 +241,11 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                     <?php endfor; ?>
 
                     <?php if ($viewsAreaPath !== ''): ?>
-                        <path d="<?= htmlspecialchars($viewsAreaPath, ENT_QUOTES, 'UTF-8') ?>" fill="url(#afzalaheerViewsGrad)"/>
+                        <path d="<?= htmlspecialchars($viewsAreaPath, ENT_QUOTES, 'UTF-8') ?>" fill="#00c0ef" fill-opacity="0.16"/>
                         <path d="<?= htmlspecialchars($viewsLinePath, ENT_QUOTES, 'UTF-8') ?>" fill="none" stroke="#00c0ef" stroke-width="2.5" stroke-linecap="round"/>
                     <?php endif; ?>
                     <?php if ($uniqueAreaPath !== ''): ?>
-                        <path d="<?= htmlspecialchars($uniqueAreaPath, ENT_QUOTES, 'UTF-8') ?>" fill="url(#afzalaheerUniqueGrad)"/>
+                        <path d="<?= htmlspecialchars($uniqueAreaPath, ENT_QUOTES, 'UTF-8') ?>" fill="#00a65a" fill-opacity="0.14"/>
                         <path d="<?= htmlspecialchars($uniqueLinePath, ENT_QUOTES, 'UTF-8') ?>" fill="none" stroke="#00a65a" stroke-width="2.5" stroke-linecap="round"/>
                     <?php endif; ?>
 
