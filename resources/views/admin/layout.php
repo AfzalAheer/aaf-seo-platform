@@ -21,22 +21,19 @@ try {
 $layoutUserName = (string) ($layoutUser['name'] ?: 'Administrator');
 $layoutUserInitial = strtoupper(substr($layoutUserName, 0, 1));
 $layoutUserAvatar = (string) ($layoutUser['avatar'] ?? '');
-$layoutAppUrl = trim((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')));
-$layoutUrlPath = parse_url($layoutAppUrl, PHP_URL_PATH);
+$layoutScriptPath = parse_url((string) ($_SERVER['SCRIPT_NAME'] ?? ''), PHP_URL_PATH);
 $layoutBasePath = '';
-if (is_string($layoutUrlPath) && $layoutUrlPath !== '' && $layoutUrlPath !== '/') {
-    $layoutSegments = explode('/', trim($layoutUrlPath, '/'));
-    $validLayoutSegments = $layoutSegments !== [];
-    foreach ($layoutSegments as $layoutSegment) {
-        if ($layoutSegment === '' || $layoutSegment === '.' || $layoutSegment === '..'
-            || preg_match('/^[A-Za-z0-9._~-]+$/D', $layoutSegment) !== 1) {
-            $validLayoutSegments = false;
-            break;
-        }
+if (is_string($layoutScriptPath) && preg_match('~^(.*?)/index\.php$~D', $layoutScriptPath, $layoutScriptMatch) === 1) {
+    $layoutBasePath = rtrim((string) $layoutScriptMatch[1], '/');
+} else {
+    $layoutAppUrl = trim((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')));
+    $layoutUrlPath = parse_url($layoutAppUrl, PHP_URL_PATH);
+    if (is_string($layoutUrlPath) && $layoutUrlPath !== '' && $layoutUrlPath !== '/') {
+        $layoutBasePath = rtrim($layoutUrlPath, '/');
     }
-    if ($validLayoutSegments) {
-        $layoutBasePath = '/' . implode('/', $layoutSegments);
-    }
+}
+if ($layoutBasePath !== '' && preg_match('#^(?:/[A-Za-z0-9._~-]+)+$#D', $layoutBasePath) !== 1) {
+    $layoutBasePath = '';
 }
 $layoutUserAvatarSafe = preg_match('~^/uploads/admin-avatars/[a-f0-9]{40}\\.webp$~', $layoutUserAvatar)
     ? $layoutBasePath . $layoutUserAvatar
@@ -62,9 +59,11 @@ $layoutHasPermission = static function (string $permission) use ($layoutPermissi
 };
 
 $currentAdminPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/admin'), PHP_URL_PATH) ?: '/admin';
-$navPathIsActive = static function (string $href) use ($currentAdminPath): bool {
-    return (parse_url($href, PHP_URL_PATH) ?: '/') === $currentAdminPath;
+$navPathIsActive = static function (string $href) use ($currentAdminPath, $layoutBasePath): bool {
+    $hrefPath = parse_url($href, PHP_URL_PATH) ?: '/';
+    return ($layoutBasePath . $hrefPath) === $currentAdminPath;
 };
+$layoutHref = static fn (string $href): string => $layoutBasePath . (str_starts_with($href, '/') ? $href : '/' . $href);
 
 $navPermissions = [];
 
@@ -74,79 +73,85 @@ $menuItems = [
         'type' => 'accordion', 'key' => 'manage-site', 'label' => 'Manage Site', 'icon' => 'settings',
         'children' => [
             ['key' => 'basic-settings', 'label' => 'Basic Settings', 'href' => '/admin/basic-settings', 'permission' => 'settings.view'],
-            ['key' => 'settings', 'label' => 'Settings Registry', 'href' => '/admin/settings', 'permission' => 'settings.view'],
             ['key' => 'maintenance-mode', 'label' => 'Maintenance Mode', 'href' => '/admin/maintenance-mode', 'permission' => 'diagnostics.view'],
-            ['key' => 'adblock-diagnostics', 'label' => 'Ad Delivery Diagnostics', 'href' => '/admin/adblock-diagnostics', 'permission' => 'diagnostics.view'],
-            ['key' => 'ip-denylist', 'label' => 'IP Access Rules', 'href' => '/admin/ip-access', 'permission' => 'security.ip.view'],
-            ['key' => 'localization', 'label' => 'Language Catalog', 'href' => '/admin/localization', 'permission' => 'localization.view'],
-            ['key' => 'audit', 'label' => 'Security & Admin Audit', 'href' => '/admin/audit', 'permission' => 'audit.view'],
+            ['key' => 'security-policies', 'label' => 'Captcha & Security Policies', 'href' => '/admin/security/policies', 'permission' => 'security.policy.view'],
+            ['key' => 'ip-access', 'label' => 'Ban IP Address', 'href' => '/admin/ip-access', 'permission' => 'security.ip.view'],
+            ['key' => 'adblock-diagnostics', 'label' => 'Adblock Detection', 'href' => '/admin/adblock-diagnostics', 'permission' => 'diagnostics.view'],
+            ['key' => 'features', 'label' => 'Feature Flags', 'href' => '/admin/features', 'permission' => 'features.view'],
+            ['key' => 'settings-registry', 'label' => 'Settings Registry', 'href' => '/admin/settings', 'permission' => 'settings.view'],
         ],
     ],
     [
         'type' => 'accordion', 'key' => 'analytics-group', 'label' => 'Analytics', 'icon' => 'chart',
         'children' => [
-            ['key' => 'analytics', 'label' => 'Dashboard Overview', 'href' => '/admin#analytics', 'permission' => 'analytics.view'],
-            ['key' => 'reports', 'label' => 'Analytics Reports', 'href' => '/admin/reports', 'permission' => 'analytics.view'],
-            ['key' => 'visitors', 'label' => 'Visitor Insights', 'href' => '/admin/visitors', 'permission' => 'analytics.view'],
-            ['key' => 'analytics', 'label' => 'Full Analytics Report', 'href' => '/admin/analytics', 'permission' => 'analytics.view'],
-            ['key' => 'analytics', 'label' => 'Recent Access History', 'href' => '/admin/analytics#recent-access', 'permission' => 'analytics.view'],
-            ['key' => 'analytics', 'label' => 'Live Visitors & Traffic', 'href' => '/admin/analytics#live-stats', 'permission' => 'analytics.view'],
+            ['key' => 'analytics-overview', 'label' => 'Overview', 'href' => '/admin#analytics', 'permission' => 'analytics.view'],
+            ['key' => 'analytics-report', 'label' => 'Overall Report', 'href' => '/admin/analytics', 'permission' => 'analytics.view'],
+            ['key' => 'visitor-log', 'label' => 'Visitors Log / Insights', 'href' => '/admin/visitors', 'permission' => 'analytics.view'],
+            ['key' => 'audit-history', 'label' => 'Audit History', 'href' => '/admin/audit', 'permission' => 'audit.view'],
+            ['key' => 'analytics-reports', 'label' => 'Analytics Reports', 'href' => '/admin/reports', 'permission' => 'analytics.view'],
         ],
     ],
     [
         'type' => 'accordion', 'key' => 'seo-tools', 'label' => 'SEO Tools', 'icon' => 'box',
         'children' => [
-            ['key' => 'tools', 'label' => 'Tools Management', 'href' => '/admin/tools', 'permission' => 'tools.view'],
+            ['key' => 'tools-management', 'label' => 'Manage Tools', 'href' => '/admin/tools', 'permission' => 'tools.view'],
+            ['key' => 'bulk-tool-controls', 'label' => 'Bulk Tool Controls', 'href' => '/admin/tools#bulkTools', 'permission' => 'tools.manage'],
             ['key' => 'categories', 'label' => 'Tool Categories', 'href' => '/admin/categories', 'permission' => 'categories.view'],
-            ['key' => 'seo', 'label' => 'SEO & Sitemap Settings', 'href' => '/admin/seo', 'permission' => 'seo.view'],
-            ['key' => 'google-search', 'label' => 'Google Custom Search', 'href' => '/admin/google-search', 'permission' => 'google_search.view'],
+        ],
+    ],
+    [
+        'type' => 'accordion', 'key' => 'blog-pages', 'label' => 'Blog & Pages', 'icon' => 'edit',
+        'children' => [
+            ['key' => 'blog-cms', 'label' => 'Blog CMS', 'href' => '/admin/blog', 'permission' => 'blog.view'],
+        ],
+    ],
+    [
+        'type' => 'accordion', 'key' => 'google-ai', 'label' => 'Google Search & AI', 'icon' => 'search',
+        'children' => [
+            ['key' => 'google-search-api', 'label' => 'Google Custom Search API', 'href' => '/admin/google-search', 'permission' => 'google_search.view'],
+            ['key' => 'addons', 'label' => 'Addon Tools / AI Extensions', 'href' => '/admin/addons', 'permission' => 'addons.view'],
         ],
     ],
     ['type' => 'link', 'key' => 'ads', 'label' => 'Advertisements', 'href' => '/admin/ads', 'icon' => 'megaphone', 'permission' => 'ads.view'],
     [
         'type' => 'accordion', 'key' => 'email-setup', 'label' => 'Email Setup', 'icon' => 'mail',
         'children' => [
-            ['key' => 'smtp', 'label' => 'Mail Server & SMTP', 'href' => '/admin/smtp', 'permission' => 'smtp.view'],
-            ['key' => 'mail-templates', 'label' => 'Mail Templates', 'href' => '/admin/mail-templates', 'permission' => 'mail.templates.view'],
             ['key' => 'send-email', 'label' => 'Send Email', 'href' => '/admin/send-email', 'permission' => 'mail.send'],
+            ['key' => 'mail-templates', 'label' => 'Email Templates', 'href' => '/admin/mail-templates', 'permission' => 'mail.templates.view'],
+            ['key' => 'mail-settings', 'label' => 'Mail / SMTP Settings', 'href' => '/admin/smtp', 'permission' => 'smtp.view'],
         ],
     ],
-    ['type' => 'link', 'key' => 'roles', 'label' => 'Administrators & Roles', 'href' => '/admin/roles', 'icon' => 'shield', 'permission' => 'roles.view'],
-    ['type' => 'link', 'key' => 'account', 'label' => 'Admin Account', 'href' => '/admin/account', 'icon' => 'shield', 'permission' => 'auth.account.view'],
     [
-        'type' => 'accordion', 'key' => 'users-group', 'label' => 'Users', 'icon' => 'users',
+        'type' => 'accordion', 'key' => 'users-admins', 'label' => 'Users & Admins', 'icon' => 'users',
         'children' => [
             ['key' => 'users', 'label' => 'Manage Users', 'href' => '/admin/users', 'permission' => 'users.view'],
-            ['key' => 'user-settings', 'label' => 'User Preferences', 'href' => '/admin/user-settings', 'permission' => 'users.preferences.view'],
-            ['key' => 'features', 'label' => 'Feature Controls', 'href' => '/admin/features', 'permission' => 'features.view'],
+            ['key' => 'user-settings', 'label' => 'User Settings', 'href' => '/admin/user-settings', 'permission' => 'users.preferences.view'],
+            ['key' => 'administrators', 'label' => 'Administrators', 'href' => '/admin/roles', 'permission' => 'roles.view'],
+            ['key' => 'admin-account', 'label' => 'Admin Account', 'href' => '/admin/account', 'permission' => 'auth.account.view'],
         ],
     ],
     [
-        'type' => 'accordion', 'key' => 'pages-group', 'label' => 'Pages', 'icon' => 'edit',
+        'type' => 'accordion', 'key' => 'interface-seo', 'label' => 'Interface & SEO', 'icon' => 'palette',
         'children' => [
-            ['key' => 'blog', 'label' => 'Pages & Blog CMS', 'href' => '/admin/blog', 'permission' => 'blog.view'],
+            ['key' => 'themes', 'label' => 'Manage Themes', 'href' => '/admin/themes', 'permission' => 'themes.view'],
+            ['key' => 'theme-builder', 'label' => 'Theme Builder', 'href' => '/admin/themes/builder', 'permission' => 'themes.builder.view'],
+            ['key' => 'languages', 'label' => 'Localization / Languages', 'href' => '/admin/localization', 'permission' => 'localization.view'],
+            ['key' => 'seo-settings', 'label' => 'Sitemap & SEO Meta', 'href' => '/admin/seo', 'permission' => 'seo.view'],
         ],
     ],
     [
-        'type' => 'accordion', 'key' => 'interface-group', 'label' => 'Interface', 'icon' => 'palette',
+        'type' => 'accordion', 'key' => 'system-addons', 'label' => 'System & Addons', 'icon' => 'database',
         'children' => [
-            ['key' => 'themes', 'label' => 'Themes & Branding', 'href' => '/admin/themes', 'permission' => 'themes.view'],
-            ['key' => 'theme-builder', 'label' => 'Homepage Builder', 'href' => '/admin/themes/builder', 'permission' => 'themes.builder.view'],
+            ['key' => 'addons-manager', 'label' => 'Addons Manager', 'href' => '/admin/addons', 'permission' => 'addons.view'],
+            ['key' => 'scheduler', 'label' => 'Cron Job / Scheduler', 'href' => '/admin/scheduler', 'permission' => 'scheduler.view'],
+            ['key' => 'backups', 'label' => 'Backups', 'href' => '/admin/backups', 'permission' => 'backups.view'],
+            ['key' => 'cache', 'label' => 'Cache', 'href' => '/admin/cache', 'permission' => 'cache.view'],
+            ['key' => 'error-logs', 'label' => 'Error Logs', 'href' => '/admin/logs', 'permission' => 'logs.view'],
+            ['key' => 'diagnostics', 'label' => 'Diagnostics & PHP Info', 'href' => '/admin/miscellaneous', 'permission' => 'diagnostics.view'],
+            ['key' => 'license', 'label' => 'License & Updates', 'href' => '/admin/license', 'permission' => 'license.view'],
+            ['key' => 'security-audit', 'label' => 'Security Audit', 'href' => '/admin/audit', 'permission' => 'audit.view'],
         ],
     ],
-    [
-        'type' => 'accordion', 'key' => 'misc-group', 'label' => 'Miscellaneous', 'icon' => 'sliders',
-        'children' => [
-            ['key' => 'miscellaneous', 'label' => 'Operations Overview', 'href' => '/admin/miscellaneous', 'permission' => 'diagnostics.view'],
-            ['key' => 'cache', 'label' => 'Cache Management', 'href' => '/admin/cache', 'permission' => 'cache.view'],
-            ['key' => 'logs', 'label' => 'Error Log Viewer', 'href' => '/admin/logs', 'permission' => 'logs.view'],
-            ['key' => 'scheduler', 'label' => 'Scheduled Tasks', 'href' => '/admin/scheduler', 'permission' => 'scheduler.view'],
-            ['key' => 'security-policies', 'label' => 'Security & Rate Limits', 'href' => '/admin/security/policies', 'permission' => 'security.policy.view'],
-        ],
-    ],
-    ['type' => 'link', 'key' => 'addons', 'label' => 'Addons', 'href' => '/admin/addons', 'icon' => 'puzzle', 'permission' => 'addons.view'],
-    ['type' => 'link', 'key' => 'backup', 'label' => 'Database Backup & Restore', 'href' => '/admin/backups', 'icon' => 'archive', 'permission' => 'backups.view'],
-    ['type' => 'link', 'key' => 'license', 'label' => 'License & Updates', 'href' => '/admin/license', 'icon' => 'key', 'permission' => 'license.view'],
 ];
 
 $renderNavIcon = static function (string $name): string {
@@ -405,8 +410,12 @@ $renderNavIcon = static function (string $name): string {
         .nav-accordion.open > .nav-accordion-btn .nav-chevron { transform: rotate(90deg); }
         [dir="rtl"] .nav-chevron { transform: rotate(180deg); }
         [dir="rtl"] .nav-accordion.open > .nav-accordion-btn .nav-chevron { transform: rotate(90deg); }
-        .nav-submenu { display: none; background: var(--sidebar-sub); padding: 4px 0; }
-        .nav-accordion.open > .nav-submenu { display: block; }
+        .nav-submenu { display: block; background: var(--sidebar-sub); padding: 0; max-height: 0; overflow: hidden; opacity: 0; transition: max-height .24s ease, opacity .18s ease, padding .2s ease; }
+        .nav-accordion.open > .nav-submenu { max-height: 560px; padding: 4px 0; opacity: 1; }
+        .sidebar.collapsed .nav-accordion { position: relative; }
+        .sidebar.collapsed .nav-accordion-btn[title]:hover::after, .sidebar.collapsed .nav-link[title]:hover::after { content: attr(title); position: fixed; inset-inline-start: calc(var(--sidebar-collapsed-width) + 8px); z-index: 120; padding: 7px 10px; border: 1px solid rgba(255,255,255,.12); border-radius: 7px; background: #0f172a; color: #fff; font-size: 12px; white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,.22); pointer-events: none; }
+        .nav-sublink.active { position: relative; color: #fff; background: rgba(16,185,129,.12); }
+        .nav-sublink.active::before { content: ''; position: absolute; inset-block: 7px; inset-inline-start: 17px; width: 3px; border-radius: 9px; background: #34d399; box-shadow: 0 0 12px rgba(52,211,153,.55); }
         .nav-sublink {
             display: flex;
             align-items: center;
@@ -599,6 +608,7 @@ $renderNavIcon = static function (string $name): string {
             .kpi-grid, .country-list, .device-grid, .quick-grid { grid-template-columns: 1fr; }
         }
     </style>
+    <link rel="stylesheet" href="<?= htmlspecialchars($layoutBasePath . '/assets/admin/admin-dashboard.css', ENT_QUOTES, 'UTF-8') ?>">
 </head>
 <body>
 <div class="mobile-overlay drawer-overlay" id="mobileOverlay"></div>
@@ -620,7 +630,7 @@ $renderNavIcon = static function (string $name): string {
             <?php foreach ($menuItems as $item): ?>
                 <?php if ($item['type'] === 'link'): ?>
                     <?php if ($layoutHasPermission($navPermissions[$item['href']] ?? $item['permission'])): ?>
-                        <a class="nav-link <?= ($active === $item['key'] || $navPathIsActive($item['href'])) ? 'active' : '' ?>" href="<?= htmlspecialchars($item['href'], ENT_QUOTES, 'UTF-8') ?>" title="<?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?>">
+                        <a class="nav-link <?= ($active === $item['key'] || $navPathIsActive($item['href'])) ? 'active' : '' ?>" href="<?= htmlspecialchars($layoutHref($item['href']), ENT_QUOTES, 'UTF-8') ?>" title="<?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?>">
                             <span class="nav-icon"><?= $renderNavIcon($item['icon']) ?></span>
                             <span class="nav-label"><?= htmlspecialchars($item['label'], ENT_QUOTES, 'UTF-8') ?></span>
                         </a>
@@ -644,7 +654,7 @@ $renderNavIcon = static function (string $name): string {
                         </button>
                         <div class="nav-submenu">
                             <?php foreach ($visibleChildren as $child): ?>
-                                <a class="nav-sublink <?= ($active === $child['key'] || $navPathIsActive($child['href'])) ? 'active' : '' ?>" href="<?= htmlspecialchars($child['href'], ENT_QUOTES, 'UTF-8') ?>">
+                                <a class="nav-sublink <?= ($active === $child['key'] || $navPathIsActive($child['href'])) ? 'active' : '' ?>" href="<?= htmlspecialchars($layoutHref($child['href']), ENT_QUOTES, 'UTF-8') ?>">
                                     <span aria-hidden="true">&#9675;</span>
                                     <span><?= htmlspecialchars($child['label'], ENT_QUOTES, 'UTF-8') ?></span>
                                 </a>
@@ -675,10 +685,10 @@ $renderNavIcon = static function (string $name): string {
                     <span class="quick-label">Theme</span>
                 </button>
                 <?php if ($layoutHasPermission('diagnostics.view')): ?>
-                    <a class="topbar-btn" href="/admin/maintenance-mode"><span class="quick-label">Maintenance</span></a>
+                    <a class="topbar-btn" href="<?= htmlspecialchars($layoutBasePath . '/admin/maintenance-mode', ENT_QUOTES, 'UTF-8') ?>"><span class="quick-label">Maintenance</span></a>
                 <?php endif; ?>
                 <?php if ($layoutHasPermission('backups.view')): ?>
-                    <a class="topbar-btn" href="/admin/backups"><span class="quick-label">Create backup</span></a>
+                    <a class="topbar-btn" href="<?= htmlspecialchars($layoutBasePath . '/admin/backups', ENT_QUOTES, 'UTF-8') ?>"><span class="quick-label">Create backup</span></a>
                 <?php endif; ?>
                 <details class="topbar-account">
                     <summary class="topbar-account-trigger" aria-label="Administrator account menu">

@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: aaf-php-security-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: aaf-php-security-${{ github.event_name }}-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -112,6 +112,25 @@ jobs:
           exit 1
       - name: Test responsive public pages and navigation
         run: node tests/browser-smoke.cjs
+      - name: Start subfolder-mounted AAF application server
+        run: |
+          env APP_URL=http://127.0.0.1:8081/MYOWNSCRIPT AAF_TEST_SUBFOLDER_PREFIX=/MYOWNSCRIPT php -S 127.0.0.1:8081 -t . tests/php-server-router.php > /tmp/aaf-subfolder-server.log 2>&1 &
+          echo $! > /tmp/aaf-subfolder-server.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8081/MYOWNSCRIPT/admin/login > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/aaf-subfolder-server.log
+          exit 1
+      - name: Verify subfolder admin navigation, AJAX, tool editing and themes
+        env:
+          AAF_SUBFOLDER_BASE_URL: http://127.0.0.1:8081/MYOWNSCRIPT
+        run: node tests/subfolder-browser-smoke.cjs
+      - name: Stop subfolder-mounted application server
+        if: always()
+        run: if [ -f /tmp/aaf-subfolder-server.pid ]; then kill "$(cat /tmp/aaf-subfolder-server.pid)" || true; fi
       - name: Stop the preinstalled CI application server
         run: kill "$(cat /tmp/aaf-php-server.pid)"
       - name: Prepare a genuinely fresh application directory
@@ -146,6 +165,7 @@ jobs:
         if: failure()
         run: |
           if [ -f /tmp/aaf-php-server.log ]; then cat /tmp/aaf-php-server.log; fi
+          if [ -f /tmp/aaf-subfolder-server.log ]; then cat /tmp/aaf-subfolder-server.log; fi
           if [ -f /tmp/aaf-installer-server.log ]; then cat /tmp/aaf-installer-server.log; fi
 
   mariadb-migrations:

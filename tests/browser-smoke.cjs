@@ -234,9 +234,16 @@ const { chromium } = require('playwright');
       const adminBrowserErrors = [];
       const adminHttpFailures = [];
       const editorResourceFailures = [];
+      const expectedFailClosed422Urls = new Set();
       let editorDocumentCsp = '';
       page.on('response', response => {
         const url = response.url();
+        if (response.status() === 422 && new URL(url).pathname === '/admin/tools/toggle') {
+          // The CAPTCHA toggle intentionally returns 422 when Turnstile keys
+          // are not configured. Chromium also emits a generic console
+          // "Failed to load resource" message for that expected fetch response.
+          expectedFailClosed422Urls.add(url);
+        }
         if (/suneditor|tool-rich-editor/i.test(url) && response.status() >= 400) {
           editorResourceFailures.push(url + ' returned HTTP ' + response.status());
         }
@@ -257,6 +264,7 @@ const { chromium } = require('playwright');
       });
       page.on('response', async response => {
         if (response.status() < 400) return;
+        if (response.status() === 422 && new URL(response.url()).pathname === '/admin/tools/toggle') return; // Expected fail-closed CAPTCHA configuration test.
         const request = response.request();
         const failure = {
           status: response.status(),
@@ -274,7 +282,18 @@ const { chromium } = require('playwright');
       });
       page.on('pageerror', error => adminBrowserErrors.push(error.message));
       page.on('console', message => {
-        if (message.type() === 'error') adminBrowserErrors.push(message.text());
+        if (message.type() !== 'error') return;
+        const locationUrl = message.location()?.url || '';
+        const expected422Resource = message.text().includes('Failed to load resource')
+          && [...expectedFailClosed422Urls].some(url => {
+            try {
+              return new URL(url).pathname === new URL(locationUrl).pathname
+                && new URL(url).pathname === '/admin/tools/toggle';
+            } catch (error) {
+              return false;
+            }
+          });
+        if (!expected422Resource) adminBrowserErrors.push(message.text());
       });
       page.on('requestfailed', request => {
         if (/suneditor|tool-rich-editor/i.test(request.url())) {
@@ -367,13 +386,38 @@ const { chromium } = require('playwright');
       // The dashboard must show the real sign-in event written by AuthController.
       const dashboardResponse = await page.goto(baseURL + '/admin', { waitUntil: 'networkidle' });
       record(!!dashboardResponse && dashboardResponse.status() === 200, 'Super Admin could not open the Admin Dashboard.');
+      record(await page.locator('.dashboard-welcome').isVisible()
+        && await page.getByRole('heading', { name: 'Welcome Back, Admin' }).isVisible()
+        && await page.locator('.dashboard-welcome-actions a').count() >= 2,
+        'Premium dashboard welcome strip or quick actions are missing.');
+      record(await page.locator('.dashboard-kpi-grid .dashboard-kpi').count() === 4
+        && await page.locator('.dashboard-kpi-grid').innerText().then(text =>
+          ['Today Pageviews', 'Unique Visitors', 'Active Tools', 'Registered Users'].every(label => text.includes(label))),
+        'Dashboard does not render all four primary KPI cards.');
       record(await page.locator('.dashboard-page-header').isVisible()
         && await page.locator('.dashboard-subtitle').innerText().then(text => text.includes('website performance')),
         'Premium dashboard workspace header is missing or incomplete.');
+      // The grouped navigation and theme switch must work without CSP or runtime errors.
+      for (const groupName of ['Manage Site', 'Analytics', 'SEO Tools', 'Blog & Pages', 'Google Search & AI', 'Email Setup', 'Users & Admins', 'Interface & SEO', 'System & Addons']) {
+        record(await page.locator('.nav-accordion').filter({ hasText: groupName }).count() === 1,
+          'Expected grouped sidebar navigation section is missing: ' + groupName);
+      }
+      record(await page.locator('.sidebar a[href="/admin/tools"]').count() === 1,
+        'Permission-visible Manage Tools navigation link is missing.');
+      record(await page.locator('html').getAttribute('data-theme') === 'light',
+        'Admin dashboard did not start in Light mode for the smoke test.');
+      await page.locator('#themeToggle').click();
+      record(await page.locator('html').getAttribute('data-theme') === 'dark',
+        'Admin dashboard theme toggle did not activate Dark mode.');
+      await page.locator('#themeToggle').click();
+      record(await page.locator('html').getAttribute('data-theme') === 'light',
+        'Admin dashboard theme toggle did not restore Light mode.');
+      record((await page.evaluate(() => window.__aafCspViolations || [])).length === 0,
+        'Admin dashboard generated CSP violations: ' + JSON.stringify(await page.evaluate(() => window.__aafCspViolations || [])));
       record(await page.getByRole('heading', { name: 'Administrator login history' }).isVisible(), 'Permission-gated administrator login history panel is missing.');
       record((await page.locator('body').innerText()).includes('Successful sign-in'), 'Successful admin login was not recorded in the dashboard auth event stream.');
       const adminSearch = page.locator('#adminSearch');
-      await adminSearch.fill('Dashboard Overview');
+      await adminSearch.fill('Overview');
       await adminSearch.press('Enter');
       await page.waitForFunction(() => window.location.hash === '#analytics', undefined, { timeout: 10000 });
       const analyticsNav = page.locator('.sidebar a[href="/admin#analytics"]');
@@ -466,11 +510,104 @@ const { chromium } = require('playwright');
       await page.locator('#toolQuery').fill('Word Counter');
       await page.locator('#toolStatus').selectOption('active');
       await page.locator('#toolCategory').selectOption({ label: 'Text' });
-      await page.getByRole('button', { name: 'Filter' }).click();
+      await page.getByRole('button', { name: 'Apply on server' }).click();
       await page.waitForLoadState('networkidle');
       let row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter' }).first();
       const initialRowCount = await page.locator('.tools-table tbody tr').count();
       const filteredText = await page.locator('.tools-table').innerText().catch(() => '(table unavailable)');
+      const ajaxToolToggle = row.locator('[data-tool-toggle]').first();
+      record(await ajaxToolToggle.count() === 1, 'AJAX tool availability toggle is missing from the catalogue row.');
+      if (await ajaxToolToggle.count() === 1) {
+        const toggleOffResponsePromise = page.waitForResponse(response =>
+          response.request().method() === 'POST'
+          && new URL(response.url()).pathname === '/admin/tools/toggle', { timeout: 10000 });
+        await ajaxToolToggle.uncheck();
+        const toggleOffResponse = await toggleOffResponsePromise;
+        const toggleOffBody = await toggleOffResponse.json().catch(() => ({}));
+        record(toggleOffResponse.status() === 200 && toggleOffBody.success === true && toggleOffBody.enabled === false,
+          'AJAX tool disable did not return a successful JSON result: ' + JSON.stringify(toggleOffBody));
+        await page.locator('#toolStatus').selectOption('inactive');
+        record(await row.isVisible(), 'Disabled tool row was not visible under the inactive live filter.');
+        record((await row.locator('[data-tool-status]').innerText()).trim() === 'Disabled',
+          'AJAX tool disable did not update the row status label.');
+        const toggleOnResponsePromise = page.waitForResponse(response =>
+          response.request().method() === 'POST'
+          && new URL(response.url()).pathname === '/admin/tools/toggle', { timeout: 10000 });
+        await ajaxToolToggle.check();
+        const toggleOnResponse = await toggleOnResponsePromise;
+        const toggleOnBody = await toggleOnResponse.json().catch(() => ({}));
+        record(toggleOnResponse.status() === 200 && toggleOnBody.success === true && toggleOnBody.enabled === true && toggleOnBody.field === 'is_active',
+          'AJAX tool enable did not return a successful JSON result: ' + JSON.stringify(toggleOnBody));
+        await page.locator('#toolStatus').selectOption('active');
+        record((await row.locator('[data-tool-status]').innerText()).trim() === 'Active',
+          'AJAX tool enable did not update the row status label.');
+      }
+      // Client-side search/status/category filters should update rows without a navigation.
+      await page.locator('#toolQuery').fill('definitely-no-matching-tool');
+      record(await page.locator('[data-tools-empty]').isVisible(),
+        'Live tool search did not show its empty state for a non-matching query.');
+      await page.locator('#toolQuery').fill('Word Counter');
+      record(await row.isVisible(), 'Live tool search did not restore the matching tool row.');
+      // Featured AJAX control must work in Dark mode, then restore the initial state.
+      await page.locator('#themeToggle').click();
+      await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+      const featuredToggle = row.locator('[data-tool-field="is_featured"]');
+      const originalFeatured = await featuredToggle.isChecked();
+      const nextFeatured = !originalFeatured;
+      const featuredResponsePromise = page.waitForResponse(response =>
+        response.request().method() === 'POST'
+        && new URL(response.url()).pathname === '/admin/tools/toggle', { timeout: 10000 });
+      if (nextFeatured) await featuredToggle.check(); else await featuredToggle.uncheck();
+      const featuredResponse = await featuredResponsePromise;
+      const featuredBody = await featuredResponse.json().catch(() => ({}));
+      record(featuredResponse.status() === 200 && featuredBody.success === true
+        && featuredBody.field === 'is_featured' && featuredBody.enabled === nextFeatured,
+        'Featured AJAX toggle failed in Dark mode: ' + JSON.stringify(featuredBody));
+      const unfeatureResponsePromise = page.waitForResponse(response =>
+        response.request().method() === 'POST'
+        && new URL(response.url()).pathname === '/admin/tools/toggle', { timeout: 10000 });
+      if (originalFeatured) await featuredToggle.check(); else await featuredToggle.uncheck();
+      const unfeatureResponse = await unfeatureResponsePromise;
+      record(unfeatureResponse.status() === 200
+        && (await unfeatureResponse.json().catch(() => ({}))).enabled === originalFeatured,
+        'Featured AJAX toggle could not restore the original state in Dark mode.');
+      await page.locator('#themeToggle').click();
+      await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+      // CAPTCHA toggle must either activate with configured CI test keys or fail closed with a clear message.
+      const captchaToggle = row.locator('[data-tool-field="captcha_enabled"]');
+      const captchaWasEnabled = await captchaToggle.isChecked();
+      if (captchaWasEnabled) {
+        const captchaOffPromise = page.waitForResponse(response =>
+          response.request().method() === 'POST'
+          && new URL(response.url()).pathname === '/admin/tools/toggle', { timeout: 10000 });
+        await captchaToggle.uncheck();
+        const captchaOff = await captchaOffPromise;
+        record(captchaOff.status() === 200
+          && (await captchaOff.json().catch(() => ({}))).enabled === false,
+          'CAPTCHA AJAX disable did not complete successfully.');
+      } else {
+        const captchaResponsePromise = page.waitForResponse(response =>
+          response.request().method() === 'POST'
+          && new URL(response.url()).pathname === '/admin/tools/toggle', { timeout: 10000 });
+        await captchaToggle.check();
+        const captchaResponse = await captchaResponsePromise;
+        const captchaBody = await captchaResponse.json().catch(() => ({}));
+        if (captchaResponse.status() === 200 && captchaBody.success === true && captchaBody.enabled === true) {
+          const captchaOffPromise = page.waitForResponse(response =>
+            response.request().method() === 'POST'
+            && new URL(response.url()).pathname === '/admin/tools/toggle', { timeout: 10000 });
+          await captchaToggle.uncheck();
+          const captchaOff = await captchaOffPromise;
+          record(captchaOff.status() === 200
+            && (await captchaOff.json().catch(() => ({}))).enabled === false,
+            'CAPTCHA AJAX toggle could not restore the original disabled state.');
+        } else {
+          record(captchaResponse.status() === 422 && typeof captchaBody.error === 'string',
+            'CAPTCHA AJAX toggle did not activate or fail closed with a configuration message. HTTP '
+              + captchaResponse.status() + ' response: ' + JSON.stringify(captchaBody));
+          record(!(await captchaToggle.isChecked()), 'Rejected CAPTCHA toggle was not restored to disabled state.');
+        }
+      }
       const rowHasEdit = await row.locator('a[href*="/admin/tools/edit"]').count();
       if (rowHasEdit !== 1) {
         throw new Error('Admin Tools filter diagnostic: URL=' + page.url()
@@ -481,6 +618,34 @@ const { chromium } = require('playwright');
           + '; table=' + filteredText.slice(0, 2500));
       }
 
+      // Bulk category assignment uses the CSRF-protected bulk endpoint.
+      await row.locator('[data-tool-select]').check();
+      await page.locator('#bulkAction').selectOption('category');
+      await page.locator('#bulkCategory').selectOption({ label: 'Text' });
+      const bulkCategoryState = await page.evaluate(() => {
+        const form = document.getElementById('bulkTools');
+        const category = document.getElementById('bulkCategory');
+        return {
+          selected: form?.querySelectorAll('[data-tool-select]:checked').length || 0,
+          action: document.getElementById('bulkAction')?.value || '',
+          category: category?.value || '',
+          categoryHidden: !!category?.hidden,
+          categoryRequired: !!category?.required
+        };
+      });
+      if (bulkCategoryState.selected !== 1 || bulkCategoryState.action !== 'category'
+        || !bulkCategoryState.category || bulkCategoryState.categoryHidden) {
+        throw new Error('Bulk category form was not ready to submit: ' + JSON.stringify(bulkCategoryState));
+      }
+      const bulkCategoryResponsePromise = page.waitForResponse(response =>
+        response.request().method() === 'POST'
+        && new URL(response.url()).pathname === '/admin/tools/bulk', { timeout: 15000 });
+      await page.locator('#bulkTools button[type="submit"]').click();
+      const bulkCategoryResponse = await bulkCategoryResponsePromise;
+      record(bulkCategoryResponse.status() === 303, 'Bulk category assignment did not complete with HTTP 303.');
+      await page.waitForLoadState('networkidle');
+      row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter' }).first();
+      record(await row.count() === 1, 'Tool row disappeared after bulk category assignment.');
       // Open and save the dedicated full-page editor, changing a slug and SEO fields.
       const editLink = row.locator('a[href*="/admin/tools/edit"]');
       await editLink.click();
@@ -491,6 +656,11 @@ const { chromium } = require('playwright');
       await editForm.locator('input[name="slug"]').fill('word-counter-ci-check');
       await editForm.locator('input[name="meta_title"]').fill('Word Counter CI QA | AAF');
       await editForm.locator('input[name="meta_keywords"]').fill('word counter, CI test');
+      await editForm.locator('input[name="daily_limit"]').fill('75');
+      record(await editForm.locator('[data-title-count]').innerText().then(text => text.includes('24')),
+        'Meta title character counter did not update from the current value.');
+      record(await editForm.locator('[data-serp-preview-title]').innerText() === 'Word Counter CI QA | AAF',
+        'SERP preview title did not reflect the editor input.');
       await page.waitForFunction(() => {
         const editor = document.querySelector('[data-rich-editor]');
         return !!(editor && (editor.dataset.editorReady === '1' || editor.dataset.editorError));
@@ -611,9 +781,7 @@ const { chromium } = require('playwright');
         && darkEditorStyle.color === 'rgb(229, 231, 235)'
         && darkEditorStyle.background === 'rgb(17, 24, 39)',
         'SunEditor did not switch to the expected dark styling: ' + JSON.stringify(darkEditorStyle));
-      await page.locator('#themeToggle').click();
-      await page.waitForFunction(() => document.querySelector('[data-rich-editor]')?.dataset.editorMode === 'light');
-
+      // Keep the editor in Dark mode for the first complete save round-trip.
       const cspStylePolicyIsTight = /style-src\s+'self'\s+'nonce-[^']+'/.test(editorDocumentCsp)
         && !/style-src\s+[^;]*'unsafe-inline'/.test(editorDocumentCsp)
         && /style-src-attr\s+'unsafe-inline'/.test(editorDocumentCsp);
@@ -657,6 +825,8 @@ const { chromium } = require('playwright');
         const editor = document.querySelector('[data-rich-editor]');
         return !!(editor && editor.dataset.editorReady === '1');
       }, { timeout: 20000 });
+      record(await page.locator('input[name="daily_limit"]').inputValue() === '75',
+        'Saved daily usage limit did not persist when reopening the tool editor.');
       const persistedArticle = await page.locator('[data-editor-content]').evaluate(textarea => {
         const documentFragment = new DOMParser().parseFromString(textarea.value, 'text/html');
         const image = documentFragment.querySelector('img');
@@ -681,6 +851,24 @@ const { chromium } = require('playwright');
       record(persistedCspViolations.length === 0,
         'CSP violations occurred after reopening the saved SunEditor article: ' + JSON.stringify(persistedCspViolations));
 
+      // Re-save the same tool in Light mode to cover both theme states end-to-end.
+      await page.locator('#themeToggle').click();
+      await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+      await page.goto(baseURL + '/admin/tools?q=Word%20Counter', { waitUntil: 'networkidle' });
+      await page.locator('a[href*="/admin/tools/edit"]').filter({ hasText: 'Edit' }).first().click();
+      await page.waitForURL('**/admin/tools/edit?id=*', { timeout: 15000 });
+      await page.waitForLoadState('networkidle');
+      const lightModeEditForm = page.locator('form[action="/admin/tools/update"]');
+      await lightModeEditForm.locator('input[name="meta_title"]').fill('Word Counter CI QA Light Mode | AAF');
+      const lightSaveResponsePromise = page.waitForResponse(response =>
+        response.request().method() === 'POST'
+        && new URL(response.url()).pathname === '/admin/tools/update', { timeout: 15000 });
+      await lightModeEditForm.getByRole('button', { name: 'Save tool settings' }).click();
+      const lightSaveResponse = await lightSaveResponsePromise;
+      record(lightSaveResponse.status() === 303, 'Tool editor save did not pass in Light mode.');
+      await page.waitForURL(url => url.pathname === '/admin/tools', { timeout: 15000 });
+      await page.waitForLoadState('networkidle');
+
       const oldSlug = await page.request.get(baseURL + '/tools/word-counter', { maxRedirects: 0 });
       record(oldSlug.status() === 301, 'Old public slug did not return a 301 redirect; status=' + oldSlug.status());
       record((oldSlug.headers()['location'] || '').includes('/tools/word-counter-ci-check'), '301 redirect target is incorrect.');
@@ -701,12 +889,17 @@ const { chromium } = require('playwright');
       }
       await row.locator('[data-tool-select]').check();
       await page.locator('#bulkAction').selectOption('disable');
-      await page.locator('button[form="bulkTools"]').click();
-      await page.waitForURL('**/admin/tools**', { timeout: 15000 });
+      const bulkDisableResponsePromise = page.waitForResponse(response =>
+        response.request().method() === 'POST'
+        && new URL(response.url()).pathname === '/admin/tools/bulk', { timeout: 15000 });
+      await page.locator('#bulkTools button[type="submit"]').click();
+      const bulkDisableResponse = await bulkDisableResponsePromise;
+      record(bulkDisableResponse.status() === 303, 'Bulk disable did not complete with HTTP 303.');
+      await page.waitForURL(url => url.pathname === '/admin/tools' && !url.searchParams.has('status'), { timeout: 15000 });
       await page.waitForLoadState('networkidle');
       // Change to the inactive view before asserting and selecting it for re-enablement.
       await page.locator('#toolStatus').selectOption('inactive');
-      await page.getByRole('button', { name: 'Filter' }).click();
+      await page.getByRole('button', { name: 'Apply on server' }).click();
       await page.waitForLoadState('networkidle');
       record(new URL(page.url()).searchParams.get('status') === 'inactive', 'Inactive status filter was not applied after bulk disable.');
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
@@ -721,7 +914,7 @@ const { chromium } = require('playwright');
         return request.method() === 'POST'
           && new URL(response.url()).pathname === '/admin/tools/bulk';
       }, { timeout: 15000 });
-      await page.locator('button[form="bulkTools"]').click();
+      await page.locator('#bulkTools button[type="submit"]').click();
       const bulkEnableResponse = await bulkEnableResponsePromise;
       record(bulkEnableResponse.status() === 303,
         'Bulk enable request did not complete with the expected redirect; HTTP=' + bulkEnableResponse.status());
@@ -730,7 +923,7 @@ const { chromium } = require('playwright');
       await page.waitForLoadState('networkidle');
       // The preserved inactive-only filter now correctly hides the re-enabled row.
       await page.locator('#toolStatus').selectOption('active');
-      await page.getByRole('button', { name: 'Filter' }).click();
+      await page.getByRole('button', { name: 'Apply on server' }).click();
       await page.waitForURL(url => url.pathname === '/admin/tools'
         && url.searchParams.get('status') === 'active', { timeout: 15000 });
       await page.waitForLoadState('networkidle');
@@ -745,7 +938,7 @@ const { chromium } = require('playwright');
         row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
       }
       record(await row.count() === 1, 'Re-enabled tool is not visible in the active catalogue pages.');
-      record((await row.locator('.status').textContent().catch(() => '')).trim() === 'Enabled', 'Bulk enable did not restore tool status.');
+      record((await row.locator('.status').textContent().catch(() => '')).trim() === 'Active', 'Bulk enable did not restore tool status.');
 
       // Maintenance mode: guests receive a 503 while an active administrator can
       // browse the frontend and sees the CSP-safe maintenance notice.
@@ -780,9 +973,11 @@ const { chromium } = require('playwright');
         const adminFrontendResponse = await page.goto(baseURL + '/tools', { waitUntil: 'networkidle' });
         record(!!adminFrontendResponse && adminFrontendResponse.status() === 200,
           'Authenticated administrator could not browse the frontend during maintenance mode.');
+        const maintenanceNoticeText = await page.locator('.aaf-maintenance-admin-notice').innerText().catch(() => '');
         record(await page.locator('.aaf-maintenance-admin-notice').count() === 1
-          && await page.getByText('Maintenance Mode is ON (Visible only to admins)', { exact: true }).count() === 1,
-          'Authenticated administrator did not see the maintenance status notice.');
+          && maintenanceNoticeText.includes('Maintenance Mode is active')
+          && maintenanceNoticeText.includes('viewing the live site as Admin'),
+          'Authenticated administrator did not see the maintenance status notice: ' + maintenanceNoticeText);
         const maintenanceSettingsLink = page.locator('.aaf-maintenance-admin-notice a');
         const maintenanceSettingsPath = await maintenanceSettingsLink.evaluate(link => new URL(link.href).pathname).catch(() => '');
         record(await maintenanceSettingsLink.count() === 1 && maintenanceSettingsPath === '/admin/maintenance-mode',

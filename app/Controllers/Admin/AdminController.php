@@ -133,6 +133,10 @@ final class AdminController extends AdminControllerBase
             'memory_used_bytes' => null,
             'cpu_load' => 'Not reported',
             'database_size_bytes' => null,
+            'cache_files' => null,
+            'cache_status' => 'unavailable',
+            'scheduler_heartbeat' => null,
+            'scheduler_status' => 'unavailable',
         ];
         if ($canViewDiagnostics) {
             $extraServerStats['memory_used_bytes'] = memory_get_usage(true);
@@ -142,6 +146,40 @@ final class AdminController extends AdminControllerBase
                     $extraServerStats['cpu_load'] = number_format((float) $load[0], 2);
                 }
             }
+            $cacheRoot = $basePath . '/storage/cache';
+            if (is_dir($cacheRoot) && !is_link($cacheRoot)) {
+                try {
+                    $cacheCount = 0;
+                    $cacheIterator = new \RecursiveIteratorIterator(
+                        new \RecursiveDirectoryIterator($cacheRoot, \FilesystemIterator::SKIP_DOTS),
+                        \RecursiveIteratorIterator::LEAVES_ONLY
+                    );
+                    foreach ($cacheIterator as $cacheEntry) {
+                        if ($cacheCount >= 10000) break;
+                        if ($cacheEntry->isFile() && !$cacheEntry->isLink()) $cacheCount++;
+                    }
+                    $extraServerStats['cache_files'] = $cacheCount;
+                    $extraServerStats['cache_status'] = 'available';
+                } catch (\Throwable) {
+                    $extraServerStats['cache_status'] = 'unavailable';
+                }
+            } else {
+                $extraServerStats['cache_status'] = 'not_initialized';
+            }
+            try {
+                $heartbeat = $this->pdo->query(
+                    'SELECT status, finished_at FROM scheduler_runs ORDER BY id DESC LIMIT 1'
+                )->fetch(\PDO::FETCH_ASSOC);
+                if (is_array($heartbeat)) {
+                    $extraServerStats['scheduler_heartbeat'] = (string) ($heartbeat['finished_at'] ?? '');
+                    $extraServerStats['scheduler_status'] = (string) ($heartbeat['status'] ?? 'unknown');
+                } else {
+                    $extraServerStats['scheduler_status'] = 'no_runs';
+                }
+            } catch (\Throwable) {
+                $extraServerStats['scheduler_status'] = 'unavailable';
+            }
+
             try {
                 $driver = (string) $this->pdo->getAttribute(\PDO::ATTR_DRIVER_NAME);
                 if ($driver === 'mysql') {

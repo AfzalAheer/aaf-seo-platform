@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $path = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH));
+$subfolderPrefix = rtrim((string) (getenv('AAF_TEST_SUBFOLDER_PREFIX') ?: ''), '/');
+if ($subfolderPrefix !== '' && ($path === $subfolderPrefix || str_starts_with($path, $subfolderPrefix . '/'))) {
+    $path = substr($path, strlen($subfolderPrefix));
+    $path = $path === '' ? '/' : '/' . ltrim($path, '/');
+    $_SERVER['SCRIPT_NAME'] = $subfolderPrefix . '/index.php';
+    $_SERVER['SCRIPT_FILENAME'] = $root . '/public/index.php';
+}
 
 if ($path === '/__ci/turnstile' && getenv('AAF_CI_TURNSTILE') === '1') {
     header('Content-Type: text/html; charset=utf-8');

@@ -21,10 +21,11 @@ function columnExists(PDO $pdo, string $table, string $column): bool {
     $s->execute([$table, $column]); return (int) $s->fetchColumn() === 1;
 }
 $ran = $migrator->migrate();
-check(count($ran) === 29, 'Expected 29 fresh migrations, got ' . count($ran));
+check(count($ran) === 30, 'Expected 30 fresh migrations, got ' . count($ran));
 check($migrator->migrate() === [], 'Migrate must be idempotent.');
 check(columnExists($pdo, 'tools', 'sort_order'), 'tools.sort_order missing.');
 check(columnExists($pdo, 'tools', 'meta_keywords'), 'tools.meta_keywords missing.');
+check(columnExists($pdo, 'tools', 'daily_limit'), 'tools.daily_limit missing.');
 check(columnExists($pdo, 'tools', 'addon_slug') && columnExists($pdo, 'tools', 'addon_tool_key'), 'Add-on tool ownership columns missing.');
 check(tableExists($pdo, 'tool_slug_history'), 'tool_slug_history missing.');
 check(tableExists($pdo, 'user_entitlements'), 'user_entitlements missing.');

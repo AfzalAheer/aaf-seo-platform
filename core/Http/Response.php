@@ -52,9 +52,11 @@ final class Response
      *
      * @return mixed
      */
-    public function json(mixed $data, int $status = 200): self
+    public function json(mixed $data, ?int $status = null): self
     {
-        $this->status = $status;
+        if ($status !== null) {
+            $this->status = $status;
+        }
         $this->headers['Content-Type'] = 'application/json; charset=utf-8';
         $this->body = (string) json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         return $this;

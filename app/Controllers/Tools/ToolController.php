@@ -62,7 +62,7 @@ final class ToolController
         }
 
         $stmt = $this->pdo->prepare(
-            'SELECT t.id, t.slug, t.name, t.class_name, t.is_active, t.maintenance_mode, t.access_level, t.captcha_enabled
+            'SELECT t.id, t.slug, t.name, t.class_name, t.is_active, t.maintenance_mode, t.access_level, t.captcha_enabled, t.daily_limit
              FROM tools t INNER JOIN tool_categories c ON c.id = t.category_id WHERE t.slug = ? AND c.is_active = 1 LIMIT 1'
         );
         $stmt->execute([$slug]);
@@ -109,6 +109,33 @@ final class ToolController
             }
         }
 
+        $dailyLimit = max(0, (int) ($record['daily_limit'] ?? 0));
+        $guestUsageHash = null;
+        if ($dailyLimit > 0) {
+            $appKey = (string) (getenv('APP_KEY') ?: '');
+            $remoteAddress = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+            if ($appKey === '' || ($userId < 1 && $remoteAddress === '')) {
+                return (new Response())->status(503)->json(['error' => 'Daily usage limits are temporarily unavailable.']);
+            }
+            $guestUsageHash = $remoteAddress !== ''
+                ? substr(hash_hmac('sha256', 'tool-usage:' . $slug . ':' . $remoteAddress, $appKey), 0, 40)
+                : null;
+            if ($userId > 0) {
+                $usageCount = $this->pdo->prepare(
+                    'SELECT COUNT(*) FROM tool_usage_logs WHERE tool_id = ? AND user_id = ? AND created_at >= CURDATE()'
+                );
+                $usageCount->execute([(int) $record['id'], $userId]);
+            } else {
+                $usageCount = $this->pdo->prepare(
+                    'SELECT COUNT(*) FROM tool_usage_logs WHERE tool_id = ? AND user_id IS NULL AND ip_address = ? AND created_at >= CURDATE()'
+                );
+                $usageCount->execute([(int) $record['id'], $guestUsageHash]);
+            }
+            if ((int) $usageCount->fetchColumn() >= $dailyLimit) {
+                return (new Response())->status(429)->json(['error' => 'You have reached today’s usage limit for this tool. Please try again tomorrow.']);
+            }
+        }
+
         $tool = $this->registry()[(string) $record['class_name']] ?? null;
         if (!$tool) {
             return (new Response())->json(['error' => 'Tool implementation is unavailable'], 503);
@@ -123,16 +150,23 @@ final class ToolController
 
         try {
             $result = $tool->execute($input);
-            $usage = $this->pdo->prepare('UPDATE tools SET uses_count = uses_count + 1 WHERE id = ?');
-            $usage->execute([(int) $record['id']]);
-            $log = $this->pdo->prepare(
-                'INSERT INTO tool_usage_logs (user_id, tool_id, ip_address) VALUES (?, ?, ?)'
-            );
-            $log->execute([
-                $userId > 0 ? $userId : null,
-                (int) $record['id'],
-                $_SERVER['REMOTE_ADDR'] ?? null,
-            ]);
+            if ($result->success) {
+                $usage = $this->pdo->prepare('UPDATE tools SET uses_count = uses_count + 1 WHERE id = ?');
+                $usage->execute([(int) $record['id']]);
+                $log = $this->pdo->prepare(
+                    'INSERT INTO tool_usage_logs (user_id, tool_id, ip_address) VALUES (?, ?, ?)'
+                );
+                $appKey = (string) (getenv('APP_KEY') ?: '');
+                $remoteAddress = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+                $privacyHash = $appKey !== '' && $remoteAddress !== ''
+                    ? substr(hash_hmac('sha256', 'tool-usage:' . $slug . ':' . $remoteAddress, $appKey), 0, 40)
+                    : null;
+                $log->execute([
+                    $userId > 0 ? $userId : null,
+                    (int) $record['id'],
+                    $privacyHash,
+                ]);
+            }
             return (new Response())->json($result->toArray(), $result->success ? 200 : 422);
         } catch (Throwable) {
             return (new Response())->json(['error' => 'Tool execution failed'], 500);

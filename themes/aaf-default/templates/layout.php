@@ -85,7 +85,7 @@ function aaf_default_layout(string $title, string $content, string $description 
         $maintenanceNonce = htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $maintenanceHref = htmlspecialchars($baseUrl . '/admin/maintenance-mode', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $maintenanceNoticeMarkup = '<style nonce="' . $maintenanceNonce . '">.aaf-maintenance-admin-notice{display:flex;align-items:center;justify-content:center;gap:.55rem;padding:.7rem 1rem;background:#fff7d6;color:#633f08;border-bottom:1px solid #f0d58a;font:600 13px/1.5 system-ui,sans-serif;text-align:center}.aaf-maintenance-admin-notice a{color:inherit;font-weight:800;text-decoration:underline;text-underline-offset:2px}@media(max-width:520px){.aaf-maintenance-admin-notice{align-items:flex-start;flex-direction:column;gap:.2rem}}</style>'
-            . '<div class="aaf-maintenance-admin-notice" role="status" aria-live="polite"><span>Maintenance Mode is ON (Visible only to admins)</span><a href="' . $maintenanceHref . '">Manage maintenance mode</a></div>';
+            . '<div class="aaf-maintenance-admin-notice" role="status" aria-live="polite"><span>⚠️ Maintenance Mode is active — Visitors see the maintenance page, while you are viewing the live site as Admin.</span><a href="' . $maintenanceHref . '">Manage Maintenance</a></div>';
     }
 
     // Public ad-block notice: the probe is evaluated locally and never sends a request.

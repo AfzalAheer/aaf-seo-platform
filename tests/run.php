@@ -3,6 +3,8 @@
 
 declare(strict_types=1);
 
+use AAF\Support\EnvLoader;
+
 ob_start();
 $root = dirname(__DIR__);
 require $root . '/vendor/autoload.php';
@@ -24,6 +26,28 @@ $check = static function (string $name, bool $condition, string $detail = '') us
         $failed[] = $name;
     }
 };
+
+$envOverrideKey = 'AAF_ENVLOADER_OVERRIDE_' . strtoupper(bin2hex(random_bytes(4)));
+$envOverrideValue = 'process-level-value';
+$envOverrideFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . $envOverrideKey . '.env';
+$previousEnvOverrideValue = getenv($envOverrideKey);
+$hadEnvOverrideInSuperglobal = array_key_exists($envOverrideKey, $_ENV);
+$previousEnvOverrideSuperglobal = $_ENV[$envOverrideKey] ?? null;
+putenv($envOverrideKey . '=' . $envOverrideValue);
+unset($_ENV[$envOverrideKey]);
+file_put_contents($envOverrideFile, $envOverrideKey . '=dotenv-value' . PHP_EOL);
+(new EnvLoader())->load($envOverrideFile);
+$check(
+    'EnvLoader preserves process environment overrides when $_ENV is not populated',
+    getenv($envOverrideKey) === $envOverrideValue && ($_ENV[$envOverrideKey] ?? null) === $envOverrideValue
+);
+$previousEnvOverrideValue === false ? putenv($envOverrideKey) : putenv($envOverrideKey . '=' . $previousEnvOverrideValue);
+if ($hadEnvOverrideInSuperglobal) {
+    $_ENV[$envOverrideKey] = $previousEnvOverrideSuperglobal;
+} else {
+    unset($_ENV[$envOverrideKey]);
+}
+@unlink($envOverrideFile);
 
 $envTestKey = 'AAF_ENVLOADER_TEST_' . strtoupper(bin2hex(random_bytes(4)));
 $envTestValue = "db-password=one\ntwo\nAPP_KEY=attacker-value";
@@ -114,8 +138,9 @@ $check(
         && str_contains($frontControllerSource, "We’ll Be Back Shortly")
 );
 $check(
-    'Maintenance mode exempts admin routes and public static assets',
-    str_contains($frontControllerSource, "str_starts_with(\$path, '/admin')")
+    'Maintenance mode exempts exact admin routes, health endpoint, and public static assets',
+    str_contains($frontControllerSource, "\$isAdminRoute = \$path === '/admin' || str_starts_with(\$path, '/admin/');")
+        && str_contains($frontControllerSource, "\$isHealthEndpoint = \$path === '/api/health';")
         && str_contains($frontControllerSource, "str_starts_with(\$path, '/assets/')")
         && str_contains($frontControllerSource, "str_starts_with(\$path, '/themes/')")
 );
@@ -127,10 +152,20 @@ $check(
 );
 $layoutSource = (string) file_get_contents($root . '/themes/aaf-default/templates/layout.php');
 $check(
-    'Admin maintenance notice is CSP-nonced and links to maintenance settings',
+    'Default theme admin maintenance notice is CSP-nonced, descriptive, and links to maintenance settings',
     str_contains($layoutSource, '$maintenanceNonce')
-        && str_contains($layoutSource, 'Maintenance Mode is ON (Visible only to admins)')
+        && str_contains($layoutSource, 'Visitors see the maintenance page, while you are viewing the live site as Admin.')
+        && str_contains($layoutSource, 'Manage Maintenance')
         && str_contains($layoutSource, '/admin/maintenance-mode')
+);
+$proGridLayoutSource = (string) file_get_contents($root . '/themes/aaf-pro-grid/templates/layout.php');
+$check(
+    'Pro Grid admin maintenance notice is CSP-nonced and keeps the application subfolder prefix',
+    str_contains($proGridLayoutSource, '$maintenanceNonce')
+        && str_contains($proGridLayoutSource, '$applicationPath')
+        && str_contains($proGridLayoutSource, 'Visitors see the maintenance page, while you are viewing the live site as Admin.')
+        && str_contains($proGridLayoutSource, 'Manage Maintenance')
+        && str_contains($proGridLayoutSource, '/admin/maintenance-mode')
 );
 $markerGatePosition = strpos($frontControllerSource, "'/.installation_status'");
 $frontControllerBootstrapPosition = strpos($frontControllerSource, "require \$basePath . '/vendor/autoload.php';");
@@ -380,6 +415,15 @@ $sanitizedAbout = (string) $sanitizeAbout->invoke(
         . '<a href="jav&#x61;script:alert(1)" onclick="alert(2)">Unsafe link</a>'
         . '<a href="/docs" target="_blank" rel="opener">Safe link</a>'
         . '<script>alert(3)</script><img src=x onerror=alert(4)>'
+);
+$renderedToolArticle = App\Services\ToolArticleRenderer::render('<h2>Overview</h2><p>Safe article text.</p><h3>How it works</h3>');
+$check(
+    'Public tool article renderer preserves a safe H2/H3 content hierarchy',
+    str_contains($renderedToolArticle, '<h2')
+        && str_contains($renderedToolArticle, '>Overview</h2>')
+        && str_contains($renderedToolArticle, '<h3')
+        && str_contains($renderedToolArticle, '>How it works</h3')
+        && str_contains($renderedToolArticle, 'Safe article text.')
 );
 $check(
     'Tool About sanitizer strips scriptable tags, encoded javascript URLs and unapproved attributes',
@@ -667,6 +711,10 @@ $securityRequest = new AAF\Http\Request(['REQUEST_METHOD' => 'POST'], [], ['_csr
 $validCsrf = $csrf($securityRequest, static fn(): AAF\Http\Response => (new AAF\Http\Response())->json(['ok' => true]));
 $check('Auth CSRF accepts valid session token', $validCsrf->statusCode() === 200);
 
+$statusPreservingJson = (new AAF\Http\Response())->status(422)->json(['error' => 'invalid']);
+$check('JSON response preserves a previously configured non-200 status', $statusPreservingJson->statusCode() === 422);
+$check('JSON response accepts an explicit status argument', (new AAF\Http\Response())->json(['error' => 'invalid'], 409)->statusCode() === 409);
+
 $twoFactor = new AAF\Security\TwoFactorManager();
 $secret = $twoFactor->generateSecret();
 $totp = $twoFactor->totp($secret, intdiv(time(), 30));
@@ -921,7 +969,7 @@ $check(
         && str_contains($basicSettingsControllerSource, 'parse_url($url, PHP_URL_SCHEME)')
         && str_contains($basicSettingsViewSource, 'site[google_analytics_id]')
         && str_contains($basicSettingsViewSource, 'site[social][')
-        && str_contains($dashboardViewSource, 'href="/admin/basic-settings"')
+        && str_contains($dashboardViewSource, '$dashboardHref(\'/admin/basic-settings\')')
 );
 $check(
     'Basic settings reject arbitrary analytics scripts and explain live canonical URL enforcement',
@@ -1846,7 +1894,7 @@ $check('File-based redirects preserve safe same-site targets', ($redirectManager
 $inactiveCategoryDb = new PDO('sqlite::memory:');
 $inactiveCategoryDb->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $inactiveCategoryDb->exec('CREATE TABLE tool_categories (id INTEGER PRIMARY KEY, is_active INTEGER NOT NULL)');
-$inactiveCategoryDb->exec('CREATE TABLE tools (id INTEGER PRIMARY KEY, category_id INTEGER, slug TEXT, name TEXT, class_name TEXT, is_active INTEGER, maintenance_mode INTEGER, access_level TEXT, captcha_enabled INTEGER)');
+$inactiveCategoryDb->exec('CREATE TABLE tools (id INTEGER PRIMARY KEY, category_id INTEGER, slug TEXT, name TEXT, class_name TEXT, is_active INTEGER, maintenance_mode INTEGER, access_level TEXT, captcha_enabled INTEGER, daily_limit INTEGER NOT NULL DEFAULT 0)');
 $inactiveCategoryDb->exec("INSERT INTO tool_categories (id, is_active) VALUES (1, 0)");
 $inactiveCategoryInsert = $inactiveCategoryDb->prepare('INSERT INTO tools (id, category_id, slug, name, class_name, is_active, maintenance_mode, access_level, captcha_enabled) VALUES (1, 1, ?, ?, ?, 1, 0, ?, 0)');
 $inactiveCategoryInsert->execute(['word-counter', 'Word Counter', App\Tools\Text\WordCounter::class, 'public']);
@@ -1995,7 +2043,7 @@ $check('SunEditor admin dark mode overrides are scoped to the active dark theme'
     str_contains($richTextEditorCssSource, 'html[data-theme="dark"]')
     && str_contains($richTextEditorCssSource, '.sun-editor-editable')
     && str_contains($richTextEditorJsSource, "document.documentElement.dataset.theme === 'dark'"));
-$check('Tools Management is linked from the admin dashboard and sidebar', str_contains($dashboardSource, 'href="/admin/tools"')
+$check('Tools Management is linked from the admin dashboard and sidebar', str_contains($dashboardSource, '$dashboardHref(\'/admin/tools\')')
     && str_contains((string) file_get_contents($root . '/resources/views/admin/layout.php'), '/admin/tools'));
 $check('Tool editor persists category, visibility, access, CAPTCHA and SEO content', str_contains($toolsAdminSource, 'category_id=?,name=?,slug=?')
     && str_contains($toolEditViewSource, 'name="access_level"')
@@ -2391,7 +2439,8 @@ include $root . '/resources/views/admin/dashboard.php';
 $userOnlyDashboardHtml = (string) ob_get_clean();
 $check(
     'A users-only dashboard role sees user metrics without gaining analytics or runtime details',
-    str_contains($userOnlyDashboardHtml, 'New users today')
+    str_contains($userOnlyDashboardHtml, 'Registered Users')
+        && str_contains($userOnlyDashboardHtml, '2 new today')
         && str_contains($userOnlyDashboardHtml, 'Visible User Fixture')
         && !str_contains($userOnlyDashboardHtml, 'Traffic overview')
         && !str_contains($userOnlyDashboardHtml, 'Runtime environment')
@@ -2663,6 +2712,117 @@ $check(
         && str_contains($dashboardViewSource, 'dashboard-subtitle')
         && str_contains($dashboardViewSource, 'Create backup')
 );
+$check(
+    'Admin dashboard uses the external theme-aware stylesheet with subfolder-safe URL and CSP-compatible self hosting',
+    str_contains($adminLayoutSource, "admin-dashboard.css")
+        && str_contains($adminLayoutSource, "\$layoutBasePath . '/assets/admin/admin-dashboard.css'")
+        && !str_contains($dashboardViewSource, '<style nonce=')
+        && is_file($root . '/public/assets/admin/admin-dashboard.css')
+        && str_contains((string) file_get_contents($root . '/public/assets/admin/admin-dashboard.css'), '[data-theme="dark"]')
+);
+
+$toolsManagementViewSource = (string) file_get_contents($root . '/resources/views/admin/tools-management.php');
+$toolEditViewSource = (string) file_get_contents($root . '/resources/views/admin/tool-edit.php');
+$toolsControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/ToolsController.php');
+$toolsManagementScriptSource = (string) file_get_contents($root . '/public/assets/admin/tools-management.js');
+$check(
+    'Admin navigation, dashboard AJAX, tool list/editor actions and tool assets are deployment-prefix aware',
+    str_contains($adminLayoutSource, '$layoutHref($item[\'href\'])')
+        && str_contains($adminLayoutSource, '$layoutHref($child[\'href\'])')
+        && str_contains($dashboardViewSource, '$dashboardHref(\'/admin/analytics/live\')')
+        && str_contains($toolsManagementViewSource, '$toolsHref(\'/admin/tools/toggle\')')
+        && str_contains($toolsManagementViewSource, 'htmlspecialchars($toolsAssetBasePath')
+        && str_contains($toolEditViewSource, '$toolEditHref(\'/admin/tools/update\')')
+        && str_contains($toolsManagementScriptSource, 'credentials: \'same-origin\'')
+        && str_contains($toolsManagementScriptSource, 'data-tool-toggle')
+);
+$check(
+    'Tool availability AJAX endpoint is CSRF-protected, audited and restricted to tools.manage',
+    str_contains($toolsControllerSource, 'public function toggle(Request $request)')
+        && str_contains($toolsControllerSource, 'verifyCsrf($this->security')
+        && str_contains($toolsControllerSource, 'allowedFields = [')
+        && str_contains($toolsControllerSource, 'captcha_enabled')
+        && str_contains($toolsControllerSource, "UPDATE tools SET category_id = ? WHERE id IN")
+        && str_contains($toolsControllerSource, "daily_limit")
+        && AAF\Security\AdminPermissionMap::resolve('POST', '/admin/tools/toggle') === 'tools.manage'
+        && str_contains($adminRoutesSource, "'/admin/tools/toggle'")
+);
+
+$check(
+    'Admin sidebar follows the requested grouped navigation order with implemented AAF routes',
+    strpos($adminLayoutSource, "'label' => 'Manage Site'") < strpos($adminLayoutSource, "'label' => 'Analytics'")
+        && strpos($adminLayoutSource, "'label' => 'Analytics'") < strpos($adminLayoutSource, "'label' => 'SEO Tools'")
+        && strpos($adminLayoutSource, "'label' => 'SEO Tools'") < strpos($adminLayoutSource, "'label' => 'Blog & Pages'")
+        && strpos($adminLayoutSource, "'label' => 'Blog & Pages'") < strpos($adminLayoutSource, "'label' => 'Google Search & AI'")
+        && strpos($adminLayoutSource, "'label' => 'Google Search & AI'") < strpos($adminLayoutSource, "'label' => 'Advertisements'")
+        && strpos($adminLayoutSource, "'label' => 'Advertisements'") < strpos($adminLayoutSource, "'label' => 'Email Setup'")
+        && strpos($adminLayoutSource, "'label' => 'Email Setup'") < strpos($adminLayoutSource, "'label' => 'Users & Admins'")
+        && strpos($adminLayoutSource, "'label' => 'Users & Admins'") < strpos($adminLayoutSource, "'label' => 'Interface & SEO'")
+        && strpos($adminLayoutSource, "'label' => 'Interface & SEO'") < strpos($adminLayoutSource, "'label' => 'System & Addons'")
+        && str_contains($adminLayoutSource, "'href' => '/admin/maintenance-mode'")
+        && str_contains($adminLayoutSource, "'href' => '/admin/security/policies'")
+        && str_contains($adminLayoutSource, "'href' => '/admin/scheduler'")
+        && !str_contains($adminLayoutSource, "'href' => '/admin/ai-models'")
+        && !str_contains($adminLayoutSource, "'href' => '/admin/file-manager'")
+        && !str_contains($adminLayoutSource, "'href' => '/admin/database-editor'")
+);
+$check(
+    'Dashboard welcome strip and four primary KPI cards use real permission-gated values',
+    str_contains($dashboardViewSource, 'Welcome Back, Admin')
+        && str_contains($dashboardViewSource, 'dashboard-welcome-actions')
+        && str_contains($dashboardViewSource, 'Today Pageviews')
+        && str_contains($dashboardViewSource, 'Unique Visitors')
+        && str_contains($dashboardViewSource, 'Active Tools')
+        && str_contains($dashboardViewSource, 'Registered Users')
+        && str_contains($dashboardViewSource, 'Cache Status')
+        && str_contains($dashboardViewSource, 'Scheduler Heartbeat')
+        && str_contains((string) file_get_contents($root . '/app/Controllers/Admin/AdminController.php'), 'scheduler_runs')
+);
+$check(
+    'Tool editor exposes daily limit and live SERP metadata preview while preserving SunEditor sanitizer',
+    str_contains($toolEditViewSource, 'name="daily_limit"')
+        && str_contains($toolEditViewSource, 'data-serp-title')
+        && str_contains($toolEditViewSource, 'data-serp-description')
+        && str_contains($toolEditViewSource, 'data-serp-preview-title')
+        && str_contains($toolEditViewSource, 'partials/rich-text-editor.php')
+        && str_contains($toolsControllerSource, 'ToolContentSanitizer::sanitize')
+        && is_file($root . '/database/migrations/030_add_tool_daily_usage_limit.php')
+        && str_contains((string) file_get_contents($root . '/app/Controllers/Tools/ToolController.php'), 'hash_hmac')
+);
+$check(
+    'Tools catalogue supports instant filtering, featured and CAPTCHA toggles, and bulk category assignment',
+    str_contains($toolsManagementViewSource, 'data-tool-search')
+        && str_contains($toolsManagementViewSource, 'data-tool-status-filter')
+        && str_contains($toolsManagementViewSource, 'data-tool-field="is_featured"')
+        && str_contains($toolsManagementViewSource, 'data-tool-field="captcha_enabled"')
+        && str_contains($toolsManagementViewSource, 'value="category"')
+        && str_contains($toolsManagementScriptSource, 'applyFilters()')
+        && str_contains($toolsManagementScriptSource, 'dataset.toolField')
+);
+$check(
+    'Recent dashboard activity exposes tool categories and privacy-preserving visitor fingerprints',
+    str_contains($dashboardViewSource, 'Visitor ID')
+        && str_contains($dashboardViewSource, 'Raw IPs are not retained')
+        && str_contains((string) file_get_contents($root . '/app/Services/DatabaseAnalyticsService.php'), 'visitor_hash')
+        && str_contains((string) file_get_contents($root . '/app/Services/DatabaseAnalyticsService.php'), 'category_name')
+);
+$check(
+    'Dashboard keeps the AtoZ v4 core panel hierarchy before supplementary analytics',
+    strpos($dashboardViewSource, 'Pageviews History') < strpos($dashboardViewSource, 'Recent Access History')
+        && strpos($dashboardViewSource, 'Recent Access History') < strpos($dashboardViewSource, 'Administrator login history')
+        && strpos($dashboardViewSource, 'Administrator login history') < strpos($dashboardViewSource, 'Runtime environment')
+        && strpos($dashboardViewSource, 'Runtime environment') < strpos($dashboardViewSource, 'Latest New Users &amp; Platform Snapshot')
+        && strpos($dashboardViewSource, 'Latest New Users &amp; Platform Snapshot') < strpos($dashboardViewSource, 'ADDITIONAL INSIGHTS')
+        && str_contains($dashboardViewSource, 'dashboard-section-heading')
+);
+$check(
+    'Dashboard supplemental analytics remain permission-gated and all visible admin destinations are implemented',
+    str_contains($dashboardViewSource, "<?php if (!empty(\$canViewAnalytics)): ?>\n<section class=\"dashboard-section-heading\"")
+        && !str_contains($dashboardViewSource, '/admin/diagnostics')
+        && str_contains($dashboardViewSource, '$dashboardHref(\'/admin/miscellaneous\')')
+);
+
+
 $check(
     'Admin dashboard section search navigates to same-page anchors without a full reload',
     str_contains($adminLayoutSource, 'window.location.hash = target.hash')

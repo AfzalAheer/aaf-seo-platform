@@ -33,6 +33,7 @@ final class AdminPermissionMap
         'GET /admin/tools' => 'tools.view',
         'GET /admin/tools/edit' => 'tools.view',
         'POST /admin/tools/update' => 'tools.manage',
+        'POST /admin/tools/toggle' => 'tools.manage',
         'POST /admin/tools/upload-image' => 'tools.manage',
         'POST /admin/tools/bulk' => 'tools.manage',
         'GET /admin/users' => 'users.view',
