@@ -443,7 +443,16 @@ const { chromium } = require('playwright');
               viewport: document.documentElement.clientWidth,
               documentWidth: document.documentElement.scrollWidth,
               header: rect('.topbar.site-header'),
+              menuToggle: rect('#sidebarToggle'),
               headerActions: rect('.topbar-actions'),
+              toolbarGap: (() => {
+                const menu = document.querySelector('#sidebarToggle');
+                const actions = document.querySelector('.topbar-actions');
+                if (!menu || !actions) return null;
+                const m = menu.getBoundingClientRect();
+                const a = actions.getBoundingClientRect();
+                return document.documentElement.dir === 'rtl' ? m.left - a.right : a.left - m.right;
+              })(),
               welcome: rect('.dashboard-welcome'),
               pageHeader: rect('.dashboard-page-header'),
               kpiGrid: rect('.dashboard-kpi-grid'),
@@ -464,6 +473,11 @@ const { chromium } = require('playwright');
           record(mobileLayout.headerActions && mobileLayout.headerActions.right <= width + 1
             && mobileLayout.headerActions.left >= -1,
             'Admin toolbar action group is clipped at ' + width + 'px (' + direction + ').');
+          record(mobileLayout.menuToggle && mobileLayout.menuToggle.width > 0
+            && mobileLayout.toolbarGap !== null && mobileLayout.toolbarGap >= -1
+            && mobileLayout.toolbarGap <= 14,
+            'Unexpected blank gap between the mobile menu arrow and toolbar controls at '
+              + width + 'px (' + direction + '): ' + mobileLayout.toolbarGap + 'px.');
           record(mobileLayout.pseudoHidden,
             'Dashboard decorative pseudo-elements remain active on mobile at ' + width + 'px (' + direction + ').');
           record(mobileLayout.kpiCards.length === 4
