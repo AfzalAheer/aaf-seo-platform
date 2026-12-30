@@ -152,26 +152,6 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
     </div>
 </div>
 
-<div class="page-header dashboard-page-header">
-    <div class="dashboard-heading">
-        <span class="dashboard-eyebrow">AAF CONTROL CENTER <span aria-hidden="true">/</span> OVERVIEW</span>
-        <div class="afzalaheer-page-title">
-            <h1>Dashboard</h1>
-            <small>Workspace overview</small>
-        </div>
-        <p class="dashboard-subtitle">A clear view of your website performance, audience activity and platform operations.</p>
-        <div class="afzalaheer-breadcrumb">
-            <a href="<?= htmlspecialchars($dashboardHref('/admin'), ENT_QUOTES, 'UTF-8') ?>">Home</a>
-            <span aria-hidden="true">&rsaquo;</span>
-            <span>Dashboard</span>
-        </div>
-    </div>
-    <div class="page-actions">
-        <?php if (!empty($canViewAudit)): ?><a class="button secondary" href="<?= htmlspecialchars($dashboardHref('/admin/audit'), ENT_QUOTES, 'UTF-8') ?>">View audit trail</a><?php endif; ?>
-        <?php if (!empty($canViewBackups)): ?><a class="button" href="<?= htmlspecialchars($dashboardHref('/admin/backups'), ENT_QUOTES, 'UTF-8') ?>">Create backup</a><?php endif; ?>
-    </div>
-</div>
-
 <?php if (!empty($canViewAnalytics) || !empty($canViewUsers)): ?>
 <section class="afzalaheer-kpi-grid dashboard-kpi-grid" id="live-stats" aria-label="Key website metrics">
     <?php if (!empty($canViewAnalytics)): ?>
