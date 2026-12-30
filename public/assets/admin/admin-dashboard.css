@@ -817,3 +817,122 @@ body { background:var(--bg); color:var(--text); }
     transition: none !important;
   }
 }
+
+/* Reference-aligned dashboard layout: one page heading, no duplicate welcome hero. */
+.dashboard-system-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: 10px;
+  padding: 3px 8px;
+  border: 1px solid rgba(5,150,105,.2);
+  border-radius: 999px;
+  background: rgba(5,150,105,.08);
+  color: #047857 !important;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0;
+  opacity: 1 !important;
+  vertical-align: middle;
+}
+.dashboard-system-status .dashboard-health-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  box-shadow: none;
+}
+.dashboard-system-status.is-attention {
+  color: #a16207 !important;
+  border-color: rgba(217,119,6,.25);
+  background: rgba(245,158,11,.09);
+}
+.dashboard-system-status.is-restricted {
+  color: var(--muted) !important;
+  border-color: var(--border);
+  background: var(--surface-2);
+}
+@media (max-width: 600px) {
+  .dashboard-page-header {
+    min-height: 0;
+    margin-bottom: 14px;
+    padding: 16px;
+    gap: 10px;
+    border-radius: 14px;
+  }
+  .dashboard-page-header::before,
+  .dashboard-page-header::after {
+    content: none !important;
+    display: none !important;
+  }
+  .dashboard-eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 7px;
+    font-size: 9px;
+    letter-spacing: .11em;
+  }
+  .dashboard-system-status {
+    margin-inline-start: 0;
+    font-size: 9px;
+    padding: 3px 7px;
+  }
+  .dashboard-page-header .afzalaheer-page-title {
+    gap: 6px 9px;
+  }
+  .dashboard-page-header .afzalaheer-page-title h1 {
+    font-size: 25px;
+    line-height: 1.2;
+  }
+  .dashboard-page-header .afzalaheer-page-title small {
+    font-size: 9px;
+  }
+  .dashboard-subtitle {
+    margin: 6px 0;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .dashboard-page-header .page-actions {
+    display: flex;
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .dashboard-page-header .page-actions .button {
+    flex: 1 1 130px;
+    min-width: 0;
+    min-height: 38px;
+    padding: 8px 10px;
+    font-size: 11px;
+    white-space: normal;
+    text-align: center;
+  }
+  /* Match the reference ZIP: full-width KPI cards on phone screens. */
+  .dashboard-kpi-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .dashboard-kpi {
+    min-height: 126px;
+  }
+  .dashboard-kpi .inner {
+    padding: 16px 18px 11px;
+  }
+  .afzalaheer-box {
+    margin-bottom: 14px;
+    border-radius: 13px;
+  }
+  .afzalaheer-box-header {
+    padding: 13px 14px;
+  }
+  .afzalaheer-box-body {
+    padding: 13px;
+  }
+}
+@media (max-width: 380px) {
+  .dashboard-page-header { padding: 14px; }
+  .dashboard-page-header .page-actions .button { flex-basis: 100%; }
+}
+
