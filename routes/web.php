@@ -265,11 +265,11 @@ $router->get('/tools/{slug}', static function (Request $request) use ($basePath,
         }
         $previousTool = $navigationIndex !== null && $navigationIndex > 0 ? $toolNavigation[$navigationIndex - 1] : null;
         $nextTool = $navigationIndex !== null && isset($toolNavigation[$navigationIndex + 1]) ? $toolNavigation[$navigationIndex + 1] : null;
-        $relatedTools = array_values(array_filter(
-            $toolNavigation,
-            static fn(array $navigationTool): bool => (string) ($navigationTool['slug'] ?? '') !== $slug
-        ));
-        $relatedTools = array_slice($relatedTools, 0, 6);
+        $relatedStatement = $pdo->prepare(
+            'SELECT slug, name FROM tools WHERE category_id = ? AND slug <> ? AND is_active = 1 AND maintenance_mode = 0 ORDER BY sort_order ASC, name ASC LIMIT 6'
+        );
+        $relatedStatement->execute([(int) ($toolRecord['category_id'] ?? 0), $slug]);
+        $relatedTools = $relatedStatement->fetchAll(PDO::FETCH_ASSOC);
         $toolSlug = $slug;
         $title = trim((string) ($toolRecord['meta_title'] ?: $toolRecord['name']));
         ob_start();
