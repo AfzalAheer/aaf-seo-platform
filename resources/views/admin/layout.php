@@ -685,10 +685,10 @@ $renderNavIcon = static function (string $name): string {
                     <span class="quick-label">Theme</span>
                 </button>
                 <?php if ($layoutHasPermission('diagnostics.view')): ?>
-                    <a class="topbar-btn" href="<?= htmlspecialchars($layoutBasePath . '/admin/maintenance-mode', ENT_QUOTES, 'UTF-8') ?>"><span class="quick-label">Maintenance</span></a>
+                    <a class="topbar-btn" href="<?= htmlspecialchars($layoutBasePath . '/admin/maintenance-mode', ENT_QUOTES, 'UTF-8') ?>" aria-label="Maintenance mode" title="Maintenance mode"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v5c0 5 3.4 8.2 8 10 4.6-1.8 8-5 8-10V6l-8-3Z"/><path d="M9 12h6"/></svg><span class="quick-label">Maintenance</span></a>
                 <?php endif; ?>
                 <?php if ($layoutHasPermission('backups.view')): ?>
-                    <a class="topbar-btn" href="<?= htmlspecialchars($layoutBasePath . '/admin/backups', ENT_QUOTES, 'UTF-8') ?>"><span class="quick-label">Create backup</span></a>
+                    <a class="topbar-btn" href="<?= htmlspecialchars($layoutBasePath . '/admin/backups', ENT_QUOTES, 'UTF-8') ?>" aria-label="Create backup" title="Create backup"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 4v6h8V4M8 20v-6h8v6"/></svg><span class="quick-label">Create backup</span></a>
                 <?php endif; ?>
                 <details class="topbar-account">
                     <summary class="topbar-account-trigger" aria-label="Administrator account menu">
