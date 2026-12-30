@@ -365,7 +365,7 @@ $router->get('/sitemap.xml', static function () use ($container): Response {
         is_array($GLOBALS['AAF_SITE_SETTINGS'] ?? null) ? $GLOBALS['AAF_SITE_SETTINGS'] : [],
         (string) (getenv('APP_ENV') ?: 'local')
     );
-    $urls = [$base . '/', $base . '/tools'];
+    $urls = [$base . '/', $base . '/tools', $base . '/blog/on-page-seo-guide'];
     try {
         $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
         $categories = $pdo->query(
