@@ -1142,3 +1142,21 @@ html[dir="rtl"] .header-actions {
 .community-form input:focus,.community-form textarea:focus{outline:2px solid var(--color-primary);outline-offset:2px}
 .community-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
 @media(max-width:600px){.community-panel{padding:18px}.community-comment header{display:grid}}
+/* Preserve the tablet header's dedicated action-control clearance. The public
+   pill-navigation styling above must not widen links into the header actions. */
+@media (min-width: 801px) and (max-width: 900px) {
+  .mobile-navigation-layer .primary-nav {
+    inset-inline-start: 160px;
+    inset-inline-end: 190px;
+    padding-inline: 0;
+    gap: 0;
+    overflow: hidden;
+  }
+  .mobile-navigation-layer .primary-nav a {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: 7px 5px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+}
