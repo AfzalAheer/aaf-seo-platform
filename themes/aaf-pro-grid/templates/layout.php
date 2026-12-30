@@ -16,6 +16,20 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
     $titleText = htmlspecialchars($title, ENT_QUOTES, 'UTF-8');
     $descriptionText = htmlspecialchars($description, ENT_QUOTES, 'UTF-8');
     $csrfToken = htmlspecialchars((string) ($_SESSION['_aaf_csrf'] ?? ''), ENT_QUOTES, 'UTF-8');
+    $appUrl = rtrim((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), '/');
+    if ($appUrl === '') {
+        $scheme = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') ? 'https' : 'http';
+        $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+        $scriptDir = str_replace('\\\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '')));
+        $basePath = ($scriptDir === '/' || $scriptDir === '.') ? '' : $scriptDir;
+        $appUrl = $scheme . '://' . $host . $basePath;
+    }
+    $requestPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
+    $canonicalUrl = htmlspecialchars($appUrl . '/' . ltrim($requestPath, '/'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $siteName = 'SeoXTools';
+    $siteNameText = htmlspecialchars($siteName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $ogTitle = $titleText;
+    $ogDescription = $descriptionText;
     $maintenanceNoticeMarkup = '';
     if (($GLOBALS['AAF_MAINTENANCE_MODE_ADMIN_NOTICE'] ?? false) === true) {
         $maintenanceNonce = htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -40,11 +54,11 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="$csrfToken">
   <meta name="description" content="$descriptionText">
-  <meta name="theme-color" content="#3157d5">
-  <title>$titleText · AAF Pro Grid</title>
-  <link rel="canonical" href="">
+  <meta name="theme-color" content="#059669">\n  <meta property="og:title" content="$ogTitle">\n  <meta property="og:description" content="$ogDescription">\n  <meta property="og:url" content="$canonicalUrl">\n  <meta property="og:site_name" content="$siteNameText">\n  <meta property="og:type" content="website">\n  <meta name="twitter:card" content="summary">\n  <meta name="twitter:title" content="$ogTitle">\n  <meta name="twitter:description" content="$ogDescription">
+  <title>$titleText · $siteNameText</title>
+  <link rel="canonical" href="$canonicalUrl">
   <link rel="stylesheet" href="/themes/aaf-pro-grid/assets/theme.css">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"AAF Pro Grid","url":"/","logo":"/themes/aaf-pro-grid/assets/logo.svg"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"SeoXTools","url":"$appUrl/","logo":"$appUrl/themes/aaf-pro-grid/assets/logo.svg"}</script>
   $schemaJson
   <script src="/themes/aaf-pro-grid/assets/theme.js" defer></script>
 </head>
@@ -54,9 +68,9 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
   <div class="drawer-overlay" aria-hidden="true"></div>
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="/" aria-label="AAF Pro Grid home">
+      <a class="brand" href="/" aria-label="SeoXTools home">
         <span class="brand-mark" aria-hidden="true">A</span>
-        <span>AAF Pro Grid</span>
+        <span>SeoXTools</span>
       </a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation">☰</button>
       <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
@@ -94,7 +108,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
     <div class="container">
       <div class="footer-grid">
         <section>
-          <strong>AAF Pro Grid</strong>
+          <strong>SeoXTools</strong>
           <p>Fast, private, accessible online utilities for modern teams.</p>
         </section>
         <nav aria-label="Product navigation">
@@ -110,7 +124,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
           <p><a href="/contact">Contact</a></p>
         </nav>
       </div>
-      <div class="footer-bottom">&copy; $year AAF Pro Grid. Built for accessible productivity.</div>
+      <div class="footer-bottom">&copy; $year SeoXTools. Built for accessible productivity.</div>
     </div>
   </footer>
   <div class="toast-stack" aria-live="polite"></div>
