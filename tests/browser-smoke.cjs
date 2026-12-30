@@ -748,6 +748,11 @@ const { chromium } = require('playwright');
       record(await page.locator('.sun-editor').isVisible().catch(() => false),
         'SunEditor 2.47.12 container is not visible on /admin/tools/edit: ' + JSON.stringify(editorDiagnostics));
       record(await page.locator('.sun-editor .se-toolbar button').count() > 0, 'suneditor toolbar icons/buttons did not render.');
+      // Keep the original tool editor URL: the Blog CMS workflow navigates
+      // away from this form, and subsequent upload/link assertions exercise the
+      // About This Tool editor rather than a stale locator on the Blog page.
+      const toolEditUrl = page.url();
+
       // Blog CMS must use the same self-hosted SunEditor and persist its HTML.
       const blogResponse = await page.goto(baseURL + '/admin/blog', { waitUntil: 'networkidle' });
       record(!!blogResponse && blogResponse.status() === 200, 'Super Admin could not open /admin/blog.');
@@ -768,6 +773,18 @@ const { chromium } = require('playwright');
       record(page.url().includes('/admin/blog'), 'Blog CMS save did not return to the post list.');
       record(await page.getByText('SunEditor CMS integration check', { exact: true }).count() > 0,
         'Blog CMS did not persist the SunEditor post title.');
+
+      // Return to the tool-edit form before testing its image upload, link
+      // dialog, textarea synchronization and theme behavior. The editForm
+      // locator is intentionally reused only after this navigation completes.
+      const toolEditResponse = await page.goto(toolEditUrl, { waitUntil: 'networkidle' });
+      record(!!toolEditResponse && toolEditResponse.status() === 200,
+        'Could not return to /admin/tools/edit after the Blog CMS editor test.');
+      await page.waitForFunction(() => {
+        const root = document.querySelector('[data-rich-editor]');
+        return !!root && root.dataset.editorReady === '1'
+          && !!root.querySelector('.sun-editor .se-toolbar');
+      }, { timeout: 20000 });
 
       const tinyPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEklEQVR4nGP4z8DwHwyBNBgAAEnICff5q7YNAAAAAElFTkSuQmCC', 'base64');
       const csrfRejectedUpload = await page.request.post(baseURL + '/admin/tools/upload-image', {
