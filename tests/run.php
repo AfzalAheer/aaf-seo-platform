@@ -204,7 +204,7 @@ $check(
 $check(
     'Blog CMS image uploads use the blog.manage permission and shared secure upload handler',
     str_contains($blogRoutesSource, "'/admin/blog/upload-image'")
-        && AAF\\Security\\AdminPermissionMap::resolve('POST', '/admin/blog/upload-image') === 'blog.manage'
+        && AAF\Security\AdminPermissionMap::resolve('POST', '/admin/blog/upload-image') === 'blog.manage'
 );
 $check(
     'Blog CMS sanitizes SunEditor HTML before saving post content',
