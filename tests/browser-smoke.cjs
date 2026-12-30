@@ -469,7 +469,11 @@ const { chromium } = require('playwright');
         'Admin dashboard generated CSP violations: ' + JSON.stringify(await page.evaluate(() => window.__aafCspViolations || [])));
       record(await page.getByRole('heading', { name: 'Administrator login history' }).isVisible(), 'Permission-gated administrator login history panel is missing.');
       record((await page.locator('body').innerText()).includes('Successful sign-in'), 'Successful admin login was not recorded in the dashboard auth event stream.');
+      // The topbar search is intentionally hidden at tablet/mobile widths.
+      // Restore the desktop viewport after the responsive KPI checks before using it.
+      await page.setViewportSize({ width: 1280, height: 800 });
       const adminSearch = page.locator('#adminSearch');
+      await adminSearch.waitFor({ state: 'visible', timeout: 10000 });
       await adminSearch.fill('Overview');
       await adminSearch.press('Enter');
       await page.waitForFunction(() => window.location.hash === '#analytics', undefined, { timeout: 10000 });
