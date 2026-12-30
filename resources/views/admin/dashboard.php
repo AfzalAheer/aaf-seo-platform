@@ -86,6 +86,7 @@ if ($trendCount > 0) {
             'y' => round($yViews, 1),
             'val' => $viewsVal,
             'unique' => $uniqueVal,
+            'tool_usage' => $toolVal,
             'date' => (string) ($day['date'] ?? ''),
             'label' => gmdate('D', strtotime((string) ($day['date'] ?? 'now'))),
         ];
@@ -286,6 +287,7 @@ $toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[
                             stroke-width="1.5"
                             tabindex="0"
                             data-chart-date="<?= htmlspecialchars($pt['date'], ENT_QUOTES, 'UTF-8') ?>"
+                            data-chart-series="pageviews"
                             data-chart-views="<?= (int) $pt['val'] ?>"
                             data-chart-unique="<?= (int) $pt['unique'] ?>"
                             data-chart-tools="<?= (int) $pt['tool_usage'] ?>"
@@ -302,11 +304,12 @@ $toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[
                             stroke-width="1.5"
                             tabindex="0"
                             data-chart-date="<?= htmlspecialchars($pt['date'], ENT_QUOTES, 'UTF-8') ?>"
+                            data-chart-series="unique"
                             data-chart-views="<?= (int) $pt['val'] ?>"
                             data-chart-unique="<?= (int) $pt['unique'] ?>"
                             data-chart-tools="<?= (int) $pt['tool_usage'] ?>"
                         >
-                            <title><?= htmlspecialchars($pt['date'] . ': ' . number_format($pt['val']) . ' pageviews, ' . number_format($pt['unique']) . ' unique visitors', ENT_QUOTES, 'UTF-8') ?></title>
+                            <title><?= htmlspecialchars($pt['date'] . ': ' . number_format($pt['val']) . ' pageviews, ' . number_format($pt['unique']) . ' unique visitors, ' . number_format($pt['tool_usage']) . ' tool uses', ENT_QUOTES, 'UTF-8') ?></title>
                         </circle>
                     <?php endforeach; ?>
                 </svg>
@@ -774,7 +777,7 @@ $toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[
   });
 
   document.getElementById('analyticsExportCsv')?.addEventListener('click', () => {
-    const points = Array.from(document.querySelectorAll('.afzalaheer-chart-dot'));
+    const points = Array.from(document.querySelectorAll('.afzalaheer-chart-dot[data-chart-series="pageviews"]'));
     if (!points.length) {
       if (status) status.textContent = 'No chart history is available to export';
       return;
