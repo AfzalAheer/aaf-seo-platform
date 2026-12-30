@@ -498,6 +498,15 @@ $renderNavIcon = static function (string $name): string {
             gap: 6px;
         }
         .topbar-btn:hover { background: rgba(255, 255, 255, 0.24); }
+        /* Keep inline toolbar SVGs independent of broad admin SVG rules. */
+        .topbar-btn > svg, .icon-button > svg {
+            display: block;
+            width: 16px;
+            height: 16px;
+            min-width: 16px;
+            max-width: 16px;
+            flex: 0 0 16px;
+        }
         .avatar {
             width: 32px;
             height: 32px;
@@ -604,11 +613,157 @@ $renderNavIcon = static function (string $name): string {
             .topbar-account-trigger { min-width: 38px; padding: 4px; justify-content: center; }
             .topbar-account-name, .topbar-account-chevron { display: none; }
         }
+        @media (max-width: 600px) {
+            .topbar.site-header { gap: 6px; padding-inline: 8px; }
+            .topbar-actions { gap: 4px; }
+            .topbar-actions .topbar-btn {
+                width: 36px;
+                min-width: 36px;
+                max-width: 36px;
+                padding-inline: 0;
+                justify-content: center;
+            }
+            .topbar-actions #rtlToggle { font-size: 11px; }
+            .topbar-account-trigger { width: 36px; min-width: 36px; min-height: 36px; }
+            .topbar-account-avatar { width: 28px; height: 28px; }
+            .topbar-actions .topbar-btn > svg { width: 16px; height: 16px; }
+        }
+        @media (max-width: 360px) {
+            .topbar-actions #rtlToggle { font-size: 0; }
+            .topbar-actions #rtlToggle::after {
+                content: "↔";
+                font-size: 16px;
+                line-height: 1;
+            }
+        }
         @media (max-width: 560px) {
             .kpi-grid, .country-list, .device-grid, .quick-grid { grid-template-columns: 1fr; }
         }
+        /* Mobile toolbar sizing: keep every icon visible and prevent flex wrapping. */
+        @media (max-width: 600px) {
+            .topbar.site-header {
+                display: flex;
+                flex-wrap: nowrap;
+                align-items: center;
+                min-width: 0;
+                width: 100%;
+                overflow: hidden;
+            }
+            .topbar.site-header > .icon-button {
+                flex: 0 0 38px;
+                width: 38px;
+                min-width: 38px;
+                max-width: 38px;
+                height: 38px;
+                min-height: 38px;
+                padding: 0;
+            }
+            .topbar-actions {
+                display: flex;
+                flex: 0 0 auto;
+                flex-wrap: nowrap;
+                align-items: center;
+                gap: 4px;
+                min-width: 0;
+                margin-inline-start: auto;
+            }
+            .topbar-actions .topbar-btn,
+            .topbar-account-trigger {
+                box-sizing: border-box;
+                display: inline-flex;
+                flex: 0 0 36px;
+                align-items: center;
+                justify-content: center;
+                width: 36px;
+                min-width: 36px;
+                max-width: 36px;
+                height: 36px;
+                min-height: 36px;
+                max-height: 36px;
+                padding: 0;
+                overflow: hidden;
+            }
+            .topbar-btn > svg,
+            .icon-button > svg {
+                display: block !important;
+                box-sizing: content-box;
+                flex: 0 0 16px !important;
+                width: 16px !important;
+                min-width: 16px !important;
+                max-width: 16px !important;
+                height: 16px !important;
+                min-height: 16px !important;
+                max-height: 16px !important;
+                fill: none !important;
+                stroke: currentColor !important;
+                stroke-width: 2 !important;
+                stroke-linecap: round !important;
+                stroke-linejoin: round !important;
+                vector-effect: non-scaling-stroke;
+                overflow: visible;
+            }
+            .topbar-btn > svg *,
+            .icon-button > svg * {
+                fill: none !important;
+                stroke: currentColor !important;
+                stroke-width: 2 !important;
+                vector-effect: non-scaling-stroke;
+            }
+            .topbar-actions .quick-label,
+            .topbar-account-name,
+            .topbar-account-chevron {
+                display: none !important;
+            }
+            .topbar-account-avatar {
+                display: block;
+                flex: 0 0 28px;
+                width: 28px;
+                min-width: 28px;
+                max-width: 28px;
+                height: 28px;
+                min-height: 28px;
+                max-height: 28px;
+            }
+        }
+        @media (max-width: 360px) {
+            .topbar.site-header { padding-inline: 6px; gap: 5px; }
+            .topbar-actions { gap: 3px; }
+            .topbar-actions #rtlToggle { font-size: 0; }
+            .topbar-actions #rtlToggle::after {
+                content: "↔";
+                font-size: 16px;
+                line-height: 1;
+            }
+        }
+        /* Keep the mobile menu toggle and toolbar controls together; the desktop
+           auto-margin otherwise leaves a conspicuous empty strip between them. */
+        @media (max-width: 600px) {
+            .topbar.site-header {
+                justify-content: flex-start;
+            }
+            .topbar.site-header > .topbar-search {
+                display: none !important;
+                flex: 0 0 0 !important;
+                width: 0 !important;
+                min-width: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .topbar.site-header > .topbar-actions {
+                margin-inline-start: 0 !important;
+            }
+            .topbar-actions #themeToggle > .theme-toggle-icon {
+                width: 18px !important;
+                min-width: 18px !important;
+                max-width: 18px !important;
+                height: 18px !important;
+                min-height: 18px !important;
+                max-height: 18px !important;
+                stroke-width: 1.9 !important;
+            }
+        }
     </style>
-    <link rel="stylesheet" href="<?= htmlspecialchars($layoutBasePath . '/assets/admin/admin-dashboard.css', ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars($layoutBasePath . '/assets/admin/admin-dashboard.css?v=197e7dbe', ENT_QUOTES, 'UTF-8') ?>">
 </head>
 <body>
 <div class="mobile-overlay drawer-overlay" id="mobileOverlay"></div>
@@ -681,14 +836,14 @@ $renderNavIcon = static function (string $name): string {
                     <span id="rtlLabel">LTR</span>
                 </button>
                 <button class="topbar-btn" id="themeToggle" type="button" aria-label="Toggle dark mode">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                    <svg class="theme-toggle-icon" id="themeToggleIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41-1.41"/></svg>
                     <span class="quick-label">Theme</span>
                 </button>
                 <?php if ($layoutHasPermission('diagnostics.view')): ?>
-                    <a class="topbar-btn" href="<?= htmlspecialchars($layoutBasePath . '/admin/maintenance-mode', ENT_QUOTES, 'UTF-8') ?>"><span class="quick-label">Maintenance</span></a>
+                    <a class="topbar-btn" href="<?= htmlspecialchars($layoutBasePath . '/admin/maintenance-mode', ENT_QUOTES, 'UTF-8') ?>" aria-label="Maintenance mode" title="Maintenance mode"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v5c0 5 3.4 8.2 8 10 4.6-1.8 8-5 8-10V6l-8-3Z"/><path d="M9 12h6"/></svg><span class="quick-label">Maintenance</span></a>
                 <?php endif; ?>
                 <?php if ($layoutHasPermission('backups.view')): ?>
-                    <a class="topbar-btn" href="<?= htmlspecialchars($layoutBasePath . '/admin/backups', ENT_QUOTES, 'UTF-8') ?>"><span class="quick-label">Create backup</span></a>
+                    <a class="topbar-btn" href="<?= htmlspecialchars($layoutBasePath . '/admin/backups', ENT_QUOTES, 'UTF-8') ?>" aria-label="Create backup" title="Create backup"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 4v6h8V4M8 20v-6h8v6"/></svg><span class="quick-label">Create backup</span></a>
                 <?php endif; ?>
                 <details class="topbar-account">
                     <summary class="topbar-account-trigger" aria-label="Administrator account menu">
@@ -723,9 +878,21 @@ $renderNavIcon = static function (string $name): string {
 const root = document.documentElement;
 const savedTheme = localStorage.getItem('aaf-admin-theme');
 if (savedTheme === 'dark') root.dataset.theme = 'dark';
-document.getElementById('themeToggle').addEventListener('click', () => {
+const themeToggle = document.getElementById('themeToggle');
+const themeToggleIcon = document.getElementById('themeToggleIcon');
+const syncThemeToggle = () => {
+    const isDark = root.dataset.theme === 'dark';
+    themeToggle.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+    themeToggle.setAttribute('title', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+    themeToggleIcon.innerHTML = isDark
+        ? '<path d="M20.9 13A8.5 8.5 0 0 1 11 3.1 8.5 8.5 0 1 0 20.9 13Z"/>'
+        : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+};
+syncThemeToggle();
+themeToggle.addEventListener('click', () => {
     root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
     localStorage.setItem('aaf-admin-theme', root.dataset.theme);
+    syncThemeToggle();
 });
 
 const rtlToggle = document.getElementById('rtlToggle');

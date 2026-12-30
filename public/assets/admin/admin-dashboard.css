@@ -124,7 +124,7 @@
     .afzalaheer-chart-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; background: #00c0ef; }
     .afzalaheer-chart-legend i.unique { background: #00a65a; }
     .afzalaheer-chart-stage { position: relative; width: 100%; }
-    .afzalaheer-area-svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .afzalaheer-area-svg { display: block; width: 100%; max-width: 100%; height: auto !important; max-height: 260px; overflow: visible; }
     .afzalaheer-grid-line { stroke: var(--border-light, var(--border)); stroke-width: 1; }
     .afzalaheer-axis-text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
     .afzalaheer-chart-dot { cursor: pointer; transition: r .15s ease; }
@@ -607,3 +607,526 @@ body { background:var(--bg); color:var(--text); }
 .dashboard-kpi-trend.is-down { color:#dc2626; }
 [data-theme="dark"] .dashboard-kpi-trend.is-up { color:#6ee7b7; }
 [data-theme="dark"] .dashboard-kpi-trend.is-down { color:#fca5a5; }
+
+/* Mobile rendering hardening — dashboard welcome, page header, KPIs and chart. */
+@media (max-width: 700px) {
+  .dashboard-welcome,
+  .dashboard-page-header {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  /* Decorative rings can overlap content or render as oversized artifacts on mobile. */
+  .dashboard-welcome::before,
+  .dashboard-welcome::after,
+  .dashboard-page-header::before,
+  .dashboard-page-header::after {
+    content: none !important;
+    display: none !important;
+    box-shadow: none !important;
+  }
+
+  .dashboard-welcome {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 17px;
+    overflow: hidden;
+    background: linear-gradient(125deg, #eef2ff 0%, #f5f3ff 52%, #ecfdf5 100%);
+  }
+
+  .dashboard-welcome-copy,
+  .dashboard-welcome-actions,
+  .dashboard-health,
+  .dashboard-heading,
+  .dashboard-page-header .page-actions {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .dashboard-welcome h1,
+  .dashboard-welcome p,
+  .dashboard-subtitle {
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-welcome-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-content: stretch;
+    gap: 8px;
+  }
+
+  .dashboard-action-pill {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+
+  .dashboard-health {
+    justify-self: stretch;
+    flex-wrap: wrap;
+  }
+
+  .dashboard-page-header {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 14px;
+    padding: 18px;
+    overflow: hidden;
+  }
+
+  .dashboard-page-header .afzalaheer-page-title {
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 7px 10px;
+  }
+
+  .dashboard-page-header .afzalaheer-page-title h1 {
+    min-width: 0;
+    font-size: clamp(23px, 6vw, 29px);
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-page-header .page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: stretch;
+    gap: 8px;
+  }
+
+  .dashboard-page-header .page-actions .button {
+    flex: 1 1 135px;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .dashboard-kpi-grid,
+  .afzalaheer-kpi-grid,
+  .afzalaheer-box,
+  .afzalaheer-box-body,
+  .afzalaheer-chart-stage {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .dashboard-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .dashboard-kpi {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .dashboard-kpi .inner {
+    min-width: 0;
+    padding: 16px 58px 10px 14px;
+  }
+
+  .dashboard-kpi .inner h3 {
+    max-width: 100%;
+    font-size: clamp(23px, 6vw, 30px);
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-kpi .inner p,
+  .dashboard-kpi .small-box-sub,
+  .dashboard-kpi-trend {
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-kpi-icon {
+    width: 34px;
+    height: 34px;
+    inset-inline-end: 10px;
+    top: 12px;
+  }
+
+  .dashboard-kpi-icon svg {
+    display: block;
+    width: 19px;
+    height: 19px;
+    max-width: 19px;
+    stroke: currentColor;
+    stroke-width: 1.8;
+  }
+
+  .afzalaheer-chart-stage {
+    overflow: hidden;
+  }
+
+  .afzalaheer-area-svg {
+    display: block;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none;
+    aspect-ratio: 700 / 220;
+  }
+
+  .afzalaheer-chart-legend {
+    gap: 8px 14px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 380px) {
+  .dashboard-welcome {
+    padding: 14px;
+  }
+
+  .dashboard-welcome-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-page-header {
+    padding: 14px;
+  }
+
+  .dashboard-kpi-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-kpi .inner {
+    padding-inline-end: 58px;
+  }
+
+  .dashboard-page-header .page-actions .button {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-kpi,
+  .dashboard-action-pill {
+    transition: none !important;
+  }
+}
+
+/* Reference-aligned dashboard layout: one page heading, no duplicate welcome hero. */
+.dashboard-system-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: 10px;
+  padding: 3px 8px;
+  border: 1px solid rgba(5,150,105,.2);
+  border-radius: 999px;
+  background: rgba(5,150,105,.08);
+  color: #047857 !important;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0;
+  opacity: 1 !important;
+  vertical-align: middle;
+}
+.dashboard-system-status .dashboard-health-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  box-shadow: none;
+}
+.dashboard-system-status.is-attention {
+  color: #a16207 !important;
+  border-color: rgba(217,119,6,.25);
+  background: rgba(245,158,11,.09);
+}
+.dashboard-system-status.is-restricted {
+  color: var(--muted) !important;
+  border-color: var(--border);
+  background: var(--surface-2);
+}
+@media (max-width: 600px) {
+  .dashboard-page-header {
+    min-height: 0;
+    margin-bottom: 14px;
+    padding: 16px;
+    gap: 10px;
+    border-radius: 14px;
+  }
+  .dashboard-page-header::before,
+  .dashboard-page-header::after {
+    content: none !important;
+    display: none !important;
+  }
+  .dashboard-eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 7px;
+    font-size: 9px;
+    letter-spacing: .11em;
+  }
+  .dashboard-system-status {
+    margin-inline-start: 0;
+    font-size: 9px;
+    padding: 3px 7px;
+  }
+  .dashboard-page-header .afzalaheer-page-title {
+    gap: 6px 9px;
+  }
+  .dashboard-page-header .afzalaheer-page-title h1 {
+    font-size: 25px;
+    line-height: 1.2;
+  }
+  .dashboard-page-header .afzalaheer-page-title small {
+    font-size: 9px;
+  }
+  .dashboard-subtitle {
+    margin: 6px 0;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .dashboard-page-header .page-actions {
+    display: flex;
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .dashboard-page-header .page-actions .button {
+    flex: 1 1 130px;
+    min-width: 0;
+    min-height: 38px;
+    padding: 8px 10px;
+    font-size: 11px;
+    white-space: normal;
+    text-align: center;
+  }
+  /* Match the reference ZIP: full-width KPI cards on phone screens. */
+  .dashboard-kpi-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .dashboard-kpi {
+    min-height: 126px;
+  }
+  .dashboard-kpi .inner {
+    padding: 16px 18px 11px;
+  }
+  .afzalaheer-box {
+    margin-bottom: 14px;
+    border-radius: 13px;
+  }
+  .afzalaheer-box-header {
+    padding: 13px 14px;
+  }
+  .afzalaheer-box-body {
+    padding: 13px;
+  }
+}
+@media (max-width: 380px) {
+  .dashboard-page-header { padding: 14px; }
+  .dashboard-page-header .page-actions .button { flex-basis: 100%; }
+}
+
+/* Keep dashboard shortcuts anchored in the header's top-right action area. */
+.dashboard-page-header .page-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-inline-start: auto;
+}
+.dashboard-page-header .page-actions .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+}
+.dashboard-page-header .page-actions .button svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+}
+@media (max-width: 700px) {
+    .dashboard-page-header .page-actions {
+        width: 100%;
+        margin-inline-start: 0;
+        justify-content: flex-start;
+    }
+}
+
+
+/* Final dashboard rendering contract: override legacy AdminLTE small-box rules. */
+.dashboard-kpi-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  align-items: stretch;
+  gap: 16px;
+}
+.dashboard-kpi-grid > .dashboard-kpi {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  align-items: stretch !important;
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  min-height: 150px;
+  overflow: hidden !important;
+  isolation: isolate;
+  color: var(--text) !important;
+  background: var(--surface) !important;
+}
+.dashboard-kpi-grid > .dashboard-kpi > .inner {
+  position: relative !important;
+  z-index: 2 !important;
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 18px 64px 12px 18px !important;
+  color: var(--text) !important;
+}
+.dashboard-kpi-grid > .dashboard-kpi > .inner h3,
+.dashboard-kpi-grid > .dashboard-kpi > .inner p {
+  position: static !important;
+  display: block !important;
+  float: none !important;
+  width: auto !important;
+  max-width: 100% !important;
+  color: var(--text) !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+.dashboard-kpi-grid > .dashboard-kpi > .dashboard-kpi-icon {
+  position: absolute !important;
+  z-index: 3 !important;
+  top: 16px !important;
+  inset-inline-end: 16px !important;
+  display: grid !important;
+  place-items: center !important;
+  box-sizing: border-box !important;
+  width: 38px !important;
+  height: 38px !important;
+  overflow: hidden !important;
+}
+.dashboard-kpi-grid > .dashboard-kpi > .dashboard-kpi-icon svg {
+  position: static !important;
+  display: block !important;
+  width: 20px !important;
+  min-width: 20px !important;
+  max-width: 20px !important;
+  height: 20px !important;
+  min-height: 20px !important;
+  max-height: 20px !important;
+  overflow: hidden !important;
+  fill: none !important;
+  stroke: currentColor !important;
+}
+.dashboard-kpi-grid > .dashboard-kpi > .small-box-footer {
+  position: relative !important;
+  z-index: 2 !important;
+  display: flex !important;
+  flex: 0 0 auto !important;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: auto !important;
+  color: var(--muted) !important;
+  background: transparent !important;
+}
+.afzalaheer-chart-stage { width: 100%; min-width: 0; overflow: hidden; }
+.afzalaheer-area-svg {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: hidden !important;
+  fill: none;
+}
+.afzalaheer-area-svg > defs { display: block; }
+@media (max-width: 1100px) {
+  .dashboard-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 600px) {
+  .dashboard-kpi-grid { grid-template-columns: minmax(0, 1fr) !important; gap: 12px !important; }
+  .dashboard-kpi-grid > .dashboard-kpi { min-height: 126px; }
+  .dashboard-kpi-grid > .dashboard-kpi > .inner { padding: 16px 64px 11px 16px !important; }
+  .dashboard-kpi-grid > .dashboard-kpi > .dashboard-kpi-icon { top: 13px !important; inset-inline-end: 13px !important; }
+  .dashboard-page-header::before,
+  .dashboard-page-header::after,
+  .dashboard-welcome::before,
+  .dashboard-welcome::after { content: none !important; display: none !important; }
+}
+
+
+/* AAF dashboard layout: preserve the reference's clear primary/secondary hierarchy. */
+.dashboard-main-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(320px, .92fr);
+  gap: 20px;
+  align-items: start;
+  width: 100%;
+  min-width: 0;
+}
+.dashboard-main-primary,
+.dashboard-main-secondary {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  width: 100%;
+}
+.dashboard-main-layout .dashboard-panel-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+}
+.dashboard-main-layout .dashboard-panel-stack > .afzalaheer-box,
+.dashboard-main-layout > .dashboard-main-primary > .afzalaheer-box,
+.dashboard-main-layout .dashboard-recent {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+.dashboard-main-layout .table-wrap {
+  min-width: 0;
+  max-width: 100%;
+}
+.dashboard-main-layout .table-wrap table {
+  min-width: 0;
+}
+@media (max-width: 1040px) {
+  .dashboard-main-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .dashboard-main-layout,
+  .dashboard-main-primary,
+  .dashboard-main-secondary,
+  .dashboard-main-layout .dashboard-panel-stack {
+    gap: 14px;
+  }
+  .dashboard-main-layout .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}

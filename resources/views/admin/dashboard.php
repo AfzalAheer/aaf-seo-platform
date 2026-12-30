@@ -127,27 +127,14 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
 </section>
 <?php endif; ?>
 
-<section class="dashboard-welcome" aria-label="Welcome and quick actions">
-    <div class="dashboard-welcome-copy">
-        <span class="dashboard-welcome-kicker">YOUR WORKSPACE AT A GLANCE</span>
-        <h1>Welcome Back, Admin</h1>
-        <p>Monitor traffic, manage your SEO tools and keep your platform running smoothly.</p>
-    </div>
-    <div class="dashboard-welcome-actions">
-        <?php if (!empty($canViewTools)): ?><a class="dashboard-action-pill primary" href="<?= htmlspecialchars($dashboardHref('/admin/tools'), ENT_QUOTES, 'UTF-8') ?>">＋ Manage Tools</a><?php endif; ?>
-        <?php if (!empty($canViewSeo)): ?><a class="dashboard-action-pill" href="<?= htmlspecialchars($dashboardHref('/admin/seo'), ENT_QUOTES, 'UTF-8') ?>">Sitemap &amp; SEO</a><?php endif; ?>
-        <?php if (!empty($canViewDiagnostics)): ?><a class="dashboard-action-pill" href="<?= htmlspecialchars($dashboardHref('/admin/cache'), ENT_QUOTES, 'UTF-8') ?>">Cache Management</a><?php endif; ?>
-        <a class="dashboard-action-pill" href="<?= htmlspecialchars(rtrim((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '/')), '/') . '/', ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">View Live Site ↗</a>
-    </div>
-    <div class="dashboard-health <?= !$dashboardHealthKnown ? 'is-restricted' : ($dashboardHealthOk ? 'is-healthy' : 'is-attention') ?>">
-        <span class="dashboard-health-dot" aria-hidden="true"></span>
-        <span>System <?= htmlspecialchars($dashboardHealthLabel, ENT_QUOTES, 'UTF-8') ?></span>
-    </div>
-</section>
-
 <div class="page-header dashboard-page-header">
     <div class="dashboard-heading">
-        <span class="dashboard-eyebrow">AAF CONTROL CENTER <span aria-hidden="true">/</span> OVERVIEW</span>
+        <span class="dashboard-eyebrow">AAF CONTROL CENTER <span aria-hidden="true">/</span> OVERVIEW
+            <span class="dashboard-system-status <?= !$dashboardHealthKnown ? 'is-restricted' : ($dashboardHealthOk ? 'is-healthy' : 'is-attention') ?>">
+                <span class="dashboard-health-dot" aria-hidden="true"></span>
+                System <?= htmlspecialchars($dashboardHealthLabel, ENT_QUOTES, 'UTF-8') ?>
+            </span>
+        </span>
         <div class="afzalaheer-page-title">
             <h1>Dashboard</h1>
             <small>Workspace overview</small>
@@ -161,7 +148,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
     </div>
     <div class="page-actions">
         <?php if (!empty($canViewAudit)): ?><a class="button secondary" href="<?= htmlspecialchars($dashboardHref('/admin/audit'), ENT_QUOTES, 'UTF-8') ?>">View audit trail</a><?php endif; ?>
-        <?php if (!empty($canViewBackups)): ?><a class="button" href="<?= htmlspecialchars($dashboardHref('/admin/backups'), ENT_QUOTES, 'UTF-8') ?>">Create backup</a><?php endif; ?>
+        <?php if (!empty($canViewBackups)): ?><a class="button" href="<?= htmlspecialchars($dashboardHref('/admin/backups'), ENT_QUOTES, 'UTF-8') ?>"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 4v6h8V4M8 20v-6h8v6"/></svg><span>Create backup</span></a><?php endif; ?>
     </div>
 </div>
 
@@ -197,6 +184,8 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
 <?php endif; ?>
 
 <?php if (!empty($canViewAnalytics)): ?>
+<div class="dashboard-main-layout">
+    <div class="dashboard-main-primary">
 <section class="afzalaheer-box box-info" id="analytics">
     <header class="afzalaheer-box-header">
         <div class="afzalaheer-box-title">
@@ -220,7 +209,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                 <span><i class="unique" aria-hidden="true"></i> Unique visitors</span>
             </div>
             <div class="afzalaheer-chart-stage">
-                <svg class="afzalaheer-area-svg" viewBox="0 0 <?= $svgW ?> <?= $svgH ?>" role="img" aria-label="Seven-day SVG area chart of daily public pageviews and unique visitors">
+                <svg class="afzalaheer-area-svg" width="<?= (int) $svgW ?>" height="<?= (int) $svgH ?>" viewBox="0 0 <?= (int) $svgW ?> <?= (int) $svgH ?>" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Seven-day SVG area chart of daily public pageviews and unique visitors">
                     <defs>
                         <linearGradient id="afzalaheerViewsGrad" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stop-color="#00c0ef" stop-opacity="0.38"/>
@@ -241,11 +230,11 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                     <?php endfor; ?>
 
                     <?php if ($viewsAreaPath !== ''): ?>
-                        <path d="<?= htmlspecialchars($viewsAreaPath, ENT_QUOTES, 'UTF-8') ?>" fill="url(#afzalaheerViewsGrad)"/>
+                        <path d="<?= htmlspecialchars($viewsAreaPath, ENT_QUOTES, 'UTF-8') ?>" fill="#00c0ef" fill-opacity="0.16"/>
                         <path d="<?= htmlspecialchars($viewsLinePath, ENT_QUOTES, 'UTF-8') ?>" fill="none" stroke="#00c0ef" stroke-width="2.5" stroke-linecap="round"/>
                     <?php endif; ?>
                     <?php if ($uniqueAreaPath !== ''): ?>
-                        <path d="<?= htmlspecialchars($uniqueAreaPath, ENT_QUOTES, 'UTF-8') ?>" fill="url(#afzalaheerUniqueGrad)"/>
+                        <path d="<?= htmlspecialchars($uniqueAreaPath, ENT_QUOTES, 'UTF-8') ?>" fill="#00a65a" fill-opacity="0.14"/>
                         <path d="<?= htmlspecialchars($uniqueLinePath, ENT_QUOTES, 'UTF-8') ?>" fill="none" stroke="#00a65a" stroke-width="2.5" stroke-linecap="round"/>
                     <?php endif; ?>
 
@@ -317,7 +306,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
 <section class="afzalaheer-box"><div class="afzalaheer-box-body"><p class="empty-state">Analytics details are not available to your administrator role.</p></div></section>
 <?php endif; ?>
 
-<section class="grid-2">
+<section class="dashboard-panel-stack">
     <?php if (!empty($canViewAnalytics)): ?>
     <article class="afzalaheer-box box-success" id="recent-access">
         <header class="afzalaheer-box-header">
@@ -418,7 +407,9 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         </div>
     </section>
     <?php endif; ?>
-<section class="grid-2">
+    </div>
+    <aside class="dashboard-main-secondary">
+<section class="dashboard-panel-stack">
     <?php if (!empty($canViewDiagnostics)): ?>
     <article class="afzalaheer-box box-danger">
         <header class="afzalaheer-box-header">
@@ -521,6 +512,8 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
         </div>
     </article>
 </section>
+    </aside>
+</div>
 
 <section class="grid-2">
     <?php if (!empty($canViewAudit)): ?>
