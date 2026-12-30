@@ -390,10 +390,11 @@ const { chromium } = require('playwright');
         && await page.getByRole('heading', { name: 'Welcome Back, Admin' }).isVisible()
         && await page.locator('.dashboard-welcome-actions a').count() >= 2,
         'Premium dashboard welcome strip or quick actions are missing.');
-      record(await page.locator('.dashboard-kpi-grid .dashboard-kpi').count() === 4
+      record(await page.locator('.dashboard-kpi-grid .dashboard-kpi').count() === 5
         && await page.locator('.dashboard-kpi-grid').innerText().then(text =>
-          ['Today Pageviews', 'Unique Visitors', 'Active Tools', 'Registered Users'].every(label => text.includes(label))),
-        'Dashboard does not render all four primary KPI cards.');
+          ['Users Online', 'Today Pageviews', 'Today Unique Visitors', 'Today New Users', 'Active Tools']
+            .every(label => text.includes(label))),
+        'Dashboard does not render all five primary KPI cards.');
       record(await page.locator('.dashboard-page-header').isVisible()
         && await page.locator('.dashboard-subtitle').innerText().then(text => text.includes('website performance')),
         'Premium dashboard workspace header is missing or incomplete.');
