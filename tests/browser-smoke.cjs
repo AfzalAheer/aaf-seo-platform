@@ -748,6 +748,27 @@ const { chromium } = require('playwright');
       record(await page.locator('.sun-editor').isVisible().catch(() => false),
         'SunEditor 2.47.12 container is not visible on /admin/tools/edit: ' + JSON.stringify(editorDiagnostics));
       record(await page.locator('.sun-editor .se-toolbar button').count() > 0, 'suneditor toolbar icons/buttons did not render.');
+      // Blog CMS must use the same self-hosted SunEditor and persist its HTML.
+      const blogResponse = await page.goto(baseURL + '/admin/blog', { waitUntil: 'networkidle' });
+      record(!!blogResponse && blogResponse.status() === 200, 'Super Admin could not open /admin/blog.');
+      record(await page.locator('[data-rich-editor]').count() === 1, 'Blog CMS shared rich-editor partial is missing.');
+      await page.waitForFunction(() => {
+        const root = document.querySelector('[data-rich-editor]');
+        return !!root && root.dataset.editorReady === '1'
+          && !!root.querySelector('.sun-editor .se-toolbar');
+      }, { timeout: 10000 }).catch(() => {});
+      record(await page.locator('.sun-editor .se-toolbar button').count() > 0,
+        'SunEditor toolbar did not initialize in Blog CMS.');
+      const blogSlug = 'suneditor-ci-' + Date.now();
+      await page.locator('input[name="title"]').fill('SunEditor CMS integration check');
+      await page.locator('input[name="slug"]').fill(blogSlug);
+      await page.locator('.sun-editor-editable').fill('SunEditor saves formatted blog content.');
+      await page.getByRole('button', { name: 'Save post' }).click();
+      await page.waitForURL('**/admin/blog', { timeout: 10000 }).catch(() => {});
+      record(page.url().includes('/admin/blog'), 'Blog CMS save did not return to the post list.');
+      record(await page.getByText('SunEditor CMS integration check', { exact: true }).count() > 0,
+        'Blog CMS did not persist the SunEditor post title.');
+
       const tinyPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEklEQVR4nGP4z8DwHwyBNBgAAEnICff5q7YNAAAAAElFTkSuQmCC', 'base64');
       const csrfRejectedUpload = await page.request.post(baseURL + '/admin/tools/upload-image', {
         multipart: {
