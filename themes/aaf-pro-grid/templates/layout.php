@@ -24,6 +24,9 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
         $basePath = ($scriptDir === '/' || $scriptDir === '.') ? '' : $scriptDir;
         $appUrl = $scheme . '://' . $host . $basePath;
     }
+    $themeCssUrl = htmlspecialchars(\\App\\Services\\ThemeAssetUrl::url('themes/aaf-pro-grid/assets/theme.css'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $themeJsUrl = htmlspecialchars(\\App\\Services\\ThemeAssetUrl::url('themes/aaf-pro-grid/assets/theme.js'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $themeLogoUrl = \\App\\Services\\ThemeAssetUrl::url('themes/aaf-pro-grid/assets/logo.svg');
     $requestPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
     $canonicalUrl = htmlspecialchars($appUrl . '/' . ltrim($requestPath, '/'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $siteName = 'SeoXTools';
@@ -35,7 +38,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
         '@type' => 'Organization',
         'name' => $siteName,
         'url' => rtrim($appUrl, '/') . '/',
-        'logo' => rtrim($appUrl, '/') . '/themes/aaf-pro-grid/assets/logo.svg',
+        'logo' => $themeLogoUrl,
     ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
     $maintenanceNoticeMarkup = '';
     if (($GLOBALS['AAF_MAINTENANCE_MODE_ADMIN_NOTICE'] ?? false) === true) {
@@ -65,10 +68,10 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
   <meta property="og:title" content="$ogTitle">\n  <meta property="og:description" content="$ogDescription">\n  <meta property="og:url" content="$canonicalUrl">\n  <meta property="og:site_name" content="$siteNameText">\n  <meta property="og:type" content="website">\n  <meta name="twitter:card" content="summary">\n  <meta name="twitter:title" content="$ogTitle">\n  <meta name="twitter:description" content="$ogDescription">
   <title>$titleText · $siteNameText</title>
   <link rel="canonical" href="$canonicalUrl">
-  <link rel="stylesheet" href="/themes/aaf-pro-grid/assets/theme.css">
+  <link rel="stylesheet" href="$themeCssUrl">
   <script type="application/ld+json">$orgSchema</script>
   $schemaJson
-  <script src="/themes/aaf-pro-grid/assets/theme.js" defer></script>
+  <script src="$themeJsUrl" defer></script>
 </head>
 <body>
   $maintenanceNoticeMarkup
