@@ -419,11 +419,61 @@ const { chromium } = require('playwright');
       await page.locator('#themeToggle').click();
       record(await page.locator('html').getAttribute('data-theme') === 'light',
         'Admin dashboard theme toggle did not restore Light mode.');
+      // Dashboard stylesheet must load and preserve KPI geometry at mobile and desktop widths.
+      const dashboardStylesheetHref = await page.locator('link[rel="stylesheet"][href*="admin-dashboard.css"]').getAttribute('href');
+      const dashboardStylesheetResponse = await page.request.get(new URL(dashboardStylesheetHref, baseURL).toString());
+      record(dashboardStylesheetResponse.status() === 200,
+        'Admin dashboard stylesheet did not load successfully: HTTP=' + dashboardStylesheetResponse.status());
+      const checkDashboardVisuals = async (width, height, mode) => {
+        await page.setViewportSize({ width, height });
+        const visualState = await page.evaluate(() => {
+          const grid = document.querySelector('.dashboard-kpi-grid');
+          const cards = [...document.querySelectorAll('.dashboard-kpi-grid .dashboard-kpi')];
+          return {
+            gridDisplay: grid ? getComputedStyle(grid).display : '',
+            cards: cards.map(card => {
+              const style = getComputedStyle(card);
+              const inner = card.querySelector('.inner');
+              const innerStyle = inner ? getComputedStyle(inner) : null;
+              const icon = card.querySelector('svg');
+              const iconRect = icon ? icon.getBoundingClientRect() : { width: 0, height: 0 };
+              return {
+                borderWidth: parseFloat(style.borderTopWidth),
+                borderStyle: style.borderTopStyle,
+                borderRadius: parseFloat(style.borderTopLeftRadius),
+                innerPadding: innerStyle ? parseFloat(innerStyle.paddingTop) : 0,
+                iconWidth: iconRect.width,
+                iconHeight: iconRect.height
+              };
+            })
+          };
+        });
+        record(visualState.gridDisplay === 'grid' && visualState.cards.length === 5,
+          'Dashboard KPI grid/card count failed at ' + width + 'px (' + mode + '): ' + JSON.stringify(visualState));
+        record(visualState.cards.every(card => card.borderWidth >= 1
+          && card.borderStyle !== 'none'
+          && card.borderRadius >= 10
+          && card.innerPadding >= 10),
+          'Dashboard KPI cards are missing visible border/radius/padding at ' + width + 'px (' + mode + '): ' + JSON.stringify(visualState));
+        record(visualState.cards.every(card => card.iconWidth > 0 && card.iconWidth <= 48
+          && card.iconHeight > 0 && card.iconHeight <= 48),
+          'Dashboard KPI SVG icon exceeded 48px or failed to render at ' + width + 'px (' + mode + '): ' + JSON.stringify(visualState));
+      };
+      await checkDashboardVisuals(1280, 800, 'light');
+      await checkDashboardVisuals(390, 844, 'light');
+      await page.locator('#themeToggle').click();
+      await checkDashboardVisuals(1280, 800, 'dark');
+      await checkDashboardVisuals(390, 844, 'dark');
+      await page.locator('#themeToggle').click();
       record((await page.evaluate(() => window.__aafCspViolations || [])).length === 0,
         'Admin dashboard generated CSP violations: ' + JSON.stringify(await page.evaluate(() => window.__aafCspViolations || [])));
       record(await page.getByRole('heading', { name: 'Administrator login history' }).isVisible(), 'Permission-gated administrator login history panel is missing.');
       record((await page.locator('body').innerText()).includes('Successful sign-in'), 'Successful admin login was not recorded in the dashboard auth event stream.');
+      // The topbar search is intentionally hidden at tablet/mobile widths.
+      // Restore the desktop viewport after the responsive KPI checks before using it.
+      await page.setViewportSize({ width: 1280, height: 800 });
       const adminSearch = page.locator('#adminSearch');
+      await adminSearch.waitFor({ state: 'visible', timeout: 10000 });
       await adminSearch.fill('Overview');
       await adminSearch.press('Enter');
       await page.waitForFunction(() => window.location.hash === '#analytics', undefined, { timeout: 10000 });
