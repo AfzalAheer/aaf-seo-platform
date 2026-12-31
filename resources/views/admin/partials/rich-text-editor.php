@@ -9,12 +9,16 @@ if ($appUrlPath === '' && basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) ===
     $scriptDirectory = str_replace(chr(92), '/', dirname((string) $_SERVER['SCRIPT_NAME']));
     $appUrlPath = $scriptDirectory === '.' ? '' : rtrim($scriptDirectory, '/');
 }
-$richTextUploadUrl = $appUrlPath . '/admin/tools/upload-image';
+$richTextUploadPath = (string) ($editorUploadPath ?? '/admin/tools/upload-image');
+if ($richTextUploadPath === '' || $richTextUploadPath[0] !== '/' || str_starts_with($richTextUploadPath, '//')) {
+    $richTextUploadPath = '/admin/tools/upload-image';
+}
+$richTextUploadUrl = $appUrlPath . $richTextUploadPath;
 $richTextVendorUrl = $appUrlPath . '/assets/vendor/suneditor';
 $richTextNonce = function_exists('csp_nonce') ? (string) csp_nonce() : (string) ($_SERVER['AAF_CSP_NONCE'] ?? '');
 ?>
 <link rel="stylesheet" href="<?= htmlspecialchars($richTextVendorUrl, ENT_QUOTES, 'UTF-8') ?>/suneditor.min.css">
-<link rel="stylesheet" href="<?= htmlspecialchars($appUrlPath, ENT_QUOTES, 'UTF-8') ?>/assets/admin/tool-rich-editor.css">
+<link rel="stylesheet" href="<?= htmlspecialchars($appUrlPath, ENT_QUOTES, 'UTF-8') ?>/assets/admin/tool-rich-editor.css?v=suneditor-premium-skin">
 <section class="aaf-rich-editor" data-rich-editor
  data-editor-id="<?= htmlspecialchars($richTextId, ENT_QUOTES, 'UTF-8') ?>"
  data-upload-url="<?= htmlspecialchars($richTextUploadUrl, ENT_QUOTES, 'UTF-8') ?>"

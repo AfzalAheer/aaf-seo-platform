@@ -93,6 +93,7 @@ final class AdminPermissionMap
         'POST /admin/seo/redirect/save' => 'seo.redirects.manage',
         'POST /admin/seo/redirect/delete' => 'seo.redirects.manage',
         'GET /admin/blog' => 'blog.view',
+        'POST /admin/blog/upload-image' => 'blog.manage',
         'POST /admin/blog/post/save' => 'blog.manage',
         'POST /admin/blog/post/delete' => 'blog.manage',
         'POST /admin/blog/category/save' => 'blog.manage',

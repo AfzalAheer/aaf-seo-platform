@@ -36,10 +36,17 @@ None</option>
 <label style="grid-column:1/-1">
 Excerpt<input name="excerpt" value="<?= htmlspecialchars((string)($edit['excerpt']??''),ENT_QUOTES,'UTF-8') ?>">
 </label>
-<label style="grid-column:1/-1">
-Content<textarea name="content_html" style="min-height:18rem">
-<?= htmlspecialchars((string)($edit['content_html']??''),ENT_QUOTES,'UTF-8') ?></textarea>
-</label>
+<div style="grid-column:1/-1">
+<label for="blogPostContent">Content</label>
+<?php
+$editorId = 'blogPostContent';
+$editorName = 'content_html';
+$editorValue = (string) ($edit['content_html'] ?? '');
+$editorUploadPath = '/admin/blog/upload-image';
+$csrf = $token;
+include __DIR__ . '/partials/rich-text-editor.php';
+?>
+</div>
 
 <label>
 Meta title<input name="meta_title" value="<?= htmlspecialchars((string)($edit['meta_title']??''),ENT_QUOTES,'UTF-8') ?>">

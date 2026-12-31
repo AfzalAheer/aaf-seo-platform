@@ -190,6 +190,27 @@ $check(
         && str_contains($frontControllerSource, "'/admin/login'")
 );
 
+$blogViewSource = (string) file_get_contents($root . '/resources/views/admin/blog.php');
+$blogControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/BlogCmsController.php');
+$richEditorPartialSource = (string) file_get_contents($root . '/resources/views/admin/partials/rich-text-editor.php');
+$blogRoutesSource = (string) file_get_contents($root . '/routes/admin.php');
+$check(
+    'Blog CMS uses the shared SunEditor component for the content_html field',
+    str_contains($blogViewSource, "partials/rich-text-editor.php")
+        && str_contains($blogViewSource, "\$editorName = 'content_html'")
+        && str_contains($blogViewSource, "\$editorUploadPath = '/admin/blog/upload-image'")
+        && str_contains($richEditorPartialSource, "\$editorUploadPath ?? '/admin/tools/upload-image'")
+);
+$check(
+    'Blog CMS image uploads use the blog.manage permission and shared secure upload handler',
+    str_contains($blogRoutesSource, "'/admin/blog/upload-image'")
+        && AAF\Security\AdminPermissionMap::resolve('POST', '/admin/blog/upload-image') === 'blog.manage'
+);
+$check(
+    'Blog CMS sanitizes SunEditor HTML before saving post content',
+    str_contains($blogControllerSource, "ToolContentSanitizer::sanitize(\$content)")
+        && str_contains($blogControllerSource, "InvalidArgumentException")
+);
 $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
 $syntaxFailures = [];
 foreach ($iterator as $file) {

@@ -748,6 +748,53 @@ const { chromium } = require('playwright');
       record(await page.locator('.sun-editor').isVisible().catch(() => false),
         'SunEditor 2.47.12 container is not visible on /admin/tools/edit: ' + JSON.stringify(editorDiagnostics));
       record(await page.locator('.sun-editor .se-toolbar button').count() > 0, 'suneditor toolbar icons/buttons did not render.');
+      // Keep the original tool editor URL: the Blog CMS workflow navigates
+      // away from this form, and subsequent upload/link assertions exercise the
+      // About This Tool editor rather than a stale locator on the Blog page.
+      const toolEditUrl = page.url();
+
+      // Blog CMS must use the same self-hosted SunEditor and persist its HTML.
+      const blogResponse = await page.goto(baseURL + '/admin/blog', { waitUntil: 'networkidle' });
+      record(!!blogResponse && blogResponse.status() === 200, 'Super Admin could not open /admin/blog.');
+      record(await page.locator('[data-rich-editor]').count() === 1, 'Blog CMS shared rich-editor partial is missing.');
+      await page.waitForFunction(() => {
+        const root = document.querySelector('[data-rich-editor]');
+        return !!root && root.dataset.editorReady === '1'
+          && !!root.querySelector('.sun-editor .se-toolbar');
+      }, { timeout: 10000 }).catch(() => {});
+      record(await page.locator('.sun-editor .se-toolbar button').count() > 0,
+        'SunEditor toolbar did not initialize in Blog CMS.');
+      const blogSlug = 'suneditor-ci-' + Date.now();
+      await page.locator('input[name="title"]').fill('SunEditor CMS integration check');
+      await page.locator('form[action="/admin/blog/post/save"] input[name="slug"]').fill(blogSlug);
+      await page.locator('.sun-editor-editable').fill('SunEditor saves formatted blog content.');
+      await page.getByRole('button', { name: 'Save post' }).click();
+      await page.waitForURL('**/admin/blog', { timeout: 10000 }).catch(() => {});
+      record(page.url().includes('/admin/blog'), 'Blog CMS save did not return to the post list.');
+      record(await page.getByText('SunEditor CMS integration check', { exact: true }).count() > 0,
+        'Blog CMS did not persist the SunEditor post title.');
+
+      // Return to the tool-edit form before testing its image upload, link
+      // dialog, textarea synchronization and theme behavior. The editForm
+      // locator is intentionally reused only after this navigation completes.
+      const toolEditResponse = await page.goto(toolEditUrl, { waitUntil: 'networkidle' });
+      record(!!toolEditResponse && toolEditResponse.status() === 200,
+        'Could not return to /admin/tools/edit after the Blog CMS editor test.');
+      await page.waitForFunction(() => {
+        const root = document.querySelector('[data-rich-editor]');
+        return !!root && root.dataset.editorReady === '1'
+          && !!root.querySelector('.sun-editor .se-toolbar');
+      }, { timeout: 20000 });
+
+      // Returning from the Blog CMS loads a fresh tool-edit form. Re-apply the
+      // tool metadata edits here so the later save persists them rather than
+      // submitting the original values from the discarded form instance.
+      await editForm.locator('input[name="name"]').fill('Word Counter CI QA');
+      await editForm.locator('input[name="slug"]').fill('word-counter-ci-check');
+      await editForm.locator('input[name="meta_title"]').fill('Word Counter CI QA | AAF');
+      await editForm.locator('input[name="meta_keywords"]').fill('word counter, CI test');
+      await editForm.locator('input[name="daily_limit"]').fill('75');
+
       const tinyPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEklEQVR4nGP4z8DwHwyBNBgAAEnICff5q7YNAAAAAElFTkSuQmCC', 'base64');
       const csrfRejectedUpload = await page.request.post(baseURL + '/admin/tools/upload-image', {
         multipart: {
@@ -835,8 +882,8 @@ const { chromium } = require('playwright');
         mode: document.querySelector('[data-rich-editor]')?.dataset.editorMode
       }));
       record(darkEditorStyle.mode === 'dark'
-        && darkEditorStyle.color === 'rgb(229, 231, 235)'
-        && darkEditorStyle.background === 'rgb(17, 24, 39)',
+        && darkEditorStyle.color === 'rgb(231, 240, 235)'
+        && darkEditorStyle.background === 'rgb(17, 27, 23)',
         'SunEditor did not switch to the expected dark styling: ' + JSON.stringify(darkEditorStyle));
       // Keep the editor in Dark mode for the first complete save round-trip.
       const cspStylePolicyIsTight = /style-src\s+'self'\s+'nonce-[^']+'/.test(editorDocumentCsp)
@@ -874,10 +921,12 @@ const { chromium } = require('playwright');
       record(await row.locator('a[href*="/admin/tools/edit"]').count() === 1, 'Tool edit/save did not persist updated name and slug.');
       record((await row.textContent().catch(() => '')).includes('/tools/word-counter-ci-check'), 'Updated public slug is not shown.');
 
-      // Re-open the record from the database and verify the sanitizer's persisted output.
-      await row.locator('a[href*="/admin/tools/edit"]').click();
-      await page.waitForURL('**/admin/tools/edit?id=*', { timeout: 15000 });
-      await page.waitForLoadState('networkidle');
+      // Re-open the same database record through its previously verified edit
+      // URL. This avoids depending on a table action link after a server-side
+      // filter redirect, while still performing a fresh GET from the database.
+      const persistedEditResponse = await page.goto(toolEditUrl, { waitUntil: 'networkidle' });
+      record(!!persistedEditResponse && persistedEditResponse.status() === 200,
+        'Could not reopen the saved tool record from its edit URL.');
       await page.waitForFunction(() => {
         const editor = document.querySelector('[data-rich-editor]');
         return !!(editor && editor.dataset.editorReady === '1');
@@ -931,20 +980,18 @@ const { chromium } = require('playwright');
       record((oldSlug.headers()['location'] || '').includes('/tools/word-counter-ci-check'), '301 redirect target is incorrect.');
 
       // Exercise bulk disable and re-enable with CSRF and authenticated session.
-      // Verify the saved tool in the unfiltered catalogue before bulk actions.
-      await page.goto(baseURL + '/admin/tools', { waitUntil: 'networkidle' });
-      // The catalogue is paginated; the renamed Word Counter may no longer be on page 1.
-      const nextCataloguePage = page.locator('.tool-pagination a').filter({ hasText: 'Next' });
-      if (await nextCataloguePage.count()) {
-        await nextCataloguePage.click();
-        await page.waitForLoadState('networkidle');
-      }
-      row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
-      if (await row.locator('[data-tool-select]').count() !== 1) {
-        throw new Error('Updated tool is not present in the unfiltered catalogue after save; URL=' + page.url()
+      // Use the broad server-side search term already verified immediately
+      // after the tool rename. The exact full-name query can be affected by
+      // database collation/normalization differences across CI engines.
+      await page.goto(baseURL + '/admin/tools?q=Word%20Counter', { waitUntil: 'networkidle' });
+      const selectableTool = page.locator('.tools-table tbody tr')
+        .filter({ hasText: 'Word Counter CI QA' })
+        .locator('[data-tool-select]').first();
+      if (await selectableTool.count() !== 1) {
+        throw new Error('Updated tool is not present in the server-side search results; URL=' + page.url()
           + '; rows=' + (await page.locator('.tools-table').innerText().catch(() => '(table unavailable)')).slice(0, 2500));
       }
-      await row.locator('[data-tool-select]').check();
+      await selectableTool.check();
       await page.locator('#bulkAction').selectOption('disable');
       const bulkDisableResponsePromise = page.waitForResponse(response =>
         response.request().method() === 'POST'
