@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\\Services;
+namespace App\Services;
 
 /**
  * Rewrites root-relative static asset references in rendered HTML so every
@@ -18,7 +18,7 @@ final class ThemeAssetHtmlRewriter
     public static function rewrite(string $html): string
     {
         $html = preg_replace_callback(
-            '~\\b(src|href|poster|data|xlink:href)(\\s*=\\s*)(["\\'])(/[^"\\']*)\\3~i',
+            '~\b(src|href|poster|data|xlink:href)(\s*=\s*)([\x22\x27])(/[^\x22\x27]*)\3~i',
             static function (array $match): string {
                 $rewritten = self::rewriteUrl($match[4]);
                 return $rewritten === null
@@ -29,7 +29,7 @@ final class ThemeAssetHtmlRewriter
         ) ?? $html;
 
         return preg_replace_callback(
-            '~url\\(\\s*(["\\']?)(/[^)"\\']+)\\1\\s*\\)~i',
+            '~url\(\s*([\x22\x27]?)(/[^)\x22\x27]+)\1\s*\)~i',
             static function (array $match): string {
                 $rewritten = self::rewriteUrl($match[2]);
                 return $rewritten === null ? $match[0] : 'url(' . $match[1] . $rewritten . $match[1] . ')';
@@ -54,7 +54,7 @@ final class ThemeAssetHtmlRewriter
 
         try {
             return ThemeAssetUrl::url($path) . $suffix;
-        } catch (\\InvalidArgumentException) {
+        } catch (\InvalidArgumentException) {
             return null;
         }
     }
