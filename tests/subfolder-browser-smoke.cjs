@@ -45,6 +45,8 @@ const { chromium } = require('playwright');
     check(await css.count() === 1
       && new URL(await css.getAttribute('href'), page.url()).pathname === prefix + '/assets/admin/admin-dashboard.css',
       'Dashboard CSS URL lost the deployment prefix.');
+    const cssResponse = await page.request.get(new URL(await css.getAttribute('href'), page.url()).toString());
+    check(cssResponse.status() === 200, 'Dashboard CSS did not return HTTP 200 under the deployment prefix: ' + cssResponse.status());
     const links = await page.locator('.sidebar a[href]').evaluateAll(nodes => nodes.map(node => new URL(node.href).pathname));
     check(links.length > 0 && links.every(path => path.startsWith(prefix + '/')),
       'A sidebar link escaped the deployment prefix: ' + JSON.stringify(links));
@@ -61,12 +63,36 @@ const { chromium } = require('playwright');
     await page.locator('#rtlToggle').click();
     check(await page.locator('html').getAttribute('dir') === 'ltr', 'LTR direction restore failed.');
     await page.setViewportSize({ width: 390, height: 844 });
+    const mobileKpiGeometry = await page.locator('#live-stats .dashboard-kpi').evaluateAll(cards => cards.map(card => {
+      const icon = card.querySelector('svg');
+      const rect = icon ? icon.getBoundingClientRect() : { width: 0, height: 0 };
+      const style = getComputedStyle(card);
+      const inner = card.querySelector('.inner');
+      return { width: rect.width, height: rect.height, border: parseFloat(style.borderTopWidth),
+        padding: inner ? parseFloat(getComputedStyle(inner).paddingTop) : 0 };
+    }));
+    check(mobileKpiGeometry.length === 5 && mobileKpiGeometry.every(item =>
+      item.width > 0 && item.width <= 48 && item.height > 0 && item.height <= 48
+      && item.border >= 1 && item.padding >= 10),
+      'Subfolder mobile KPI geometry failed: ' + JSON.stringify(mobileKpiGeometry));
     await page.locator('#sidebarToggle').click();
     check(await page.locator('#sidebar').evaluate(node => node.classList.contains('mobile-open')), 'Mobile navigation drawer did not open.');
     // Click the exposed overlay area outside the 280px drawer; x=10 is covered by the sidebar itself.
     await page.locator('#mobileOverlay').click({ position: { x: 350, y: 10 } });
     check(!(await page.locator('#sidebar').evaluate(node => node.classList.contains('mobile-open'))), 'Mobile navigation drawer did not close.');
     await page.setViewportSize({ width: 1440, height: 900 });
+    const desktopKpiGeometry = await page.locator('#live-stats .dashboard-kpi').evaluateAll(cards => cards.map(card => {
+      const icon = card.querySelector('svg');
+      const rect = icon ? icon.getBoundingClientRect() : { width: 0, height: 0 };
+      const style = getComputedStyle(card);
+      const inner = card.querySelector('.inner');
+      return { width: rect.width, height: rect.height, border: parseFloat(style.borderTopWidth),
+        padding: inner ? parseFloat(getComputedStyle(inner).paddingTop) : 0 };
+    }));
+    check(desktopKpiGeometry.length === 5 && desktopKpiGeometry.every(item =>
+      item.width > 0 && item.width <= 48 && item.height > 0 && item.height <= 48
+      && item.border >= 1 && item.padding >= 10),
+      'Subfolder desktop KPI geometry failed: ' + JSON.stringify(desktopKpiGeometry));
 
     const analytics = await page.evaluate(async endpoint => {
       const response = await fetch(endpoint, {
