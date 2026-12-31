@@ -1210,3 +1210,30 @@ html[dir="rtl"] .header-actions {
     pointer-events: auto !important;
   }
 }
+
+/* Tablet/compact desktop: constrain the inline navigation between the brand
+   and the action controls instead of allowing flex items to push into them. */
+@media (min-width: 801px) and (max-width: 1100px) {
+  .site-header .header-inner {
+    gap: 10px;
+  }
+  .site-header .primary-nav {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 0;
+    margin-inline-start: auto;
+    justify-content: flex-end;
+    overflow: hidden;
+  }
+  .site-header .primary-nav a {
+    min-width: 0;
+    flex: 0 1 auto;
+    padding: 7px 6px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .site-header .primary-nav a[href$="/dashboard"],
+  .site-header .primary-nav a[href$="/login"] {
+    display: none;
+  }
+}
