@@ -1514,3 +1514,25 @@ html[data-theme="dark"] .notice.success {
 .mobile-navigation-layer .primary-nav[aria-hidden="false"] {
   visibility: visible;
 }
+
+
+/* Keep the desktop navigation hit-area strictly between the brand and header
+   actions. The previous full-container overlay could let a nav link intercept
+   clicks on the dark-mode and account controls. */
+@media (min-width: 801px) {
+  .mobile-navigation-layer .primary-nav {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 160px;
+    inset-inline-end: 250px;
+    width: auto;
+    height: var(--header-height);
+    margin: 0;
+    padding: 0;
+    justify-content: flex-end;
+    pointer-events: none;
+  }
+  .mobile-navigation-layer .primary-nav a {
+    pointer-events: auto;
+  }
+}
