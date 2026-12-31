@@ -18,7 +18,7 @@ final class ThemeAssetHtmlRewriter
     public static function rewrite(string $html): string
     {
         $html = preg_replace_callback(
-            '~\b(src|href|poster|data|xlink:href)(\s*=\s*)([\x22\x27])(/[^\x22\x27]*)\3~i',
+            '~\b(src|srcset|href|poster|data|xlink:href)(\s*=\s*)([\x22\x27])(/[^\x22\x27]*)\3~i',
             static function (array $match): string {
                 $rawValue = html_entity_decode($match[4], ENT_QUOTES | ENT_HTML5, 'UTF-8');
                 $rewritten = strtolower($match[1]) === 'srcset'
