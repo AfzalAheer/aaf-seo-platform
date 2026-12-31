@@ -208,6 +208,15 @@ $check(
         && str_contains($proGridLayoutSource, "ThemeAssetUrl::url('themes/aaf-pro-grid/assets/logo.svg')")
 );
 
+$universalAssetServer = [];
+foreach (['HTTPS', 'SERVER_PORT', 'HTTP_HOST', 'SERVER_NAME', 'SCRIPT_NAME'] as $serverKey) {
+    $universalAssetServer[$serverKey] = $_SERVER[$serverKey] ?? null;
+}
+$_SERVER['HTTPS'] = 'off';
+$_SERVER['SERVER_PORT'] = '8123';
+$_SERVER['HTTP_HOST'] = '127.0.0.1:8123';
+$_SERVER['SERVER_NAME'] = '127.0.0.1';
+$_SERVER['SCRIPT_NAME'] = '/myownscript/index.php';
 $universalThemeHtml = '<link rel="stylesheet" href="/themes/future-theme/assets/theme.css?v=2"><script src="/themes/future-theme/assets/theme.js"></script><img src="/themes/future-theme/assets/brand.webp"><div style="background-image:url(/themes/future-theme/assets/pattern.svg)"></div><a href="/future-page">Page</a>';
 $universalThemeRewritten = App\Services\ThemeAssetHtmlRewriter::rewrite($universalThemeHtml);
 $check(
@@ -223,6 +232,13 @@ $check(
     str_contains($frontControllerSource, "str_starts_with(strtolower((string) $response->contentType()), 'text/html')")
         && str_contains($frontControllerSource, 'ThemeAssetHtmlRewriter::rewrite($response->bodyContent())')
 );
+foreach ($universalAssetServer as $serverKey => $serverValue) {
+    if ($serverValue === null) {
+        unset($_SERVER[$serverKey]);
+    } else {
+        $_SERVER[$serverKey] = $serverValue;
+    }
+}
 $markerGatePosition = strpos($frontControllerSource, "'/.installation_status'");
 $frontControllerBootstrapPosition = strpos($frontControllerSource, "require \$basePath . '/vendor/autoload.php';");
 $check(
