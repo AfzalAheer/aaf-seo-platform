@@ -55,6 +55,9 @@ function aaf_default_layout(string $title, string $content, string $description 
         $globalSettings,
         (string) (getenv('APP_ENV') ?: ($_ENV['APP_ENV'] ?? 'local'))
     );
+    $themeCssUrl = htmlspecialchars(\\App\\Services\\ThemeAssetUrl::url('themes/aaf-default/assets/theme.css'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $themeJsUrl = htmlspecialchars(\\App\\Services\\ThemeAssetUrl::url('themes/aaf-default/assets/theme.js'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $themeLogoUrl = \\App\\Services\\ThemeAssetUrl::url('themes/aaf-default/assets/logo.svg');
     $copyright = trim((string) ($meta['copyright'] ?? ''));
     $copyrightText = htmlspecialchars($copyright !== '' ? $copyright : '© ' . $year . ' ' . $siteName . '. Built for accessible productivity.', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $contactEmail = trim((string) ($meta['email'] ?? ''));
@@ -134,7 +137,7 @@ function aaf_default_layout(string $title, string $content, string $description 
         '@type' => 'Organization',
         'name' => $siteName,
         'url' => $baseUrl . '/',
-        'logo' => $baseUrl . '/themes/aaf-default/assets/logo.svg',
+        'logo' => $themeLogoUrl,
     ];
     if ($socialSchema !== []) {
         $organization['sameAs'] = $socialSchema;
@@ -164,11 +167,11 @@ function aaf_default_layout(string $title, string $content, string $description 
   <meta name="theme-color" content="#166534">
   <title>$titleText · $siteNameText</title>
   <link rel="canonical" href="$canonicalUrl">
-  <link rel="stylesheet" href="$baseUrl/themes/aaf-default/assets/theme.css">
+  <link rel="stylesheet" href="$themeCssUrl">
   <script type="application/ld+json">$orgSchema</script>
   $schemaJson
   $analyticsMarkup
-  <script src="$baseUrl/themes/aaf-default/assets/theme.js" defer></script>
+  <script src="$themeJsUrl" defer></script>
 </head>
 <body>
   $maintenanceNoticeMarkup
