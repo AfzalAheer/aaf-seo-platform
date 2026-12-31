@@ -2368,10 +2368,10 @@ include $root . '/resources/views/admin/dashboard.php';
 $dashboardHtml = (string) ob_get_clean();
 $check(
     'Admin dashboard renders pageviews and unique visitors as separate trend series with an accessible data table',
-    str_contains($dashboardHtml, 'Unique visitors</span>')
+    str_contains($dashboardHtml, 'Tool page visits</span>')
         && str_contains($dashboardHtml, 'Pageviews</th>')
         && str_contains($dashboardHtml, 'Unique visitors</th>')
-        && str_contains($dashboardHtml, 'Seven-day comparison of daily public pageviews and unique visitors')
+        && str_contains($dashboardHtml, 'Seven-day comparison of public pageviews, unique visitors and SEO tool page visits')
         && str_contains($dashboardHtml, '9</td>')
         && str_contains($dashboardHtml, '4</td>')
         && str_contains($dashboardHtml, 'Administrator login history')
@@ -2439,8 +2439,9 @@ include $root . '/resources/views/admin/dashboard.php';
 $userOnlyDashboardHtml = (string) ob_get_clean();
 $check(
     'A users-only dashboard role sees user metrics without gaining analytics or runtime details',
-    str_contains($userOnlyDashboardHtml, 'Registered Users')
-        && str_contains($userOnlyDashboardHtml, '2 new today')
+    str_contains($userOnlyDashboardHtml, 'Today New Users')
+        && str_contains($userOnlyDashboardHtml, 'New registrations · UTC day')
+        && str_contains($userOnlyDashboardHtml, '>2</h3>')
         && str_contains($userOnlyDashboardHtml, 'Visible User Fixture')
         && !str_contains($userOnlyDashboardHtml, 'Traffic overview')
         && !str_contains($userOnlyDashboardHtml, 'Runtime environment')
@@ -2712,7 +2713,7 @@ $check(
     str_contains($adminLayoutSource, 'layoutHasPermission($navPermissions')
         && str_contains($adminLayoutSource, "layoutHasPermission('diagnostics.view')")
         && str_contains($adminLayoutSource, "layoutHasPermission('backups.view')")
-        && str_contains($adminLayoutSource, "'href' => '/admin#analytics'")
+        && str_contains($adminLayoutSource, "'href' => '/admin/analytics#analytics'")
         && !str_contains($adminLayoutSource, "'href' => '/admin/analytics/live'")
         && str_contains($dashboardViewSource, 'id="analytics"')
 );
@@ -2780,13 +2781,14 @@ $check(
         && !str_contains($adminLayoutSource, "'href' => '/admin/database-editor'")
 );
 $check(
-    'Dashboard welcome strip and four primary KPI cards use real permission-gated values',
+    'Dashboard welcome strip and five primary KPI cards use real permission-gated values',
     str_contains($dashboardViewSource, 'Welcome Back, Admin')
         && str_contains($dashboardViewSource, 'dashboard-welcome-actions')
+        && str_contains($dashboardViewSource, 'Users Online')
         && str_contains($dashboardViewSource, 'Today Pageviews')
-        && str_contains($dashboardViewSource, 'Unique Visitors')
+        && str_contains($dashboardViewSource, 'Today Unique Visitors')
+        && str_contains($dashboardViewSource, 'Today New Users')
         && str_contains($dashboardViewSource, 'Active Tools')
-        && str_contains($dashboardViewSource, 'Registered Users')
         && str_contains($dashboardViewSource, 'Cache Status')
         && str_contains($dashboardViewSource, 'Scheduler Heartbeat')
         && str_contains((string) file_get_contents($root . '/app/Controllers/Admin/AdminController.php'), 'scheduler_runs')

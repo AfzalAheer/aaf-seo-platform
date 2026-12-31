@@ -118,7 +118,7 @@ final class DatabaseAnalyticsService
         $trend = [];
         for ($offset = 6; $offset >= 0; $offset--) {
             $day = gmdate('Y-m-d', $now - ($offset * 86400));
-            $trend[$day] = ['pageviews' => 0, 'unique_visitors' => 0];
+            $trend[$day] = ['pageviews' => 0, 'unique_visitors' => 0, 'tool_usage' => 0];
         }
 
         $start = array_key_first($trend);
@@ -126,7 +126,7 @@ final class DatabaseAnalyticsService
             return [];
         }
         $statement = $this->pdo->prepare(
-            "SELECT DATE(created_at) AS day, COUNT(*) AS pageviews, COUNT(DISTINCT visitor_hash) AS unique_visitors
+            "SELECT DATE(created_at) AS day, COUNT(*) AS pageviews, COUNT(DISTINCT visitor_hash) AS unique_visitors, SUM(CASE WHEN tool_slug IS NOT NULL AND tool_slug <> '' THEN 1 ELSE 0 END) AS tool_usage
              FROM analytics_events
              WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%'
              GROUP BY DATE(created_at)"
@@ -140,6 +140,7 @@ final class DatabaseAnalyticsService
             $trend[$day] = [
                 'pageviews' => (int) ($row['pageviews'] ?? 0),
                 'unique_visitors' => (int) ($row['unique_visitors'] ?? 0),
+                'tool_usage' => (int) ($row['tool_usage'] ?? 0),
             ];
         }
 

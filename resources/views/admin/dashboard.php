@@ -10,7 +10,7 @@ $releaseAnnouncement = $releaseAnnouncement ?? null;
 $releaseAnnouncementState = $releaseAnnouncementState ?? '';
 $adminLoginHistory = $adminLoginHistory ?? [];
 $dailyTrend = $analytics['daily_trend'] ?? [];
-$maxTrend = max(1, ...array_map(static fn (array $day): int => max((int) ($day['pageviews'] ?? 0), (int) ($day['unique_visitors'] ?? 0)), $dailyTrend));
+$maxTrend = max(1, ...array_map(static fn (array $day): int => max((int) ($day['pageviews'] ?? 0), (int) ($day['unique_visitors'] ?? 0), (int) ($day['tool_usage'] ?? 0)), $dailyTrend));
 $dashboardScriptPath = parse_url((string) ($_SERVER['SCRIPT_NAME'] ?? ''), PHP_URL_PATH);
 $dashboardBasePath = '';
 if (is_string($dashboardScriptPath) && preg_match('~^(.*?)/index\.php$~D', $dashboardScriptPath, $dashboardScriptMatch) === 1) {
@@ -68,6 +68,7 @@ $plotW = $svgW - $padL - $padR;
 $plotH = $svgH - $padT - $padB;
 $chartPointsViews = [];
 $chartPointsUnique = [];
+$chartPointsTools = [];
 $trendCount = count($dailyTrend);
 if ($trendCount > 0) {
     foreach ($dailyTrend as $idx => $day) {
@@ -76,13 +77,16 @@ if ($trendCount > 0) {
             : $padL + (($idx / ($trendCount - 1)) * $plotW);
         $viewsVal = max(0, (int) ($day['pageviews'] ?? 0));
         $uniqueVal = max(0, (int) ($day['unique_visitors'] ?? 0));
+        $toolVal = max(0, (int) ($day['tool_usage'] ?? 0));
         $yViews = $padT + $plotH - (($viewsVal / $maxTrend) * $plotH);
         $yUnique = $padT + $plotH - (($uniqueVal / $maxTrend) * $plotH);
+        $yTools = $padT + $plotH - (($toolVal / $maxTrend) * $plotH);
         $chartPointsViews[] = [
             'x' => round($x, 1),
             'y' => round($yViews, 1),
             'val' => $viewsVal,
             'unique' => $uniqueVal,
+            'tool_usage' => $toolVal,
             'date' => (string) ($day['date'] ?? ''),
             'label' => gmdate('D', strtotime((string) ($day['date'] ?? 'now'))),
         ];
@@ -90,6 +94,11 @@ if ($trendCount > 0) {
             'x' => round($x, 1),
             'y' => round($yUnique, 1),
             'val' => $uniqueVal,
+        ];
+        $chartPointsTools[] = [
+            'x' => round($x, 1),
+            'y' => round($yTools, 1),
+            'val' => $toolVal,
         ];
     }
 }
@@ -106,9 +115,11 @@ $buildSmoothPath = static function (array $pts): string {
 };
 $viewsLinePath = $buildSmoothPath($chartPointsViews);
 $uniqueLinePath = $buildSmoothPath($chartPointsUnique);
+$toolsLinePath = $buildSmoothPath($chartPointsTools);
 $baseLineY = $padT + $plotH;
 $viewsAreaPath = $viewsLinePath !== '' ? "{$viewsLinePath} L {$chartPointsViews[count($chartPointsViews) - 1]['x']} {$baseLineY} L {$chartPointsViews[0]['x']} {$baseLineY} Z" : '';
 $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUnique[count($chartPointsUnique) - 1]['x']} {$baseLineY} L {$chartPointsUnique[0]['x']} {$baseLineY} Z" : '';
+$toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[count($chartPointsTools) - 1]['x']} {$baseLineY} L {$chartPointsTools[0]['x']} {$baseLineY} Z" : '';
 ?>
 
 
@@ -168,6 +179,11 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
 <?php if (!empty($canViewAnalytics) || !empty($canViewUsers)): ?>
 <section class="afzalaheer-kpi-grid dashboard-kpi-grid" id="live-stats" aria-label="Key website metrics">
     <?php if (!empty($canViewAnalytics)): ?>
+    <article class="small-box dashboard-kpi kpi-teal">
+        <div class="dashboard-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M5.6 5.6 4 4m14.4 1.6L20 4"/></svg></div>
+        <div class="inner"><h3 id="liveOnline"><?= number_format((int) ($analytics['online'] ?? 0)) ?></h3><p>Users Online</p><span class="small-box-sub">Public visitors active in the last <?= number_format((int) ($analytics['live_window_seconds'] ?? 300)) ?> seconds</span></div>
+        <a class="small-box-footer" href="<?= htmlspecialchars($dashboardHref('/admin/visitors'), ENT_QUOTES, 'UTF-8') ?>">View visitor insights <span aria-hidden="true">→</span></a>
+    </article>
     <article class="small-box dashboard-kpi kpi-indigo">
         <div class="dashboard-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 3 3 6-7"/></svg></div>
         <div class="inner"><h3 id="livePageviews"><?= number_format((int) ($analytics['pageviews_today'] ?? 0)) ?></h3><p>Today Pageviews</p><span class="small-box-sub">Public pages · UTC day</span><span class="dashboard-kpi-trend <?= $dashboardTrendClass((int)($analytics['pageviews_today'] ?? 0), (int)($dashboardYesterday['pageviews'] ?? 0)) ?>"><?= htmlspecialchars($dashboardTrendLabel((int)($analytics['pageviews_today'] ?? 0), (int)($dashboardYesterday['pageviews'] ?? 0)), ENT_QUOTES, 'UTF-8') ?></span></div>
@@ -175,7 +191,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
     </article>
     <article class="small-box dashboard-kpi kpi-violet">
         <div class="dashboard-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></div>
-        <div class="inner"><h3 id="liveUnique"><?= number_format((int) ($analytics['unique_visitors_today'] ?? 0)) ?></h3><p>Unique Visitors</p><span class="small-box-sub">Privacy-preserving daily estimate</span><span class="dashboard-kpi-trend <?= $dashboardTrendClass((int)($analytics['unique_visitors_today'] ?? 0), (int)($dashboardYesterday['unique_visitors'] ?? 0)) ?>"><?= htmlspecialchars($dashboardTrendLabel((int)($analytics['unique_visitors_today'] ?? 0), (int)($dashboardYesterday['unique_visitors'] ?? 0)), ENT_QUOTES, 'UTF-8') ?></span></div>
+        <div class="inner"><h3 id="liveUnique"><?= number_format((int) ($analytics['unique_visitors_today'] ?? 0)) ?></h3><p>Today Unique Visitors</p><span class="small-box-sub">Privacy-preserving daily estimate</span><span class="dashboard-kpi-trend <?= $dashboardTrendClass((int)($analytics['unique_visitors_today'] ?? 0), (int)($dashboardYesterday['unique_visitors'] ?? 0)) ?>"><?= htmlspecialchars($dashboardTrendLabel((int)($analytics['unique_visitors_today'] ?? 0), (int)($dashboardYesterday['unique_visitors'] ?? 0)), ENT_QUOTES, 'UTF-8') ?></span></div>
         <a class="small-box-footer" href="#analytics">Explore audience <span aria-hidden="true">→</span></a>
     </article>
     <?php endif; ?>
@@ -189,7 +205,7 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
     <?php if (!empty($canViewUsers)): ?>
     <article class="small-box dashboard-kpi kpi-sky">
         <div class="dashboard-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-        <div class="inner"><h3><?= number_format((int) ($kpis['users'] ?? 0)) ?></h3><p>Registered Users</p><span class="small-box-sub"><?= number_format((int) ($kpis['new_users_today'] ?? 0)) ?> new today</span></div>
+        <div class="inner"><h3><?= number_format((int) ($kpis['new_users_today'] ?? 0)) ?></h3><p>Today New Users</p><span class="small-box-sub">New registrations · UTC day</span></div>
         <a class="small-box-footer" href="<?= htmlspecialchars($dashboardHref('/admin/users'), ENT_QUOTES, 'UTF-8') ?>">Manage users <span aria-hidden="true">→</span></a>
     </article>
     <?php endif; ?>
@@ -214,13 +230,14 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
     </header>
     <div class="afzalaheer-box-body">
         <?php if (!empty($dailyTrend)): ?>
-            <p class="muted-copy">Seven-day comparison of daily public pageviews and unique visitors.</p>
+            <p class="muted-copy">Seven-day comparison of public pageviews, unique visitors and SEO tool page visits.</p>
             <div class="afzalaheer-chart-legend" aria-label="Chart legend">
                 <span><i aria-hidden="true"></i> Pageviews</span>
                 <span><i class="unique" aria-hidden="true"></i> Unique visitors</span>
+                <span><i class="tools" aria-hidden="true"></i> Tool page visits</span>
             </div>
             <div class="afzalaheer-chart-stage">
-                <svg class="afzalaheer-area-svg" viewBox="0 0 <?= $svgW ?> <?= $svgH ?>" role="img" aria-label="Seven-day SVG area chart of daily public pageviews and unique visitors">
+                <svg class="afzalaheer-area-svg" viewBox="0 0 <?= $svgW ?> <?= $svgH ?>" role="img" aria-label="Seven-day SVG area chart of daily public pageviews, unique visitors and tool page visits">
                     <defs>
                         <linearGradient id="afzalaheerViewsGrad" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stop-color="#00c0ef" stop-opacity="0.38"/>
@@ -229,6 +246,10 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                         <linearGradient id="afzalaheerUniqueGrad" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stop-color="#00a65a" stop-opacity="0.32"/>
                             <stop offset="100%" stop-color="#00a65a" stop-opacity="0.03"/>
+                        </linearGradient>
+                        <linearGradient id="afzalaheerToolsGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.28"/>
+                            <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.02"/>
                         </linearGradient>
                     </defs>
                     <?php for ($g = 0; $g <= 4; $g++): ?>
@@ -248,6 +269,10 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                         <path d="<?= htmlspecialchars($uniqueAreaPath, ENT_QUOTES, 'UTF-8') ?>" fill="url(#afzalaheerUniqueGrad)"/>
                         <path d="<?= htmlspecialchars($uniqueLinePath, ENT_QUOTES, 'UTF-8') ?>" fill="none" stroke="#00a65a" stroke-width="2.5" stroke-linecap="round"/>
                     <?php endif; ?>
+                    <?php if ($toolsAreaPath !== ''): ?>
+                        <path d="<?= htmlspecialchars($toolsAreaPath, ENT_QUOTES, 'UTF-8') ?>" fill="url(#afzalaheerToolsGrad)"/>
+                        <path d="<?= htmlspecialchars($toolsLinePath, ENT_QUOTES, 'UTF-8') ?>" fill="none" stroke="#8b5cf6" stroke-width="2.5" stroke-linecap="round"/>
+                    <?php endif; ?>
 
                     <?php foreach ($chartPointsViews as $idx => $pt): ?>
                         <?php $ptU = $chartPointsUnique[$idx]; ?>
@@ -262,10 +287,12 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                             stroke-width="1.5"
                             tabindex="0"
                             data-chart-date="<?= htmlspecialchars($pt['date'], ENT_QUOTES, 'UTF-8') ?>"
+                            data-chart-series="pageviews"
                             data-chart-views="<?= (int) $pt['val'] ?>"
                             data-chart-unique="<?= (int) $pt['unique'] ?>"
+                            data-chart-tools="<?= (int) $pt['tool_usage'] ?>"
                         >
-                            <title><?= htmlspecialchars($pt['date'] . ': ' . number_format($pt['val']) . ' pageviews, ' . number_format($pt['unique']) . ' unique visitors', ENT_QUOTES, 'UTF-8') ?></title>
+                            <title><?= htmlspecialchars($pt['date'] . ': ' . number_format($pt['val']) . ' pageviews, ' . number_format($pt['unique']) . ' unique visitors, ' . number_format($pt['tool_usage']) . ' tool page visits', ENT_QUOTES, 'UTF-8') ?></title>
                         </circle>
                         <circle
                             class="afzalaheer-chart-dot"
@@ -277,10 +304,12 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                             stroke-width="1.5"
                             tabindex="0"
                             data-chart-date="<?= htmlspecialchars($pt['date'], ENT_QUOTES, 'UTF-8') ?>"
+                            data-chart-series="unique"
                             data-chart-views="<?= (int) $pt['val'] ?>"
                             data-chart-unique="<?= (int) $pt['unique'] ?>"
+                            data-chart-tools="<?= (int) $pt['tool_usage'] ?>"
                         >
-                            <title><?= htmlspecialchars($pt['date'] . ': ' . number_format($pt['val']) . ' pageviews, ' . number_format($pt['unique']) . ' unique visitors', ENT_QUOTES, 'UTF-8') ?></title>
+                            <title><?= htmlspecialchars($pt['date'] . ': ' . number_format($pt['val']) . ' pageviews, ' . number_format($pt['unique']) . ' unique visitors, ' . number_format($pt['tool_usage']) . ' tool page visits', ENT_QUOTES, 'UTF-8') ?></title>
                         </circle>
                     <?php endforeach; ?>
                 </svg>
@@ -291,13 +320,14 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
                 <summary>Exact daily traffic totals (UTC)</summary>
                 <div class="table-wrap" style="margin-top:8px">
                     <table>
-                        <thead><tr><th scope="col">Date</th><th scope="col">Pageviews</th><th scope="col">Unique visitors</th></tr></thead>
+                        <thead><tr><th scope="col">Date</th><th scope="col">Pageviews</th><th scope="col">Unique visitors</th><th scope="col">Tool page visits</th></tr></thead>
                         <tbody>
                         <?php foreach ($dailyTrend as $day): ?>
                             <tr>
                                 <th scope="row" style="background:transparent;border-bottom:1px solid var(--border-light, var(--border))"><?= htmlspecialchars((string) ($day['date'] ?? ''), ENT_QUOTES, 'UTF-8') ?></th>
                                 <td><?= number_format(max(0, (int) ($day['pageviews'] ?? 0))) ?></td>
                                 <td><?= number_format(max(0, (int) ($day['unique_visitors'] ?? 0))) ?></td>
+                                <td><?= number_format(max(0, (int) ($day['tool_usage'] ?? 0))) ?></td>
                             </tr>
                         <?php endforeach; ?>
                         </tbody>
@@ -669,7 +699,8 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
       const date = el.getAttribute('data-chart-date') || '';
       const views = new Intl.NumberFormat().format(Number(el.getAttribute('data-chart-views') || 0));
       const unique = new Intl.NumberFormat().format(Number(el.getAttribute('data-chart-unique') || 0));
-      tooltip.innerHTML = '<strong>' + date.replace(/[<>&"]/g, '') + '</strong><br>Pageviews: ' + views + '<br>Unique: ' + unique;
+      const tools = new Intl.NumberFormat().format(Number(el.getAttribute('data-chart-tools') || 0));
+      tooltip.innerHTML = '<strong>' + date.replace(/[<>&"]/g, '') + '</strong><br>Pageviews: ' + views + '<br>Unique: ' + unique + '<br>Tool page visits: ' + tools;
       const rect = el.getBoundingClientRect();
       const stageRect = stage.getBoundingClientRect();
       const left = Math.min(Math.max(8, rect.left - stageRect.left - 40), Math.max(8, stageRect.width - 150));
@@ -746,17 +777,18 @@ $uniqueAreaPath = $uniqueLinePath !== '' ? "{$uniqueLinePath} L {$chartPointsUni
   });
 
   document.getElementById('analyticsExportCsv')?.addEventListener('click', () => {
-    const points = Array.from(document.querySelectorAll('.afzalaheer-chart-dot'));
+    const points = Array.from(document.querySelectorAll('.afzalaheer-chart-dot[data-chart-series="pageviews"]'));
     if (!points.length) {
       if (status) status.textContent = 'No chart history is available to export';
       return;
     }
     const quote = value => '"' + String(value ?? '').replace(/"/g, '""') + '"';
-    const rows = [['Date (UTC)', 'Pageviews', 'Unique visitors']];
+    const rows = [['Date (UTC)', 'Pageviews', 'Unique visitors', 'SEO tool usage']];
     points.forEach(point => rows.push([
       point.getAttribute('data-chart-date') || '',
       Number(point.getAttribute('data-chart-views') || 0),
-      Number(point.getAttribute('data-chart-unique') || 0)
+      Number(point.getAttribute('data-chart-unique') || 0),
+      Number(point.getAttribute('data-chart-tools') || 0)
     ]));
     const csv = '\uFEFF' + rows.map(row => row.map(quote).join(',')).join('\r\n');
     const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});

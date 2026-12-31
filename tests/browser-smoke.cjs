@@ -390,10 +390,11 @@ const { chromium } = require('playwright');
         && await page.getByRole('heading', { name: 'Welcome Back, Admin' }).isVisible()
         && await page.locator('.dashboard-welcome-actions a').count() >= 2,
         'Premium dashboard welcome strip or quick actions are missing.');
-      record(await page.locator('.dashboard-kpi-grid .dashboard-kpi').count() === 4
+      record(await page.locator('.dashboard-kpi-grid .dashboard-kpi').count() === 5
         && await page.locator('.dashboard-kpi-grid').innerText().then(text =>
-          ['Today Pageviews', 'Unique Visitors', 'Active Tools', 'Registered Users'].every(label => text.includes(label))),
-        'Dashboard does not render all four primary KPI cards.');
+          ['Users Online', 'Today Pageviews', 'Today Unique Visitors', 'Today New Users', 'Active Tools']
+            .every(label => text.includes(label))),
+        'Dashboard does not render all five primary KPI cards.');
       record(await page.locator('.dashboard-page-header').isVisible()
         && await page.locator('.dashboard-subtitle').innerText().then(text => text.includes('website performance')),
         'Premium dashboard workspace header is missing or incomplete.');
@@ -404,6 +405,12 @@ const { chromium } = require('playwright');
       }
       record(await page.locator('.sidebar a[href="/admin/tools"]').count() === 1,
         'Permission-visible Manage Tools navigation link is missing.');
+      record(await page.locator('#live-stats .dashboard-kpi').count() === 5,
+        'Admin dashboard must render five permission-gated KPI cards for the Super Admin.');
+      record(await page.locator('.afzalaheer-chart-legend .tools').count() === 1,
+        'Dashboard tool-page-visit chart legend is missing.');
+      record(await page.locator('.afzalaheer-area-svg [fill="url(#afzalaheerToolsGrad)"]').count() === 1,
+        'Dashboard tool-page-visit SVG series is missing.');
       record(await page.locator('html').getAttribute('data-theme') === 'light',
         'Admin dashboard did not start in Light mode for the smoke test.');
       await page.locator('#themeToggle').click();
@@ -420,7 +427,7 @@ const { chromium } = require('playwright');
       await adminSearch.fill('Overview');
       await adminSearch.press('Enter');
       await page.waitForFunction(() => window.location.hash === '#analytics', undefined, { timeout: 10000 });
-      const analyticsNav = page.locator('.sidebar a[href="/admin#analytics"]');
+      const analyticsNav = page.locator('.sidebar a[href="/admin/analytics#analytics"]');
       record(await analyticsNav.isVisible(), 'Analytics sidebar link is missing for the Super Admin.');
       await analyticsNav.click();
       record(new URL(page.url()).hash === '#analytics', 'Analytics sidebar link did not navigate to the dashboard analytics section.');
