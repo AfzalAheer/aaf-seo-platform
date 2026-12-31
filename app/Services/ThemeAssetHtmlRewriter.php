@@ -20,7 +20,10 @@ final class ThemeAssetHtmlRewriter
         $html = preg_replace_callback(
             '~\b(src|href|poster|data|xlink:href)(\s*=\s*)([\x22\x27])(/[^\x22\x27]*)\3~i',
             static function (array $match): string {
-                $rewritten = self::rewriteUrl($match[4]);
+                $rawValue = html_entity_decode($match[4], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $rewritten = strtolower($match[1]) === 'srcset'
+                    ? self::rewriteSrcset($rawValue)
+                    : self::rewriteUrl($rawValue);
                 return $rewritten === null
                     ? $match[0]
                     : $match[1] . $match[2] . $match[3] . htmlspecialchars($rewritten, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . $match[3];
@@ -36,6 +39,25 @@ final class ThemeAssetHtmlRewriter
             },
             $html
         ) ?? $html;
+    }
+
+    private static function rewriteSrcset(string $srcset): ?string
+    {
+        $changed = false;
+        $rewritten = preg_replace_callback(
+            '~(^|,\\s*)(/[^,\\s]+)~',
+            static function (array $match) use (&$changed): string {
+                $url = self::rewriteUrl($match[2]);
+                if ($url === null) {
+                    return $match[0];
+                }
+                $changed = true;
+                return $match[1] . $url;
+            },
+            $srcset
+        );
+
+        return $changed ? (string) $rewritten : null;
     }
 
     private static function rewriteUrl(string $url): ?string
