@@ -786,6 +786,15 @@ const { chromium } = require('playwright');
           && !!root.querySelector('.sun-editor .se-toolbar');
       }, { timeout: 20000 });
 
+      // Returning from the Blog CMS loads a fresh tool-edit form. Re-apply the
+      // tool metadata edits here so the later save persists them rather than
+      // submitting the original values from the discarded form instance.
+      await editForm.locator('input[name="name"]').fill('Word Counter CI QA');
+      await editForm.locator('input[name="slug"]').fill('word-counter-ci-check');
+      await editForm.locator('input[name="meta_title"]').fill('Word Counter CI QA | AAF');
+      await editForm.locator('input[name="meta_keywords"]').fill('word counter, CI test');
+      await editForm.locator('input[name="daily_limit"]').fill('75');
+
       const tinyPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEklEQVR4nGP4z8DwHwyBNBgAAEnICff5q7YNAAAAAElFTkSuQmCC', 'base64');
       const csrfRejectedUpload = await page.request.post(baseURL + '/admin/tools/upload-image', {
         multipart: {
