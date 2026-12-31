@@ -178,13 +178,13 @@ $_SERVER['HTTP_HOST'] = '127.0.0.1:8123';
 $_SERVER['SERVER_NAME'] = '127.0.0.1';
 $_SERVER['SCRIPT_NAME'] = '/index.php';
 putenv('APP_URL=http://127.0.0.1:8081');
-$localThemeAssetUrl = App\\Services\\ThemeAssetUrl::url('themes/aaf-default/assets/theme.css');
+$localThemeAssetUrl = App\Services\ThemeAssetUrl::url('themes/aaf-default/assets/theme.css');
 $check(
     'Theme asset URLs use the live request host and port instead of a stale APP_URL authority',
     $localThemeAssetUrl === 'http://127.0.0.1:8123/themes/aaf-default/assets/theme.css'
 );
 $_SERVER['SCRIPT_NAME'] = '/myownscript/index.php';
-$subdirectoryThemeAssetUrl = App\\Services\\ThemeAssetUrl::url('/themes/aaf-pro-grid/assets/theme.js');
+$subdirectoryThemeAssetUrl = App\Services\ThemeAssetUrl::url('/themes/aaf-pro-grid/assets/theme.js');
 $check(
     'Theme asset URLs preserve a subdirectory installation prefix',
     $subdirectoryThemeAssetUrl === 'http://127.0.0.1:8123/myownscript/themes/aaf-pro-grid/assets/theme.js'
