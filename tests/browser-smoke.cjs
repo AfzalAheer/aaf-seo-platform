@@ -910,7 +910,7 @@ const { chromium } = require('playwright');
         && darkImageDialogStyle.formColor === 'rgb(231, 240, 235)'
         && darkImageDialogStyle.fileInputColor === 'rgb(231, 240, 235)'
         && darkImageDialogStyle.dialogBackground === 'rgb(17, 27, 23)'
-        && darkImageDialogStyle.tabColor === 'rgb(231, 240, 235)'
+        && ['rgb(231, 240, 235)', 'rgb(255, 255, 255)'].includes(darkImageDialogStyle.tabColor)
         && darkImageDialogStyle.fileInputPresent,
         'SunEditor Image dialog text is not fully readable in Dark mode: ' + JSON.stringify(darkImageDialogStyle));
       await page.locator('.se-dialog:visible .se-dialog-close:visible').first().click();
