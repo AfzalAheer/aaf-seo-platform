@@ -208,6 +208,21 @@ $check(
         && str_contains($proGridLayoutSource, "ThemeAssetUrl::url('themes/aaf-pro-grid/assets/logo.svg')")
 );
 
+$universalThemeHtml = '<link rel="stylesheet" href="/themes/future-theme/assets/theme.css?v=2"><script src="/themes/future-theme/assets/theme.js"></script><img src="/themes/future-theme/assets/brand.webp"><div style="background-image:url(/themes/future-theme/assets/pattern.svg)"></div><a href="/future-page">Page</a>';
+$universalThemeRewritten = App\Services\ThemeAssetHtmlRewriter::rewrite($universalThemeHtml);
+$check(
+    'Shared HTML asset rewriting covers an unregistered future theme without editing its layout',
+    str_contains($universalThemeRewritten, 'http://127.0.0.1:8123/myownscript/themes/future-theme/assets/theme.css?v=2')
+        && str_contains($universalThemeRewritten, 'http://127.0.0.1:8123/myownscript/themes/future-theme/assets/theme.js')
+        && str_contains($universalThemeRewritten, 'http://127.0.0.1:8123/myownscript/themes/future-theme/assets/brand.webp')
+        && str_contains($universalThemeRewritten, 'url(http://127.0.0.1:8123/myownscript/themes/future-theme/assets/pattern.svg)')
+        && str_contains($universalThemeRewritten, 'href="/future-page"')
+);
+$check(
+    'The front controller applies universal asset rewriting to every HTML response',
+    str_contains($frontControllerSource, "str_starts_with(strtolower((string) $response->contentType()), 'text/html')")
+        && str_contains($frontControllerSource, 'ThemeAssetHtmlRewriter::rewrite($response->bodyContent())')
+);
 $markerGatePosition = strpos($frontControllerSource, "'/.installation_status'");
 $frontControllerBootstrapPosition = strpos($frontControllerSource, "require \$basePath . '/vendor/autoload.php';");
 $check(
