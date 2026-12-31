@@ -24,9 +24,9 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
         $basePath = ($scriptDir === '/' || $scriptDir === '.') ? '' : $scriptDir;
         $appUrl = $scheme . '://' . $host . $basePath;
     }
-    $themeCssUrl = htmlspecialchars(\\App\\Services\\ThemeAssetUrl::url('themes/aaf-pro-grid/assets/theme.css'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $themeJsUrl = htmlspecialchars(\\App\\Services\\ThemeAssetUrl::url('themes/aaf-pro-grid/assets/theme.js'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $themeLogoUrl = \\App\\Services\\ThemeAssetUrl::url('themes/aaf-pro-grid/assets/logo.svg');
+    $themeCssUrl = htmlspecialchars(\App\Services\ThemeAssetUrl::url('themes/aaf-pro-grid/assets/theme.css'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $themeJsUrl = htmlspecialchars(\App\Services\ThemeAssetUrl::url('themes/aaf-pro-grid/assets/theme.js'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $themeLogoUrl = \App\Services\ThemeAssetUrl::url('themes/aaf-pro-grid/assets/logo.svg');
     $requestPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
     $canonicalUrl = htmlspecialchars($appUrl . '/' . ltrim($requestPath, '/'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $siteName = 'SeoXTools';
