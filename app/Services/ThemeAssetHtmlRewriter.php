@@ -40,7 +40,7 @@ final class ThemeAssetHtmlRewriter
 
     private static function rewriteUrl(string $url): ?string
     {
-        if (str_starts_with($url, '//') || str_contains($url, "\\0")) {
+        if (str_starts_with($url, '//') || str_contains($url, "\0")) {
             return null;
         }
 
