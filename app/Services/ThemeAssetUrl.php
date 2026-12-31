@@ -48,6 +48,15 @@ final class ThemeAssetUrl
             throw new \InvalidArgumentException('Theme asset paths must not traverse parent directories.');
         }
 
+        $basePath = trim(self::requestBasePath(), '/');
+        if ($basePath !== '' && ($path === $basePath || str_starts_with($path, $basePath . '/'))) {
+            // Some existing AAF views already include the deployment prefix.
+            // Keep those paths intact instead of prefixing them a second time.
+            $baseUrl = self::baseUrl();
+            $origin = substr($baseUrl, 0, -strlen('/' . $basePath));
+            return $origin . '/' . $path;
+        }
+
         return self::baseUrl() . '/' . $path;
     }
 
