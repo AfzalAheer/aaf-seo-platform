@@ -217,6 +217,11 @@ $_SERVER['SERVER_PORT'] = '8123';
 $_SERVER['HTTP_HOST'] = '127.0.0.1:8123';
 $_SERVER['SERVER_NAME'] = '127.0.0.1';
 $_SERVER['SCRIPT_NAME'] = '/myownscript/index.php';
+$alreadyPrefixedAsset = App\\Services\\ThemeAssetUrl::url('/myownscript/assets/admin/admin-dashboard.css');
+$check(
+    'Asset URL service preserves an existing deployment prefix without duplicating it',
+    $alreadyPrefixedAsset === 'http://127.0.0.1:8123/myownscript/assets/admin/admin-dashboard.css'
+);
 $universalThemeHtml = '<img srcset="/themes/future-theme/assets/small.webp 1x, /themes/future-theme/assets/large.webp 2x"><link rel="stylesheet" href="/themes/future-theme/assets/theme.css?v=2"><script src="/themes/future-theme/assets/theme.js"></script><img src="/themes/future-theme/assets/brand.webp"><div style="background-image:url(/themes/future-theme/assets/pattern.svg)"></div><a href="/future-page">Page</a>';
 $universalThemeRewritten = App\Services\ThemeAssetHtmlRewriter::rewrite($universalThemeHtml);
 $check(
