@@ -426,4 +426,7 @@ if (($GLOBALS['AAF_INSTALL_BOOT_VERIFY'] ?? false) === true) {
 }
 
 $response = $pipeline->run($request, static fn(Request $request): Response => $router->dispatch($request));
+if (str_starts_with(strtolower((string) $response->contentType()), 'text/html')) {
+    $response->body(\App\Services\ThemeAssetHtmlRewriter::rewrite($response->bodyContent()));
+}
 $response->send();
