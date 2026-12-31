@@ -55,9 +55,9 @@ function aaf_default_layout(string $title, string $content, string $description 
         $globalSettings,
         (string) (getenv('APP_ENV') ?: ($_ENV['APP_ENV'] ?? 'local'))
     );
-    $themeCssUrl = htmlspecialchars(\\App\\Services\\ThemeAssetUrl::url('themes/aaf-default/assets/theme.css'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $themeJsUrl = htmlspecialchars(\\App\\Services\\ThemeAssetUrl::url('themes/aaf-default/assets/theme.js'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $themeLogoUrl = \\App\\Services\\ThemeAssetUrl::url('themes/aaf-default/assets/logo.svg');
+    $themeCssUrl = htmlspecialchars(\App\Services\ThemeAssetUrl::url('themes/aaf-default/assets/theme.css'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $themeJsUrl = htmlspecialchars(\App\Services\ThemeAssetUrl::url('themes/aaf-default/assets/theme.js'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $themeLogoUrl = \App\Services\ThemeAssetUrl::url('themes/aaf-default/assets/logo.svg');
     $copyright = trim((string) ($meta['copyright'] ?? ''));
     $copyrightText = htmlspecialchars($copyright !== '' ? $copyright : '© ' . $year . ' ' . $siteName . '. Built for accessible productivity.', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $contactEmail = trim((string) ($meta['email'] ?? ''));
