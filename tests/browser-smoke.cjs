@@ -913,7 +913,7 @@ const { chromium } = require('playwright');
         && darkImageDialogStyle.tabColor === 'rgb(231, 240, 235)'
         && darkImageDialogStyle.fileInputPresent,
         'SunEditor Image dialog text is not fully readable in Dark mode: ' + JSON.stringify(darkImageDialogStyle));
-      await imageDialog.locator('.se-dialog-close').click();
+      await page.locator('.se-dialog:visible .se-dialog-close:visible').first().click();
 
       // Keep the editor in Dark mode for the first complete save round-trip.
       const cspStylePolicyIsTight = /style-src\s+'self'\s+'nonce-[^']+'/.test(editorDocumentCsp)
