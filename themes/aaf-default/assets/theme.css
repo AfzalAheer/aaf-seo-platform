@@ -1575,3 +1575,34 @@ html[data-theme="dark"] .notice.success {
   }
 }
 
+/* At compact desktop widths, move the full navigation to a dedicated second row.
+   This gives the brand and account/theme controls an independent, collision-free row. */
+@media (min-width: 901px) and (max-width: 1100px) {
+  .mobile-navigation-layer {
+    height: calc(var(--header-height) + 48px);
+  }
+  .mobile-navigation-layer .primary-nav {
+    inset-block-start: var(--header-height);
+    inset-inline: 0;
+    width: 100%;
+    height: 48px;
+    margin: 0;
+    padding: 0 16px;
+    justify-content: center;
+    gap: 4px;
+    overflow: visible;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .mobile-navigation-layer .primary-nav a {
+    flex: 0 0 auto;
+    min-width: 0;
+    padding: 7px 10px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .mobile-navigation-layer .primary-nav a[href$="/dashboard"],
+  .mobile-navigation-layer .primary-nav a[href$="/login"] {
+    display: inline-flex;
+  }
+}
