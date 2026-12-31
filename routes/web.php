@@ -10,8 +10,22 @@ use App\Controllers\Blog\BlogController;
 use App\Controllers\Auth\AuthController;
 use App\Controllers\Auth\UserAccountController;
 use App\Controllers\SearchController;
+use App\Controllers\CommentController;
 use App\Services\AdManagerService;
 use App\Services\SitemapGenerator;
+
+$router->post('/comments/submit', static function (Request $request) use ($container, $basePath, $security): Response {
+    $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+    $limiter = new \AAF\Security\RateLimiter($basePath . '/storage/rate-limits');
+    return (new CommentController($pdo, $security, $limiter))->submit($request);
+});
+
+$router->get('/themes/aaf-default/assets/images/author-muhammad-afzal.svg', static function () use ($basePath): Response {
+    return (new Response())->header('Content-Type', 'image/svg+xml; charset=utf-8')->header('Cache-Control', 'public, max-age=86400')->body((string) file_get_contents($basePath . '/themes/aaf-default/assets/images/author-muhammad-afzal.svg'));
+});
+$router->get('/themes/aaf-pro-grid/assets/images/author-muhammad-afzal.svg', static function () use ($basePath): Response {
+    return (new Response())->header('Content-Type', 'image/svg+xml; charset=utf-8')->header('Cache-Control', 'public, max-age=86400')->body((string) file_get_contents($basePath . '/themes/aaf-pro-grid/assets/images/author-muhammad-afzal.svg'));
+});
 
 $router->get('/assets/app.css', static function () use ($basePath): Response {
     return (new Response())->header('Content-Type', 'text/css')->body((string) @file_get_contents($basePath . '/public/assets/app.css'));
@@ -224,7 +238,7 @@ $router->get('/tools', static function () use ($basePath): Response {
     include $basePath . '/themes/aaf-default/templates/home.php';
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
-$router->get('/tools/{slug}', static function (Request $request) use ($basePath, $container): Response {
+$router->get('/tools/{slug}', static function (Request $request) use ($basePath, $container, $security): Response {
     $slug = trim((string) basename($request->path()));
     if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) {
         return (new Response())->status(404)->header('Content-Type', 'text/html; charset=utf-8')->body('Tool not found');
@@ -252,6 +266,25 @@ $router->get('/tools/{slug}', static function (Request $request) use ($basePath,
         if (!$registered) {
             return (new Response())->status(503)->header('Content-Type', 'text/html; charset=utf-8')->body('This tool is not available in the current release.');
         }
+        $navigationStatement = $pdo->query(
+            'SELECT slug, name FROM tools WHERE is_active = 1 AND maintenance_mode = 0 ORDER BY sort_order ASC, name ASC'
+        );
+        $toolNavigation = $navigationStatement->fetchAll(PDO::FETCH_ASSOC);
+        $navigationIndex = null;
+        foreach ($toolNavigation as $index => $navigationTool) {
+            if ((string) ($navigationTool['slug'] ?? '') === $slug) {
+                $navigationIndex = $index;
+                break;
+            }
+        }
+        $previousTool = $navigationIndex !== null && $navigationIndex > 0 ? $toolNavigation[$navigationIndex - 1] : null;
+        $nextTool = $navigationIndex !== null && isset($toolNavigation[$navigationIndex + 1]) ? $toolNavigation[$navigationIndex + 1] : null;
+        $relatedStatement = $pdo->prepare(
+            'SELECT slug, name FROM tools WHERE category_id = ? AND slug <> ? AND is_active = 1 AND maintenance_mode = 0 ORDER BY sort_order ASC, name ASC LIMIT 6'
+        );
+        $relatedStatement->execute([(int) ($toolRecord['category_id'] ?? 0), $slug]);
+        $relatedTools = $relatedStatement->fetchAll(PDO::FETCH_ASSOC);
+        $communityMarkup = (new CommentController($pdo, $security, new \AAF\Security\RateLimiter($basePath . '/storage/rate-limits')))->renderSection('tool', $slug);
         $toolSlug = $slug;
         $title = trim((string) ($toolRecord['meta_title'] ?: $toolRecord['name']));
         ob_start();
@@ -332,7 +365,7 @@ $router->get('/sitemap.xml', static function () use ($container): Response {
         is_array($GLOBALS['AAF_SITE_SETTINGS'] ?? null) ? $GLOBALS['AAF_SITE_SETTINGS'] : [],
         (string) (getenv('APP_ENV') ?: 'local')
     );
-    $urls = [$base . '/', $base . '/tools'];
+    $urls = [$base . '/', $base . '/tools', $base . '/blog/on-page-seo-guide'];
     try {
         $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
         $categories = $pdo->query(
@@ -373,6 +406,14 @@ $router->get('/sitemap-index.xml', static function (): Response {
         (string) (getenv('APP_ENV') ?: 'local')
     );
     return (new Response())->header('Content-Type', 'application/xml; charset=utf-8')->body((new SitemapGenerator())->index([$base . '/sitemap.xml']));
+});
+$router->get('/blog/on-page-seo-guide', static function () use ($basePath, $container, $security): Response {
+    $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+    $communityMarkup = (new CommentController($pdo, $security, new \AAF\Security\RateLimiter($basePath . '/storage/rate-limits')))->renderSection('article', 'on-page-seo-guide');
+    ob_start();
+    $title = 'The practical guide to useful on-page SEO';
+    include $basePath . '/themes/aaf-default/templates/blog-post.php';
+    return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
 $router->get('/blog', static fn(): Response => (new BlogController())->index(Request::fromGlobals()));
 $router->get('/blog-post', static fn(): Response => (new BlogController())->post(Request::fromGlobals()));

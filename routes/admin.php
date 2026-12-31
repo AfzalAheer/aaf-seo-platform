@@ -144,6 +144,8 @@ $router->post('/admin/blog/category/save', static fn(): Response => (new BlogCms
 $router->post('/admin/blog/category/delete', static fn(): Response => (new BlogCmsController($connection, $security))->categoryDelete(Request::fromGlobals()));
 $router->post('/admin/blog/tag/save', static fn(): Response => (new BlogCmsController($connection, $security))->tagSave(Request::fromGlobals()));
 $router->post('/admin/blog/tag/delete', static fn(): Response => (new BlogCmsController($connection, $security))->tagDelete(Request::fromGlobals()));
+$router->post('/admin/blog/comment/status', static fn(): Response => (new BlogCmsController($connection, $security))->commentStatus(Request::fromGlobals()));
+$router->post('/admin/blog/comment/delete', static fn(): Response => (new BlogCmsController($connection, $security))->commentDelete(Request::fromGlobals()));
 
 // Diagnostics, Maintenance, Integrity & Snapshot Updates
 $router->get('/admin/maintenance-mode', static fn(): Response => (new OperationsController($connection, $security))->index(Request::fromGlobals()));

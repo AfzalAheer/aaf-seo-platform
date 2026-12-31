@@ -21,7 +21,8 @@ function columnExists(PDO $pdo, string $table, string $column): bool {
     $s->execute([$table, $column]); return (int) $s->fetchColumn() === 1;
 }
 $ran = $migrator->migrate();
-check(count($ran) === 30, 'Expected 30 fresh migrations, got ' . count($ran));
+check(count($ran) === 31, 'Expected 31 fresh migrations, got ' . count($ran));
+check(tableExists($pdo, 'public_comments'), 'public_comments table missing.');
 check($migrator->migrate() === [], 'Migrate must be idempotent.');
 check(columnExists($pdo, 'tools', 'sort_order'), 'tools.sort_order missing.');
 check(columnExists($pdo, 'tools', 'meta_keywords'), 'tools.meta_keywords missing.');
