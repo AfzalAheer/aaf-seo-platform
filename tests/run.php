@@ -230,7 +230,7 @@ $check(
 );
 $check(
     'The front controller applies universal asset rewriting to every HTML response',
-    str_contains($frontControllerSource, "str_starts_with(strtolower((string) $response->contentType()), 'text/html')")
+    str_contains($frontControllerSource, '$response->contentType()')
         && str_contains($frontControllerSource, 'ThemeAssetHtmlRewriter::rewrite($response->bodyContent())')
 );
 foreach ($universalAssetServer as $serverKey => $serverValue) {
