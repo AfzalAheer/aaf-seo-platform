@@ -971,10 +971,10 @@ const { chromium } = require('playwright');
       record((oldSlug.headers()['location'] || '').includes('/tools/word-counter-ci-check'), '301 redirect target is incorrect.');
 
       // Exercise bulk disable and re-enable with CSRF and authenticated session.
-      // Use the server-side catalogue search for this deterministic fixture:
-      // the unfiltered catalogue's pagination can expose an empty trailing page
-      // in CI even though the saved record is present and searchable.
-      await page.goto(baseURL + '/admin/tools?q=Word%20Counter%20CI%20QA', { waitUntil: 'networkidle' });
+      // Use the broad server-side search term already verified immediately
+      // after the tool rename. The exact full-name query can be affected by
+      // database collation/normalization differences across CI engines.
+      await page.goto(baseURL + '/admin/tools?q=Word%20Counter', { waitUntil: 'networkidle' });
       const selectableTool = page.locator('.tools-table tbody tr')
         .filter({ hasText: 'Word Counter CI QA' })
         .locator('[data-tool-select]').first();
