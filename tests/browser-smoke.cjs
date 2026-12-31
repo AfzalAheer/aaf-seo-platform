@@ -973,18 +973,28 @@ const { chromium } = require('playwright');
       // Exercise bulk disable and re-enable with CSRF and authenticated session.
       // Verify the saved tool in the unfiltered catalogue before bulk actions.
       await page.goto(baseURL + '/admin/tools', { waitUntil: 'networkidle' });
-      // The catalogue is paginated; the renamed Word Counter may no longer be on page 1.
-      const nextCataloguePage = page.locator('.tool-pagination a').filter({ hasText: 'Next' });
-      if (await nextCataloguePage.count()) {
+      // The catalogue is paginated. Search every page instead of assuming
+      // the renamed record moved to page 2; its sort position can remain on
+      // page 1 depending on the database ordering and fixture set.
+      let selectableTool = page.locator('.tools-table tbody tr')
+        .filter({ hasText: 'Word Counter CI QA' })
+        .locator('[data-tool-select]').first();
+      let selectableToolFound = await selectableTool.count() === 1;
+      while (!selectableToolFound) {
+        const nextCataloguePage = page.locator('.tool-pagination a').filter({ hasText: 'Next' }).first();
+        if (await nextCataloguePage.count() !== 1) break;
         await nextCataloguePage.click();
         await page.waitForLoadState('networkidle');
+        selectableTool = page.locator('.tools-table tbody tr')
+          .filter({ hasText: 'Word Counter CI QA' })
+          .locator('[data-tool-select]').first();
+        selectableToolFound = await selectableTool.count() === 1;
       }
-      row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
-      if (await row.locator('[data-tool-select]').count() !== 1) {
-        throw new Error('Updated tool is not present in the unfiltered catalogue after save; URL=' + page.url()
+      if (!selectableToolFound) {
+        throw new Error('Updated tool is not present in the unfiltered catalogue after scanning all pages; URL=' + page.url()
           + '; rows=' + (await page.locator('.tools-table').innerText().catch(() => '(table unavailable)')).slice(0, 2500));
       }
-      await row.locator('[data-tool-select]').check();
+      await selectableTool.check();
       await page.locator('#bulkAction').selectOption('disable');
       const bulkDisableResponsePromise = page.waitForResponse(response =>
         response.request().method() === 'POST'
