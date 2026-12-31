@@ -1194,3 +1194,19 @@ html[dir="rtl"] .header-actions {
     pointer-events: auto;
   }
 }
+
+/* Desktop/tablet: the navigation is an overlay sibling of the header, so
+   keep its links out of the hit-testing tree. Mobile drawer links are enabled
+   only while the drawer is open. */
+@media (min-width: 801px) {
+  .mobile-navigation-layer .primary-nav,
+  .mobile-navigation-layer .primary-nav a {
+    pointer-events: none !important;
+  }
+}
+@media (max-width: 800px) {
+  .mobile-navigation-layer .primary-nav.open,
+  .mobile-navigation-layer .primary-nav.open a {
+    pointer-events: auto !important;
+  }
+}
