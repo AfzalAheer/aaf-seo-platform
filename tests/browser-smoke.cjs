@@ -882,8 +882,8 @@ const { chromium } = require('playwright');
         mode: document.querySelector('[data-rich-editor]')?.dataset.editorMode
       }));
       record(darkEditorStyle.mode === 'dark'
-        && darkEditorStyle.color === 'rgb(229, 231, 235)'
-        && darkEditorStyle.background === 'rgb(17, 24, 39)',
+        && darkEditorStyle.color === 'rgb(231, 240, 235)'
+        && darkEditorStyle.background === 'rgb(17, 27, 23)',
         'SunEditor did not switch to the expected dark styling: ' + JSON.stringify(darkEditorStyle));
       // Keep the editor in Dark mode for the first complete save round-trip.
       const cspStylePolicyIsTight = /style-src\s+'self'\s+'nonce-[^']+'/.test(editorDocumentCsp)
