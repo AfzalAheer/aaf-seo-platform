@@ -37,7 +37,7 @@ final class ThemeAssetUrl
 
     public static function url(string $path): string
     {
-        $path = trim(str_replace('\\\\', '/', $path));
+        $path = trim(str_replace('\\', '/', $path));
         $path = ltrim($path, '/');
         if ($path === '' || str_contains($path, "\0") || preg_match('~^[a-z][a-z0-9+.-]*:~i', $path) === 1) {
             return self::baseUrl() . '/';
@@ -53,9 +53,9 @@ final class ThemeAssetUrl
 
     private static function requestBasePath(): string
     {
-        $scriptName = str_replace('\\\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+        $scriptName = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
         if ($scriptName !== '' && basename($scriptName) === 'index.php') {
-            $directory = str_replace('\\\\', '/', dirname($scriptName));
+            $directory = str_replace('\\', '/', dirname($scriptName));
             return ($directory === '/' || $directory === '.') ? '' : '/' . trim($directory, '/');
         }
 
