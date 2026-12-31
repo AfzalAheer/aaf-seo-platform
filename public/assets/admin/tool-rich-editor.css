@@ -191,3 +191,63 @@ html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog textarea{
 @media(prefers-reduced-motion:reduce){
   .aaf-rich-editor .sun-editor,.aaf-rich-editor .sun-editor .se-btn{transition:none}
 }
+
+/* SunEditor dialog content uses hard-coded dark text in its upstream stylesheet.
+   Re-scope every Image/Link dialog descendant for the active admin theme. */
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog,
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog-inner,
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog-content,
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog-body,
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog-form,
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog-form p,
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog-form span,
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog-form small,
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog-form em,
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog label,
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog button:not(.se-btn-primary),
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog .se-dialog-size-x {
+  color:#e7f0eb!important;
+}
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog-tabs {
+  border-color:#40544a!important;
+}
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog-tabs button {
+  background:#192720!important;
+  border-color:#33443e!important;
+  color:#e7f0eb!important;
+}
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog-tabs button.active,
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog-tabs button:hover {
+  background:#263b31!important;
+  color:#fff!important;
+}
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog input,
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog select,
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog textarea {
+  background:#192720!important;
+  color:#e7f0eb!important;
+  border-color:#40544a!important;
+  color-scheme:dark;
+}
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog input::placeholder,
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog textarea::placeholder {
+  color:#9aada3!important;
+  opacity:1;
+}
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog input[type="file"]::file-selector-button {
+  background:#30443a;
+  color:#f3faf6;
+  border:1px solid #50675b;
+  border-radius:5px;
+  padding:4px 9px;
+  margin-right:8px;
+}
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog .se-dialog-footer {
+  border-color:#33443e!important;
+}
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog .se-dialog-files-edge-button,
+html[data-theme="dark"] .aaf-rich-editor .sun-editor .se-dialog .se-dialog-btn-revert {
+  background:#263b31!important;
+  border-color:#40544a!important;
+  color:#e7f0eb!important;
+}

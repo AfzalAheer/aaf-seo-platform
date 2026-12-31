@@ -885,6 +885,36 @@ const { chromium } = require('playwright');
         && darkEditorStyle.color === 'rgb(231, 240, 235)'
         && darkEditorStyle.background === 'rgb(17, 27, 23)',
         'SunEditor did not switch to the expected dark styling: ' + JSON.stringify(darkEditorStyle));
+      // Image dialog must remain readable in Dark mode, including upstream labels,
+      // helper copy, tabs and native file input text (not just the modal shell).
+      const imageToolbarButton = page.locator('.sun-editor .se-btn[data-command="image"]').first();
+      record(await imageToolbarButton.count() === 1, 'SunEditor image toolbar button is missing.');
+      await imageToolbarButton.click();
+      const imageDialog = page.locator('.se-dialog:visible').first();
+      await imageDialog.waitFor({ state: 'visible', timeout: 10000 });
+      const darkImageDialogStyle = await imageDialog.evaluate(dialog => {
+        const label = dialog.querySelector('label');
+        const formText = dialog.querySelector('.se-dialog-form');
+        const fileInput = dialog.querySelector('input[type="file"]');
+        const tab = dialog.querySelector('.se-dialog-tabs button');
+        return {
+          labelColor: label ? getComputedStyle(label).color : '',
+          formColor: formText ? getComputedStyle(formText).color : '',
+          fileInputColor: fileInput ? getComputedStyle(fileInput).color : '',
+          dialogBackground: getComputedStyle(dialog.querySelector('.se-dialog-content')).backgroundColor,
+          tabColor: tab ? getComputedStyle(tab).color : '',
+          fileInputPresent: !!fileInput
+        };
+      });
+      record(darkImageDialogStyle.labelColor === 'rgb(231, 240, 235)'
+        && darkImageDialogStyle.formColor === 'rgb(231, 240, 235)'
+        && darkImageDialogStyle.fileInputColor === 'rgb(231, 240, 235)'
+        && darkImageDialogStyle.dialogBackground === 'rgb(17, 27, 23)'
+        && ['rgb(231, 240, 235)', 'rgb(255, 255, 255)'].includes(darkImageDialogStyle.tabColor)
+        && darkImageDialogStyle.fileInputPresent,
+        'SunEditor Image dialog text is not fully readable in Dark mode: ' + JSON.stringify(darkImageDialogStyle));
+      await page.locator('.se-dialog:visible .se-dialog-close:visible').first().click();
+
       // Keep the editor in Dark mode for the first complete save round-trip.
       const cspStylePolicyIsTight = /style-src\s+'self'\s+'nonce-[^']+'/.test(editorDocumentCsp)
         && !/style-src\s+[^;]*'unsafe-inline'/.test(editorDocumentCsp)
