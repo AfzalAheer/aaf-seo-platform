@@ -85,6 +85,19 @@ final class Response
     }
 
     /**
+     * Return the response Content-Type header, if configured.
+     */
+    public function contentType(): ?string
+    {
+        foreach ($this->headers as $name => $value) {
+            if (strcasecmp($name, 'Content-Type') === 0) {
+                return is_array($value) ? (string) reset($value) : $value;
+            }
+        }
+        return null;
+    }
+
+    /**
      * Return the HTTP status code configured for this response.
      */
     public function statusCode(): int
