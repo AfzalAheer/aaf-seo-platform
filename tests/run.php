@@ -167,6 +167,47 @@ $check(
         && str_contains($proGridLayoutSource, 'Manage Maintenance')
         && str_contains($proGridLayoutSource, '/admin/maintenance-mode')
 );
+$originalThemeAssetServer = [];
+foreach (['HTTPS', 'SERVER_PORT', 'HTTP_HOST', 'SERVER_NAME', 'SCRIPT_NAME'] as $serverKey) {
+    $originalThemeAssetServer[$serverKey] = $_SERVER[$serverKey] ?? null;
+}
+$originalThemeAssetAppUrl = getenv('APP_URL');
+$_SERVER['HTTPS'] = 'off';
+$_SERVER['SERVER_PORT'] = '8123';
+$_SERVER['HTTP_HOST'] = '127.0.0.1:8123';
+$_SERVER['SERVER_NAME'] = '127.0.0.1';
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+putenv('APP_URL=http://127.0.0.1:8081');
+$localThemeAssetUrl = App\\Services\\ThemeAssetUrl::url('themes/aaf-default/assets/theme.css');
+$check(
+    'Theme asset URLs use the live request host and port instead of a stale APP_URL authority',
+    $localThemeAssetUrl === 'http://127.0.0.1:8123/themes/aaf-default/assets/theme.css'
+);
+$_SERVER['SCRIPT_NAME'] = '/myownscript/index.php';
+$subdirectoryThemeAssetUrl = App\\Services\\ThemeAssetUrl::url('/themes/aaf-pro-grid/assets/theme.js');
+$check(
+    'Theme asset URLs preserve a subdirectory installation prefix',
+    $subdirectoryThemeAssetUrl === 'http://127.0.0.1:8123/myownscript/themes/aaf-pro-grid/assets/theme.js'
+);
+foreach ($originalThemeAssetServer as $serverKey => $serverValue) {
+    if ($serverValue === null) {
+        unset($_SERVER[$serverKey]);
+    } else {
+        $_SERVER[$serverKey] = $serverValue;
+    }
+}
+$originalThemeAssetAppUrl === false ? putenv('APP_URL') : putenv('APP_URL=' . $originalThemeAssetAppUrl);
+
+$check(
+    'Default and Pro Grid layouts resolve theme CSS, JavaScript, and logo through the shared asset URL service',
+    str_contains($layoutSource, "ThemeAssetUrl::url('themes/aaf-default/assets/theme.css')")
+        && str_contains($layoutSource, "ThemeAssetUrl::url('themes/aaf-default/assets/theme.js')")
+        && str_contains($layoutSource, "ThemeAssetUrl::url('themes/aaf-default/assets/logo.svg')")
+        && str_contains($proGridLayoutSource, "ThemeAssetUrl::url('themes/aaf-pro-grid/assets/theme.css')")
+        && str_contains($proGridLayoutSource, "ThemeAssetUrl::url('themes/aaf-pro-grid/assets/theme.js')")
+        && str_contains($proGridLayoutSource, "ThemeAssetUrl::url('themes/aaf-pro-grid/assets/logo.svg')")
+);
+
 $markerGatePosition = strpos($frontControllerSource, "'/.installation_status'");
 $frontControllerBootstrapPosition = strpos($frontControllerSource, "require \$basePath . '/vendor/autoload.php';");
 $check(
