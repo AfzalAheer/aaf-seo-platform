@@ -3835,6 +3835,65 @@ $check(
         && !str_contains($proGridThemeAuthSource, 'apiRequest("/auth/login"')
 );
 
+
+$workspaceTestPath = $root . '/storage/admin-workspace-test-' . bin2hex(random_bytes(4));
+$workspace = new App\\Services\\AdminFileWorkspace($workspaceTestPath);
+$workspaceValid = true;
+try {
+    $workspace->save('operations-notes.md', "Private AAF workspace note\\n");
+    $workspaceValid = $workspace->read('operations-notes.md') === "Private AAF workspace note\\n"
+        && count($workspace->listing()) === 1;
+    $workspace->save('operations-notes.md', "Updated note\\n");
+    $workspaceValid = $workspaceValid && $workspace->read('operations-notes.md') === "Updated note\\n";
+} catch (Throwable) {
+    $workspaceValid = false;
+}
+$workspaceTraversalRejected = false;
+try {
+    $workspace->save('../outside.txt', 'blocked');
+} catch (InvalidArgumentException) {
+    $workspaceTraversalRejected = true;
+}
+$workspaceExecutableRejected = false;
+try {
+    $workspace->save('payload.php', '<?php echo 1;');
+} catch (InvalidArgumentException) {
+    $workspaceExecutableRejected = true;
+}
+$workspaceSymlinkRejected = false;
+if (is_dir($workspaceTestPath)) {
+    @symlink($root . '/.env', $workspaceTestPath . '/linked.txt');
+    try {
+        $workspace->read('linked.txt');
+    } catch (RuntimeException) {
+        $workspaceSymlinkRejected = true;
+    }
+    foreach (glob($workspaceTestPath . '/*') ?: [] as $workspaceItem) {
+        @unlink($workspaceItem);
+    }
+    foreach (glob($workspaceTestPath . '/.*.tmp') ?: [] as $workspaceItem) {
+        @unlink($workspaceItem);
+    }
+    @rmdir($workspaceTestPath);
+}
+$check(
+    'Private file workspace supports atomic text saves and reads while rejecting traversal, executable types and symlinks',
+    $workspaceValid && $workspaceTraversalRejected && $workspaceExecutableRejected && $workspaceSymlinkRejected
+);
+$workspaceRouteSource = (string) file_get_contents($root . '/routes/admin.php');
+$workspacePermissionMigration = (string) file_get_contents($root . '/database/migrations/011_seed_granular_admin_permissions.php');
+$workspaceViewSource = (string) file_get_contents($root . '/resources/views/admin/file-workspace.php');
+$check(
+    'File Workspace routes are least-privilege mapped and its UI states the private text-only boundary',
+    AAF\\Security\\AdminPermissionMap::resolve('GET', '/admin/file-workspace') === 'workspace.view'
+        && AAF\\Security\\AdminPermissionMap::resolve('POST', '/admin/file-workspace/save') === 'workspace.manage'
+        && AAF\\Security\\AdminPermissionMap::resolve('GET', '/admin/file-workspace/download') === 'workspace.download'
+        && str_contains($workspaceRouteSource, 'FileWorkspaceController')
+        && str_contains($workspacePermissionMigration, 'workspace.manage')
+        && str_contains($workspaceViewSource, 'does not expose application source')
+        && str_contains($workspaceViewSource, 'maxlength="524288"')
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
