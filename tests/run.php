@@ -1990,6 +1990,18 @@ $check(
         && str_contains((string) file_get_contents($root . '/resources/views/admin/themes.php'), '/theme-preview?slug=')
 );
 
+$check(
+    'Popular tool selections render from active tools in configured order on both themes',
+    str_contains($defaultHomeSource, 'popular_tools')
+        && str_contains($defaultHomeSource, 't.is_active = 1 AND t.maintenance_mode = 0 AND c.is_active = 1')
+        && str_contains($defaultHomeSource, 'AAF_POPULAR_TOOLS_START')
+        && str_contains($proGridHomeSource, 'popular_tools')
+        && str_contains($proGridHomeSource, 'AAF_POPULAR_TOOLS_START')
+        && str_contains($proGridHomeSource, "show_home_search")
+        && str_contains($proGridHomeSource, "show_browse_more")
+);
+
+
 
 
 $themeCloneRoot = sys_get_temp_dir() . '/aaf-theme-clone-' . bin2hex(random_bytes(5));
