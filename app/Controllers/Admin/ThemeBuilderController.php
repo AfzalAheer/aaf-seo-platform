@@ -107,7 +107,7 @@ final class ThemeBuilderController extends AdminControllerBase
 
         $basePath = $this->basePath();
         $storage = $basePath . '/storage';
-        $target = $storage . '/theme-settings.json';
+        $target = $this->themeSettingsPath();
         if (is_link($storage) || is_link($target)) {
             throw new RuntimeException('Theme settings storage path is not safe.');
         }
