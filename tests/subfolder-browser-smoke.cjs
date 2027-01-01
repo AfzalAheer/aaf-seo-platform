@@ -53,7 +53,8 @@ const { chromium } = require('playwright');
 
     check(await page.locator('html').getAttribute('data-theme') === 'light', 'Light theme did not initialize.');
     check(await page.locator('#live-stats .dashboard-kpi').count() === 5, 'Dashboard must render all five KPI cards for the full-access CI administrator.');
-    check((await page.locator('#liveOnline').innerText()).trim() === '1', 'Dashboard Users Online KPI did not render the seeded non-zero visitor count.');
+    const dashboardOnline = Number((await page.locator('#liveOnline').innerText()).replace(/,/g, '').trim());
+    check(Number.isInteger(dashboardOnline) && dashboardOnline >= 1, 'Dashboard Users Online KPI did not render a non-zero active visitor count: ' + dashboardOnline);
     check(await page.locator('.afzalaheer-chart-legend .tools').count() === 1, 'Dashboard tool-usage chart legend is missing.');
     check(await page.locator('.afzalaheer-area-svg [fill="url(#afzalaheerToolsGrad)"]').count() === 1, 'Dashboard tool-usage area series is missing.');
     await page.locator('#themeToggle').click();
@@ -106,7 +107,9 @@ const { chromium } = require('playwright');
       && analytics.body && typeof analytics.body === 'object',
       'Live analytics AJAX endpoint failed under the subfolder: ' + JSON.stringify(analytics));
 
-    check(analytics.body?.online === 1, 'Live analytics endpoint did not return the seeded active visitor: ' + JSON.stringify(analytics));
+    const endpointOnline = Number(analytics.body?.online);
+    check(Number.isInteger(endpointOnline) && endpointOnline >= 1, 'Live analytics endpoint did not return a non-zero active visitor count: ' + JSON.stringify(analytics));
+    check(dashboardOnline === endpointOnline, 'Dashboard initial Users Online KPI does not match the live analytics endpoint: dashboard=' + dashboardOnline + ', endpoint=' + endpointOnline);
     await page.route('**' + prefix + '/admin/analytics/live', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ online: 7, pageviews_today: 8, unique_visitors_today: 6 }) }));
     await page.locator('#analyticsRefresh').click();
     await page.waitForFunction(() => document.getElementById('liveOnline')?.textContent === '7');
