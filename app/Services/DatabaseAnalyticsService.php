@@ -74,7 +74,43 @@ final class DatabaseAnalyticsService
         return is_string($plain) && filter_var($plain, FILTER_VALIDATE_IP) ? $plain : 'Unavailable';
     }
 
-    public function summary(int $liveWindowSeconds = 300): array
+    public function heartbeat(string $path, array $context = []): bool
+    {
+        if ($this->appKey === '' || empty($context['session_id']) || !empty($context['authenticated_user'])) return false;
+        if ($this->isExcludedPath($path)) return false;
+        $path = '/' . ltrim((string) (parse_url($path, PHP_URL_PATH) ?: '/'), '/');
+        $path = substr($path, 0, 300);
+        $visitorHash = hash_hmac('sha256', (string) $context['session_id'] . '|' . gmdate('Y-m-d'), $this->appKey);
+        $ua = (string) ($context['user_agent'] ?? '');
+        $device = preg_match('/tablet|ipad/i', $ua) ? 'tablet' : (preg_match('/mobile|android|iphone/i', $ua) ? 'mobile' : 'desktop');
+        $country = null;
+        if (($context['trusted_cloudflare_country'] ?? false) === true) {
+            $candidate = strtoupper((string) ($context['country_code'] ?? ''));
+            if (preg_match('/^[A-Z]{2}$/', $candidate) === 1 && !in_array($candidate, ['XX', 'T1'], true)) $country = $candidate;
+        }
+        $ip = filter_var((string) ($context['ip_address'] ?? ''), FILTER_VALIDATE_IP) ?: null;
+        $ipEncrypted = $ip !== null ? $this->encryptIp($ip) : null;
+        $browser = substr((string) ($context['browser_name'] ?? 'Unknown'), 0, 80);
+        $platform = substr((string) ($context['platform_name'] ?? 'Unknown'), 0, 80);
+        $now = gmdate('Y-m-d H:i:s', $this->now());
+        try {
+            $driver = (string) $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+            $sql = 'INSERT INTO analytics_live_sessions (visitor_hash, last_seen, current_path, country_code, device_type, browser_name, platform_name, ip_encrypted)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
+            if ($driver === 'mysql') {
+                $sql .= ' ON DUPLICATE KEY UPDATE last_seen = VALUES(last_seen), current_path = VALUES(current_path), country_code = VALUES(country_code), device_type = VALUES(device_type), browser_name = VALUES(browser_name), platform_name = VALUES(platform_name), ip_encrypted = VALUES(ip_encrypted)';
+            } else {
+                $sql .= ' ON CONFLICT(visitor_hash) DO UPDATE SET last_seen = excluded.last_seen, current_path = excluded.current_path, country_code = excluded.country_code, device_type = excluded.device_type, browser_name = excluded.browser_name, platform_name = excluded.platform_name, ip_encrypted = excluded.ip_encrypted';
+            }
+            $statement = $this->pdo->prepare($sql);
+            $statement->execute([$visitorHash, $now, $path, $country, $device, $browser, $platform, $ipEncrypted]);
+            return true;
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    public function summary(int $liveWindowSeconds = 90): array
     {
         $liveWindowSeconds = max(60, min(900, $liveWindowSeconds));
         $now = $this->now();
@@ -82,7 +118,11 @@ final class DatabaseAnalyticsService
         $liveSince = gmdate('Y-m-d H:i:s', $now - $liveWindowSeconds);
         $views = $this->scalar("SELECT COUNT(*) FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%'", [$todayStart]);
         $visitors = $this->scalar("SELECT COUNT(DISTINCT visitor_hash) FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%'", [$todayStart]);
-        $online = $this->scalar("SELECT COUNT(DISTINCT visitor_hash) FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%'", [$liveSince]);
+        try {
+            $online = $this->scalar('SELECT COUNT(DISTINCT visitor_hash) FROM analytics_live_sessions WHERE last_seen >= ?', [$liveSince]);
+        } catch (Throwable) {
+            $online = $this->scalar("SELECT COUNT(DISTINCT visitor_hash) FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%'", [$liveSince]);
+        }
         $topPages = $this->grouped("SELECT path AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%' GROUP BY path ORDER BY total DESC LIMIT 8", [$todayStart]);
         $topTools = $this->grouped("SELECT tool_slug AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%' AND tool_slug IS NOT NULL GROUP BY tool_slug ORDER BY total DESC LIMIT 8", [$todayStart]);
         $countries = $this->grouped("SELECT country_code AS label, COUNT(*) AS total FROM analytics_events WHERE created_at >= ? AND path NOT IN ('/dashboard', '/login', '/register', '/email/verify') AND path NOT LIKE '/uploads/%' AND country_code IS NOT NULL GROUP BY country_code ORDER BY total DESC LIMIT 8", [$todayStart]);
@@ -179,7 +219,13 @@ final class DatabaseAnalyticsService
         $days = max(7, min(90, $retentionDays));
         $stmt = $this->pdo->prepare('DELETE FROM analytics_events WHERE created_at < ?');
         $stmt->execute([gmdate('Y-m-d H:i:s', time() - $days * 86400)]);
-        return $stmt->rowCount();
+        $deleted = $stmt->rowCount();
+        try {
+            $live = $this->pdo->prepare('DELETE FROM analytics_live_sessions WHERE last_seen < ?');
+            $live->execute([gmdate('Y-m-d H:i:s', time() - 86400)]);
+        } catch (Throwable) {
+        }
+        return $deleted;
     }
 
     private function scalar(string $sql, array $params): int
