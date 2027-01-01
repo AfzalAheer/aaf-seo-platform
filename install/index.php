@@ -39,7 +39,7 @@ $localDevelopmentMode = $appEnvironment === 'local'
     && $isLoopbackAddress
     && $isLoopbackHost;
 
-$requiredExtensions = ['pdo', 'mbstring', 'openssl', 'json', 'sodium', 'curl', 'fileinfo'];
+$requiredExtensions = ['pdo', 'mbstring', 'openssl', 'json', 'curl', 'fileinfo'];
 $missingExtensions = array_values(array_filter($requiredExtensions, static fn(string $extension): bool => !extension_loaded($extension)));
 $pdoMysql = in_array('mysql', PDO::getAvailableDrivers(), true);
 
@@ -356,7 +356,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 <fieldset><legend>PHP Requirements</legend>
 <table class="status-table"><thead><tr><th>#</th><th>Requirement</th><th>Status</th></tr></thead><tbody>
 <tr><td>1</td><td>PHP 8.2 or newer</td><td><?= version_compare(PHP_VERSION, '8.2.0', '>=') ? '<span class="status-ok">Available</span>' : '<span class="status-bad">Missing / Unsupported</span>' ?></td></tr>
-<?php $checks = ['PDO' => extension_loaded('pdo'), 'PDO MySQL' => $pdoMysql, 'MBstring' => extension_loaded('mbstring'), 'OpenSSL' => extension_loaded('openssl'), 'JSON' => extension_loaded('json'), 'Sodium' => extension_loaded('sodium'), 'cURL' => extension_loaded('curl'), 'Fileinfo' => extension_loaded('fileinfo')]; $n = 2; foreach ($checks as $label => $available): ?>
+<?php $checks = ['PDO' => extension_loaded('pdo'), 'PDO MySQL' => $pdoMysql, 'MBstring' => extension_loaded('mbstring'), 'OpenSSL' => extension_loaded('openssl'), 'JSON' => extension_loaded('json'), 'cURL' => extension_loaded('curl'), 'Fileinfo' => extension_loaded('fileinfo')]; $n = 2; foreach ($checks as $label => $available): ?>
 <tr><td><?= $n++ ?></td><td><?= $escape($label) ?> Extension</td><td><?= $available ? '<span class="status-ok">Available</span>' : '<span class="status-bad">Missing</span>' ?></td></tr>
 <?php endforeach; ?></tbody></table></fieldset>
 <fieldset><legend>Directory &amp; Permissions</legend>
