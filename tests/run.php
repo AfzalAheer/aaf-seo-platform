@@ -2218,6 +2218,26 @@ if (class_exists(ZipArchive::class)) {
         $skipped[] = 'Theme ZIP symbolic-link metadata check (ZIP API unavailable)';
     }
 
+    $failedStageThemeZip = $themeCloneRoot . '/failed-stage-theme.zip';
+    $failedStageArchive = new ZipArchive();
+    $failedStageArchive->open($failedStageThemeZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $failedStageArchive->addFromString('theme.json', json_encode(['slug' => 'failed-stage-theme', 'name' => 'Failed Stage Theme'], JSON_THROW_ON_ERROR));
+    $failedStageArchive->addFromString('assets', 'not-a-directory');
+    $failedStageArchive->addFromString('assets/child.css', 'cannot-be-extracted');
+    $failedStageArchive->close();
+    $failedStageRejected = false;
+    try {
+        $cloneManager->installZip($failedStageThemeZip);
+    } catch (RuntimeException) {
+        $failedStageRejected = true;
+    }
+    $check(
+        'Theme ZIP failed extraction removes private staging data and never publishes a partial theme',
+        $failedStageRejected
+            && !is_dir($themeCloneThemes . '/failed-stage-theme')
+            && (glob($themeCloneThemes . '/.failed-stage-theme.import-*') ?: []) === []
+    );
+
     $compressedThemeZip = $themeCloneRoot . '/compressed-theme.zip';
     $compressedArchive = new ZipArchive();
     $compressedArchive->open($compressedThemeZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
