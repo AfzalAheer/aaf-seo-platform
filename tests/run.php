@@ -3894,6 +3894,41 @@ $check(
         && str_contains($workspaceViewSource, 'maxlength="524288"')
 );
 
+
+$adminDashboardViewSource = (string) file_get_contents($root . '/resources/views/admin/dashboard.php');
+$adminDashboardControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AdminController.php');
+$check(
+    'AAF dashboard includes AtoZ-inspired traffic, access, admin history, platform health and content insight panels',
+    str_contains($adminDashboardViewSource, 'Pageviews History &amp; Tool Usage')
+        && str_contains($adminDashboardViewSource, 'Recent Access History')
+        && str_contains($adminDashboardViewSource, 'Administrator login history')
+        && str_contains($adminDashboardViewSource, 'Runtime environment')
+        && str_contains($adminDashboardViewSource, 'Latest New Users')
+        && str_contains($adminDashboardViewSource, 'Top Pages &amp; Tools Today')
+        && str_contains($adminDashboardViewSource, 'Audience &amp; Traffic Sources')
+        && str_contains($adminDashboardControllerSource, 'AdminServerHealthService')
+        && str_contains($adminDashboardControllerSource, 'AfzalAheerTrackHelper::summary')
+);
+$check(
+    'Dashboard quick links are gated by the corresponding least-privilege permissions',
+    str_contains($adminDashboardControllerSource, "$canViewScheduler = $hasPermission('scheduler.view')")
+        && str_contains($adminDashboardControllerSource, "$canViewWorkspace = $hasPermission('workspace.view')")
+        && str_contains($adminDashboardControllerSource, "$canViewLogs = $hasPermission('logs.view')")
+        && str_contains($adminDashboardControllerSource, "$canViewLocalization = $hasPermission('localization.view')")
+        && str_contains($adminDashboardControllerSource, "$canViewRoles = $hasPermission('roles.view')")
+        && str_contains($adminDashboardViewSource, "$canViewScheduler")
+        && str_contains($adminDashboardViewSource, "$canViewWorkspace")
+        && str_contains($adminDashboardViewSource, "$canViewBackups")
+        && str_contains($adminDashboardViewSource, "$canViewLogs")
+        && str_contains($adminDashboardViewSource, "$canViewLocalization")
+        && str_contains($adminDashboardViewSource, "$canViewRoles")
+        && str_contains($adminDashboardViewSource, "/admin/scheduler")
+        && str_contains($adminDashboardViewSource, "/admin/file-workspace")
+        && str_contains($adminDashboardViewSource, "/admin/backups")
+        && str_contains($adminDashboardViewSource, "/admin/logs")
+        && str_contains($adminDashboardViewSource, "/admin/localization")
+        && str_contains($adminDashboardViewSource, "/admin/roles")
+);
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
