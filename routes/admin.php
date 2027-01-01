@@ -30,6 +30,7 @@ use App\Controllers\Admin\ReportsController;
 use App\Controllers\Admin\VisitorInsightsController;
 use App\Controllers\Admin\UserSettingsController;
 use App\Controllers\Admin\FeatureFlagsController;
+use App\Controllers\Admin\FileWorkspaceController;
 use App\Controllers\Admin\SchedulerController;
 use App\Controllers\Admin\SecurityPolicyController;
 use App\Controllers\Admin\SeoController;
@@ -99,7 +100,11 @@ $router->post('/admin/mail-templates/save', static fn(): Response => (new MailTe
 $router->get('/admin/cache', static fn(): Response => (new CacheController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/cache/clear', static fn(): Response => (new CacheController($connection, $security))->clear(Request::fromGlobals()));
 
-// Logs, Audit & Backups
+// Logs, Audit, Backups & Private Workspace
+$router->get('/admin/file-workspace', static fn(): Response => (new FileWorkspaceController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/file-workspace/save', static fn(): Response => (new FileWorkspaceController($connection, $security))->save(Request::fromGlobals()));
+$router->post('/admin/file-workspace/delete', static fn(): Response => (new FileWorkspaceController($connection, $security))->delete(Request::fromGlobals()));
+$router->get('/admin/file-workspace/download', static fn(): Response => (new FileWorkspaceController($connection, $security))->download(Request::fromGlobals()));
 $router->get('/admin/logs', static fn(): Response => (new LogsController($connection, $security))->index(Request::fromGlobals()));
 $router->get('/admin/google-search', static fn(): Response => (new GoogleSearchController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/google-search/save', static fn(): Response => (new GoogleSearchController($connection, $security))->save(Request::fromGlobals()));
