@@ -2537,6 +2537,28 @@ $analyticsDb = new PDO('sqlite::memory:');
 $analyticsDb->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $analyticsDb->exec('CREATE TABLE analytics_events (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, path TEXT NOT NULL, tool_slug TEXT NULL, country_code TEXT NULL, device_type TEXT NOT NULL, visitor_hash TEXT NOT NULL, referrer_host TEXT NULL, ip_encrypted TEXT NULL, browser_name TEXT NOT NULL DEFAULT 'Unknown', platform_name TEXT NOT NULL DEFAULT 'Unknown')');
 $dbAnalytics = new App\Services\DatabaseAnalyticsService($analyticsDb, 'test-app-key');
+$analyticsDb->exec("CREATE TABLE analytics_live_sessions (visitor_hash TEXT PRIMARY KEY, last_seen TEXT NOT NULL, current_path TEXT NOT NULL, country_code TEXT NULL, device_type TEXT NOT NULL, browser_name TEXT NOT NULL, platform_name TEXT NOT NULL, ip_encrypted TEXT NULL)");
+$heartbeatContext = [
+    'session_id' => 'live-session-one',
+    'user_agent' => 'Mozilla/5.0 (Android 13; Mobile)',
+    'ip_address' => '203.0.113.88',
+    'browser_name' => 'Chrome 120',
+    'platform_name' => 'Android',
+    'trusted_cloudflare_country' => true,
+    'country_code' => 'PK',
+];
+$heartbeatFirst = $dbAnalytics->heartbeat('/tools/keyword-density', $heartbeatContext);
+$heartbeatSecond = $dbAnalytics->heartbeat('/tools/meta-tag-generator', $heartbeatContext);
+$liveSession = $analyticsDb->query('SELECT * FROM analytics_live_sessions')->fetch(PDO::FETCH_ASSOC);
+$check(
+    'Live visitor heartbeat tracks current page and refreshes one active session instead of inflating pageviews',
+    $heartbeatFirst && $heartbeatSecond
+        && (int) $analyticsDb->query('SELECT COUNT(*) FROM analytics_live_sessions')->fetchColumn() === 1
+        && ($liveSession['current_path'] ?? '') === '/tools/meta-tag-generator'
+        && ($liveSession['country_code'] ?? '') === 'PK'
+        && ($dbAnalytics->summary()['online'] ?? 0) === 1
+);
+
 $dbAnalytics->record('/tools/keyword-density?secret=query', [
     'method'=>'GET','session_id'=>'test-session','user_agent'=>'Mozilla Android Mobile',
     'trusted_cloudflare_country'=>true,'country_code'=>'PK','referrer'=>'https://www.google.com/search?q=private',
