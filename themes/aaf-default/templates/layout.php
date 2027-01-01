@@ -63,8 +63,13 @@ function aaf_default_layout(string $title, string $content, string $description 
     if ($themeRoot === false || $themeDirectory === false
         || !str_starts_with($themeDirectory, rtrim($themeRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
         $themeSlug = 'aaf-default';
+        $themeDirectory = realpath($themeProjectRoot . '/themes/aaf-default');
     }
-    $themeSettingsPath = $themeDirectory . '/theme-settings.json';
+    $themeManifestPath = $themeDirectory !== false ? $themeDirectory . '/theme.json' : '';
+    $themeManifest = $themeManifestPath !== '' && is_file($themeManifestPath) ? json_decode((string) file_get_contents($themeManifestPath), true) : [];
+    $themeManifest = is_array($themeManifest) ? $themeManifest : [];
+    $themeCopyright = trim((string) ($themeManifest['copyright'] ?? ''));
+    $themeSettingsPath = ($themeDirectory ?: $themeProjectRoot . '/themes/aaf-default') . '/theme-settings.json';
     $themeSettings = is_file($themeSettingsPath) ? json_decode((string) file_get_contents($themeSettingsPath), true) : [];
     $themeSettings = is_array($themeSettings) ? (new \AAF\Theme\ThemeManager($themeProjectRoot . '/themes', $themeProjectRoot . '/storage/theme-backups'))->sanitizeSettings($themeSettings) : [];
     $themeNonce = htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -103,7 +108,7 @@ function aaf_default_layout(string $title, string $content, string $description 
         $themeStyleMarkup .= '<style nonce="' . $themeNonce . '">.aaf-language-switcher select{min-height:38px;max-width:105px;padding:0 .65rem;border:1px solid var(--border,#dbe5e1);border-radius:11px;background:var(--surface,#fff);color:var(--text,#173b35);font:600 12px/1.2 system-ui,sans-serif}</style>';
     }
 
-    $copyright = trim((string) ($meta['copyright'] ?? ''));
+    $copyright = trim((string) ($meta['copyright'] ?? '')) ?: $themeCopyright;
     $copyrightText = htmlspecialchars($copyright !== '' ? $copyright : '© ' . $year . ' ' . $siteName . '. Built for accessible productivity.', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $contactEmail = trim((string) ($meta['email'] ?? ''));
     $contactEmailHtml = filter_var($contactEmail, FILTER_VALIDATE_EMAIL) !== false
