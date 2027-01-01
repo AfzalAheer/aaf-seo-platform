@@ -1996,6 +1996,20 @@ $check(
         && str_contains($themeControllerForEdit, "'#theme-edit'")
 );
 
+$themeStudioToolPickerSource = (string) file_get_contents($root . '/resources/views/admin/themes.php');
+$themeControllerToolPickerSource = (string) file_get_contents($root . '/app/Controllers/Admin/ThemeController.php');
+$check(
+    'Theme Studio uses searchable database-backed tool pickers capped at 20 popular and 5 footer tools',
+    str_contains($themeStudioToolPickerSource, 'data-tool-picker data-max="20"')
+        && str_contains($themeStudioToolPickerSource, 'data-tool-picker data-max="5"')
+        && str_contains($themeStudioToolPickerSource, 'name="popular_tools[]"')
+        && str_contains($themeStudioToolPickerSource, 'name="footer_tools[]"')
+        && str_contains($themeControllerToolPickerSource, 'SELECT slug, name FROM tools')
+        && str_contains($themeControllerToolPickerSource, '$popularToolsInput')
+        && str_contains($themeControllerToolPickerSource, '$footerToolsInput')
+);
+
+
 
 $defaultThemeLayoutSource = (string) file_get_contents($root . '/themes/aaf-default/templates/layout.php');
 $proGridThemeLayoutSource = (string) file_get_contents($root . '/themes/aaf-pro-grid/templates/layout.php');
