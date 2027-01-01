@@ -414,7 +414,7 @@ const { chromium } = require('playwright');
         const activateButton = themeForm.locator('button[type="submit"]');
         if (await activateButton.isDisabled()) return;
         await activateButton.click();
-        await page.waitForURL('**/admin/themes');
+        await page.waitForURL(url => url.pathname.endsWith('/admin/themes') && url.searchParams.has('edit'));
       };
       try {
         await activateTheme('aaf-pro-grid');
