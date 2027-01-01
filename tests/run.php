@@ -2048,6 +2048,40 @@ if (class_exists(ZipArchive::class)) {
         $duplicateThemeRejected = true;
     }
     $check('Theme ZIP rejects ambiguous path segments', $duplicateThemeRejected);
+
+    $symlinkThemeZip = $themeCloneRoot . '/symlink-theme.zip';
+    $symlinkArchive = new ZipArchive();
+    $symlinkArchive->open($symlinkThemeZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $symlinkArchive->addFromString('theme.json', json_encode(['slug' => 'symlink-theme'], JSON_THROW_ON_ERROR));
+    $symlinkArchive->addFromString('assets/linked-file', '../outside.txt');
+    if (method_exists($symlinkArchive, 'setExternalAttributesName')) {
+        $symlinkArchive->setExternalAttributesName('assets/linked-file', ZipArchive::OPSYS_UNIX, 0120777 << 16);
+        $symlinkArchive->close();
+        $symlinkThemeRejected = false;
+        try {
+            $cloneManager->validateZip($symlinkThemeZip);
+        } catch (RuntimeException) {
+            $symlinkThemeRejected = true;
+        }
+        $check('Theme ZIP rejects symbolic-link entries', $symlinkThemeRejected);
+    } else {
+        $symlinkArchive->close();
+        $skipped[] = 'Theme ZIP symbolic-link metadata check (ZIP API unavailable)';
+    }
+
+    $compressedThemeZip = $themeCloneRoot . '/compressed-theme.zip';
+    $compressedArchive = new ZipArchive();
+    $compressedArchive->open($compressedThemeZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $compressedArchive->addFromString('theme.json', json_encode(['slug' => 'compressed-theme'], JSON_THROW_ON_ERROR));
+    $compressedArchive->addFromString('assets/payload.bin', str_repeat('0', 2 * 1024 * 1024));
+    $compressedArchive->close();
+    $compressedThemeRejected = false;
+    try {
+        $cloneManager->validateZip($compressedThemeZip);
+    } catch (RuntimeException) {
+        $compressedThemeRejected = true;
+    }
+    $check('Theme ZIP rejects extreme compression ratios', $compressedThemeRejected);
 } else {
     $skipped[] = 'Theme ZIP import security checks (ZIP extension unavailable)';
 }
