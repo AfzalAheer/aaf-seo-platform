@@ -112,15 +112,15 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
         const settings = event.data.settings || {};
         const root = document.documentElement;
         const colors = {
-            brand_color: '--brand',
-            secondary_color: '--color-accent',
-            widget_title_color: '--widget-title',
-            footer_color_start: '--footer-start',
-            footer_color_end: '--footer-end'
+            brand_color: ['--brand', '--brand-strong', '--color-primary', '--color-primary-hover'],
+            secondary_color: ['--color-accent'],
+            widget_title_color: ['--widget-title'],
+            footer_color_start: ['--footer-start'],
+            footer_color_end: ['--footer-end']
         };
         Object.keys(colors).forEach(function (key) {
             const value = String(settings[key] || '');
-            if (/^#[0-9a-f]{6}$/i.test(value)) root.style.setProperty(colors[key], value);
+            if (/^#[0-9a-f]{6}$/i.test(value)) colors[key].forEach(function (token) { root.style.setProperty(token, value); });
         });
         if (['light', 'dark'].includes(settings.mode)) root.dataset.theme = settings.mode;
         if (['ltr', 'rtl'].includes(settings.direction)) root.dir = settings.direction;
