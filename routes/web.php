@@ -311,13 +311,48 @@ $router->get('/health', static function (): Response {
 $router->get('/themes', static function () use ($basePath): Response {
     return (new Response())->json(['themes' => (new ThemeManager($basePath . '/themes', $basePath . '/storage/theme-backups'))->available()]);
 });
-foreach (['aaf-default', 'aaf-pro-grid'] as $themeSlug) {
-    $router->get('/themes/' . $themeSlug . '/assets/theme.css', static function () use ($basePath, $themeSlug): Response {
-        return (new Response())->header('Content-Type', 'text/css')->body((string) @file_get_contents($basePath . '/themes/' . $themeSlug . '/assets/theme.css'));
-    });
-    $router->get('/themes/' . $themeSlug . '/assets/theme.js', static function () use ($basePath, $themeSlug): Response {
-        return (new Response())->header('Content-Type', 'application/javascript')->body((string) @file_get_contents($basePath . '/themes/' . $themeSlug . '/assets/theme.js'));
-    });
+$themeRoot = realpath($basePath . '/themes');
+$assetMimeTypes = [
+    'css' => 'text/css; charset=utf-8',
+    'js' => 'application/javascript; charset=utf-8',
+    'svg' => 'image/svg+xml',
+    'png' => 'image/png',
+    'jpg' => 'image/jpeg',
+    'jpeg' => 'image/jpeg',
+    'webp' => 'image/webp',
+    'gif' => 'image/gif',
+    'ico' => 'image/x-icon',
+    'woff' => 'font/woff',
+    'woff2' => 'font/woff2',
+    'ttf' => 'font/ttf',
+];
+foreach ((new ThemeManager($basePath . '/themes', $basePath . '/storage/theme-backups'))->available() as $installedTheme) {
+    $themeSlug = (string) ($installedTheme['slug'] ?? '');
+    if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $themeSlug)) continue;
+    $themeDirectory = realpath($basePath . '/themes/' . $themeSlug);
+    if ($themeRoot === false || $themeDirectory === false
+        || !str_starts_with($themeDirectory, rtrim($themeRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) continue;
+    $assetsDirectory = realpath($themeDirectory . '/assets');
+    if ($assetsDirectory === false || !str_starts_with($assetsDirectory, rtrim($themeDirectory, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) continue;
+    $assetIterator = new \\RecursiveIteratorIterator(new \\RecursiveDirectoryIterator($assetsDirectory, \\FilesystemIterator::SKIP_DOTS));
+    foreach ($assetIterator as $asset) {
+        if (!$asset->isFile() || $asset->isLink()) continue;
+        $assetPath = $asset->getPathname();
+        $extension = strtolower(pathinfo($assetPath, PATHINFO_EXTENSION));
+        if (!isset($assetMimeTypes[$extension])) continue;
+        $relativeAsset = str_replace(DIRECTORY_SEPARATOR, '/', substr($assetPath, strlen($assetsDirectory) + 1));
+        $assetUrl = '/themes/' . $themeSlug . '/assets/' . $relativeAsset;
+        $mimeType = $assetMimeTypes[$extension];
+        $router->get($assetUrl, static function () use ($assetPath, $mimeType): Response {
+            if (!is_file($assetPath) || is_link($assetPath)) return (new Response())->status(404)->body('');
+            $contents = @file_get_contents($assetPath);
+            if ($contents === false) return (new Response())->status(404)->body('');
+            return (new Response())->header('Content-Type', $mimeType)
+                ->header('X-Content-Type-Options', 'nosniff')
+                ->header('Cache-Control', 'public, max-age=3600')
+                ->body($contents);
+        });
+    }
 }
 $router->get('/theme-preview', static function (Request $request) use ($basePath): Response {
     $slug = (string) $request->query('slug', 'aaf-default');
