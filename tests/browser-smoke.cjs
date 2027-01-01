@@ -473,6 +473,12 @@ const { chromium } = require('playwright');
         && await page.locator('#theme-builder-live-preview').innerText().then(text => text.includes('<img src=x onerror=alert(1)>')),
         'Visual Theme Builder preview did not render user text safely.');
       await page.goto(baseURL + '/admin/themes?edit=aaf-default#theme-edit', { waitUntil: 'networkidle' });
+      await page.locator('#theme-logo-mode').selectOption('html');
+      await page.locator('[name="logo_html"]').fill('<strong>Safe logo</strong><img src=x onerror=alert(1)><script>alert(1)</script>');
+      record(await page.locator('#theme-logo-html-preview').isVisible()
+        && await page.locator('#theme-logo-html-preview-content').innerText() === 'Safe logo'
+        && await page.locator('#theme-logo-html-preview img').count() === 0,
+        'Safe HTML logo preview rendered untrusted markup.');
       const popularPicker = page.locator('[data-tool-picker][data-max="20"]');
       const footerPicker = page.locator('[data-tool-picker][data-max="5"]');
       record(await popularPicker.count() === 1 && await footerPicker.count() === 1
