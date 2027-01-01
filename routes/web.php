@@ -76,7 +76,12 @@ $router->get('/', static function () use ($basePath, $security, $container): Res
     }
     ob_start();
     $title = trim($siteSettings['title']) !== '' ? $siteSettings['title'] : 'Home';
-    include $basePath . '/themes/aaf-default/templates/home.php';
+    $GLOBALS['AAF_PUBLIC_PDO'] = $pdo;
+    try {
+        include $basePath . '/themes/aaf-default/templates/home.php';
+    } finally {
+        unset($GLOBALS['AAF_PUBLIC_PDO']);
+    }
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
 $router->get('/admin/login', static function () use ($basePath, $security): Response {
@@ -381,10 +386,11 @@ $router->get('/theme-preview', static function (Request $request) use ($basePath
         error_log('[AAF theme preview] ' . $exception->getMessage());
     }
     $GLOBALS['AAF_THEME_PREVIEW_SLUG'] = $slug;
+    $GLOBALS['AAF_PUBLIC_PDO'] = $pdo;
     try {
         include $basePath . '/themes/' . $slug . '/templates/home.php';
     } finally {
-        unset($GLOBALS['AAF_THEME_PREVIEW_SLUG']);
+        unset($GLOBALS['AAF_THEME_PREVIEW_SLUG'], $GLOBALS['AAF_PUBLIC_PDO']);
     }
     $html = (string) ob_get_clean();
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body($html . '<script>' . $a11y->script() . '</script>');
