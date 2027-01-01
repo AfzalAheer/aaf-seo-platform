@@ -34,6 +34,16 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
         $themeSlug = basename(dirname(__DIR__));
     }
     $themeSlug = preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $themeSlug) ? $themeSlug : 'aaf-pro-grid';
+    $themeProjectRoot = dirname(__DIR__, 3);
+    $themeRoot = realpath($themeProjectRoot . '/themes');
+    $activeThemeFile = $themeProjectRoot . '/storage/active-theme';
+    $themeSlug = is_file($activeThemeFile) ? trim((string) file_get_contents($activeThemeFile)) : basename(dirname(__DIR__));
+    $themeDirectory = preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $themeSlug) ? realpath($themeProjectRoot . '/themes/' . $themeSlug) : false;
+    if ($themeRoot === false || $themeDirectory === false
+        || !str_starts_with($themeDirectory, rtrim($themeRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
+        $themeSlug = basename(dirname(__DIR__));
+    }
+    $themeSlug = preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $themeSlug) ? $themeSlug : 'aaf-pro-grid';
     $requestPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
     $canonicalUrl = htmlspecialchars($appUrl . '/' . ltrim($requestPath, '/'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $siteName = 'SeoXTools';
