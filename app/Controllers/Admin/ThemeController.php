@@ -78,7 +78,18 @@ final class ThemeController extends AdminControllerBase
         $slug = (string) $request->input('slug', '');
         $manager = new ThemeManager($this->basePath() . '/themes', $this->basePath() . '/storage/theme-backups');
         if ($manager->find($slug) === null) return (new Response())->status(422)->json(['error' => 'Theme not found']);
-        file_put_contents($this->basePath() . '/storage/active-theme', $slug);
+        $storage = $this->basePath() . '/storage';
+        $activeFile = $storage . '/active-theme';
+        if (is_link($storage) || is_link($activeFile) || !is_dir($storage)) {
+            return (new Response())->status(503)->json(['error' => 'Active theme storage path is unavailable or unsafe.']);
+        }
+        $temporary = $activeFile . '.' . bin2hex(random_bytes(8)) . '.tmp';
+        if (@file_put_contents($temporary, $slug . "\\n", LOCK_EX) === false
+            || !@chmod($temporary, 0600)
+            || !@rename($temporary, $activeFile)) {
+            if (is_file($temporary) && !is_link($temporary)) @unlink($temporary);
+            return (new Response())->status(503)->json(['error' => 'Unable to activate the selected theme.']);
+        }
         $this->audit('activate', 'theme');
         return (new Response())->header('Location', '/admin/themes?edit=' . rawurlencode($slug) . '#theme-edit')->status(302)->body('');
     }
