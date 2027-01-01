@@ -362,7 +362,12 @@ $router->get('/theme-preview', static function (Request $request) use ($basePath
     ob_start();
     $title = $theme['name'] ?? $slug;
     $a11yToolbar = $a11y->toolbar();
-    include $basePath . '/themes/' . $slug . '/templates/home.php';
+    $GLOBALS['AAF_THEME_PREVIEW_SLUG'] = $slug;
+    try {
+        include $basePath . '/themes/' . $slug . '/templates/home.php';
+    } finally {
+        unset($GLOBALS['AAF_THEME_PREVIEW_SLUG']);
+    }
     $html = (string) ob_get_clean();
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body($html . '<script>' . $a11y->script() . '</script>');
 });
