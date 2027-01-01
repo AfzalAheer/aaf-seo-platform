@@ -1973,14 +1973,16 @@ $check(
 
 $themeManagerSourceForMetadata = (string) file_get_contents($root . '/core/Theme/ThemeManager.php');
 $themeControllerSourceForMetadata = (string) file_get_contents($root . '/app/Controllers/Admin/ThemeController.php');
+$defaultThemeLayoutSourceForMetadata = (string) file_get_contents($root . '/themes/aaf-default/templates/layout.php');
+$proGridThemeLayoutSourceForMetadata = (string) file_get_contents($root . '/themes/aaf-pro-grid/templates/layout.php');
 $check(
     'Theme clone author and copyright metadata is saved and rendered by both storefront layouts',
     str_contains($themeManagerSourceForMetadata, "manifest['author_email'] =")
         && str_contains($themeManagerSourceForMetadata, "manifest['author_website'] =")
         && str_contains($themeManagerSourceForMetadata, "manifest['copyright'] =")
         && str_contains($themeControllerSourceForMetadata, "'author_email' => trim")
-        && str_contains($defaultThemeLayoutSource, '$themeCopyright')
-        && str_contains($proGridThemeLayoutSource, '$themeCopyright')
+        && str_contains($defaultThemeLayoutSourceForMetadata, '$themeCopyright')
+        && str_contains($proGridThemeLayoutSourceForMetadata, '$themeCopyright')
 );
 
 
