@@ -52,7 +52,7 @@ const { chromium } = require('playwright');
       'A sidebar link escaped the deployment prefix: ' + JSON.stringify(links));
 
     check(await page.locator('html').getAttribute('data-theme') === 'light', 'Light theme did not initialize.');
-    check(await page.locator('#live-stats .dashboard-kpi').count() === 5, 'Dashboard must render all five KPI cards for the full-access CI administrator.');
+    check(await page.locator('#live-stats .dashboard-kpi').count() === 5, 'Dashboard must render all five KPI cards for the full-access CI administrator.');\n    check((await page.locator('#liveOnline').innerText()).trim() === '1', 'Dashboard Users Online KPI did not render the seeded non-zero visitor count.');
     check(await page.locator('.afzalaheer-chart-legend .tools').count() === 1, 'Dashboard tool-usage chart legend is missing.');
     check(await page.locator('.afzalaheer-area-svg [fill="url(#afzalaheerToolsGrad)"]').count() === 1, 'Dashboard tool-usage area series is missing.');
     await page.locator('#themeToggle').click();
@@ -105,7 +105,7 @@ const { chromium } = require('playwright');
       && analytics.body && typeof analytics.body === 'object',
       'Live analytics AJAX endpoint failed under the subfolder: ' + JSON.stringify(analytics));
 
-    await page.goto(baseURL + '/admin/tools', { waitUntil: 'networkidle' });
+    check(analytics.body?.online === 1, 'Live analytics endpoint did not return the seeded active visitor: ' + JSON.stringify(analytics));\n    await page.route('**' + prefix + '/admin/analytics/live', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ online: 7, pageviews_today: 8, unique_visitors_today: 6 }) }));\n    await page.locator('#analyticsRefresh').click();\n    await page.waitForFunction(() => document.getElementById('liveOnline')?.textContent === '7');\n    check((await page.locator('#liveOnline').innerText()).trim() === '7', 'Dashboard Users Online KPI did not update after live refresh.');\n    check((await page.locator('#analyticsRefreshStatus').innerText()).startsWith('Updated '), 'Live refresh status did not confirm the successful update.');\n    await page.unroute('**' + prefix + '/admin/analytics/live');\n\n    await page.goto(baseURL + '/admin/tools', { waitUntil: 'networkidle' });
     const script = page.locator('script[src*="tools-management.js"]');
     check(await script.count() === 1
       && new URL(await script.getAttribute('src'), page.url()).pathname === prefix + '/assets/admin/tools-management.js',
