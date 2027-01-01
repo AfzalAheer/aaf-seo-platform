@@ -32,7 +32,9 @@ $stmt = $pdo->prepare(
 );
 $stmt->execute([$userRoleId, $userEmail, $userHash]);
 
-$onlineVisitorHash = hash('sha256', 'aaf-ci-dashboard-online-visitor');
+$appKey = (string) (getenv('APP_KEY') ?: '');
+if ($appKey === '') throw new RuntimeException('APP_KEY is required to seed a privacy-safe online visitor.');
+$onlineVisitorHash = hash_hmac('sha256', 'aaf-ci-dashboard-online-visitor|' . gmdate('Y-m-d'), $appKey);
 $onlineEvent = $pdo->prepare(
     'INSERT INTO analytics_events (created_at, path, tool_slug, country_code, device_type, visitor_hash, referrer_host)
      VALUES (UTC_TIMESTAMP(), ?, NULL, NULL, ?, ?, NULL)'
