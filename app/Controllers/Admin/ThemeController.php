@@ -86,6 +86,7 @@ final class ThemeController extends AdminControllerBase
         $settingsFile = $this->themeSettingsPath($active);
         $existing = is_file($settingsFile) ? json_decode((string) file_get_contents($settingsFile), true) : [];
         $existing = is_array($existing) ? $existing : [];
+        if (is_link($settingsFile)) return (new Response())->status(503)->json(['error' => 'Theme settings file cannot be a symbolic link.']);
         $uploadedPaths = [];
         $uploadImage = function (string $field) use ($active, &$uploadedPaths): ?string {
             $file = $_FILES[$field] ?? null;
@@ -168,7 +169,6 @@ final class ThemeController extends AdminControllerBase
             'mode' => (string) $request->input('mode', 'light'),
             'custom_css' => (string) $request->input('custom_css', ''),
         ]);
-        if (is_link($settingsFile)) throw new \RuntimeException('Theme settings file cannot be a symbolic link.');
         $manager = new ThemeManager($this->basePath() . '/themes', $this->basePath() . '/storage/theme-backups');
         $json = json_encode($manager->sanitizeSettings($settings), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         $temporary = $settingsFile . '.' . bin2hex(random_bytes(8)) . '.tmp';
