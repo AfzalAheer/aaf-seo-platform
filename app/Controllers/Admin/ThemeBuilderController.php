@@ -50,7 +50,7 @@ final class ThemeBuilderController extends AdminControllerBase
         $requestedThemeSlug = trim((string) $request->query('theme_slug', $request->query('edit', '')));
         $themeManager = new ThemeManager($this->basePath() . '/themes', $this->basePath() . '/storage/theme-backups');
         $editingThemeSlug = $requestedThemeSlug !== '' && $themeManager->find($requestedThemeSlug) !== null ? $requestedThemeSlug : $activeThemeSlug;
-        $appUrl = \\App\\Services\\SiteUrlPolicy::canonicalBaseUrl((string) (getenv('APP_URL') ?: 'http://localhost'), [], (string) (getenv('APP_ENV') ?: 'production'));
+        $appUrl = \App\Services\SiteUrlPolicy::canonicalBaseUrl((string) (getenv('APP_URL') ?: 'http://localhost'), [], (string) (getenv('APP_ENV') ?: 'production'));
         $themePreviewUrl = $appUrl . '/theme-preview?slug=' . rawurlencode($editingThemeSlug);
         $settingsFile = $this->themeSettingsPath($editingThemeSlug);
         $settings = is_file($settingsFile) ? json_decode((string) file_get_contents($settingsFile), true) : [];
