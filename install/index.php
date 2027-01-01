@@ -34,8 +34,9 @@ $remoteAddress = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
 $requestHost = strtolower((string) (parse_url('http://' . $hostHeader, PHP_URL_HOST) ?: ''));
 $isLoopbackAddress = in_array($remoteAddress, ['127.0.0.1', '::1'], true);
 $isLoopbackHost = in_array($requestHost, ['localhost', '127.0.0.1', '::1'], true);
+$localInstallModeSetting = getenv('AAF_LOCAL_INSTALL_MODE');
 $localDevelopmentMode = $appEnvironment === 'local'
-    && filter_var(getenv('AAF_LOCAL_INSTALL_MODE') ?: 'true', FILTER_VALIDATE_BOOLEAN)
+    && ($localInstallModeSetting === false || filter_var($localInstallModeSetting, FILTER_VALIDATE_BOOLEAN))
     && $isLoopbackAddress
     && $isLoopbackHost;
 
