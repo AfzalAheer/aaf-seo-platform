@@ -32,11 +32,13 @@
     rtl: "rtl"
   };
 
-  const darkSaved = readSetting("dark", "false") === "true";
+  const darkDefault = root.dataset.theme === "dark" ? "true" : "false";
+  const darkSaved = readSetting("dark", darkDefault) === "true";
   const contrastSaved = readSetting("contrast", "false") === "true";
   const fontSaved = readSetting("font", "false") === "true";
   const motionSaved = readSetting("motion", "false") === "true";
-  const rtlSaved = readSetting("rtl", "false") === "true";
+  const rtlDefault = root.dir === "rtl" || root.dataset.rtl === "true" ? "true" : "false";
+  const rtlSaved = readSetting("rtl", rtlDefault) === "true";
 
   root.dataset.theme = darkSaved ? "dark" : "light";
   root.dataset.contrast = contrastSaved ? "true" : "false";
