@@ -1,293 +1,162 @@
 <style>
-.theme-manager-intro .panel-body{display:flex;align-items:center;justify-content:space-between;gap:1.25rem;flex-wrap:wrap}
-.theme-manager-intro h2{margin:.1rem 0 .4rem}
-.theme-manager-intro p{margin:0;color:var(--muted,#64748b);max-width:58ch}
-.theme-manager-stats{display:grid;min-width:110px;padding:1rem 1.25rem;border:1px solid var(--border,#dbe3ed);border-radius:14px}
-.theme-manager-stats strong{font-size:1.7rem;color:var(--brand,#10b981)}
-.theme-manager-stats span{font-size:.8rem;color:var(--muted,#64748b)}
-.theme-clone-form{display:grid;gap:.5rem;min-width:220px;margin-top:.75rem;padding:.75rem;border:1px solid var(--border,#dbe3ed);border-radius:12px}
-.theme-clone-form label{display:grid;gap:.25rem;font-size:.78rem}
+.theme-studio{display:grid;gap:20px}
+.theme-studio-hero{position:relative;overflow:hidden;background:linear-gradient(120deg,#0b1728 0%,#123b39 58%,#087f5b 100%);color:#f8fafc;border:0}
+.theme-studio-hero:after{content:"";position:absolute;width:300px;height:300px;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:-90px;top:-170px;box-shadow:0 0 0 32px rgba(255,255,255,.035),0 0 0 66px rgba(255,255,255,.025)}
+.theme-studio-hero .panel-body{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:24px;padding:26px;flex-wrap:wrap}
+.theme-studio-kicker{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#a7f3d0;font-weight:800}
+.theme-studio-hero h1{font-size:clamp(24px,3vw,34px);line-height:1.12;margin:8px 0;color:#fff}
+.theme-studio-hero p{max-width:620px;color:#d1fae5;margin:0}
+.theme-studio-actions{display:flex;gap:10px;flex-wrap:wrap}
+.theme-studio-hero .button{background:#fff;color:#064e3b;border:1px solid #fff}
+.theme-studio-hero .button.secondary{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.3)}
+.theme-studio-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.theme-studio-metric{padding:16px 18px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.theme-studio-metric strong{display:block;font-size:25px;line-height:1.2;color:var(--text)}
+.theme-studio-metric span{font-size:12px;color:var(--muted)}
+.theme-studio-heading{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.theme-studio-heading h2{margin:0 0 4px}
+.theme-studio-heading p{margin:0;color:var(--muted);font-size:13px}
+.theme-studio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.theme-card{overflow:hidden;border:1px solid var(--border);border-radius:16px;background:var(--surface);min-width:0;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.theme-card:hover{transform:translateY(-2px);border-color:#10b981;box-shadow:0 14px 34px rgba(15,23,42,.10)}
+.theme-card.is-active{border-color:#10b981;box-shadow:0 0 0 1px rgba(16,185,129,.18)}
+.theme-card-preview{height:190px;padding:16px;background:linear-gradient(135deg,#e7f4ef,#e8eef8);overflow:hidden;position:relative}
+.theme-card-preview.pro{background:linear-gradient(135deg,#0f172a,#1e3a5f)}
+.theme-preview-window{height:100%;max-width:460px;margin:auto;border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 12px 28px rgba(15,23,42,.18);display:grid;grid-template-rows:24px 1fr}
+.theme-preview-top{background:#f8fafc;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;padding:0 9px;gap:4px}
+.theme-preview-top i{width:5px;height:5px;border-radius:50%;background:#cbd5e1}
+.theme-preview-body{padding:12px;display:grid;grid-template-columns:1.35fr .65fr;gap:9px;min-height:0}
+.theme-preview-main{display:grid;align-content:start;gap:7px}
+.theme-preview-pill{width:45px;height:6px;border-radius:10px;background:#10b981}
+.theme-preview-title{width:82%;height:12px;border-radius:4px;background:#173b35}
+.theme-preview-copy{width:94%;height:5px;border-radius:4px;background:#dbe5e1}
+.theme-preview-button{width:58px;height:14px;border-radius:5px;background:#10b981}
+.theme-preview-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:5px}
+.theme-preview-cards i{height:31px;border:1px solid #e2e8f0;border-radius:5px;background:linear-gradient(145deg,#fff,#f1f5f9)}
+.theme-preview-side{border-radius:7px;background:#eff6f2;padding:8px;display:grid;align-content:start;gap:6px}
+.theme-preview-side i{height:6px;border-radius:5px;background:#cbd5e1}
+.theme-preview-side i:first-child{background:#86cbb2;width:70%}
+.theme-card-preview.pro .theme-preview-window{background:#111c31}
+.theme-card-preview.pro .theme-preview-top{background:#17243b;border-color:#26364f}
+.theme-card-preview.pro .theme-preview-body{background:#111c31}
+.theme-card-preview.pro .theme-preview-title{background:#e2e8f0}
+.theme-card-preview.pro .theme-preview-copy{background:#53657d}
+.theme-card-preview.pro .theme-preview-side{background:#1e2e47}
+.theme-card-preview.pro .theme-preview-side i{background:#415875}
+.theme-card-preview.pro .theme-preview-cards i{background:#1c2b42;border-color:#31435d}
+.theme-card-preview.pro .theme-preview-button{background:#34d399}
+.theme-card-content{padding:17px}
+.theme-card-top{display:flex;justify-content:space-between;align-items:start;gap:12px}
+.theme-card h3{margin:0;font-size:17px}
+.theme-card-description{font-size:13px;color:var(--muted);margin:6px 0 12px;min-height:38px}
+.theme-card-meta{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.theme-chip{font-size:10px;font-weight:700;padding:4px 8px;border-radius:99px;background:var(--surface-2);color:var(--muted);border:1px solid var(--border)}
+.theme-chip.active{background:#dcfce7;color:#166534;border-color:#bbf7d0}
+.theme-card-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.theme-card-actions form{margin:0}
+.theme-clone-details{margin-top:13px;border-top:1px solid var(--border);padding-top:12px}
+.theme-clone-details summary{cursor:pointer;color:var(--brand);font-size:13px;font-weight:700}
+.theme-clone-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.theme-clone-form label{display:grid;gap:5px;font-size:12px;color:var(--muted)}
 .theme-clone-form input{width:100%;min-width:0}
-@media(max-width:700px){.theme-manager-intro .panel-body{align-items:stretch}.theme-manager-stats{min-width:0}}
+.theme-clone-form label:nth-child(3){grid-column:1/-1}
+.theme-clone-form button{justify-self:start}
+.theme-import-panel{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.theme-import-copy p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.theme-import-form{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.theme-import-form input{max-width:280px}
+@media(max-width:760px){.theme-studio-grid{grid-template-columns:1fr}.theme-studio-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.theme-studio-hero .panel-body{padding:20px}}
+@media(max-width:520px){.theme-studio-metrics{grid-template-columns:1fr}.theme-card-preview{height:160px}.theme-clone-form{grid-template-columns:1fr}.theme-clone-form label:nth-child(3){grid-column:auto}.theme-import-form{width:100%}.theme-import-form input{max-width:100%;width:100%}}
+@media(prefers-reduced-motion:reduce){.theme-card{transition:none}.theme-card:hover{transform:none}}
 </style>
-<section class="panel theme-manager-intro">
-  <div class="panel-body">
-    <div>
-      <h2>Theme Studio</h2>
-      <p>Manage installed designs, clone a theme into an independent buyer-owned copy, and customize that copy without changing its source.</p>
-    </div>
-    <div class="theme-manager-stats"><strong><?= count($themes) ?></strong><span>Installed themes</span></div>
-    <a class="button secondary" href="/admin/themes/builder">Open Theme Builder</a>
-  </div>
-</section>
-
-<section class="panel">
-
-  <h2>
-Installed themes</h2>
-
-  <table>
-<thead>
-<tr>
-<th>
-Theme</th>
-<th>
-Slug</th>
-<th>
-Status</th>
-<th>
-Actions</th>
-</tr>
-</thead>
-<tbody>
-
-  <?php foreach ($themes as $theme): $slug=(string)($theme['slug']??''); ?>
-    <tr>
-<td>
-<?= htmlspecialchars((string)($theme['name']??$slug),ENT_QUOTES,'UTF-8') ?></td>
-<td>
-<?= htmlspecialchars($slug,ENT_QUOTES,'UTF-8') ?></td>
-<td>
-<?= $active=== $slug?'Active':'Inactive' ?></td>
-<td>
-
-      <form method="post" action="/admin/themes/activate" class="inline">
-<input type="hidden" name="_csrf" value="<?= htmlspecialchars($token,ENT_QUOTES,'UTF-8') ?>">
-<input type="hidden" name="slug" value="<?= htmlspecialchars($slug,ENT_QUOTES,'UTF-8') ?>">
-<button <?= $active=== $slug?'disabled':'' ?>>
-Activate</button>
-</form>
-<form method="post" action="/admin/themes/clone" class="theme-clone-form">
-<input type="hidden" name="_csrf" value="<?= htmlspecialchars($token,ENT_QUOTES,'UTF-8') ?>">
-<input type="hidden" name="source_slug" value="<?= htmlspecialchars($slug,ENT_QUOTES,'UTF-8') ?>">
-<label>New theme name<input name="name" value="<?= htmlspecialchars((string)($theme['name']??$slug),ENT_QUOTES,'UTF-8') ?>" maxlength="100" required></label>
-<label>New theme slug<input name="slug" value="<?= htmlspecialchars($slug.'-custom',ENT_QUOTES,'UTF-8') ?>" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required></label>
-<label>Description<input name="description" value="<?= htmlspecialchars((string)($theme['description']??''),ENT_QUOTES,'UTF-8') ?>" maxlength="500"></label>
-<button class="secondary">Clone theme</button>
-</form>
-
-    </td>
-</tr>
-
-  <?php endforeach; ?>
-  </tbody>
-</table>
-
-</section>
-
-<section class="panel" style="margin-top:1rem">
-
-  <h2>
-Customize active theme</h2>
-<p>Customization applies to the active theme. Clone first when you want a separate buyer-designed version.</p>
-
-  <form method="post" action="/admin/themes/customize" class="grid">
-
-    <input type="hidden" name="_csrf" value="<?= htmlspecialchars($token,ENT_QUOTES,'UTF-8') ?>">
-
-    <label>
-Brand color<input type="color" name="brand_color" value="<?= htmlspecialchars((string)($settings['brand_color']??'#185abd'),ENT_QUOTES,'UTF-8') ?>">
-</label>
-
-    <label>
-Logo URL<input name="logo" value="<?= htmlspecialchars((string)($settings['logo']??''),ENT_QUOTES,'UTF-8') ?>">
-</label>
-
-    <label>
-Custom CSS<textarea name="custom_css">
-<?= htmlspecialchars((string)($settings['custom_css']??''),ENT_QUOTES,'UTF-8') ?></textarea>
-</label>
-
-    <label>
-Custom JS<textarea name="custom_js">
-<?= htmlspecialchars((string)($settings['custom_js']??''),ENT_QUOTES,'UTF-8') ?></textarea>
-</label>
-
-    <button>
-Save customization</button>
-
-  </form>
-
-</section>
-
-<section class="panel" style="margin-top:1rem">
-<h2>
-Import theme ZIP</h2>
-<form method="post" action="/admin/themes/upload" enctype="multipart/form-data">
-<input type="hidden" name="_csrf" value="<?= htmlspecialchars($token,ENT_QUOTES,'UTF-8') ?>">
-<input type="file" name="theme" accept=".zip" required>
-<button style="margin-top:.75rem">
-Upload and install</button>
-</form>
-</section>
-
-
-<section class="panel" style="margin-top:16px">
-
-    <header class="panel-header">
-<h2>
-Theme operations guide</h2>
-</header>
-
+<div class="theme-studio">
+  <section class="panel theme-studio-hero">
     <div class="panel-body">
+      <div>
+        <div class="theme-studio-kicker">Afzal Aheer Framework · Design workspace</div>
+        <h1>Theme Studio</h1>
+        <p>Shape the storefront, build a distinct brand experience, and create independent theme variants. Your source theme stays untouched when you clone.</p>
+      </div>
+      <div class="theme-studio-actions">
+        <a class="button" href="/admin/themes/builder">Open Theme Builder</a>
+        <a class="button secondary" href="#theme-library">Browse theme library</a>
+      </div>
+    </div>
+  </section>
 
-        <div class="grid-2">
+  <section class="theme-studio-metrics" aria-label="Theme library summary">
+    <div class="theme-studio-metric"><strong><?= count($themes) ?></strong><span>Installed themes</span></div>
+    <div class="theme-studio-metric"><strong>1</strong><span>Active storefront</span></div>
+    <div class="theme-studio-metric"><strong><?= count(array_filter($themes, static fn(array $item): bool => !empty($item['cloned_from']))) ?></strong><span>Custom theme copies</span></div>
+  </section>
 
-            <div>
-
-                <h3>
-Activation workflow</h3>
-
-                <p>
-Confirm the target theme has passed responsive, accessibility, and template checks before activation.</p>
-
-                <ol>
-
-                    <li>
-Review theme manifest and required template files.</li>
-
-                    <li>
-Activate on a staging environment.</li>
-
-                    <li>
-Test navigation, forms, and account pages.</li>
-
-                    <li>
-Confirm assets and CSP compatibility.</li>
-
-                    <li>
-Activate for production traffic.</li>
-
-                </ol>
-
+  <section id="theme-library">
+    <div class="theme-studio-heading">
+      <div><h2>Theme library</h2><p>Choose a storefront design or create a separate version to customize.</p></div>
+      <span class="theme-chip"><?= count($themes) ?> available</span>
+    </div>
+    <div class="theme-studio-grid" style="margin-top:14px">
+      <?php foreach ($themes as $theme):
+        $slug = (string)($theme['slug'] ?? '');
+        $name = (string)($theme['name'] ?? $slug);
+        $description = (string)($theme['description'] ?? 'A customizable AAF storefront theme.');
+        $isActive = $active === $slug;
+        $isPro = str_contains($slug, 'pro') || str_contains(strtolower($name), 'grid');
+        $supports = is_array($theme['supports'] ?? null) ? $theme['supports'] : ['responsive'];
+      ?>
+      <article class="theme-card <?= $isActive ? 'is-active' : '' ?>">
+        <div class="theme-card-preview <?= $isPro ? 'pro' : '' ?>" aria-label="<?= htmlspecialchars($name, ENT_QUOTES, 'UTF-8') ?> visual layout preview">
+          <div class="theme-preview-window">
+            <div class="theme-preview-top"><i></i><i></i><i></i></div>
+            <div class="theme-preview-body">
+              <div class="theme-preview-main"><i class="theme-preview-pill"></i><i class="theme-preview-title"></i><i class="theme-preview-copy"></i><i class="theme-preview-copy"></i><i class="theme-preview-button"></i><div class="theme-preview-cards"><i></i><i></i><i></i></div></div>
+              <div class="theme-preview-side"><i></i><i></i><i></i><i></i></div>
             </div>
-
-            <div>
-
-                <h3>
-Customization workflow</h3>
-
-                <p>
-Store brand changes and custom code centrally, then review output after theme upgrades.</p>
-
-                <ol>
-
-                    <li>
-Choose an accessible brand color.</li>
-
-                    <li>
-Provide a trusted logo URL.</li>
-
-                    <li>
-Review custom CSS for specificity conflicts.</li>
-
-                    <li>
-Review custom JavaScript for security and CSP impact.</li>
-
-                    <li>
-Retain a rollback copy.</li>
-
-                </ol>
-
-            </div>
-
+          </div>
         </div>
-
+        <div class="theme-card-content">
+          <div class="theme-card-top">
+            <div><h3><?= htmlspecialchars($name, ENT_QUOTES, 'UTF-8') ?></h3><div class="theme-card-description"><?= htmlspecialchars($description, ENT_QUOTES, 'UTF-8') ?></div></div>
+            <?php if ($isActive): ?><span class="theme-chip active">Live</span><?php else: ?><span class="theme-chip">Installed</span><?php endif; ?>
+          </div>
+          <div class="theme-card-meta">
+            <span class="theme-chip">v<?= htmlspecialchars((string)($theme['version'] ?? '1.0.0'), ENT_QUOTES, 'UTF-8') ?></span>
+            <?php foreach (array_slice($supports, 0, 5) as $support): ?><span class="theme-chip"><?= htmlspecialchars(strtoupper((string)$support), ENT_QUOTES, 'UTF-8') ?></span><?php endforeach; ?>
+            <?php if (!empty($theme['cloned_from'])): ?><span class="theme-chip">Custom copy</span><?php endif; ?>
+          </div>
+          <div class="theme-card-actions">
+            <form method="post" action="/admin/themes/activate">
+              <input type="hidden" name="_csrf" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
+              <input type="hidden" name="slug" value="<?= htmlspecialchars($slug, ENT_QUOTES, 'UTF-8') ?>">
+              <button class="button <?= $isActive ? 'secondary' : '' ?>" type="submit" <?= $isActive ? 'disabled aria-disabled="true"' : '' ?>><?= $isActive ? 'Currently active' : 'Activate theme' ?></button>
+            </form>
+            <?php if ($isActive): ?><a class="button secondary" href="/admin/themes/builder">Customize layout</a><?php endif; ?>
+          </div>
+          <details class="theme-clone-details">
+            <summary>Clone this theme</summary>
+            <form method="post" action="/admin/themes/clone" class="theme-clone-form">
+              <input type="hidden" name="_csrf" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
+              <input type="hidden" name="source_slug" value="<?= htmlspecialchars($slug, ENT_QUOTES, 'UTF-8') ?>">
+              <label>New theme name<input name="name" value="<?= htmlspecialchars($name . ' Custom', ENT_QUOTES, 'UTF-8') ?>" maxlength="100" required></label>
+              <label>New theme slug<input name="slug" value="<?= htmlspecialchars($slug . '-custom', ENT_QUOTES, 'UTF-8') ?>" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="80" required></label>
+              <label>Description<input name="description" value="<?= htmlspecialchars('Independent custom version of ' . $name, ENT_QUOTES, 'UTF-8') ?>" maxlength="500"></label>
+              <button class="button secondary" type="submit">Create independent copy</button>
+            </form>
+          </details>
+        </div>
+      </article>
+      <?php endforeach; ?>
     </div>
+  </section>
 
-</section>
-
-<section class="panel" style="margin-top:16px">
-
-    <header class="panel-header">
-<h2>
-Theme quality checklist</h2>
-</header>
-
-    <div class="table-wrap">
-
-        <table>
-
-            <thead>
-<tr>
-<th>
-Area</th>
-<th>
-Expected result</th>
-<th>
-Release gate</th>
-</tr>
-</thead>
-
-            <tbody>
-
-                <tr>
-<td>
-Responsive layout</td>
-<td>
-Usable at mobile and desktop widths</td>
-<td>
-Required</td>
-</tr>
-
-                <tr>
-<td>
-Keyboard navigation</td>
-<td>
-All controls reachable and visible</td>
-<td>
-Required</td>
-</tr>
-
-                <tr>
-<td>
-Text contrast</td>
-<td>
-WCAG 2.2 AA text ratios</td>
-<td>
-Required</td>
-</tr>
-
-                <tr>
-<td>
-Dark mode</td>
-<td>
-Readable and persistent</td>
-<td>
-Required</td>
-</tr>
-
-                <tr>
-<td>
-RTL support</td>
-<td>
-Logical layout and direction</td>
-<td>
-Required</td>
-</tr>
-
-                <tr>
-<td>
-Custom assets</td>
-<td>
-Allowed origins and MIME types</td>
-<td>
-Required</td>
-</tr>
-
-                <tr>
-<td>
-Template variables</td>
-<td>
-Escaped and complete</td>
-<td>
-Required</td>
-</tr>
-
-            </tbody>
-
-        </table>
-
+  <section class="panel">
+    <div class="panel-body theme-import-panel">
+      <div class="theme-import-copy"><h2>Install a theme package</h2><p>Import a theme ZIP into the AAF theme library. Only install packages you trust.</p></div>
+      <form method="post" action="/admin/themes/upload" enctype="multipart/form-data" class="theme-import-form">
+        <input type="hidden" name="_csrf" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
+        <input type="file" name="theme" accept=".zip" required aria-label="Theme ZIP package">
+        <button class="button secondary" type="submit">Upload theme ZIP</button>
+      </form>
     </div>
-
-</section>
+  </section>
+</div>
