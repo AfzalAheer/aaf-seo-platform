@@ -3567,6 +3567,25 @@ $visitorPdo->exec('CREATE TABLE analytics_events (id INTEGER PRIMARY KEY, create
 $visitorPdo->prepare('INSERT INTO analytics_events (id,created_at,path,tool_slug,country_code,device_type,visitor_hash,referrer_host) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute([1, gmdate('Y-m-d H:i:s', time() - 60), '/', null, 'PK', 'mobile', 'hash-1', null]);
 $visitorPdo->prepare('INSERT INTO analytics_events VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute([2, gmdate('Y-m-d H:i:s', time() - 360), '/tools/meta-tag-generator', 'meta-tag-generator', 'PK', 'desktop', 'hash-1', 'example.com']);
 $visitorSummary = (new App\Services\VisitorInsightsService($visitorPdo, 'visitor-test-key'))->summary();
+
+$visitorRecorder = new App\Services\DatabaseAnalyticsService($visitorPdo, 'visitor-test-key');
+$visitorRecorder->record('/about', [
+    'method' => 'GET',
+    'session_id' => 'visitor-session',
+    'ip_address' => '203.0.113.77',
+    'browser_name' => 'Chrome 120',
+    'platform_name' => 'Android',
+]);
+$visitorDetailedSummary = (new App\Services\VisitorInsightsService($visitorPdo, 'visitor-test-key'))->summary();
+$storedIpCipher = (string) $visitorPdo->query('SELECT ip_encrypted FROM analytics_events WHERE path = "/about"')->fetchColumn();
+$check(
+    'Visitor IP is encrypted in storage and visible with parsed browser metadata in authorized insights',
+    $storedIpCipher !== '' && $storedIpCipher !== '203.0.113.77'
+        && ($visitorDetailedSummary['recent_events'][0]['ip_address'] ?? '') === '203.0.113.77'
+        && ($visitorDetailedSummary['recent_events'][0]['browser_name'] ?? '') === 'Chrome 120'
+        && ($visitorDetailedSummary['recent_events'][0]['platform_name'] ?? '') === 'Android'
+);
+
 $check(
     'Visitor insights show aggregate active counts and omit visitor identifiers',
     $visitorSummary['active_visitors'] === 1
