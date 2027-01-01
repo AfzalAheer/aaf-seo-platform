@@ -51,6 +51,7 @@ $router->get('/search', static function (Request $request) use ($container, $bas
 
 $router->get('/', static function () use ($basePath, $security, $container): Response {
     $security->csrfToken();
+    $pdo = null;
     $siteSettings = [
         'title' => '', 'description' => '', 'keywords' => '', 'site_name' => '',
         'email' => '', 'copyright' => '', 'google_analytics_id' => '',
@@ -354,7 +355,7 @@ foreach ((new ThemeManager($basePath . '/themes', $basePath . '/storage/theme-ba
         });
     }
 }
-$router->get('/theme-preview', static function (Request $request) use ($basePath): Response {
+$router->get('/theme-preview', static function (Request $request) use ($basePath, $container): Response {
     $slug = (string) $request->query('slug', 'aaf-default');
     $theme = (new ThemeManager($basePath . '/themes', $basePath . '/storage/theme-backups'))->find($slug);
     if ($theme === null) return (new Response())->json(['error' => 'Theme not found'], 404);
@@ -362,6 +363,12 @@ $router->get('/theme-preview', static function (Request $request) use ($basePath
     ob_start();
     $title = $theme['name'] ?? $slug;
     $a11yToolbar = $a11y->toolbar();
+    try {
+        $pdo = $container->get(\\AAF\\Database\\Connection::class)->getPdo();
+    } catch (\\Throwable $exception) {
+        $pdo = null;
+        error_log('[AAF theme preview] ' . $exception->getMessage());
+    }
     $GLOBALS['AAF_THEME_PREVIEW_SLUG'] = $slug;
     try {
         include $basePath . '/themes/' . $slug . '/templates/home.php';
