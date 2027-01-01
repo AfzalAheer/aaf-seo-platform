@@ -433,6 +433,7 @@ const { chromium } = require('playwright');
           'Real rendered preview did not load the selected inactive theme.');
       } finally {
         await activateTheme('aaf-default');
+        await page.setViewportSize({ width: 1280, height: 900 });
       }
 
       record(await page.locator('#live-stats .dashboard-kpi').count() === 5,
