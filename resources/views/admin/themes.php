@@ -1,4 +1,5 @@
 <style>
+.theme-tool-picker{display:grid;gap:9px;padding:13px;border:1px solid var(--border,#dbe5e1);border-radius:15px;background:var(--surface-alt,#f8faf9)}.theme-tool-picker-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}.theme-tool-picker-heading span{font-size:11px;color:var(--muted,#64748b)}.theme-tool-picker-search{width:100%;min-height:40px;padding:8px 11px;border:1px solid var(--border,#dbe5e1);border-radius:11px;background:var(--surface,#fff);color:var(--text,#173b35)}.theme-tool-picker-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;max-height:190px;overflow:auto;padding:3px}.theme-tool-option{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 9px;border:1px solid transparent;border-radius:10px;background:var(--surface,#fff);font-size:12px}.theme-tool-option:hover{border-color:var(--border,#dbe5e1)}.theme-tool-option input{flex:0 0 auto}.theme-tool-option span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.theme-tool-option small{margin-left:auto;color:#b45309;font-size:10px}.theme-tool-option[hidden]{display:none}@media(max-width:620px){.theme-tool-picker-options{grid-template-columns:1fr}}
 .theme-brand-preview{display:flex;align-items:center;gap:12px;min-height:58px;padding:10px 12px;border:1px dashed var(--border,#dbe5e1);border-radius:14px;background:var(--surface-alt,#f8faf9)}.theme-brand-preview span{font-size:11px;color:var(--muted,#64748b);font-weight:700}.theme-brand-preview img{max-width:190px;max-height:46px;object-fit:contain}.theme-brand-preview img#theme-favicon-preview{width:32px;height:32px}
 <style>
 .theme-studio{display:grid;gap:20px}
@@ -130,8 +131,43 @@
         <?php endforeach; ?>
       </fieldset>
       <fieldset><legend>Homepage & footer tools</legend>
-        <label>Popular tools (up to 20, comma-separated slugs)<input name="popular_tools" value="<?= htmlspecialchars(implode(', ', (array)($settings['popular_tools'] ?? [])), ENT_QUOTES, 'UTF-8') ?>"></label>
-        <label>Footer tools (up to 5, comma-separated slugs)<input name="footer_tools" value="<?= htmlspecialchars(implode(', ', (array)($settings['footer_tools'] ?? [])), ENT_QUOTES, 'UTF-8') ?>"></label>
+        <?php
+          $themeToolOptions = is_array($toolOptions ?? null) ? $toolOptions : [];
+          $knownThemeToolSlugs = array_map(static fn(array $tool): string => (string)($tool['slug'] ?? ''), $themeToolOptions);
+          foreach (array_unique(array_merge((array)($settings['popular_tools'] ?? []), (array)($settings['footer_tools'] ?? []))) as $selectedToolSlug) {
+              $selectedToolSlug = (string) $selectedToolSlug;
+              if ($selectedToolSlug !== '' && !in_array($selectedToolSlug, $knownThemeToolSlugs, true)) {
+                  $themeToolOptions[] = ['slug' => $selectedToolSlug, 'name' => 'Unavailable: ' . $selectedToolSlug, 'unavailable' => true];
+                  $knownThemeToolSlugs[] = $selectedToolSlug;
+              }
+          }
+        ?>
+        <div class="theme-tool-picker" data-tool-picker data-max="20">
+          <div class="theme-tool-picker-heading"><strong>Popular tools</strong><span><b data-picker-count>0</b> / 20 selected</span></div>
+          <input class="theme-tool-picker-search" type="search" data-picker-search placeholder="Search available tools…" aria-label="Search popular tools">
+          <div class="theme-tool-picker-options">
+            <?php foreach ($themeToolOptions as $tool): $toolSlug = (string)($tool['slug'] ?? ''); ?>
+              <label class="theme-tool-option">
+                <input type="checkbox" name="popular_tools[]" value="<?= htmlspecialchars($toolSlug, ENT_QUOTES, 'UTF-8') ?>" <?= in_array($toolSlug, (array)($settings['popular_tools'] ?? []), true) ? 'checked' : '' ?>>
+                <span><?= htmlspecialchars((string)($tool['name'] ?? $toolSlug), ENT_QUOTES, 'UTF-8') ?></span>
+                <?php if (!empty($tool['unavailable'])): ?><small>Unavailable</small><?php endif; ?>
+              </label>
+            <?php endforeach; ?>
+          </div>
+        </div>
+        <div class="theme-tool-picker" data-tool-picker data-max="5">
+          <div class="theme-tool-picker-heading"><strong>Footer tools</strong><span><b data-picker-count>0</b> / 5 selected</span></div>
+          <input class="theme-tool-picker-search" type="search" data-picker-search placeholder="Search available tools…" aria-label="Search footer tools">
+          <div class="theme-tool-picker-options">
+            <?php foreach ($themeToolOptions as $tool): $toolSlug = (string)($tool['slug'] ?? ''); ?>
+              <label class="theme-tool-option">
+                <input type="checkbox" name="footer_tools[]" value="<?= htmlspecialchars($toolSlug, ENT_QUOTES, 'UTF-8') ?>" <?= in_array($toolSlug, (array)($settings['footer_tools'] ?? []), true) ? 'checked' : '' ?>>
+                <span><?= htmlspecialchars((string)($tool['name'] ?? $toolSlug), ENT_QUOTES, 'UTF-8') ?></span>
+                <?php if (!empty($tool['unavailable'])): ?><small>Unavailable</small><?php endif; ?>
+              </label>
+            <?php endforeach; ?>
+          </div>
+        </div>
         <label>About Us content<textarea name="about_us" rows="4" maxlength="3000"><?= htmlspecialchars((string)($settings['about_us'] ?? ''), ENT_QUOTES, 'UTF-8') ?></textarea></label>
       </fieldset>
       <fieldset><legend>Custom CSS</legend><label>Stylesheet rules<textarea name="custom_css" rows="8" maxlength="20000" spellcheck="false"><?= htmlspecialchars((string)($settings['custom_css'] ?? ''), ENT_QUOTES, 'UTF-8') ?></textarea></label><small>Unsafe imports, scripts, remote URLs and style tags are rejected.</small></fieldset>
