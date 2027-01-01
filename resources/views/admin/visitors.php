@@ -2,7 +2,7 @@
     <div><h1>Visitor insights</h1><p>Recent visitor events. IP addresses are encrypted at rest and decrypted only for administrators with the dedicated visitor-identifiers permission.</p></div>
 </div>
 <section class="grid-2">
-    <article class="panel"><div class="panel-body"><small>Active in last five minutes</small><h2><?= (int)$insights['active_visitors'] ?></h2></div></article>
+    <article class="panel"><div class="panel-body"><small>Active in last 90 seconds</small><h2><?= (int)$insights['active_visitors'] ?></h2></div></article>
     <article class="panel"><div class="panel-body"><small>Events in last 24 hours</small><h2><?= (int)$insights['events_last_24h'] ?></h2></div></article>
 </section>
 <section class="panel" style="margin-top:16px">
