@@ -17,6 +17,7 @@ final class VisitorInsightsService
     {
         $activeSince = gmdate('Y-m-d H:i:s', time() - 300);
         $daySince = gmdate('Y-m-d H:i:s', time() - 86400);
+        $eventSince = gmdate('Y-m-d H:i:s', time() - (30 * 86400));
         $active = $this->pdo->prepare('SELECT COUNT(DISTINCT visitor_hash) FROM analytics_events WHERE created_at >= ?');
         $active->execute([$activeSince]);
         $daily = $this->pdo->prepare('SELECT COUNT(*) FROM analytics_events WHERE created_at >= ?');
@@ -25,7 +26,7 @@ final class VisitorInsightsService
             'SELECT created_at, path, tool_slug, country_code, device_type, referrer_host, ip_encrypted, browser_name, platform_name
              FROM analytics_events WHERE created_at >= ? ORDER BY id DESC LIMIT 100'
         );
-        $events->execute([$daySince]);
+        $events->execute([$eventSince]);
         $crypto = new DatabaseAnalyticsService($this->pdo, $this->appKey);
         $rows = $events->fetchAll(PDO::FETCH_ASSOC);
         foreach ($rows as &$row) {
