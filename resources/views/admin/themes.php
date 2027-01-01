@@ -1,5 +1,18 @@
 <style>
 .theme-studio{display:grid;gap:20px}
+.theme-settings-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.theme-settings-form fieldset{min-width:0;border:1px solid var(--border);border-radius:14px;padding:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.theme-settings-form legend{font-weight:800;padding:0 7px;color:var(--text)}
+.theme-settings-form label{display:grid;gap:6px;min-width:0;font-size:12px;color:var(--muted)}
+.theme-settings-form input:not([type=checkbox]),.theme-settings-form select,.theme-settings-form textarea{width:100%;min-width:0;border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--surface-2);color:var(--text)}
+.theme-settings-form input[type=color]{height:42px;padding:4px}
+.theme-settings-form .theme-check{display:flex;align-items:center;gap:8px}
+.theme-settings-form textarea{resize:vertical}
+.theme-settings-form button{justify-self:start}
+.theme-edit-panel .panel-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.theme-edit-panel .panel-header p{margin:4px 0 0;color:var(--muted);font-size:12px}
+@media(max-width:760px){.theme-settings-form{grid-template-columns:1fr}.theme-settings-form fieldset{grid-template-columns:1fr}}
+
 .theme-studio-hero{position:relative;overflow:hidden;background:linear-gradient(120deg,#0b1728 0%,#123b39 58%,#087f5b 100%);color:#f8fafc;border:0}
 .theme-studio-hero:after{content:"";position:absolute;width:300px;height:300px;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:-90px;top:-170px;box-shadow:0 0 0 32px rgba(255,255,255,.035),0 0 0 66px rgba(255,255,255,.025)}
 .theme-studio-hero .panel-body{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:24px;padding:26px;flex-wrap:wrap}
@@ -82,6 +95,39 @@
         <a class="button secondary" href="#theme-library">Browse theme library</a>
       </div>
     </div>
+  </section>
+
+  <section class="panel theme-edit-panel" id="theme-edit">
+    <header class="panel-header"><div><h2>Edit active theme</h2><p>Branding, layout, tools, footer and design settings for <?= htmlspecialchars($active, ENT_QUOTES, 'UTF-8') ?>.</p></div><span class="theme-chip">Per-theme settings</span></header>
+    <form method="post" action="/admin/themes/customize" class="panel-body theme-settings-form">
+      <input type="hidden" name="_csrf" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
+      <fieldset><legend>Branding</legend>
+        <label>Logo mode<select name="logo_mode"><option value="image" <?= ($settings['logo_mode'] ?? 'image') === 'image' ? 'selected' : '' ?>>Image logo</option><option value="text" <?= ($settings['logo_mode'] ?? '') === 'text' ? 'selected' : '' ?>>Text logo</option></select></label>
+        <label>Logo image URL<input type="url" name="logo" value="<?= htmlspecialchars((string)($settings['logo'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" placeholder="/uploads/theme/logo.svg"></label>
+        <label>Favicon URL<input type="url" name="favicon" value="<?= htmlspecialchars((string)($settings['favicon'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" placeholder="/uploads/theme/favicon.png"></label>
+        <label>Logo text<input name="logo_text" maxlength="80" value="<?= htmlspecialchars((string)($settings['logo_text'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"></label>
+      </fieldset>
+      <fieldset><legend>Layout & navigation</legend>
+        <label>Sidebar position<select name="sidebar_position"><option value="left" <?= ($settings['sidebar_position'] ?? 'left') === 'left' ? 'selected' : '' ?>>Left</option><option value="right" <?= ($settings['sidebar_position'] ?? '') === 'right' ? 'selected' : '' ?>>Right</option></select></label>
+        <label>Text direction<select name="direction"><option value="ltr" <?= ($settings['direction'] ?? 'ltr') === 'ltr' ? 'selected' : '' ?>>LTR</option><option value="rtl" <?= ($settings['direction'] ?? '') === 'rtl' ? 'selected' : '' ?>>RTL</option></select></label>
+        <label>Color mode<select name="mode"><option value="light" <?= ($settings['mode'] ?? 'light') === 'light' ? 'selected' : '' ?>>Light</option><option value="dark" <?= ($settings['mode'] ?? '') === 'dark' ? 'selected' : '' ?>>Dark</option></select></label>
+        <?php foreach (['show_language_switcher'=>'Language switcher','show_home_search'=>'Homepage search','show_sidebar_search'=>'Sidebar search','show_browse_more'=>'Browse More Tools'] as $key=>$label): ?>
+        <label class="theme-check"><input type="checkbox" name="<?= $key ?>" value="1" <?= !empty($settings[$key]) ? 'checked' : '' ?>><?= $label ?></label>
+        <?php endforeach; ?>
+      </fieldset>
+      <fieldset><legend>Colors & appearance</legend>
+        <?php foreach (['brand_color'=>'Primary color','secondary_color'=>'Secondary color','widget_title_color'=>'Widget title color','footer_color_start'=>'Footer color 1','footer_color_end'=>'Footer color 2'] as $key=>$label): ?>
+        <label><?= $label ?><input type="color" name="<?= $key ?>" value="<?= htmlspecialchars((string)($settings[$key] ?? ['brand_color'=>'#10b981','secondary_color'=>'#059669','widget_title_color'=>'#064e3b','footer_color_start'=>'#0f172a','footer_color_end'=>'#064e3b'][$key]), ENT_QUOTES, 'UTF-8') ?>"></label>
+        <?php endforeach; ?>
+      </fieldset>
+      <fieldset><legend>Homepage & footer tools</legend>
+        <label>Popular tools (up to 20, comma-separated slugs)<input name="popular_tools" value="<?= htmlspecialchars(implode(', ', (array)($settings['popular_tools'] ?? [])), ENT_QUOTES, 'UTF-8') ?>"></label>
+        <label>Footer tools (up to 5, comma-separated slugs)<input name="footer_tools" value="<?= htmlspecialchars(implode(', ', (array)($settings['footer_tools'] ?? [])), ENT_QUOTES, 'UTF-8') ?>"></label>
+        <label>About Us content<textarea name="about_us" rows="4" maxlength="3000"><?= htmlspecialchars((string)($settings['about_us'] ?? ''), ENT_QUOTES, 'UTF-8') ?></textarea></label>
+      </fieldset>
+      <fieldset><legend>Custom CSS</legend><label>Stylesheet rules<textarea name="custom_css" rows="8" maxlength="20000" spellcheck="false"><?= htmlspecialchars((string)($settings['custom_css'] ?? ''), ENT_QUOTES, 'UTF-8') ?></textarea></label><small>Unsafe imports, scripts, remote URLs and style tags are rejected.</small></fieldset>
+      <button class="button" type="submit">Save appearance settings</button>
+    </form>
   </section>
 
   <section class="theme-studio-metrics" aria-label="Theme library summary">
