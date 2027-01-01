@@ -95,7 +95,7 @@ final class ThemeController extends AdminControllerBase
             );
             $this->audit('clone', 'theme');
             return (new Response())->header('Location', '/admin/themes?cloned=1')->status(302)->body('');
-        } catch (\\Throwable $e) {
+        } catch (\Throwable $e) {
             return (new Response())->status(422)->json(['error' => $e->getMessage()]);
         }
     }
