@@ -72,7 +72,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
     }
     $themeSettingsPath = $themeProjectRoot . '/themes/' . $themeSlug . '/theme-settings.json';
     $themeSettings = is_file($themeSettingsPath) ? json_decode((string) file_get_contents($themeSettingsPath), true) : [];
-    $themeSettings = is_array($themeSettings) ? (new \\AAF\\Theme\\ThemeManager($themeProjectRoot . '/themes', $themeProjectRoot . '/storage/theme-backups'))->sanitizeSettings($themeSettings) : (new \\AAF\\Theme\\ThemeManager($themeProjectRoot . '/themes', $themeProjectRoot . '/storage/theme-backups'))->sanitizeSettings([]);
+    $themeSettings = is_array($themeSettings) ? (new \AAF\Theme\ThemeManager($themeProjectRoot . '/themes', $themeProjectRoot . '/storage/theme-backups'))->sanitizeSettings($themeSettings) : (new \AAF\Theme\ThemeManager($themeProjectRoot . '/themes', $themeProjectRoot . '/storage/theme-backups'))->sanitizeSettings([]);
     $themeNonce = htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $themeStyleMarkup = '<style nonce="' . $themeNonce . '">:root{--brand:' . $themeSettings['brand_color'] . ';--brand-strong:' . $themeSettings['secondary_color'] . ';--widget-title:' . $themeSettings['widget_title_color'] . '} .site-footer{background:linear-gradient(120deg,' . $themeSettings['footer_color_start'] . ',' . $themeSettings['footer_color_end'] . ')}</style>';
     if ($themeSettings['custom_css'] !== '') $themeStyleMarkup .= '<style nonce="' . $themeNonce . '">' . $themeSettings['custom_css'] . '</style>';
