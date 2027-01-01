@@ -1978,6 +1978,18 @@ $check(
         && str_contains($proGridThemeLayoutSource, 'Fast, private, accessible online utilities for modern teams.')
 );
 
+$themePreviewRouteSource = (string) file_get_contents($root . '/routes/web.php');
+$defaultHomeSource = (string) file_get_contents($root . '/themes/aaf-default/templates/home.php');
+$proGridHomeSource = (string) file_get_contents($root . '/themes/aaf-pro-grid/templates/home.php');
+$check(
+    'Live theme preview renders the selected theme template with its own settings and assets',
+    str_contains($themePreviewRouteSource, "$GLOBALS['AAF_THEME_PREVIEW_SLUG'] = $slug")
+        && str_contains($themePreviewRouteSource, "unset($GLOBALS['AAF_THEME_PREVIEW_SLUG'])")
+        && str_contains($defaultHomeSource, "$GLOBALS['AAF_THEME_PREVIEW_SLUG']")
+        && str_contains($proGridHomeSource, "$GLOBALS['AAF_THEME_PREVIEW_SLUG']")
+        && str_contains((string) file_get_contents($root . '/resources/views/admin/themes.php'), '/theme-preview?slug=')
+);
+
 
 
 $themeCloneRoot = sys_get_temp_dir() . '/aaf-theme-clone-' . bin2hex(random_bytes(5));
