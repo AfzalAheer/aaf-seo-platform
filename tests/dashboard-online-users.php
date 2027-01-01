@@ -56,13 +56,25 @@ $checks = [
         && (new DatabaseAnalyticsService($pdo, 'test-app-key', static fn (): int => $now))->summary(99999)['live_window_seconds'] === 900,
 ];
 
+$helperPdo = new PDO('sqlite::memory:');
+$helperPdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$helperPdo->exec("CREATE TABLE analytics_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT NOT NULL,
+    path TEXT NOT NULL,
+    tool_slug TEXT NULL,
+    country_code TEXT NULL,
+    device_type TEXT NOT NULL,
+    visitor_hash TEXT NOT NULL,
+    referrer_host TEXT NULL
+)");
 $freshTime = gmdate('Y-m-d H:i:s');
-$helperInsert = $pdo->prepare('INSERT INTO analytics_events (created_at, path, tool_slug, country_code, device_type, visitor_hash, referrer_host) VALUES (?, ?, NULL, NULL, ?, ?, NULL)');
+$helperInsert = $helperPdo->prepare('INSERT INTO analytics_events (created_at, path, tool_slug, country_code, device_type, visitor_hash, referrer_host) VALUES (?, ?, NULL, NULL, ?, ?, NULL)');
 $helperInsert->execute([$freshTime, '/tools/helper-check-a', 'desktop', 'helper-visitor-a']);
 $helperInsert->execute([$freshTime, '/tools/helper-check-b', 'desktop', 'helper-visitor-a']);
 $helperInsert->execute([$freshTime, '/tools/helper-check-c', 'mobile', 'helper-visitor-b']);
 $helperInsert->execute([$freshTime, '/dashboard', 'desktop', 'helper-admin']);
-$helperSummary = AfzalAheerTrackHelper::summary($pdo, 'test-app-key', sys_get_temp_dir() . '/aaf-dashboard-online-fallback-' . bin2hex(random_bytes(6)) . '.json');
+$helperSummary = AfzalAheerTrackHelper::summary($helperPdo, 'test-app-key', sys_get_temp_dir() . '/aaf-dashboard-online-fallback-' . bin2hex(random_bytes(6)) . '.json');
 $checks['Tracking helper returns the distinct online visitor count'] = ($helperSummary['online'] ?? null) === 2;
 
 $failed = [];
