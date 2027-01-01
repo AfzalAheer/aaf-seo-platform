@@ -79,6 +79,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
     $themeFaviconMarkup = $themeSettings['favicon'] ? '<link rel="icon" href="' . htmlspecialchars($themeSettings['favicon'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">' : '';
     $themeLogoText = htmlspecialchars(($themeSettings['logo_text'] ?: $siteName), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $themeLogoMarkup = ($themeSettings['logo_mode'] === 'image' && $themeSettings['logo']) ? '<img src="' . htmlspecialchars($themeSettings['logo'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" alt="' . $themeLogoText . '" style="max-height:42px;max-width:190px">' : $themeLogoText;
+    $year = date('Y');
     $themeAboutText = trim($themeSettings['about_us']);
     $themeAboutMarkup = $themeAboutText !== '' ? '<p>' . nl2br(htmlspecialchars($themeAboutText, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')) . '</p>' : '<p>Fast, private, accessible online utilities for modern teams.</p>';
     $copyrightText = htmlspecialchars(trim((string) ($themeSettings['copyright'] ?? '')) ?: '© ' . $year . ' ' . $siteName . '. Built for accessible productivity.', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
