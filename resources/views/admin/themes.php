@@ -98,9 +98,10 @@
   </section>
 
   <section class="panel theme-edit-panel" id="theme-edit">
-    <header class="panel-header"><div><h2>Edit active theme</h2><p>Branding, layout, tools, footer and design settings for <?= htmlspecialchars($active, ENT_QUOTES, 'UTF-8') ?>.</p></div><span class="theme-chip">Per-theme settings</span></header>
+    <header class="panel-header"><div><h2>Edit theme settings</h2><p>Branding, layout, tools, footer and design settings for <?= htmlspecialchars($editingThemeSlug, ENT_QUOTES, 'UTF-8') ?>. Saving does not activate this theme.</p></div><span class="theme-chip">Per-theme settings</span></header>
     <form method="post" action="/admin/themes/customize" enctype="multipart/form-data" class="panel-body theme-settings-form">
       <input type="hidden" name="_csrf" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
+      <input type="hidden" name="theme_slug" value="<?= htmlspecialchars($editingThemeSlug, ENT_QUOTES, 'UTF-8') ?>">
       <fieldset><legend>Branding</legend>
         <label>Logo mode<select name="logo_mode"><option value="image" <?= ($settings['logo_mode'] ?? 'image') === 'image' ? 'selected' : '' ?>>Image logo</option><option value="text" <?= ($settings['logo_mode'] ?? '') === 'text' ? 'selected' : '' ?>>Text logo</option></select></label>
         <label>Upload logo (PNG, JPEG, WEBP, GIF · max 2 MB)<input type="file" name="logo_file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
@@ -173,6 +174,7 @@
             <?php if (!empty($theme['cloned_from'])): ?><span class="theme-chip">Custom copy</span><?php endif; ?>
           </div>
           <div class="theme-card-actions">
+            <a class="button secondary" href="/admin/themes?edit=<?= rawurlencode($slug) ?>#theme-edit">Edit settings</a>
             <form method="post" action="/admin/themes/activate">
               <input type="hidden" name="_csrf" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
               <input type="hidden" name="slug" value="<?= htmlspecialchars($slug, ENT_QUOTES, 'UTF-8') ?>">
