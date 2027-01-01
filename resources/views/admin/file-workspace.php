@@ -1,6 +1,17 @@
 <?php
 $escape = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 $selectedName = (string) ($selected ?? '');
+$workspaceScriptPath = parse_url((string) ($_SERVER['SCRIPT_NAME'] ?? ''), PHP_URL_PATH);
+$workspaceBasePath = '';
+if (is_string($workspaceScriptPath) && preg_match('~^(.*?)/index\.php$~D', $workspaceScriptPath, $workspaceScriptMatch) === 1) {
+    $workspaceBasePath = rtrim((string) $workspaceScriptMatch[1], '/');
+} else {
+    $workspaceBasePath = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), PHP_URL_PATH) ?: ''), '/');
+}
+if ($workspaceBasePath !== '' && preg_match('#^(?:/[A-Za-z0-9._~-]+)+$#D', $workspaceBasePath) !== 1) {
+    $workspaceBasePath = '';
+}
+$workspaceHref = static fn (string $path): string => $workspaceBasePath . $path;
 ?>
 <style nonce="<?= $escape($_SERVER['AAF_CSP_NONCE'] ?? '') ?>">
 .workspace-hero{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding:26px;border:1px solid var(--border);border-radius:20px;background:linear-gradient(125deg,rgba(16,185,129,.13),rgba(59,130,246,.06));margin-bottom:20px}
@@ -26,25 +37,25 @@ $selectedName = (string) ($selected ?? '');
   <h2>Workspace files <span class="workspace-note">(<?= count($files) ?>)</span></h2>
   <?php if ($files === []): ?><div class="workspace-empty">No workspace files yet. Create a text note to get started.</div><?php endif; ?>
   <?php foreach ($files as $file): ?>
-   <a class="workspace-file <?= $selectedName === $file['name'] ? 'active' : '' ?>" href="/admin/file-workspace?file=<?= rawurlencode($file['name']) ?>">
+   <a class="workspace-file <?= $selectedName === $file['name'] ? 'active' : '' ?>" href="<?= $escape($workspaceHref('/admin/file-workspace?file=' . rawurlencode($file['name']))) ?>">
     <span><strong><?= $escape($file['name']) ?></strong><small><?= number_format($file['size']) ?> bytes · <?= gmdate('Y-m-d H:i', $file['modified']) ?> UTC</small></span><span aria-hidden="true">›</span>
    </a>
   <?php endforeach; ?>
  </section>
  <section class="workspace-panel workspace-editor">
   <h2><?= $selectedName !== '' ? 'Edit workspace file' : 'Create workspace file' ?></h2>
-  <form method="post" action="/admin/file-workspace/save">
+  <form method="post" action="<?= $escape($workspaceHref('/admin/file-workspace/save')) ?>">
    <input type="hidden" name="_csrf" value="<?= $csrf ?>">
    <label for="workspace-name">Filename</label>
    <input id="workspace-name" name="name" value="<?= $escape($selectedName) ?>" maxlength="84" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,79}" placeholder="operations-notes.md" required>
    <label for="workspace-content">Plain-text content</label>
    <textarea id="workspace-content" name="content" maxlength="524288" spellcheck="false" placeholder="Write a private operational note…"><?= $escape($content) ?></textarea>
    <div class="workspace-actions"><button class="button" type="submit">Save file</button>
-    <?php if ($selectedName !== ''): ?><a class="button secondary" href="/admin/file-workspace/download?file=<?= rawurlencode($selectedName) ?>">Download</a><?php endif; ?>
+    <?php if ($selectedName !== ''): ?><a class="button secondary" href="<?= $escape($workspaceHref('/admin/file-workspace/download?file=' . rawurlencode($selectedName))) ?>">Download</a><?php endif; ?>
    </div>
   </form>
   <?php if ($selectedName !== ''): ?>
-   <form method="post" action="/admin/file-workspace/delete" onsubmit="return confirm('Delete this workspace file?')">
+   <form method="post" action="<?= $escape($workspaceHref('/admin/file-workspace/delete')) ?>" onsubmit="return confirm('Delete this workspace file?')">
     <input type="hidden" name="_csrf" value="<?= $csrf ?>"><input type="hidden" name="name" value="<?= $escape($selectedName) ?>">
     <div class="workspace-actions"><button class="button danger" type="submit">Delete file</button></div>
    </form>
