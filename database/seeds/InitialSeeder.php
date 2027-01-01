@@ -17,6 +17,7 @@ final class InitialSeeder
                 'Full administration' => 'admin.*',
                 'View dashboard' => 'dashboard.view',
                 'View analytics' => 'analytics.view',
+                'View visitor IP and browser identifiers' => 'analytics.identifiers.view',
                 'View license' => 'license.view',
                 'Manage license' => 'license.manage',
                 'View tools' => 'tools.view',
