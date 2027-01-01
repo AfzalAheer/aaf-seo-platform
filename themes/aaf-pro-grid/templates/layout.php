@@ -24,6 +24,16 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
         $basePath = ($scriptDir === '/' || $scriptDir === '.') ? '' : $scriptDir;
         $appUrl = $scheme . '://' . $host . $basePath;
     }
+    $themeProjectRoot = dirname(__DIR__, 3);
+    $themeRoot = realpath($themeProjectRoot . '/themes');
+    $activeThemeFile = $themeProjectRoot . '/storage/active-theme';
+    $themeSlug = is_file($activeThemeFile) ? trim((string) file_get_contents($activeThemeFile)) : basename(dirname(__DIR__));
+    $themeDirectory = preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $themeSlug) ? realpath($themeProjectRoot . '/themes/' . $themeSlug) : false;
+    if ($themeRoot === false || $themeDirectory === false
+        || !str_starts_with($themeDirectory, rtrim($themeRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
+        $themeSlug = basename(dirname(__DIR__));
+    }
+    $themeSlug = preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $themeSlug) ? $themeSlug : 'aaf-pro-grid';
     $requestPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
     $canonicalUrl = htmlspecialchars($appUrl . '/' . ltrim($requestPath, '/'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $siteName = 'SeoXTools';
@@ -35,7 +45,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
         '@type' => 'Organization',
         'name' => $siteName,
         'url' => rtrim($appUrl, '/') . '/',
-        'logo' => rtrim($appUrl, '/') . '/themes/aaf-pro-grid/assets/logo.svg',
+        'logo' => rtrim($appUrl, '/') . '/themes/' . $themeSlug . '/assets/logo.svg',
     ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
     $maintenanceNoticeMarkup = '';
     if (($GLOBALS['AAF_MAINTENANCE_MODE_ADMIN_NOTICE'] ?? false) === true) {
@@ -65,10 +75,10 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
   <meta property="og:title" content="$ogTitle">\n  <meta property="og:description" content="$ogDescription">\n  <meta property="og:url" content="$canonicalUrl">\n  <meta property="og:site_name" content="$siteNameText">\n  <meta property="og:type" content="website">\n  <meta name="twitter:card" content="summary">\n  <meta name="twitter:title" content="$ogTitle">\n  <meta name="twitter:description" content="$ogDescription">
   <title>$titleText · $siteNameText</title>
   <link rel="canonical" href="$canonicalUrl">
-  <link rel="stylesheet" href="/themes/aaf-pro-grid/assets/theme.css">
+  <link rel="stylesheet" href="/themes/$themeSlug/assets/theme.css">
   <script type="application/ld+json">$orgSchema</script>
   $schemaJson
-  <script src="/themes/aaf-pro-grid/assets/theme.js" defer></script>
+  <script src="/themes/$themeSlug/assets/theme.js" defer></script>
 </head>
 <body>
   $maintenanceNoticeMarkup
