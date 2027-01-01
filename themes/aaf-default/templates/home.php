@@ -44,6 +44,7 @@ $content = <<<'HTML'
       <a class="button secondary" href="/tools">View all tools</a>
     </header>
     <div class="tool-grid">
+      <!--AAF_POPULAR_TOOLS_START-->
       <article class="tool-card">
         <div class="tool-icon" aria-hidden="true">SEO</div>
         <h3><a href="/tools/meta-tag-generator">Meta Tag Generator</a></h3>
@@ -79,7 +80,7 @@ $content = <<<'HTML'
         <h3><a href="/tools/loan-calculator">Loan Calculator</a></h3>
         <p>Estimate recurring payments from principal, rate, and term.</p>
         <a class="text-link" href="/tools/loan-calculator">Open tool →</a>
-      </article>
+      </article>      <!--AAF_POPULAR_TOOLS_END-->
     </div>
   </div>
 </section>
@@ -137,6 +138,53 @@ $themeSections = is_array($themeSettings) && is_array($themeSettings['sections']
 if (is_array($themeSettings)) {
     $themeManagerForHome = new \AAF\Theme\ThemeManager($themeBasePath . '/themes', $themeBasePath . '/storage/theme-backups');
     $themeSettings = $themeManagerForHome->sanitizeSettings($themeSettings);
+
+    if ($themeSettings['popular_tools'] !== []) {
+        $popularRows = [];
+        if (isset($pdo) && $pdo instanceof \PDO) {
+            try {
+                $placeholders = implode(',', array_fill(0, count($themeSettings['popular_tools']), '?'));
+                $popularQuery = $pdo->prepare(
+                    'SELECT t.slug, t.name, t.icon, t.meta_description
+                     FROM tools t
+                     INNER JOIN tool_categories c ON c.id = t.category_id
+                     WHERE t.slug IN (' . $placeholders . ')
+                       AND t.is_active = 1 AND t.maintenance_mode = 0 AND c.is_active = 1'
+                );
+                $popularQuery->execute($themeSettings['popular_tools']);
+                foreach ($popularQuery->fetchAll(\PDO::FETCH_ASSOC) as $popularRow) {
+                    $popularRows[(string) $popularRow['slug']] = $popularRow;
+                }
+            } catch (\Throwable $exception) {
+                error_log('[AAF theme popular tools] ' . $exception->getMessage());
+            }
+        }
+        $popularToolsMarkup = '';
+        foreach ($themeSettings['popular_tools'] as $popularSlug) {
+            if (!isset($popularRows[$popularSlug])) continue;
+            $popularRow = $popularRows[$popularSlug];
+            $toolSlug = rawurlencode($popularSlug);
+            $toolName = htmlspecialchars((string) $popularRow['name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $toolIcon = htmlspecialchars(trim((string) ($popularRow['icon'] ?? '')) ?: 'TOOL', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $toolDescription = trim((string) ($popularRow['meta_description'] ?? ''));
+            if ($toolDescription === '') $toolDescription = 'Open ' . (string) $popularRow['name'] . ' and start working.';
+            $toolDescription = htmlspecialchars($toolDescription, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $toolUrl = '/tools/' . $toolSlug;
+            $popularToolsMarkup .= '<article class="tool-card"><div class="tool-icon" aria-hidden="true">' . $toolIcon . '</div>'
+                . '<h3><a href="' . $toolUrl . '">' . $toolName . '</a></h3><p>' . $toolDescription . '</p>'
+                . '<a class="text-link" href="' . $toolUrl . '">Open tool →</a></article>';
+        }
+        if ($popularToolsMarkup === '') {
+            $popularToolsMarkup = '<p class="empty-state">Your selected popular tools are not currently available.</p>';
+        }
+        $content = preg_replace(
+            '/<!--AAF_POPULAR_TOOLS_START-->.*?<!--AAF_POPULAR_TOOLS_END-->/s',
+            $popularToolsMarkup,
+            $content,
+            1
+        ) ?? $content;
+    }
+
     if (!$themeSettings['show_home_search']) {
         $content = preg_replace('#<div class="hero-search-wrap">.*?</div>#s', '', $content, 1) ?? $content;
     }
