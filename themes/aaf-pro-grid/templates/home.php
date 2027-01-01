@@ -10,13 +10,13 @@ $content = <<<'HTML'
   <div class="container hero-inner">
     <div>
       <p class="eyebrow">One workspace · every utility</p>
-      <h1>Find the right online tool in seconds.</h1>
-      <p>Run focused SEO, text, developer, image, and calculation tasks without leaving your browser.</p>
+      <h1 data-i18n="home.hero.title">Find the right online tool in seconds.</h1>
+      <p data-i18n="home.hero.subtitle">Run focused SEO, text, developer, image, and calculation tasks without leaving your browser.</p>
       <div class="hero-search-wrap">
         <form class="hero-search" action="/tools" role="search">
           <label class="sr-only" for="tool-search">Search tools</label>
-          <input id="tool-search" data-live-tool-search type="search" name="q" placeholder="Search 32 professional tools…" autocomplete="off">
-          <button type="submit">Explore tools</button>
+          <input id="tool-search" data-live-tool-search data-i18n="home.search.placeholder" data-i18n-attr="placeholder" type="search" name="q" placeholder="Search 32 professional tools…" autocomplete="off">
+          <button type="submit" data-i18n="home.search.button">Explore tools</button>
         </form>
       </div>
     </div>
@@ -38,8 +38,8 @@ $content = <<<'HTML'
     <header class="section-heading">
       <div>
         <p class="eyebrow">Popular now</p>
-        <h2>Featured tools</h2>
-        <p>Fast, repeatable utilities for everyday product and marketing work.</p>
+        <h2 data-i18n="home.featured.title">Featured tools</h2>
+        <p data-i18n="home.featured.subtitle">Fast, repeatable utilities for everyday product and marketing work.</p>
       </div>
       <a class="button secondary" href="/tools">View all tools</a>
     </header>
