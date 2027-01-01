@@ -17,6 +17,14 @@ const fs = require('node:fs');
 
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const browserErrors = [];
+  page.on('pageerror', error => browserErrors.push(String(error)));
+  page.on('console', message => {
+    if (message.type() === 'error') browserErrors.push(message.text());
+  });
+  page.on('requestfailed', request => {
+    browserErrors.push('request failed: ' + request.method() + ' ' + request.url() + ' (' + (request.failure()?.errorText || 'unknown') + ')');
+  });
 
   try {
     const installResponse = await page.goto(baseURL + '/install', { waitUntil: 'domcontentloaded' });
@@ -29,6 +37,23 @@ const fs = require('node:fs');
       throw new Error('Installer requirements screen did not render correctly.');
     }
     const continueButton = page.getByRole('button', { name: 'Continue' });
+    const continueButtonCount = await continueButton.count();
+    if (continueButtonCount !== 1) {
+      const renderedButtons = await page.locator('button').evaluateAll(buttons =>
+        buttons.map(button => ({
+          text: (button.innerText || '').trim(),
+          disabled: button.disabled,
+          html: button.outerHTML
+        }))
+      );
+      throw new Error(
+        'Installer requirements page is missing its single Continue button. '
+        + 'Found=' + continueButtonCount
+        + '; buttons=' + JSON.stringify(renderedButtons)
+        + '; browserErrors=' + JSON.stringify(browserErrors)
+        + '; body=' + requirementsText.slice(0, 2400)
+      );
+    }
     if (await continueButton.isDisabled()) {
       throw new Error('Fresh-install server requirements or writable-directory checks failed: ' + requirementsText.slice(0, 1800));
     }

@@ -59,6 +59,28 @@ putenv($envTestKey);
 unset($_ENV[$envTestKey]);
 @unlink($envTestFile);
 
+$installerRootUrl = App\Services\InstallerEnvironment::detectApplicationUrl([
+    'HTTP_HOST' => 'example.test',
+    'SCRIPT_NAME' => '/install/index.php',
+    'HTTPS' => 'on',
+    'SERVER_PORT' => '443',
+]);
+$installerSubdirectoryUrl = App\Services\InstallerEnvironment::detectApplicationUrl([
+    'HTTP_HOST' => 'localhost:8000',
+    'SCRIPT_NAME' => '/MYOWNSCRIPT/install/index.php',
+    'SERVER_PORT' => '8000',
+]);
+$installerWriteProbeDirectory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'aaf-installer-write-' . bin2hex(random_bytes(4));
+mkdir($installerWriteProbeDirectory, 0700, true);
+$installerWriteProbe = App\Services\InstallerEnvironment::probeWritableDirectory($installerWriteProbeDirectory);
+rmdir($installerWriteProbeDirectory);
+$check(
+    'Installer detects root and subdirectory application URLs and probes actual PHP write access',
+    $installerRootUrl === 'https://example.test'
+        && $installerSubdirectoryUrl === 'http://localhost:8000/MYOWNSCRIPT'
+        && $installerWriteProbe['success'] === true
+);
+
 $bootVerifier = new App\Services\PostInstallBootVerifier();
 $successfulBootVerification = $bootVerifier->verify(static fn(array $paths): array => [
     '/' => [
