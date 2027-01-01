@@ -1949,6 +1949,23 @@ $check(
 $unsafeThemeCss = $themeManager->sanitizeSettings(['custom_css' => 'body{background:url(https://attacker.test/x)}']);
 $check('Theme custom CSS rejects remote URL loads', $unsafeThemeCss['custom_css'] === '');
 
+$defaultThemeLayoutSource = (string) file_get_contents($root . '/themes/aaf-default/templates/layout.php');
+$proGridThemeLayoutSource = (string) file_get_contents($root . '/themes/aaf-pro-grid/templates/layout.php');
+$check(
+    'Default theme renders the configured image/text logo and About Us footer content',
+    str_contains($defaultThemeLayoutSource, '$themeLogoMarkup</a>')
+        && str_contains($defaultThemeLayoutSource, '$themeAboutMarkup')
+        && !str_contains($defaultThemeLayoutSource, '<span class="brand-mark" aria-hidden="true">A</span>')
+);
+$check(
+    'Pro Grid renders the configured image/text logo, About Us content and escaped copyright',
+    str_contains($proGridThemeLayoutSource, '$themeLogoMarkup</a>')
+        && str_contains($proGridThemeLayoutSource, '$themeAboutMarkup')
+        && str_contains($proGridThemeLayoutSource, '$copyrightText</div>')
+        && str_contains($proGridThemeLayoutSource, 'Fast, private, accessible online utilities for modern teams.')
+);
+
+
 
 $themeCloneRoot = sys_get_temp_dir() . '/aaf-theme-clone-' . bin2hex(random_bytes(5));
 $themeCloneThemes = $themeCloneRoot . '/themes';
