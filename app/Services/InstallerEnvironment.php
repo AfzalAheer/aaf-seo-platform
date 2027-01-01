@@ -22,11 +22,11 @@ final class InstallerEnvironment
             : 'http';
         $authority = $host . ($port > 0 && !(($scheme === 'http' && $port === 80) || ($scheme === 'https' && $port === 443)) ? ':' . $port : '');
 
-        $scriptName = str_replace('\\\\', '/', (string) ($server['SCRIPT_NAME'] ?? ''));
+        $scriptName = str_replace('\\', '/', (string) ($server['SCRIPT_NAME'] ?? ''));
         $scriptPath = parse_url($scriptName, PHP_URL_PATH);
         $scriptPath = is_string($scriptPath) ? $scriptPath : '';
-        $installDirectory = rtrim(str_replace('\\\\', '/', dirname($scriptPath)), '/');
-        $appPath = rtrim(str_replace('\\\\', '/', dirname($installDirectory)), '/');
+        $installDirectory = rtrim(str_replace('\\', '/', dirname($scriptPath)), '/');
+        $appPath = rtrim(str_replace('\\', '/', dirname($installDirectory)), '/');
         if ($appPath === '.' || $appPath === '/') {
             $appPath = '';
         }
@@ -52,6 +52,13 @@ final class InstallerEnvironment
             $probe = tempnam($directory, '.aaf-write-check-');
             if ($probe === false) {
                 return ['success' => false, 'message' => $warning !== '' ? $warning : 'PHP could not create a temporary file'];
+            }
+            $realDirectory = realpath($directory);
+            $realProbeDirectory = realpath(dirname($probe));
+            if ($realDirectory === false || $realProbeDirectory !== $realDirectory) {
+                $fallbackWarning = $warning;
+                unlink($probe);
+                return ['success' => false, 'message' => $fallbackWarning !== '' ? $fallbackWarning : 'PHP created the probe outside the requested directory'];
             }
             $written = file_put_contents($probe, 'AAF installer write check', LOCK_EX);
             $writeWarning = $warning;
