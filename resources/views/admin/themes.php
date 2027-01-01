@@ -174,6 +174,7 @@
             <?php if (!empty($theme['cloned_from'])): ?><span class="theme-chip">Custom copy</span><?php endif; ?>
           </div>
           <div class="theme-card-actions">
+            <a class="button secondary" href="/theme-preview?slug=<?= rawurlencode($slug) ?>" target="_blank" rel="noopener noreferrer">Live preview</a>
             <a class="button secondary" href="/admin/themes?edit=<?= rawurlencode($slug) ?>#theme-edit">Edit settings</a>
             <form method="post" action="/admin/themes/activate">
               <input type="hidden" name="_csrf" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
