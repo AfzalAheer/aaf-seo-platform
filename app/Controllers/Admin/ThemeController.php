@@ -84,7 +84,7 @@ final class ThemeController extends AdminControllerBase
             return (new Response())->status(503)->json(['error' => 'Active theme storage path is unavailable or unsafe.']);
         }
         $temporary = $activeFile . '.' . bin2hex(random_bytes(8)) . '.tmp';
-        if (@file_put_contents($temporary, $slug . "\\n", LOCK_EX) === false
+        if (@file_put_contents($temporary, $slug . "\n", LOCK_EX) === false
             || !@chmod($temporary, 0600)
             || !@rename($temporary, $activeFile)) {
             if (is_file($temporary) && !is_link($temporary)) @unlink($temporary);
