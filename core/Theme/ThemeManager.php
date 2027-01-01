@@ -223,28 +223,54 @@ final class ThemeManager
      */
     public function sanitizeSettings(array $settings): array
     {
-        $brand = (string) ($settings['brand_color'] ?? '#185abd');
-        if (!preg_match('/^#[0-9a-fA-F]{6}$/', $brand)) {
-            $brand = '#185abd';
-        }
+        $color = static function (mixed $value, string $fallback): string {
+            $value = (string) $value;
+            return preg_match('/^#[0-9a-fA-F]{6}$/', $value) ? strtolower($value) : $fallback;
+        };
         $safeUrl = static function (mixed $value): ?string {
             $value = trim((string) $value);
-            if ($value === '') {
-                return null;
-            }
-            if (preg_match('#^(https?:)?//#', $value) || str_starts_with($value, '/')) {
-                return $value;
-            }
+            if ($value === '') return null;
+            if (preg_match('#^https?://#i', $value) || str_starts_with($value, '/')) return $value;
             return null;
         };
+        $safeList = static function (mixed $value, int $limit): array {
+            if (!is_array($value)) return [];
+            $result = [];
+            foreach ($value as $item) {
+                $slug = strtolower(trim((string) $item));
+                if (preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) && !in_array($slug, $result, true)) {
+                    $result[] = $slug;
+                    if (count($result) >= $limit) break;
+                }
+            }
+            return $result;
+        };
+        $css = (string) ($settings['custom_css'] ?? '');
+        if (strlen($css) > 20000
+            || preg_match('/<\\/?style|@import|expression\\s*\\(|javascript\\s*:|behavior\\s*:|url\\s*\\(/i', $css)) {
+            $css = '';
+        }
         return [
-            'brand_color' => $brand,
+            'brand_color' => $color($settings['brand_color'] ?? null, '#10b981'),
+            'secondary_color' => $color($settings['secondary_color'] ?? null, '#059669'),
+            'widget_title_color' => $color($settings['widget_title_color'] ?? null, '#064e3b'),
+            'footer_color_start' => $color($settings['footer_color_start'] ?? null, '#0f172a'),
+            'footer_color_end' => $color($settings['footer_color_end'] ?? null, '#064e3b'),
             'logo' => $safeUrl($settings['logo'] ?? null),
             'favicon' => $safeUrl($settings['favicon'] ?? null),
-            'custom_css' => (string) ($settings['custom_css'] ?? ''),
-            'custom_js' => (string) ($settings['custom_js'] ?? ''),
-            'header' => (string) ($settings['header'] ?? ''),
-            'footer' => (string) ($settings['footer'] ?? ''),
+            'logo_mode' => (($settings['logo_mode'] ?? 'image') === 'text') ? 'text' : 'image',
+            'logo_text' => mb_substr(trim((string) ($settings['logo_text'] ?? '')), 0, 80),
+            'sidebar_position' => (($settings['sidebar_position'] ?? 'left') === 'right') ? 'right' : 'left',
+            'show_language_switcher' => !empty($settings['show_language_switcher']),
+            'show_home_search' => !empty($settings['show_home_search']),
+            'show_sidebar_search' => !empty($settings['show_sidebar_search']),
+            'show_browse_more' => !empty($settings['show_browse_more']),
+            'popular_tools' => $safeList($settings['popular_tools'] ?? [], 20),
+            'footer_tools' => $safeList($settings['footer_tools'] ?? [], 5),
+            'about_us' => mb_substr(trim((string) ($settings['about_us'] ?? '')), 0, 3000),
+            'custom_css' => $css,
+            'header' => mb_substr((string) ($settings['header'] ?? ''), 0, 2000),
+            'footer' => mb_substr((string) ($settings['footer'] ?? ''), 0, 2000),
             'sections' => is_array($settings['sections'] ?? null) ? $settings['sections'] : [],
             'direction' => (($settings['direction'] ?? 'ltr') === 'rtl') ? 'rtl' : 'ltr',
             'mode' => (($settings['mode'] ?? 'light') === 'dark') ? 'dark' : 'light',
