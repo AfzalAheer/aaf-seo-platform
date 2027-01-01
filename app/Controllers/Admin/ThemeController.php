@@ -162,6 +162,7 @@ final class ThemeController extends AdminControllerBase
             'favicon' => $uploadedFavicon ?? (string) $request->input('favicon', ($existing['favicon'] ?? '')),
             'logo_mode' => (string) $request->input('logo_mode', 'image'),
             'logo_text' => (string) $request->input('logo_text', ''),
+            'logo_html' => (string) $request->input('logo_html', ''),
             'sidebar_position' => (string) $request->input('sidebar_position', 'left'),
             'show_language_switcher' => $request->input('show_language_switcher', '') === '1',
             'show_home_search' => $request->input('show_home_search', '') === '1',
