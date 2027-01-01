@@ -40,9 +40,9 @@ The buyer admin includes dashboard analytics, users, roles, tools, categories, t
 
 Administrative routes are protected by an explicit least-privilege permission map. Roles can receive exact permissions or domain-level grants; the global `admin.*` grant is reserved for the built-in Super Admin role. Unmapped administrative routes fail closed.
 
-Analytics stores page paths without query strings, a daily HMAC of the PHP session ID, device category, optional country code from a trusted Cloudflare ingress, and referring hostname only. It does not persist raw IP addresses, complete user-agent strings, or browser fingerprints. Online visitors are estimated from page activity in the preceding five minutes; this is not a socket-level connection count.
+Analytics stores page paths without query strings, daily HMAC visitor IDs, device category, optional trusted Cloudflare country, referrer hostname and parsed browser/platform names. Visitor IP addresses are encrypted at rest and shown only to roles granted `analytics.identifiers.view`; complete user-agent strings and browser fingerprints are not retained. Online visitors are estimated from recent page activity in the preceding five minutes, not socket-level connections.
 
-For country attribution, set `TRUST_CLOUDFLARE_COUNTRY=true` only if requests cannot bypass Cloudflare and the origin trusts its country header.
+For country and client-IP attribution behind Cloudflare, set `TRUST_CLOUDFLARE_COUNTRY=true` only if requests cannot bypass Cloudflare and the origin trusts Cloudflare's country and connecting-IP headers. Direct-origin deployments use `REMOTE_ADDR` for IP and require a trusted geo-IP source for country attribution.
 
 ## Scheduled tasks
 
