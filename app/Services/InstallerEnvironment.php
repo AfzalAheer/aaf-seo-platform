@@ -22,11 +22,11 @@ final class InstallerEnvironment
             : 'http';
         $authority = $host . ($port > 0 && !(($scheme === 'http' && $port === 80) || ($scheme === 'https' && $port === 443)) ? ':' . $port : '');
 
-        $scriptName = str_replace('\\', '/', (string) ($server['SCRIPT_NAME'] ?? ''));
+        $scriptName = str_replace('\\\\', '/', (string) ($server['SCRIPT_NAME'] ?? ''));
         $scriptPath = parse_url($scriptName, PHP_URL_PATH);
         $scriptPath = is_string($scriptPath) ? $scriptPath : '';
-        $installDirectory = rtrim(str_replace('\\', '/', dirname($scriptPath)), '/');
-        $appPath = rtrim(str_replace('\\', '/', dirname($installDirectory)), '/');
+        $installDirectory = rtrim(str_replace('\\\\', '/', dirname($scriptPath)), '/');
+        $appPath = rtrim(str_replace('\\\\', '/', dirname($installDirectory)), '/');
         if ($appPath === '.' || $appPath === '/') {
             $appPath = '';
         }
@@ -60,7 +60,10 @@ final class InstallerEnvironment
                 unlink($probe);
                 return ['success' => false, 'message' => $fallbackWarning !== '' ? $fallbackWarning : 'PHP created the probe outside the requested directory'];
             }
-            $written = file_put_contents($probe, 'AAF installer write check', LOCK_EX);
+
+            // Do not request LOCK_EX: Android shared storage streams used by KSWeb
+            // may reject flock-based exclusive locking even when ordinary writes work.
+            $written = file_put_contents($probe, 'AAF installer write check');
             $writeWarning = $warning;
             $deleted = unlink($probe);
             if ($written === false || !$deleted) {
@@ -84,7 +87,8 @@ final class InstallerEnvironment
             return true;
         });
         try {
-            $written = file_put_contents($path, $contents, LOCK_EX);
+            // Installation writes are sequential; avoid LOCK_EX for Android/KSWeb compatibility.
+            $written = file_put_contents($path, $contents);
             return $written === false
                 ? ['success' => false, 'message' => $warning !== '' ? $warning : 'PHP file_put_contents returned false']
                 : ['success' => true, 'message' => ''];
