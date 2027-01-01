@@ -26,7 +26,7 @@ if (empty($_SESSION['aaf_installation_id'])) {
 }
 $installationId = (string) $_SESSION['aaf_installation_id'];
 $hostHeader = (string) ($_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? '');
-$appUrlDefault = \App\Services\\InstallerEnvironment::detectApplicationUrl($_SERVER);
+$appUrlDefault = \App\Services\InstallerEnvironment::detectApplicationUrl($_SERVER);
 $installDomain = strtolower((string) (parse_url('https://' . $hostHeader, PHP_URL_HOST) ?: ''));
 $licenseApiUrl = (string) (getenv('AAF_LICENSE_API_URL') ?: '');
 $licensePublicKey = (string) (getenv('AAF_LICENSE_PUBLIC_KEY') ?: '');
@@ -78,7 +78,7 @@ foreach ($requiredWritablePaths as $requiredPath) {
         $writeCheckByPath[$requiredPath] = false;
         continue;
     }
-    $writeCheck = \App\Services\\InstallerEnvironment::probeWritableDirectory($requiredPath);
+    $writeCheck = \App\Services\InstallerEnvironment::probeWritableDirectory($requiredPath);
     $writeCheckByPath[$requiredPath] = $writeCheck['success'];
     if (!$writeCheck['success']) {
         $permissionsPass = false;
@@ -262,15 +262,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Keep public routes gated while the newly written environment
                 // is being boot-verified. Existing installs without this marker
                 // continue to use their current .env-based activation behavior.
-                $rootWriteCheck = \App\Services\\InstallerEnvironment::probeWritableDirectory($basePath);
+                $rootWriteCheck = \App\Services\InstallerEnvironment::probeWritableDirectory($basePath);
                 if (!$rootWriteCheck['success']) {
                     throw new RuntimeException('The application root is not writable by PHP (' . $basePath . '): ' . $rootWriteCheck['message'] . ' Check hosting file ownership/permissions; both .env and the installation marker must be written here.');
                 }
-                $statusWrite = \App\Services\\InstallerEnvironment::writeFile($basePath . '/.installation_status', 'installing' . PHP_EOL);
+                $statusWrite = \App\Services\InstallerEnvironment::writeFile($basePath . '/.installation_status', 'installing' . PHP_EOL);
                 if (!$statusWrite['success']) {
                     throw new RuntimeException('Unable to write ' . $basePath . '/.installation_status: ' . $statusWrite['message']);
                 }
-                $envWrite = \App\Services\\InstallerEnvironment::writeFile($basePath . '/.env', implode(PHP_EOL, $env) . PHP_EOL);
+                $envWrite = \App\Services\InstallerEnvironment::writeFile($basePath . '/.env', implode(PHP_EOL, $env) . PHP_EOL);
                 if (!$envWrite['success']) {
                     throw new RuntimeException('Unable to write ' . $basePath . '/.env: ' . $envWrite['message']);
                 }
@@ -288,7 +288,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!$bootVerification['success']) {
                     throw new RuntimeException($bootVerification['message']);
                 }
-                $completeWrite = \App\Services\\InstallerEnvironment::writeFile($basePath . '/.installation_status', 'complete' . PHP_EOL);
+                $completeWrite = \App\Services\InstallerEnvironment::writeFile($basePath . '/.installation_status', 'complete' . PHP_EOL);
                 if (!$completeWrite['success']) {
                     throw new RuntimeException('Both application routes booted, but ' . $basePath . '/.installation_status could not be updated: ' . $completeWrite['message'] . ' Installation is not marked complete.');
                 }
