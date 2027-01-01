@@ -10,7 +10,16 @@
 .theme-clone-form input{width:100%;min-width:0}
 @media(max-width:700px){.theme-manager-intro .panel-body{align-items:stretch}.theme-manager-stats{min-width:0}}
 </style>
-<section class="panel"><div class="panel-body"><a class="button secondary" href="/admin/themes/builder">Open Theme Builder</a></div></section>
+<section class="panel theme-manager-intro">
+  <div class="panel-body">
+    <div>
+      <h2>Theme Studio</h2>
+      <p>Manage installed designs, clone a theme into an independent buyer-owned copy, and customize that copy without changing its source.</p>
+    </div>
+    <div class="theme-manager-stats"><strong><?= count($themes) ?></strong><span>Installed themes</span></div>
+    <a class="button secondary" href="/admin/themes/builder">Open Theme Builder</a>
+  </div>
+</section>
 
 <section class="panel">
 
