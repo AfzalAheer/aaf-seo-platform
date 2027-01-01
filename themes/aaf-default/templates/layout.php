@@ -55,6 +55,7 @@ function aaf_default_layout(string $title, string $content, string $description 
         $globalSettings,
         (string) (getenv('APP_ENV') ?: ($_ENV['APP_ENV'] ?? 'local'))
     );
+    $analyticsPingUrl = rtrim($baseUrl, '/') . '/analytics/ping';
     $themeProjectRoot = dirname(__DIR__, 3);
     $themeRoot = realpath($themeProjectRoot . '/themes');
     $activeThemeFile = $themeProjectRoot . '/storage/active-theme';
@@ -308,6 +309,7 @@ JS;
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="$csrfToken">
+  <meta name="aaf-analytics-ping" content="$analyticsPingUrl">
   <meta name="description" content="$descriptionText">\n  $keywordsTag\n  <meta property="og:title" content="$ogTitle">\n  <meta property="og:description" content="$ogDescription">\n  <meta property="og:url" content="$canonicalUrl">
   <meta property="og:site_name" content="$siteNameText">
   <meta property="og:type" content="website">
