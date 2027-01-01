@@ -364,8 +364,8 @@ $router->get('/theme-preview', static function (Request $request) use ($basePath
     $title = $theme['name'] ?? $slug;
     $a11yToolbar = $a11y->toolbar();
     try {
-        $pdo = $container->get(\\AAF\\Database\\Connection::class)->getPdo();
-    } catch (\\Throwable $exception) {
+        $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+    } catch (\Throwable $exception) {
         $pdo = null;
         error_log('[AAF theme preview] ' . $exception->getMessage());
     }
