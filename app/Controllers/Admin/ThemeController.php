@@ -89,9 +89,14 @@ final class ThemeController extends AdminControllerBase
         $manager = new ThemeManager($this->basePath() . '/themes', $this->basePath() . '/storage/theme-backups');
         if ($manager->find($targetSlug) === null) return (new Response())->status(422)->json(['error' => 'Select an installed theme to edit.']);
         $settingsFile = $this->themeSettingsPath($targetSlug);
-        $existing = is_file($settingsFile) ? json_decode((string) file_get_contents($settingsFile), true) : [];
-        $existing = is_array($existing) ? $existing : [];
         if (is_link($settingsFile)) return (new Response())->status(503)->json(['error' => 'Theme settings file cannot be a symbolic link.']);
+        $existing = is_file($settingsFile) ? json_decode((string) file_get_contents($settingsFile), true) : [];
+        if ($targetSlug === $active && !is_file($settingsFile)) {
+            $legacySettingsFile = $this->basePath() . '/storage/theme-settings.json';
+            if (is_link($legacySettingsFile)) return (new Response())->status(503)->json(['error' => 'Legacy theme settings file cannot be a symbolic link.']);
+            if (is_file($legacySettingsFile)) $existing = json_decode((string) file_get_contents($legacySettingsFile), true);
+        }
+        $existing = is_array($existing) ? $existing : [];
         $uploadedPaths = [];
         $uploadImage = function (string $field) use ($targetSlug, &$uploadedPaths): ?string {
             $file = $_FILES[$field] ?? null;
