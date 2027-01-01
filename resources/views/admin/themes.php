@@ -1,4 +1,6 @@
 <style>
+.theme-brand-preview{display:flex;align-items:center;gap:12px;min-height:58px;padding:10px 12px;border:1px dashed var(--border,#dbe5e1);border-radius:14px;background:var(--surface-alt,#f8faf9)}.theme-brand-preview span{font-size:11px;color:var(--muted,#64748b);font-weight:700}.theme-brand-preview img{max-width:190px;max-height:46px;object-fit:contain}.theme-brand-preview img#theme-favicon-preview{width:32px;height:32px}
+<style>
 .theme-studio{display:grid;gap:20px}
 .theme-settings-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .theme-settings-form fieldset{min-width:0;border:1px solid var(--border);border-radius:14px;padding:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -103,12 +105,15 @@
       <input type="hidden" name="_csrf" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
       <input type="hidden" name="theme_slug" value="<?= htmlspecialchars($editingThemeSlug, ENT_QUOTES, 'UTF-8') ?>">
       <fieldset><legend>Branding</legend>
-        <label>Logo mode<select name="logo_mode"><option value="image" <?= ($settings['logo_mode'] ?? 'image') === 'image' ? 'selected' : '' ?>>Image logo</option><option value="text" <?= ($settings['logo_mode'] ?? '') === 'text' ? 'selected' : '' ?>>Text logo</option></select></label>
-        <label>Upload logo (PNG, JPEG, WEBP, GIF · max 2 MB)<input type="file" name="logo_file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
-        <label>Or logo image URL<input type="url" name="logo" value="<?= htmlspecialchars((string)($settings['logo'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" placeholder="/themes/your-theme/assets/logo.png"></label>
-        <label>Upload favicon (PNG, JPEG, WEBP, GIF · max 2 MB)<input type="file" name="favicon_file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
-        <label>Or favicon URL<input type="url" name="favicon" value="<?= htmlspecialchars((string)($settings['favicon'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" placeholder="/themes/your-theme/assets/favicon.png"></label>
-        <label>Logo text<input name="logo_text" maxlength="80" value="<?= htmlspecialchars((string)($settings['logo_text'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"></label>
+        <label>Logo mode<select name="logo_mode" id="theme-logo-mode"><option value="image" <?= ($settings['logo_mode'] ?? 'image') === 'image' ? 'selected' : '' ?>>Image logo</option><option value="text" <?= ($settings['logo_mode'] ?? '') === 'text' ? 'selected' : '' ?>>Text logo</option><option value="html" <?= ($settings['logo_mode'] ?? '') === 'html' ? 'selected' : '' ?>>Safe HTML logo</option></select></label>
+        <div class="theme-brand-preview" id="theme-logo-image-panel"><span>Current logo preview</span><img id="theme-logo-preview" src="<?= htmlspecialchars((string)($settings['logo'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" alt="Theme logo preview" <?= empty($settings['logo']) ? 'hidden' : '' ?>></div>
+        <label>Upload logo (PNG, JPEG, WEBP, GIF · max 2 MB)<input type="file" name="logo_file" accept="image/png,image/jpeg,image/webp,image/gif" data-image-preview="theme-logo-preview"></label>
+        <label>Or logo image URL<input type="url" name="logo" value="<?= htmlspecialchars((string)($settings['logo'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" placeholder="/themes/your-theme/assets/logo.png" data-url-preview="theme-logo-preview"></label>
+        <div class="theme-brand-preview" id="theme-favicon-panel"><span>Current favicon preview</span><img id="theme-favicon-preview" src="<?= htmlspecialchars((string)($settings['favicon'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" alt="Favicon preview" <?= empty($settings['favicon']) ? 'hidden' : '' ?>></div>
+        <label>Upload favicon (PNG, ICO, JPEG, WEBP, GIF · max 2 MB)<input type="file" name="favicon_file" accept="image/png,image/x-icon,image/vnd.microsoft.icon,image/jpeg,image/webp,image/gif,.ico" data-image-preview="theme-favicon-preview"></label>
+        <label>Or favicon URL<input type="url" name="favicon" value="<?= htmlspecialchars((string)($settings['favicon'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" placeholder="/themes/your-theme/assets/favicon.ico" data-url-preview="theme-favicon-preview"></label>
+        <label id="theme-logo-text-panel">Logo text<input name="logo_text" maxlength="80" value="<?= htmlspecialchars((string)($settings['logo_text'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"></label>
+        <label id="theme-logo-html-panel">Safe HTML logo markup<textarea name="logo_html" rows="3" maxlength="500" placeholder="<strong>Brand</strong> <em>Studio</em>"><?= htmlspecialchars((string)($settings['logo_html'] ?? ''), ENT_QUOTES, 'UTF-8') ?></textarea><small>Only strong, em, b, i, span and br tags are retained; attributes and scripts are removed.</small></label>
       </fieldset>
       <fieldset><legend>Layout & navigation</legend>
         <label>Sidebar position<select name="sidebar_position"><option value="left" <?= ($settings['sidebar_position'] ?? 'left') === 'left' ? 'selected' : '' ?>>Left</option><option value="right" <?= ($settings['sidebar_position'] ?? '') === 'right' ? 'selected' : '' ?>>Right</option></select></label>
