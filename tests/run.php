@@ -1911,6 +1911,44 @@ if ($addonCapabilities) {
 $themeManager = new AAF\Theme\ThemeManager($root . '/themes', $root . '/storage/theme-backups');
 $themes = array_column($themeManager->available(), 'slug');
 $check('Theme switching', in_array('aaf-default', $themes, true) && in_array('aaf-pro-grid', $themes, true) && $themeManager->find('aaf-default') !== null);
+$themeEditSettings = $themeManager->sanitizeSettings([
+    'brand_color' => '#12abef',
+    'secondary_color' => '#059669',
+    'widget_title_color' => '#123456',
+    'footer_color_start' => '#101010',
+    'footer_color_end' => '#202020',
+    'logo' => '/themes/aaf-default/assets/logo.png',
+    'favicon' => 'https://example.test/favicon.png',
+    'logo_mode' => 'text',
+    'logo_text' => 'Buyer Brand',
+    'sidebar_position' => 'right',
+    'show_language_switcher' => true,
+    'show_home_search' => true,
+    'show_sidebar_search' => true,
+    'show_browse_more' => true,
+    'popular_tools' => array_merge(['meta-tag-generator', 'word-counter'], array_fill(0, 30, 'extra-tool')),
+    'footer_tools' => ['meta-tag-generator', 'word-counter', 'json-formatter', 'regex-tester', 'loan-calculator', 'extra-tool'],
+    'about_us' => 'Independent buyer brand',
+    'direction' => 'rtl',
+    'mode' => 'dark',
+    'custom_css' => '.site-header{border-radius:16px}',
+]);
+$check(
+    'Theme edit settings validate brand, logo, layout, tool limits, footer content, RTL and dark mode',
+    $themeEditSettings['brand_color'] === '#12abef'
+        && $themeEditSettings['logo_mode'] === 'text'
+        && $themeEditSettings['logo_text'] === 'Buyer Brand'
+        && $themeEditSettings['sidebar_position'] === 'right'
+        && $themeEditSettings['show_home_search'] === true
+        && count($themeEditSettings['popular_tools']) === 20
+        && count($themeEditSettings['footer_tools']) === 5
+        && $themeEditSettings['about_us'] === 'Independent buyer brand'
+        && $themeEditSettings['direction'] === 'rtl'
+        && $themeEditSettings['mode'] === 'dark'
+);
+$unsafeThemeCss = $themeManager->sanitizeSettings(['custom_css' => 'body{background:url(https://attacker.test/x)}']);
+$check('Theme custom CSS rejects remote URL loads', $unsafeThemeCss['custom_css'] === '');
+
 
 $themeCloneRoot = sys_get_temp_dir() . '/aaf-theme-clone-' . bin2hex(random_bytes(5));
 $themeCloneThemes = $themeCloneRoot . '/themes';
