@@ -4,6 +4,28 @@
   const root = document.documentElement;
   const storagePrefix = "aaf:";
 
+  const analyticsPingUrl = document.querySelector('meta[name="aaf-analytics-ping"]')?.content;
+  if (analyticsPingUrl) {
+    const sendAnalyticsHeartbeat = function () {
+      if (document.visibilityState === "hidden") return;
+      try {
+        const ping = new URL(analyticsPingUrl, window.location.href);
+        ping.searchParams.set("path", window.location.pathname);
+        fetch(ping.href, {
+          method: "POST",
+          credentials: "same-origin",
+          keepalive: true,
+          headers: { "X-Requested-With": "AAF-Analytics" }
+        }).catch(function () {});
+      } catch (error) {
+        // Analytics heartbeat is fail-open and must never affect page rendering.
+      }
+    };
+    sendAnalyticsHeartbeat();
+    window.setInterval(sendAnalyticsHeartbeat, 30000);
+    document.addEventListener("visibilitychange", sendAnalyticsHeartbeat);
+  }
+
   function readSetting(key, fallback) {
     try {
       return localStorage.getItem(storagePrefix + key) || fallback;
