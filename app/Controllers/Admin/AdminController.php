@@ -70,6 +70,7 @@ final class AdminController extends AdminControllerBase
         $canViewAds = $hasPermission('ads.view');
         $canViewBlog = $hasPermission('blog.view');
         $canViewAuthHistory = $hasPermission('auth.audit.view');
+        $canViewVisitorIdentifiers = $hasPermission('analytics.identifiers.view');
         $canViewScheduler = $hasPermission('scheduler.view');
         $canViewWorkspace = $hasPermission('workspace.view');
         $canViewLogs = $hasPermission('logs.view');
@@ -256,6 +257,30 @@ final class AdminController extends AdminControllerBase
                 (string) (getenv('APP_KEY') ?: ''),
                 dirname(__DIR__, 3) . '/storage/analytics/events.json'
             );
+            if ($canViewVisitorIdentifiers) {
+                try {
+                    $visitorDetails = (new \App\Services\VisitorInsightsService(
+                        $this->pdo,
+                        (string) (getenv('APP_KEY') ?: '')
+                    ))->summary();
+                    $identifierIndex = [];
+                    foreach (($visitorDetails['recent_events'] ?? []) as $visitorEvent) {
+                        $identifierIndex[(string) ($visitorEvent['path'] ?? '') . '|' . (string) ($visitorEvent['created_at'] ?? '')] = $visitorEvent;
+                    }
+                    foreach (($analytics['recent'] ?? []) as &$recentVisit) {
+                        $key = (string) ($recentVisit['path'] ?? '') . '|' . (string) ($recentVisit['created_at'] ?? '');
+                        if (isset($identifierIndex[$key])) {
+                            $detail = $identifierIndex[$key];
+                            $recentVisit['ip_address'] = (string) ($detail['ip_address'] ?? 'Unavailable');
+                            $recentVisit['browser_name'] = (string) ($detail['browser_name'] ?? 'Unknown');
+                            $recentVisit['platform_name'] = (string) ($detail['platform_name'] ?? 'Unknown');
+                        }
+                    }
+                    unset($recentVisit);
+                } catch (\Throwable $exception) {
+                    error_log('[AAF dashboard] Restricted visitor identifiers unavailable: ' . $exception->getMessage());
+                }
+            }
             if (isset($analytics['recent']) && is_array($analytics['recent'])) {
                 foreach ($analytics['recent'] as &$recentVisit) {
                     if (is_array($recentVisit) && (!isset($recentVisit['username']) || $recentVisit['username'] === '')) {
