@@ -10,7 +10,7 @@
       if (document.visibilityState === "hidden") return;
       try {
         const ping = new URL(analyticsPingUrl, window.location.href);
-        const appBasePath = ping.pathname.replace(/\\/analytics\\/ping\\/?$/, "");
+        const appBasePath = ping.pathname.replace(/\/analytics\/ping\/?$/, "");
         const currentPath = appBasePath && window.location.pathname.startsWith(appBasePath)
           ? (window.location.pathname.slice(appBasePath.length) || "/")
           : window.location.pathname;
