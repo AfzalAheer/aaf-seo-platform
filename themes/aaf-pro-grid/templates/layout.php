@@ -89,6 +89,17 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
         $footerLabel = htmlspecialchars(ucwords(str_replace('-', ' ', $footerTool)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $themeFooterToolsMarkup .= '<p><a href="' . rtrim($appUrl, '/') . '/tools/' . rawurlencode($footerTool) . '">' . $footerLabel . '</a></p>';
     }
+
+    $themeLanguageMarkup = '';
+    if ($themeSettings['show_language_switcher']) {
+        $localeListUrl = json_encode(rtrim($appUrl, '/') . '/api/locales', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+        $localeMessagesUrl = json_encode(rtrim($appUrl, '/') . '/api/locale', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+        $themeLanguageScript = '(function(){var select=document.getElementById("aaf-language-switcher");if(!select)return;var listUrl=' . $localeListUrl . ',messageUrl=' . $localeMessagesUrl . ';var saved="en";try{saved=localStorage.getItem("aaf-locale")||"en";}catch(e){}function apply(locale){fetch(messageUrl+"?locale="+encodeURIComponent(locale),{headers:{"Accept":"application/json"}}).then(function(response){if(!response.ok)throw new Error("Locale request failed");return response.json();}).then(function(payload){var messages=payload.messages||{};document.documentElement.lang=locale;document.querySelectorAll("[data-i18n]").forEach(function(node){var key=node.getAttribute("data-i18n"),value=messages[key];if(typeof value!=="string")return;if(node.hasAttribute("data-i18n-attr"))node.setAttribute(node.getAttribute("data-i18n-attr"),value);else node.textContent=value;});try{localStorage.setItem("aaf-locale",locale);}catch(e){}}).catch(function(){});}fetch(listUrl,{headers:{"Accept":"application/json"}}).then(function(response){if(!response.ok)throw new Error("Locale list unavailable");return response.json();}).then(function(payload){var locales=Array.isArray(payload.locales)?payload.locales:[];if(!locales.length)locales=["en"];select.innerHTML="";locales.forEach(function(locale){var option=document.createElement("option");option.value=locale;option.textContent=locale.toUpperCase();select.appendChild(option);});if(!locales.includes(saved))saved=locales[0];select.value=saved;apply(saved);select.addEventListener("change",function(){apply(select.value);});}).catch(function(){select.innerHTML="<option value=\\"en\\">EN</option>";});})();';
+        $themeLanguageMarkup = '<label class="aaf-language-switcher"><span class="sr-only">Language</span><select id="aaf-language-switcher" aria-label="Language"><option value="en">EN</option></select></label>'
+            . '<script nonce="' . $themeNonce . '">' . $themeLanguageScript . '</script>';
+        $themeStyleMarkup .= '<style nonce="' . $themeNonce . '">.aaf-language-switcher select{min-height:38px;max-width:105px;padding:0 .65rem;border:1px solid var(--border,#dbe5e1);border-radius:11px;background:var(--surface,#fff);color:var(--text,#173b35);font:600 12px/1.2 system-ui,sans-serif}</style>';
+    }
+
     $year = date('Y');
     $schemaJson = $schema === [] ? '' : '<script type="application/ld+json">' . json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';
 
@@ -118,15 +129,16 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
       <a class="brand" href="/" aria-label="$siteNameText home">$themeLogoMarkup</a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation">☰</button>
       <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
-        <a href="/tools">Tools</a>
-        <a href="/category/seo">Categories</a>
-        <a href="/blog">Blog</a>
-        <a href="/dashboard">Dashboard</a>
-        <a href="/login">Sign in</a>
+        <a href="/tools" data-i18n="nav.tools">Tools</a>
+        <a href="/category/seo" data-i18n="nav.categories">Categories</a>
+        <a href="/blog" data-i18n="nav.blog">Blog</a>
+        <a href="/dashboard" data-i18n="nav.dashboard">Dashboard</a>
+        <a href="/login" data-i18n="nav.sign_in">Sign in</a>
       </nav>
       <div class="header-actions">
+        $themeLanguageMarkup
         <button class="icon-button hide-mobile" type="button" data-theme-action="dark" aria-pressed="false" aria-label="Toggle dark mode">◐</button>
-        <a class="button hide-mobile" href="/register">Create account</a>
+        <a class="button hide-mobile" href="/register" data-i18n="nav.create_account">Create account</a>
       </div>
     </div>
   </header>
