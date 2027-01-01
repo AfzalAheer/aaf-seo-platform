@@ -86,7 +86,8 @@ final class ThemeController extends AdminControllerBase
         $settingsFile = $this->themeSettingsPath($active);
         $existing = is_file($settingsFile) ? json_decode((string) file_get_contents($settingsFile), true) : [];
         $existing = is_array($existing) ? $existing : [];
-        $uploadImage = function (string $field) use ($active): ?string {
+        $uploadedPaths = [];
+        $uploadImage = function (string $field) use ($active, &$uploadedPaths): ?string {
             $file = $_FILES[$field] ?? null;
             if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) return null;
             if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK || !is_uploaded_file((string) ($file['tmp_name'] ?? ''))
@@ -97,15 +98,54 @@ final class ThemeController extends AdminControllerBase
             $info = @getimagesize($tmp);
             $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($tmp);
             $types = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp', 'image/gif' => 'gif'];
-            if (!is_array($info) || !isset($types[$mime])) throw new \RuntimeException('Only PNG, JPEG, WEBP or GIF images are accepted.');
-            $directory = $this->basePath() . '/themes/' . $active . '/assets/uploads';
-            if (!is_dir($directory) && !mkdir($directory, 0750, true) && !is_dir($directory)) throw new \RuntimeException('Unable to create theme upload directory.');
+            if (!is_array($info) || !isset($types[$mime])
+                || (int) ($info[0] ?? 0) < 1 || (int) ($info[1] ?? 0) < 1
+                || (int) $info[0] > 8192 || (int) $info[1] > 8192
+                || ((int) $info[0] * (int) $info[1]) > 25000000) {
+                throw new \RuntimeException('Only valid PNG, JPEG, WEBP or GIF images up to 25 megapixels are accepted.');
+            }
+
+            $themesRoot = realpath($this->basePath() . '/themes');
+            $themeRoot = realpath($this->basePath() . '/themes/' . $active);
+            if ($themesRoot === false || $themeRoot === false
+                || !str_starts_with($themeRoot, rtrim($themesRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
+                throw new \RuntimeException('Active theme upload directory is not safe.');
+            }
+            $assets = $themeRoot . '/assets';
+            if (is_link($assets) || (!is_dir($assets) && !mkdir($assets, 0750, true) && !is_dir($assets))) {
+                throw new \RuntimeException('Theme assets directory is unavailable or unsafe.');
+            }
+            $assetsReal = realpath($assets);
+            if ($assetsReal === false || !str_starts_with($assetsReal, rtrim($themeRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
+                throw new \RuntimeException('Theme assets directory is outside the active theme.');
+            }
+            $directory = $assetsReal . '/uploads';
+            if (is_link($directory) || (file_exists($directory) && !is_dir($directory))) {
+                throw new \RuntimeException('Theme upload directory is not safe.');
+            }
+            if (!is_dir($directory) && !mkdir($directory, 0750, true) && !is_dir($directory)) {
+                throw new \RuntimeException('Unable to create theme upload directory.');
+            }
+            $directoryReal = realpath($directory);
+            if ($directoryReal === false || !str_starts_with($directoryReal, rtrim($themeRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
+                throw new \RuntimeException('Theme upload directory is outside the active theme.');
+            }
             $filename = $field . '-' . bin2hex(random_bytes(12)) . '.' . $types[$mime];
-            if (!move_uploaded_file($tmp, $directory . '/' . $filename)) throw new \RuntimeException('Unable to store theme image.');
+            $destination = $directoryReal . '/' . $filename;
+            if (!move_uploaded_file($tmp, $destination)) {
+                throw new \RuntimeException('Unable to store theme image.');
+            }
+            @chmod($destination, 0644);
+            $uploadedPaths[] = $destination;
             return '/themes/' . $active . '/assets/uploads/' . $filename;
         };
-        $uploadedLogo = $uploadImage('logo_file');
-        $uploadedFavicon = $uploadImage('favicon_file');
+        try {
+            $uploadedLogo = $uploadImage('logo_file');
+            $uploadedFavicon = $uploadImage('favicon_file');
+        } catch (\Throwable $error) {
+            foreach ($uploadedPaths as $uploadedPath) if (is_file($uploadedPath) && !is_link($uploadedPath)) @unlink($uploadedPath);
+            return (new Response())->status(422)->json(['error' => $error->getMessage()]);
+        }
         $settings = array_merge($existing, [
             'brand_color' => (string) $request->input('brand_color', '#10b981'),
             'secondary_color' => (string) $request->input('secondary_color', '#059669'),
@@ -136,6 +176,7 @@ final class ThemeController extends AdminControllerBase
             || !@chmod($temporary, 0600)
             || !@rename($temporary, $settingsFile)) {
             if (is_file($temporary) && !is_link($temporary)) @unlink($temporary);
+            foreach ($uploadedPaths as $uploadedPath) if (is_file($uploadedPath) && !is_link($uploadedPath)) @unlink($uploadedPath);
             return (new Response())->status(503)->json(['error' => 'Unable to save theme appearance settings.']);
         }
         $this->audit('customize', 'theme');
