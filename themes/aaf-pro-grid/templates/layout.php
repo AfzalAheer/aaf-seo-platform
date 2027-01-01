@@ -78,6 +78,106 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
     $themeManifest = is_array($themeManifest) ? $themeManifest : [];
     $themeCopyright = trim((string) ($themeManifest['copyright'] ?? ''));
     $themeNonce = htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+    $themePreviewListenerScript = <<<'JS'
+(function () {
+    'use strict';
+    function safeAsset(value) {
+        const url = String(value || '').trim();
+        return /^\/(?!\/)/.test(url) || /^https:\/\//i.test(url) || /^data:image\/(png|jpeg|webp|gif);base64,/i.test(url);
+    }
+    function safeLogoFragment(markup) {
+        const parsed = new DOMParser().parseFromString(String(markup || ''), 'text/html');
+        const allowed = new Set(['STRONG', 'EM', 'B', 'I', 'SPAN', 'BR']);
+        function copy(node, parent) {
+            if (node.nodeType === Node.TEXT_NODE) {
+                parent.appendChild(document.createTextNode(node.nodeValue || ''));
+                return;
+            }
+            if (node.nodeType !== Node.ELEMENT_NODE || ['SCRIPT', 'STYLE', 'IFRAME', 'SVG', 'OBJECT'].includes(node.tagName)) return;
+            if (allowed.has(node.tagName)) {
+                const element = document.createElement(node.tagName.toLowerCase());
+                node.childNodes.forEach(function (child) { copy(child, element); });
+                parent.appendChild(element);
+                return;
+            }
+            node.childNodes.forEach(function (child) { copy(child, parent); });
+        }
+        const fragment = document.createDocumentFragment();
+        parsed.body.childNodes.forEach(function (node) { copy(node, fragment); });
+        return fragment;
+    }
+    window.addEventListener('message', function (event) {
+        if (event.source !== window.parent || !event.data || event.data.type !== 'AAF_THEME_PREVIEW_DRAFT') return;
+        const settings = event.data.settings || {};
+        const root = document.documentElement;
+        const colors = {
+            brand_color: '--brand',
+            secondary_color: '--color-accent',
+            widget_title_color: '--widget-title',
+            footer_color_start: '--footer-start',
+            footer_color_end: '--footer-end'
+        };
+        Object.keys(colors).forEach(function (key) {
+            const value = String(settings[key] || '');
+            if (/^#[0-9a-f]{6}$/i.test(value)) root.style.setProperty(colors[key], value);
+        });
+        if (['light', 'dark'].includes(settings.mode)) root.dataset.theme = settings.mode;
+        if (['ltr', 'rtl'].includes(settings.direction)) root.dir = settings.direction;
+        const shell = document.querySelector('.site-layout-shell');
+        if (shell && ['left', 'right'].includes(settings.sidebar_position)) {
+            shell.classList.remove('sidebar-left', 'sidebar-right');
+            shell.classList.add('sidebar-' + settings.sidebar_position);
+        }
+        const visibility = [
+            ['.site-sidebar-search', settings.show_sidebar_search],
+            ['.aaf-language-switcher', settings.show_language_switcher],
+            ['.hero-search-wrap', settings.show_home_search]
+        ];
+        visibility.forEach(function (entry) {
+            document.querySelectorAll(entry[0]).forEach(function (element) { element.hidden = !entry[1]; });
+        });
+        if (typeof settings.show_browse_more === 'boolean') {
+            document.querySelectorAll('a').forEach(function (link) {
+                const label = (link.textContent || '').trim();
+                if (label.includes('Browse the full catalog') || label.includes('View all tools')) link.hidden = !settings.show_browse_more;
+            });
+        }
+        const brand = document.querySelector('.brand');
+        if (brand) {
+            brand.replaceChildren();
+            if (settings.logo_mode === 'image' && safeAsset(settings.logo)) {
+                const image = document.createElement('img');
+                image.src = settings.logo;
+                image.alt = 'Site logo';
+                image.style.maxHeight = '42px';
+                image.style.maxWidth = '190px';
+                brand.appendChild(image);
+            } else if (settings.logo_mode === 'html') {
+                brand.appendChild(safeLogoFragment(settings.logo_html));
+            } else {
+                const text = document.createElement('span');
+                text.textContent = String(settings.logo_text || 'AAF');
+                brand.appendChild(text);
+            }
+        }
+        const faviconUrl = String(settings.favicon || '');
+        if (safeAsset(faviconUrl)) {
+            let icon = document.querySelector('link[rel~="icon"]');
+            if (!icon) {
+                icon = document.createElement('link');
+                icon.rel = 'icon';
+                document.head.appendChild(icon);
+            }
+            icon.href = faviconUrl;
+        }
+        const about = document.querySelector('[data-theme-about]');
+        if (about) about.textContent = String(settings.about_us || 'Fast, private, accessible online utilities for modern teams.');
+    });
+})();
+JS;
+    $themePreviewListenerMarkup = '<script nonce="' . $themeNonce . '">' . $themePreviewListenerScript . '</script>';
+
     $themeStyleMarkup = '<style nonce="' . $themeNonce . '">:root{--brand:' . $themeSettings['brand_color'] . ';--brand-strong:' . $themeSettings['secondary_color'] . ';--color-primary:' . $themeSettings['brand_color'] . ';--color-primary-hover:' . $themeSettings['secondary_color'] . ';--color-accent:' . $themeSettings['secondary_color'] . ';--widget-title:' . $themeSettings['widget_title_color'] . '} .site-footer{background:linear-gradient(120deg,' . $themeSettings['footer_color_start'] . ',' . $themeSettings['footer_color_end'] . ')}</style>';
     if ($themeSettings['custom_css'] !== '') $themeStyleMarkup .= '<style nonce="' . $themeNonce . '">' . $themeSettings['custom_css'] . '</style>';
     $themeFaviconMarkup = $themeSettings['favicon'] ? '<link rel="icon" href="' . htmlspecialchars($themeSettings['favicon'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">' : '';
@@ -87,7 +187,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
         : (($themeSettings['logo_mode'] === 'html' && $themeSettings['logo_html'] !== '') ? $themeSettings['logo_html'] : $themeLogoText);
     $year = date('Y');
     $themeAboutText = trim($themeSettings['about_us']);
-    $themeAboutMarkup = $themeAboutText !== '' ? '<p>' . nl2br(htmlspecialchars($themeAboutText, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')) . '</p>' : '<p>Fast, private, accessible online utilities for modern teams.</p>';
+    $themeAboutMarkup = '<div data-theme-about>' . ($themeAboutText !== '' ? '<p>' . nl2br(htmlspecialchars($themeAboutText, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')) . '</p>' : '<p>Fast, private, accessible online utilities for modern teams.</p>') . '</div>';
     $copyrightText = htmlspecialchars($themeCopyright !== '' ? $themeCopyright : '© ' . $year . ' ' . $siteName . '. Built for accessible productivity.', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $themeHtmlAttributes = 'lang="en" dir="' . $themeSettings['direction'] . '" data-theme="' . $themeSettings['mode'] . '"';
     $themeFooterToolsMarkup = '';
@@ -216,6 +316,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
     </div>
   </footer>
   <div class="toast-stack" aria-live="polite"></div>
+$themePreviewListenerMarkup
 </body>
 </html>
 HTML;
