@@ -8,7 +8,7 @@ $builderSections = is_array($sections ?? null) ? $sections : [];
         <h1>Visual Theme Builder</h1>
         <p>Editing <strong><?= htmlspecialchars((string)($editingThemeSlug ?? 'aaf-default'), ENT_QUOTES, 'UTF-8') ?></strong>. Changes are saved to this theme only.</p>
     </div>
-    <a class="button secondary" href="/theme-preview?slug=<?= rawurlencode((string)($editingThemeSlug ?? 'aaf-default')) ?>" target="_blank" rel="noopener noreferrer">Open live storefront preview</a>
+    <a class="button secondary" href="<?= htmlspecialchars($themePreviewUrl, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">Open live storefront preview</a>
 </div>
 <?php if ((string)($_GET['saved'] ?? '') === '1'): ?><div class="panel-body"><p class="status active">Theme sections saved.</p></div><?php endif; ?>
 
