@@ -268,10 +268,21 @@ foreach (['seo', 'text', 'image', 'developer', 'calculator', 'marketing'] as $ca
         return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
     });
 }
-$router->get('/tools', static function () use ($basePath, $resolveThemeTemplate): Response {
+$router->get('/tools', static function () use ($basePath, $resolveThemeTemplate, $container): Response {
+    $pdo = null;
+    try {
+        $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+    } catch (\Throwable $exception) {
+        error_log('[AAF public tools homepage] ' . $exception->getMessage());
+    }
     ob_start();
     $title = 'Tools';
-    include $basePath . '/themes/aaf-default/templates/home.php';
+    $GLOBALS['AAF_PUBLIC_PDO'] = $pdo;
+    try {
+        include $resolveThemeTemplate('home.php');
+    } finally {
+        unset($GLOBALS['AAF_PUBLIC_PDO']);
+    }
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
 $router->get('/tools/{slug}', static function (Request $request) use ($basePath, $container, $security, $resolveThemeTemplate): Response {
