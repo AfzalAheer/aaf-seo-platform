@@ -116,6 +116,7 @@
         <label id="theme-logo-text-panel">Logo text<input name="logo_text" maxlength="80" value="<?= htmlspecialchars((string)($settings['logo_text'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"></label>
         <div class="theme-brand-preview" id="theme-logo-text-preview" aria-live="polite"><span>Text logo preview</span><strong><?= htmlspecialchars((string)($settings['logo_text'] ?? ''), ENT_QUOTES, 'UTF-8') ?></strong></div>
         <label id="theme-logo-html-panel">Safe HTML logo markup<textarea name="logo_html" rows="3" maxlength="500" placeholder="<strong>Brand</strong> <em>Studio</em>"><?= htmlspecialchars((string)($settings['logo_html'] ?? ''), ENT_QUOTES, 'UTF-8') ?></textarea><small>Only strong, em, b, i, span and br tags are retained; attributes and scripts are removed.</small></label>
+        <div class="theme-brand-preview" id="theme-logo-html-preview" hidden><span>Safe HTML logo preview</span><strong id="theme-logo-html-preview-content"></strong></div>
       </fieldset>
       <fieldset><legend>Layout & navigation</legend>
         <label>Sidebar position<select name="sidebar_position"><option value="left" <?= ($settings['sidebar_position'] ?? 'left') === 'left' ? 'selected' : '' ?>>Left</option><option value="right" <?= ($settings['sidebar_position'] ?? '') === 'right' ? 'selected' : '' ?>>Right</option></select></label>
@@ -265,14 +266,41 @@
     const textPreview = document.getElementById('theme-logo-text-preview');
     const textInput = document.querySelector('[name="logo_text"]');
     const htmlInput = document.querySelector('[name="logo_html"]');
+    const htmlPreview = document.getElementById('theme-logo-html-preview');
+    const htmlPreviewContent = document.getElementById('theme-logo-html-preview-content');
+    function updateSafeHtmlPreview() {
+        if (!htmlInput || !htmlPreviewContent) return;
+        const parsed = new DOMParser().parseFromString(htmlInput.value, 'text/html');
+        const allowed = new Set(['STRONG', 'EM', 'B', 'I', 'SPAN', 'BR']);
+        function copySafeNode(node, parent) {
+            if (node.nodeType === Node.TEXT_NODE) {
+                parent.appendChild(document.createTextNode(node.nodeValue || ''));
+                return;
+            }
+            if (node.nodeType !== Node.ELEMENT_NODE) return;
+            if (['SCRIPT', 'STYLE', 'IFRAME', 'SVG', 'OBJECT'].includes(node.tagName)) return;
+            if (allowed.has(node.tagName)) {
+                const clean = document.createElement(node.tagName.toLowerCase());
+                node.childNodes.forEach(function (child) { copySafeNode(child, clean); });
+                parent.appendChild(clean);
+                return;
+            }
+            node.childNodes.forEach(function (child) { copySafeNode(child, parent); });
+        }
+        const fragment = document.createDocumentFragment();
+        parsed.body.childNodes.forEach(function (node) { copySafeNode(node, fragment); });
+        htmlPreviewContent.replaceChildren(fragment);
+    }
     function updateMode() {
         if (!mode) return;
         if (textPanel) textPanel.hidden = mode.value !== 'text';
         if (htmlPanel) htmlPanel.hidden = mode.value !== 'html';
         if (textPreview) textPreview.hidden = mode.value !== 'text';
+        if (htmlPreview) htmlPreview.hidden = mode.value !== 'html';
         document.querySelectorAll('[id="theme-logo-image-panel"]').forEach(function (panel) {
             panel.hidden = mode.value !== 'image';
         });
+        updateSafeHtmlPreview();
     }
     if (mode) {
         mode.addEventListener('change', updateMode);
@@ -284,14 +312,7 @@
             if (output) output.textContent = textInput.value || 'Your logo text';
         });
     }
-    if (htmlInput && textPreview) {
-        htmlInput.addEventListener('input', function () {
-            if (mode && mode.value === 'html') {
-                const output = textPreview.querySelector('strong');
-                if (output) output.textContent = htmlInput.value.replace(/<[^>]*>/g, '').slice(0, 80) || 'Safe HTML logo';
-            }
-        });
-    }
+    if (htmlInput) htmlInput.addEventListener('input', updateSafeHtmlPreview);
     document.querySelectorAll('[data-image-preview]').forEach(function (input) {
         input.addEventListener('change', function () {
             const file = input.files && input.files[0];
