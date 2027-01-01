@@ -53,37 +53,141 @@ final class ThemeManager
      */
     public function validateZip(string $zipPath): array
     {
-        if (!is_file($zipPath) || filesize($zipPath) === false || filesize($zipPath) > 50 * 1024 * 1024) {
+        return $this->inspectThemeZip($zipPath)['manifest'];
+    }
+
+    /** Validate and install a theme archive through private staging and atomic publication. */
+    public function installZip(string $zipPath): array
+    {
+        $inspection = $this->inspectThemeZip($zipPath);
+        $manifest = $inspection['manifest'];
+        $slug = (string) $manifest['slug'];
+        $target = rtrim($this->themesDirectory, '/') . '/' . $slug;
+        if ($this->find($slug) !== null || file_exists($target) || is_link($target)) {
+            throw new RuntimeException('Theme already exists.');
+        }
+        $root = realpath($this->themesDirectory);
+        if ($root === false) throw new RuntimeException('Theme directory is unavailable.');
+        $stage = $root . '/.' . $slug . '.import-' . bin2hex(random_bytes(8));
+        if (!mkdir($stage, 0700, true)) throw new RuntimeException('Unable to create private theme import staging directory.');
+
+        $zip = new ZipArchive();
+        try {
+            if ($zip->open($zipPath) !== true) throw new RuntimeException('Theme ZIP could not be reopened.');
+            foreach ($inspection['entries'] as $entry) {
+                $destination = $stage . '/' . $entry['name'];
+                if ($entry['directory']) {
+                    if (!is_dir($destination) && !mkdir($destination, 0700, true) && !is_dir($destination)) {
+                        throw new RuntimeException('Unable to create a theme package directory.');
+                    }
+                    continue;
+                }
+                $parent = dirname($destination);
+                if (!is_dir($parent) && !mkdir($parent, 0700, true) && !is_dir($parent)) {
+                    throw new RuntimeException('Unable to create a theme package directory.');
+                }
+                $stream = $zip->getStream($entry['archive_name']);
+                if (!is_resource($stream)) throw new RuntimeException('A theme package file could not be read.');
+                $output = @fopen($destination, 'xb');
+                if (!is_resource($output)) {
+                    fclose($stream);
+                    throw new RuntimeException('A theme package destination could not be created.');
+                }
+                $written = stream_copy_to_stream($stream, $output, $entry['size'] + 1);
+                fclose($stream);
+                fclose($output);
+                if ($written === false || $written !== $entry['size']) {
+                    throw new RuntimeException('A theme package file was incomplete or exceeded its declared size.');
+                }
+                @chmod($destination, 0640);
+            }
+            $zip->close();
+            $stagedManifest = json_decode((string) file_get_contents($stage . '/theme.json'), true);
+            if (!is_array($stagedManifest) || ($stagedManifest['slug'] ?? null) !== $slug) {
+                throw new RuntimeException('Theme manifest changed during import.');
+            }
+            if (file_exists($target) || is_link($target) || !rename($stage, $target)) {
+                throw new RuntimeException('Unable to publish theme package; target may already exist.');
+            }
+            return ['slug' => $slug, 'name' => (string) ($manifest['name'] ?? $slug), 'path' => $target];
+        } catch (\Throwable $error) {
+            @$zip->close();
+            $this->removeTree($stage);
+            throw $error;
+        }
+    }
+
+    /** Inspect a theme ZIP without extracting it. */
+    private function inspectThemeZip(string $zipPath): array
+    {
+        $archiveSize = is_file($zipPath) ? filesize($zipPath) : false;
+        if ($archiveSize === false || $archiveSize < 1 || $archiveSize > 50 * 1024 * 1024) {
             throw new RuntimeException('Theme ZIP is missing or exceeds 50 MB.');
         }
-        if (!class_exists(ZipArchive::class)) {
-            throw new RuntimeException('ZIP support is unavailable.');
-        }
+        if (!class_exists(ZipArchive::class)) throw new RuntimeException('ZIP support is unavailable.');
         $zip = new ZipArchive();
-        if ($zip->open($zipPath) !== true) {
-            throw new RuntimeException('Invalid theme ZIP.');
-        }
-        $manifestName = null;
-        for ($i = 0; $i < $zip->numFiles; $i++) {
-            $name = str_replace('\\', '/', (string) $zip->getNameIndex($i));
-            if (str_starts_with($name, '/') || str_contains($name, '../') || str_contains($name, "\0")) {
-                $zip->close();
-                throw new RuntimeException('Theme ZIP contains unsafe paths.');
+        if ($zip->open($zipPath) !== true) throw new RuntimeException('Invalid theme ZIP.');
+        try {
+            if ($zip->numFiles < 1 || $zip->numFiles > 1000) {
+                throw new RuntimeException('Theme ZIP must contain between 1 and 1,000 entries.');
             }
-            if (preg_match('#(^|/)theme\.json$#', $name)) {
-                $manifestName ??= $name;
+            $entries = [];
+            $seen = [];
+            $totalSize = 0;
+            $manifestName = null;
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $stat = $zip->statIndex($i);
+                $rawName = $zip->getNameIndex($i);
+                if (!is_array($stat) || !is_string($rawName) || $rawName === '') {
+                    throw new RuntimeException('Theme ZIP contains an unreadable entry.');
+                }
+                $directory = str_ends_with($rawName, '/');
+                $name = str_replace('\\', '/', $rawName);
+                if (str_starts_with($name, '/') || str_contains($name, "\0") || preg_match('/^[A-Za-z]:/', $name)) {
+                    throw new RuntimeException('Theme ZIP contains an unsafe absolute path.');
+                }
+                $segments = explode('/', rtrim($name, '/'));
+                if ($segments === [] || in_array('', $segments, true) || in_array('.', $segments, true) || in_array('..', $segments, true)) {
+                    throw new RuntimeException('Theme ZIP contains an unsafe path segment.');
+                }
+                foreach ($segments as $segment) {
+                    if (preg_match('/[\x00-\x1F\x7F]/', $segment)) throw new RuntimeException('Theme ZIP contains invalid path characters.');
+                }
+                $normalized = implode('/', $segments);
+                if (isset($seen[$normalized])) throw new RuntimeException('Theme ZIP contains duplicate paths.');
+                $seen[$normalized] = true;
+
+                $opsys = 0;
+                $attributes = 0;
+                if ($zip->getExternalAttributesIndex($i, $opsys, $attributes) && $opsys === ZipArchive::OPSYS_UNIX) {
+                    if (((($attributes >> 16) & 0170000) === 0120000)) {
+                        throw new RuntimeException('Theme ZIP contains a symbolic link.');
+                    }
+                }
+                $size = (int) ($stat['size'] ?? 0);
+                $compressed = (int) ($stat['comp_size'] ?? 0);
+                if ($size < 0 || $size > 20 * 1024 * 1024) throw new RuntimeException('A theme ZIP file exceeds the 20 MB per-file limit.');
+                $totalSize += $size;
+                if ($totalSize > 100 * 1024 * 1024) throw new RuntimeException('Theme ZIP exceeds the 100 MB uncompressed limit.');
+                if (!$directory && $size > 1024 * 1024 && ($compressed < 1 || $size / max(1, $compressed) > 100)) {
+                    throw new RuntimeException('Theme ZIP contains a suspicious compression ratio.');
+                }
+                if (!$directory && $normalized === 'theme.json') {
+                    $manifestName = $rawName;
+                    if ($size > 64 * 1024) throw new RuntimeException('Theme manifest exceeds 64 KB.');
+                }
+                $entries[] = ['name' => $normalized, 'archive_name' => $rawName, 'directory' => $directory, 'size' => $size];
             }
-        }
-        if ($manifestName === null) {
+            if ($manifestName === null) throw new RuntimeException('A root-level theme.json manifest is required.');
+            $manifest = json_decode((string) $zip->getFromName($manifestName), true);
+            if (!is_array($manifest) || empty($manifest['slug'])
+                || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', (string) $manifest['slug'])) {
+                throw new RuntimeException('Theme manifest slug is invalid.');
+            }
+            return ['manifest' => $manifest, 'entries' => $entries];
+        } finally {
             $zip->close();
-            throw new RuntimeException('theme.json is required.');
         }
-        $manifest = json_decode((string) $zip->getFromName($manifestName), true);
-        $zip->close();
-        if (!is_array($manifest) || empty($manifest['slug']) || !preg_match('/^[a-z0-9-]+$/', (string) $manifest['slug'])) {
-            throw new RuntimeException('Theme manifest slug is invalid.');
-        }
-        return $manifest;
     }
 
     /** Create an independent, safely staged copy of an installed theme. */
