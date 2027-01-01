@@ -15,11 +15,16 @@ final class VisitorInsightsService
     /** @return array{active_visitors:int,events_last_24h:int,recent_events:array} */
     public function summary(): array
     {
-        $activeSince = gmdate('Y-m-d H:i:s', time() - 300);
+        $activeSince = gmdate('Y-m-d H:i:s', time() - 90);
         $daySince = gmdate('Y-m-d H:i:s', time() - 86400);
         $eventSince = gmdate('Y-m-d H:i:s', time() - (30 * 86400));
-        $active = $this->pdo->prepare('SELECT COUNT(DISTINCT visitor_hash) FROM analytics_events WHERE created_at >= ?');
-        $active->execute([$activeSince]);
+        try {
+            $active = $this->pdo->prepare('SELECT COUNT(*) FROM analytics_live_sessions WHERE last_seen >= ?');
+            $active->execute([$activeSince]);
+        } catch (\\Throwable) {
+            $active = $this->pdo->prepare('SELECT COUNT(DISTINCT visitor_hash) FROM analytics_events WHERE created_at >= ?');
+            $active->execute([gmdate('Y-m-d H:i:s', time() - 300)]);
+        }
         $daily = $this->pdo->prepare('SELECT COUNT(*) FROM analytics_events WHERE created_at >= ?');
         $daily->execute([$daySince]);
         $liveSince = gmdate('Y-m-d H:i:s', time() - 90);
