@@ -193,7 +193,7 @@ final class ThemeController extends AdminControllerBase
         if (!$this->verifyCsrf($this->security, $request->input('_csrf', ''))) return $this->forbidden();
         try {
             $manager = new ThemeManager($this->basePath() . '/themes', $this->basePath() . '/storage/theme-backups');
-            $manager->cloneTheme(
+            $cloned = $manager->cloneTheme(
                 trim((string) $request->input('source_slug', '')),
                 trim((string) $request->input('name', '')),
                 strtolower(trim((string) $request->input('slug', ''))),
@@ -206,7 +206,7 @@ final class ThemeController extends AdminControllerBase
                 ]
             );
             $this->audit('clone', 'theme');
-            return (new Response())->header('Location', '/admin/themes?cloned=1')->status(302)->body('');
+            return (new Response())->header('Location', '/admin/themes?edit=' . rawurlencode($cloned['slug']) . '#theme-edit')->status(302)->body('');
         } catch (\Throwable $e) {
             return (new Response())->status(422)->json(['error' => $e->getMessage()]);
         }
