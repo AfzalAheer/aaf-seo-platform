@@ -10,6 +10,15 @@ use App\Services\VisitorInsightsService;
 
 final class VisitorInsightsController extends AdminControllerBase
 {
+    public function live(Request $request): Response
+    {
+        $insights = (new VisitorInsightsService($this->pdo, (string) (getenv('APP_KEY') ?: '')))->summary();
+        return (new Response())->header('Cache-Control', 'no-store')->json([
+            'active_visitors' => (int) ($insights['active_visitors'] ?? 0),
+            'active_sessions' => $insights['active_sessions'] ?? [],
+        ]);
+    }
+
     public function index(Request $request): Response
     {
         $insights = (new VisitorInsightsService($this->pdo, (string) (getenv('APP_KEY') ?: '')))->summary();
