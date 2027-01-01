@@ -1926,7 +1926,7 @@ $themeEditSettings = $themeManager->sanitizeSettings([
     'show_home_search' => true,
     'show_sidebar_search' => true,
     'show_browse_more' => true,
-    'popular_tools' => array_merge(['meta-tag-generator', 'word-counter'], array_fill(0, 30, 'extra-tool')),
+    'popular_tools' => array_merge(['meta-tag-generator', 'word-counter'], array_map(static fn(int $i): string => 'extra-tool-' . $i, range(1, 30))),
     'footer_tools' => ['meta-tag-generator', 'word-counter', 'json-formatter', 'regex-tester', 'loan-calculator', 'extra-tool'],
     'about_us' => 'Independent buyer brand',
     'direction' => 'rtl',
