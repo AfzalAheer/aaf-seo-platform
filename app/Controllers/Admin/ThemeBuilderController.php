@@ -19,9 +19,25 @@ final class ThemeBuilderController extends AdminControllerBase
         return dirname(__DIR__, 3);
     }
 
+    private function themeSettingsPath(): string
+    {
+        $base = $this->basePath();
+        $activeFile = $base . '/storage/active-theme';
+        $slug = is_file($activeFile) ? trim((string) file_get_contents($activeFile)) : 'aaf-default';
+        if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) {
+            throw new RuntimeException('Active theme identifier is invalid.');
+        }
+        $root = realpath($base . '/themes');
+        $theme = realpath($base . '/themes/' . $slug);
+        if ($root === false || $theme === false || !str_starts_with($theme, rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
+            throw new RuntimeException('Active theme directory is not available.');
+        }
+        return $theme . '/theme-settings.json';
+    }
+
     public function index(Request $request): Response
     {
-        $settingsFile = $this->basePath() . '/storage/theme-settings.json';
+        $settingsFile = $this->themeSettingsPath();
         $settings = is_file($settingsFile) ? json_decode((string) file_get_contents($settingsFile), true) : [];
         $settings = is_array($settings) ? $settings : [];
         try {
@@ -57,7 +73,7 @@ final class ThemeBuilderController extends AdminControllerBase
 
         $basePath = $this->basePath();
         $storage = $basePath . '/storage';
-        $target = $storage . '/theme-settings.json';
+        $target = $this->themeSettingsPath();
         if (is_link($storage) || is_link($target)) {
             throw new RuntimeException('Theme settings storage path is not safe.');
         }
