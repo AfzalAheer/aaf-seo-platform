@@ -1,5 +1,6 @@
 <style>
 .theme-tool-picker{display:grid;gap:9px;padding:13px;border:1px solid var(--border,#dbe5e1);border-radius:15px;background:var(--surface-alt,#f8faf9)}.theme-tool-picker-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}.theme-tool-picker-heading span{font-size:11px;color:var(--muted,#64748b)}.theme-tool-picker-search{width:100%;min-height:40px;padding:8px 11px;border:1px solid var(--border,#dbe5e1);border-radius:11px;background:var(--surface,#fff);color:var(--text,#173b35)}.theme-tool-picker-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;max-height:190px;overflow:auto;padding:3px}.theme-tool-option{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 9px;border:1px solid transparent;border-radius:10px;background:var(--surface,#fff);font-size:12px}.theme-tool-option:hover{border-color:var(--border,#dbe5e1)}.theme-tool-option input{flex:0 0 auto}.theme-tool-option span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.theme-tool-option small{margin-left:auto;color:#b45309;font-size:10px}.theme-tool-option[hidden]{display:none}@media(max-width:620px){.theme-tool-picker-options{grid-template-columns:1fr}}
+.theme-preview-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.theme-preview-controls select{min-height:38px;padding:0 10px;border:1px solid var(--border,#dbe5e1);border-radius:11px;background:var(--surface,#fff);color:var(--text,#173b35)}.theme-live-preview-frame-wrap{display:flex;justify-content:center;overflow:auto;padding:12px;background:var(--surface-alt,#f4f8f6);border-radius:0 0 16px 16px}.theme-live-preview-frame-wrap iframe{display:block;width:100%;height:720px;max-width:100%;border:1px solid var(--border,#dbe5e1);border-radius:14px;background:#fff;box-shadow:0 14px 34px rgba(15,23,42,.12);transition:width .2s ease}@media(max-width:700px){.theme-preview-controls{width:100%}.theme-preview-controls>*{flex:1}.theme-live-preview-frame-wrap{justify-content:flex-start}}
 .theme-card-author{display:grid;gap:4px;margin-top:9px;padding:10px 12px;border:1px solid var(--border,#dbe5e1);border-radius:12px;background:var(--surface-alt,#f8faf9);font-size:11px;color:var(--muted,#64748b);overflow-wrap:anywhere}.theme-card-author strong{color:var(--text,#173b35)}
 .theme-brand-preview{display:flex;align-items:center;gap:12px;min-height:58px;padding:10px 12px;border:1px dashed var(--border,#dbe5e1);border-radius:14px;background:var(--surface-alt,#f8faf9)}.theme-brand-preview span{font-size:11px;color:var(--muted,#64748b);font-weight:700}.theme-brand-preview img{max-width:190px;max-height:46px;object-fit:contain}.theme-brand-preview img#theme-favicon-preview{width:32px;height:32px}
 <style>
@@ -103,7 +104,7 @@
 
   <section class="panel theme-edit-panel" id="theme-edit">
     <header class="panel-header"><div><h2>Edit theme settings</h2><p>Branding, layout, tools, footer and design settings for <?= htmlspecialchars($editingThemeSlug, ENT_QUOTES, 'UTF-8') ?>. Saving does not activate this theme.</p></div><span class="theme-chip">Per-theme settings</span></header>
-    <form method="post" action="/admin/themes/customize" enctype="multipart/form-data" class="panel-body theme-settings-form">
+    <form id="theme-customize-form" method="post" action="/admin/themes/customize" enctype="multipart/form-data" class="panel-body theme-settings-form">
       <input type="hidden" name="_csrf" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
       <input type="hidden" name="theme_slug" value="<?= htmlspecialchars($editingThemeSlug, ENT_QUOTES, 'UTF-8') ?>">
       <fieldset><legend>Branding</legend>
@@ -175,6 +176,21 @@
       <fieldset><legend>Custom CSS</legend><label>Stylesheet rules<textarea name="custom_css" rows="8" maxlength="20000" spellcheck="false"><?= htmlspecialchars((string)($settings['custom_css'] ?? ''), ENT_QUOTES, 'UTF-8') ?></textarea></label><small>Unsafe imports, scripts, remote URLs and style tags are rejected.</small></fieldset>
       <button class="button" type="submit">Save appearance settings</button>
     </form>
+  </section>
+
+  <section class="panel theme-live-preview-panel">
+    <header class="panel-header">
+      <div><h2>Live storefront preview</h2><p>Actual theme template. Unsaved visual settings update inside this isolated preview.</p></div>
+      <div class="theme-preview-controls">
+        <label for="theme-preview-device" class="sr-only">Preview viewport</label>
+        <select id="theme-preview-device"><option value="desktop">Desktop</option><option value="tablet">Tablet</option><option value="mobile">Mobile</option></select>
+        <button type="button" class="button secondary" id="theme-preview-reload">Refresh</button>
+        <a class="button secondary" href="<?= htmlspecialchars($themePreviewUrl, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">Open in new tab</a>
+      </div>
+    </header>
+    <div class="theme-live-preview-frame-wrap">
+      <iframe id="theme-live-preview-frame" src="<?= htmlspecialchars($themePreviewUrl, ENT_QUOTES, 'UTF-8') ?>" title="Actual storefront theme preview" loading="lazy" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+    </div>
   </section>
 
   <section class="theme-studio-metrics" aria-label="Theme library summary">
