@@ -26,6 +26,7 @@ if (empty($_SESSION['aaf_installation_id'])) {
 }
 $installationId = (string) $_SESSION['aaf_installation_id'];
 $hostHeader = (string) ($_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? '');
+$appUrlDefault = \\App\\Services\\InstallerEnvironment::detectApplicationUrl($_SERVER);
 $installDomain = strtolower((string) (parse_url('https://' . $hostHeader, PHP_URL_HOST) ?: ''));
 $licenseApiUrl = (string) (getenv('AAF_LICENSE_API_URL') ?: '');
 $licensePublicKey = (string) (getenv('AAF_LICENSE_PUBLIC_KEY') ?: '');
@@ -70,10 +71,17 @@ $requiredWritablePaths = [
     $basePath . '/themes',
 ];
 $permissionsPass = true;
+$writeCheckByPath = [];
 foreach ($requiredWritablePaths as $requiredPath) {
     if (!is_dir($requiredPath) || !is_writable($requiredPath)) {
         $permissionsPass = false;
-        break;
+        $writeCheckByPath[$requiredPath] = false;
+        continue;
+    }
+    $writeCheck = \\App\\Services\\InstallerEnvironment::probeWritableDirectory($requiredPath);
+    $writeCheckByPath[$requiredPath] = $writeCheck['success'];
+    if (!$writeCheck['success']) {
+        $permissionsPass = false;
     }
 }
 $requirementsPass = version_compare(PHP_VERSION, '8.2.0', '>=')
@@ -254,11 +262,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Keep public routes gated while the newly written environment
                 // is being boot-verified. Existing installs without this marker
                 // continue to use their current .env-based activation behavior.
-                if (file_put_contents($basePath . '/.installation_status', 'installing' . PHP_EOL, LOCK_EX) === false) {
-                    throw new RuntimeException('Unable to write the installation verification status file.');
+                $rootWriteCheck = \\App\\Services\\InstallerEnvironment::probeWritableDirectory($basePath);
+                if (!$rootWriteCheck['success']) {
+                    throw new RuntimeException('The application root is not writable by PHP (' . $basePath . '): ' . $rootWriteCheck['message'] . ' Check hosting file ownership/permissions; both .env and the installation marker must be written here.');
                 }
-                if (file_put_contents($basePath . '/.env', implode(PHP_EOL, $env) . PHP_EOL, LOCK_EX) === false) {
-                    throw new RuntimeException('Unable to write the application environment file.');
+                $statusWrite = \\App\\Services\\InstallerEnvironment::writeFile($basePath . '/.installation_status', 'installing' . PHP_EOL);
+                if (!$statusWrite['success']) {
+                    throw new RuntimeException('Unable to write ' . $basePath . '/.installation_status: ' . $statusWrite['message']);
+                }
+                $envWrite = \\App\\Services\\InstallerEnvironment::writeFile($basePath . '/.env', implode(PHP_EOL, $env) . PHP_EOL);
+                if (!$envWrite['success']) {
+                    throw new RuntimeException('Unable to write ' . $basePath . '/.env: ' . $envWrite['message']);
                 }
                 $installationLogs[] = 'Administrator account initialized.';
                 $installationLogs[] = 'Application environment configuration saved.';
@@ -274,8 +288,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!$bootVerification['success']) {
                     throw new RuntimeException($bootVerification['message']);
                 }
-                if (file_put_contents($basePath . '/.installation_status', 'complete' . PHP_EOL, LOCK_EX) === false) {
-                    throw new RuntimeException('Both application routes booted, but the installation completion marker could not be saved. Installation is not marked complete.');
+                $completeWrite = \\App\\Services\\InstallerEnvironment::writeFile($basePath . '/.installation_status', 'complete' . PHP_EOL);
+                if (!$completeWrite['success']) {
+                    throw new RuntimeException('Both application routes booted, but ' . $basePath . '/.installation_status could not be updated: ' . $completeWrite['message'] . ' Installation is not marked complete.');
                 }
 
                 $installationLogs[] = 'Public homepage boot verified (HTTP 200).';
@@ -362,10 +377,10 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 <?php endforeach; ?></tbody></table></fieldset>
 <fieldset><legend>Directory &amp; Permissions</legend>
 <table class="status-table"><thead><tr><th>#</th><th>File / Folder Name</th><th>Status</th></tr></thead><tbody>
-<?php $paths = ['Application configuration (.env)' => $basePath, 'Storage directory (/storage/)' => $basePath.'/storage', 'Cache directory (/storage/cache/)' => $basePath.'/storage/cache', 'Logs directory (/storage/logs/)' => $basePath.'/storage/logs', 'Sessions directory (/storage/sessions/)' => $basePath.'/storage/sessions', 'Add-ons directory (/addons/)' => $basePath.'/addons', 'Themes directory (/themes/)' => $basePath.'/themes']; $n = 1; $permissionOk = true; foreach ($paths as $label => $path): $writable = is_dir($path) && is_writable($path); if ($label === 'Application configuration (.env)') { $writable = is_file($basePath.'/.env') ? is_writable($basePath.'/.env') : (is_dir($path) && is_writable($path)); } if (!$writable) $permissionOk = false; ?>
+<?php $paths = ['Application configuration (.env)' => $basePath, 'Storage directory (/storage/)' => $basePath.'/storage', 'Cache directory (/storage/cache/)' => $basePath.'/storage/cache', 'Logs directory (/storage/logs/)' => $basePath.'/storage/logs', 'Sessions directory (/storage/sessions/)' => $basePath.'/storage/sessions', 'Add-ons directory (/addons/)' => $basePath.'/addons', 'Themes directory (/themes/)' => $basePath.'/themes']; $n = 1; $permissionOk = true; foreach ($paths as $label => $path): $writable = ($writeCheckByPath[$path] ?? false) === true; if ($label === 'Application configuration (.env)' && is_file($basePath.'/.env')) { $writable = is_writable($basePath.'/.env') && $writable; } if (!$writable) $permissionOk = false; ?>
 <tr><td><?= $n++ ?></td><td><?= $escape($label) ?></td><td><?= $writable ? '<span class="status-ok">Writeable</span>' : '<span class="status-bad">Not writeable / Missing</span>' ?></td></tr>
 <?php endforeach; ?></tbody></table></fieldset>
-<?php $requirementsPass = version_compare(PHP_VERSION, '8.2.0', '>=') && $pdoMysql && $missingExtensions === [] && !in_array(false, $checks, true) && $permissionOk; ?>
+<?php if ($writeCheckFailures !== []): ?><p class="error">PHP could not write to: <?= $escape(implode('; ', $writeCheckFailures)) ?></p><?php endif; ?>
 <?php if ($localDevelopmentMode): ?><p class="ok">Local development mode is active (loopback only). Public installations still require production license verification.</p><?php endif; ?>
 <button <?= $requirementsPass ? '' : 'disabled' ?>>Continue</button></form>
 <?php elseif ($step === 2): ?>
@@ -376,7 +391,7 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 <label>Database Name <input name="db_database" required></label>
 <label>Database Username <input name="db_username" required></label>
 <label>Database Password <input name="db_password" type="password"></label>
-<label>Website URL <input name="app_url" type="url" value="<?= $escape('http://' . ($hostHeader ?: 'localhost')) ?>" required></label>
+<label>Website URL <input name="app_url" type="url" value="<?= $escape($appUrlDefault) ?>" required></label>
 </fieldset>
 <?php if ($localDevelopmentMode): ?>
 <fieldset><legend>Local Development Mode</legend>
