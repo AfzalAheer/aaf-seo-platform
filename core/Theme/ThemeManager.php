@@ -247,7 +247,7 @@ final class ThemeManager
         };
         $css = (string) ($settings['custom_css'] ?? '');
         if (strlen($css) > 20000
-            || preg_match('/<\\/?style|@import|expression\\s*\\(|javascript\\s*:|behavior\\s*:|url\\s*\\(/i', $css)) {
+            || preg_match('/<\/?style|@import|expression\s*\(|javascript\s*:|behavior\s*:|url\s*\(/i', $css)) {
             $css = '';
         }
         return [
