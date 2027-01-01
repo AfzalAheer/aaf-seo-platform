@@ -128,8 +128,16 @@ final class ThemeController extends AdminControllerBase
             'mode' => (string) $request->input('mode', 'light'),
             'custom_css' => (string) $request->input('custom_css', ''),
         ]);
+        if (is_link($settingsFile)) throw new \RuntimeException('Theme settings file cannot be a symbolic link.');
         $manager = new ThemeManager($this->basePath() . '/themes', $this->basePath() . '/storage/theme-backups');
-        file_put_contents($settingsFile, json_encode($manager->sanitizeSettings($settings), JSON_PRETTY_PRINT));
+        $json = json_encode($manager->sanitizeSettings($settings), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $temporary = $settingsFile . '.' . bin2hex(random_bytes(8)) . '.tmp';
+        if (@file_put_contents($temporary, $json . "\n", LOCK_EX) === false
+            || !@chmod($temporary, 0600)
+            || !@rename($temporary, $settingsFile)) {
+            if (is_file($temporary) && !is_link($temporary)) @unlink($temporary);
+            return (new Response())->status(503)->json(['error' => 'Unable to save theme appearance settings.']);
+        }
         $this->audit('customize', 'theme');
         return (new Response())->header('Location', '/admin/themes')->status(302)->body('');
     }
