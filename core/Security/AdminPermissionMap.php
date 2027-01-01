@@ -74,6 +74,7 @@ final class AdminPermissionMap
         'POST /admin/themes/builder/save' => 'themes.builder.manage',
         'POST /admin/themes/builder/preset' => 'themes.builder.manage',
         'POST /admin/themes/activate' => 'themes.manage',
+        'POST /admin/themes/clone' => 'themes.manage',
         'POST /admin/themes/customize' => 'themes.manage',
         'POST /admin/themes/upload' => 'themes.manage',
         'GET /admin/addons' => 'addons.view',
