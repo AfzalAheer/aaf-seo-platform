@@ -76,6 +76,11 @@ function aaf_default_layout(string $title, string $content, string $description 
     $themeAboutText = trim($themeSettings['about_us']);
     $themeAboutMarkup = $themeAboutText !== '' ? '<p>' . nl2br(htmlspecialchars($themeAboutText, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')) . '</p>' : '<p>Fast, private, accessible online utilities for modern teams.</p>';
     $themeHtmlAttributes = 'lang="en" dir="' . $themeSettings['direction'] . '" data-theme="' . $themeSettings['mode'] . '"';
+    $themeFooterToolsMarkup = '';
+    foreach ($themeSettings['footer_tools'] as $footerTool) {
+        $footerLabel = htmlspecialchars(ucwords(str_replace('-', ' ', $footerTool)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $themeFooterToolsMarkup .= '<p><a href="' . $baseUrl . '/tools/' . rawurlencode($footerTool) . '">' . $footerLabel . '</a></p>';
+    }
     $copyright = trim((string) ($meta['copyright'] ?? ''));
     $copyrightText = htmlspecialchars($copyright !== '' ? $copyright : '© ' . $year . ' ' . $siteName . '. Built for accessible productivity.', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $contactEmail = trim((string) ($meta['email'] ?? ''));
@@ -253,6 +258,7 @@ function aaf_default_layout(string $title, string $content, string $description 
           <p><a href="$baseUrl/search">Site search</a></p>
           <p><a href="$baseUrl/category/seo">SEO tools</a></p>
           <p><a href="$baseUrl/blog">Journal</a></p>
+          $themeFooterToolsMarkup
         </nav>
         <nav aria-label="Company navigation">
           <strong>Company</strong>
