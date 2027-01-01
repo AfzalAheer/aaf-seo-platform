@@ -2067,6 +2067,19 @@ $check(
         && str_contains($themePreviewRouteSource, '/api/locales')
 );
 
+$themeStudioPreviewViewSource = (string) file_get_contents($root . '/resources/views/admin/themes.php');
+$themeControllerPreviewSource = (string) file_get_contents($root . '/app/Controllers/Admin/ThemeController.php');
+$check(
+    'Theme Studio embeds an isolated real storefront preview and streams safe unsaved settings',
+    str_contains($themeStudioPreviewViewSource, 'id="theme-live-preview-frame"')
+        && str_contains($themeStudioPreviewViewSource, 'sandbox="allow-scripts"')
+        && !str_contains($themeStudioPreviewViewSource, 'sandbox="allow-scripts allow-same-origin"')
+        && str_contains($themeStudioPreviewViewSource, 'AAF_THEME_PREVIEW_DRAFT')
+        && str_contains($defaultLayoutSourceForControls, 'AAF_THEME_PREVIEW_DRAFT')
+        && str_contains($proGridLayoutSourceForControls, 'AAF_THEME_PREVIEW_DRAFT')
+        && str_contains($themeControllerPreviewSource, '$themePreviewUrl')
+);
+
 
 
 
