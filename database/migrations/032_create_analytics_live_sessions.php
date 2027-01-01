@@ -11,7 +11,7 @@ return ['up' => static function (PDO $pdo): void {
         device_type VARCHAR(16) NOT NULL,
         browser_name VARCHAR(80) NOT NULL DEFAULT 'Unknown',
         platform_name VARCHAR(80) NOT NULL DEFAULT 'Unknown',
-        ip_encrypted TEXT NULL,
-        INDEX idx_live_sessions_seen (last_seen)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        ip_encrypted TEXT NULL
+    )");
+    $pdo->exec('CREATE INDEX idx_live_sessions_seen ON analytics_live_sessions (last_seen)');
 }];
