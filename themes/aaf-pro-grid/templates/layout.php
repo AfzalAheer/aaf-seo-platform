@@ -80,7 +80,8 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
     $themeLogoText = htmlspecialchars(($themeSettings['logo_text'] ?: $siteName), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $themeLogoMarkup = ($themeSettings['logo_mode'] === 'image' && $themeSettings['logo']) ? '<img src="' . htmlspecialchars($themeSettings['logo'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" alt="' . $themeLogoText . '" style="max-height:42px;max-width:190px">' : $themeLogoText;
     $themeAboutText = trim($themeSettings['about_us']);
-    $themeAboutMarkup = $themeAboutText !== '' ? '<p>' . nl2br(htmlspecialchars($themeAboutText, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')) . '</p>' : ' $themeAboutMarkup';
+    $themeAboutMarkup = $themeAboutText !== '' ? '<p>' . nl2br(htmlspecialchars($themeAboutText, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')) . '</p>' : '<p>Fast, private, accessible online utilities for modern teams.</p>';
+    $copyrightText = htmlspecialchars(trim((string) ($themeSettings['copyright'] ?? '')) ?: '© ' . $year . ' ' . $siteName . '. Built for accessible productivity.', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $themeHtmlAttributes = 'lang="en" dir="' . $themeSettings['direction'] . '" data-theme="' . $themeSettings['mode'] . '"';
     $themeFooterToolsMarkup = '';
     foreach ($themeSettings['footer_tools'] as $footerTool) {
@@ -113,10 +114,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
   <div class="drawer-overlay" aria-hidden="true"></div>
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="/" aria-label="SeoXTools home">
-        <span class="brand-mark" aria-hidden="true">A</span>
-        <span>SeoXTools</span>
-      </a>
+      <a class="brand" href="/" aria-label="$siteNameText home">$themeLogoMarkup</a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation">☰</button>
       <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
         <a href="/tools">Tools</a>
@@ -153,8 +151,8 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
     <div class="container">
       <div class="footer-grid">
         <section>
-          <strong>SeoXTools</strong>
-          <p>Fast, private, accessible online utilities for modern teams.</p>
+          <strong>$siteNameText</strong>
+          $themeAboutMarkup
         </section>
         <nav aria-label="Product navigation">
           <strong>Product</strong>
@@ -170,7 +168,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
           <p><a href="/contact">Contact</a></p>
         </nav>
       </div>
-      <div class="footer-bottom">&copy; $year SeoXTools. Built for accessible productivity.</div>
+      <div class="footer-bottom">$copyrightText</div>
     </div>
   </footer>
   <div class="toast-stack" aria-live="polite"></div>
