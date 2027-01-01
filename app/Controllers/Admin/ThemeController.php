@@ -85,14 +85,35 @@ final class ThemeController extends AdminControllerBase
         $active = is_file($activeFile) ? trim((string) file_get_contents($activeFile)) : 'aaf-default';
         $settingsFile = $this->themeSettingsPath($active);
         $existing = is_file($settingsFile) ? json_decode((string) file_get_contents($settingsFile), true) : [];
-        $settings = array_merge(is_array($existing) ? $existing : [], [
+        $existing = is_array($existing) ? $existing : [];
+        $uploadImage = function (string $field) use ($active): ?string {
+            $file = $_FILES[$field] ?? null;
+            if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) return null;
+            if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK || !is_uploaded_file((string) ($file['tmp_name'] ?? ''))
+                || (int) ($file['size'] ?? 0) < 1 || (int) $file['size'] > 2 * 1024 * 1024) {
+                throw new \\RuntimeException('Theme image must be a valid upload under 2 MB.');
+            }
+            $tmp = (string) $file['tmp_name'];
+            $info = @getimagesize($tmp);
+            $mime = (new \\finfo(FILEINFO_MIME_TYPE))->file($tmp);
+            $types = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp', 'image/gif' => 'gif'];
+            if (!is_array($info) || !isset($types[$mime])) throw new \\RuntimeException('Only PNG, JPEG, WEBP or GIF images are accepted.');
+            $directory = $this->basePath() . '/themes/' . $active . '/assets/uploads';
+            if (!is_dir($directory) && !mkdir($directory, 0750, true) && !is_dir($directory)) throw new \\RuntimeException('Unable to create theme upload directory.');
+            $filename = $field . '-' . bin2hex(random_bytes(12)) . '.' . $types[$mime];
+            if (!move_uploaded_file($tmp, $directory . '/' . $filename)) throw new \\RuntimeException('Unable to store theme image.');
+            return '/themes/' . $active . '/assets/uploads/' . $filename;
+        };
+        $uploadedLogo = $uploadImage('logo_file');
+        $uploadedFavicon = $uploadImage('favicon_file');
+        $settings = array_merge($existing, [
             'brand_color' => (string) $request->input('brand_color', '#10b981'),
             'secondary_color' => (string) $request->input('secondary_color', '#059669'),
             'widget_title_color' => (string) $request->input('widget_title_color', '#064e3b'),
             'footer_color_start' => (string) $request->input('footer_color_start', '#0f172a'),
             'footer_color_end' => (string) $request->input('footer_color_end', '#064e3b'),
-            'logo' => (string) $request->input('logo', ''),
-            'favicon' => (string) $request->input('favicon', ''),
+            'logo' => $uploadedLogo ?? (string) $request->input('logo', ($existing['logo'] ?? '')),
+            'favicon' => $uploadedFavicon ?? (string) $request->input('favicon', ($existing['favicon'] ?? '')),
             'logo_mode' => (string) $request->input('logo_mode', 'image'),
             'logo_text' => (string) $request->input('logo_text', ''),
             'sidebar_position' => (string) $request->input('sidebar_position', 'left'),
