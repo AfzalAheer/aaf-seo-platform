@@ -82,6 +82,11 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
     $themeAboutText = trim($themeSettings['about_us']);
     $themeAboutMarkup = $themeAboutText !== '' ? '<p>' . nl2br(htmlspecialchars($themeAboutText, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')) . '</p>' : ' $themeAboutMarkup';
     $themeHtmlAttributes = 'lang="en" dir="' . $themeSettings['direction'] . '" data-theme="' . $themeSettings['mode'] . '"';
+    $themeFooterToolsMarkup = '';
+    foreach ($themeSettings['footer_tools'] as $footerTool) {
+        $footerLabel = htmlspecialchars(ucwords(str_replace('-', ' ', $footerTool)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $themeFooterToolsMarkup .= '<p><a href="' . rtrim($appUrl, '/') . '/tools/' . rawurlencode($footerTool) . '">' . $footerLabel . '</a></p>';
+    }
     $year = date('Y');
     $schemaJson = $schema === [] ? '' : '<script type="application/ld+json">' . json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';
 
@@ -156,6 +161,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
           <p><a href="/tools">All tools</a></p>
           <p><a href="/category/seo">SEO tools</a></p>
           <p><a href="/blog">Journal</a></p>
+          $themeFooterToolsMarkup
         </nav>
         <nav aria-label="Company navigation">
           <strong>Company</strong>
