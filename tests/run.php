@@ -1111,7 +1111,7 @@ $localCanonicalBypass = App\Services\SiteUrlPolicy::redirectLocation(
 $check('Canonical URL policy bypasses redirects throughout local development, including LAN access', $localCanonicalBypass === null);
 $invalidHostRedirect = App\Services\SiteUrlPolicy::redirectLocation(
     ['force_https' => '1', 'force_www' => '0'],
-    ['HTTP_HOST' => "seoxtools.com\\r\\nLocation: https://evil.example", 'HTTPS' => 'off', 'REMOTE_ADDR' => '203.0.113.12', 'REQUEST_URI' => '/'],
+    ['HTTP_HOST' => "seoxtools.com\\r\nLocation: https://evil.example", 'HTTPS' => 'off', 'REMOTE_ADDR' => '203.0.113.12', 'REQUEST_URI' => '/'],
     'https://seoxtools.com',
     'production'
 );
@@ -1707,7 +1707,7 @@ if ($addonCapabilities) {
 
     $publisherSource = $verificationRoot . '/publisher-source';
     mkdir($publisherSource, 0700, true);
-    file_put_contents($publisherSource . '/Addon.php', "<?php // publisher package fixture\\n");
+    file_put_contents($publisherSource . '/Addon.php', "<?php // publisher package fixture\n");
     file_put_contents($publisherSource . '/addon.json', json_encode([
         'slug' => 'publisher-fixture',
         'name' => 'Publisher Fixture',
@@ -1802,7 +1802,7 @@ if ($addonCapabilities) {
     $ambiguousArchive = new ZipArchive();
     $ambiguousArchive->open($ambiguousZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
     $ambiguousArchive->addFromString('verify-addon/addon.json', json_encode($addonManifest, JSON_THROW_ON_ERROR));
-    $ambiguousArchive->addFromString('verify-addon//Addon.php', "<?php\\n");
+    $ambiguousArchive->addFromString('verify-addon//Addon.php', "<?php\n");
     $ambiguousArchive->close();
     $ambiguousPathRejected = false;
     try {
@@ -2367,7 +2367,7 @@ $legacyRichEditorMarkers = [
     'aaf-editor-toolbar', 'aaf-editor-select', 'data-editor-command', 'data-editor-block',
     'contenteditable', 'document.execCommand', 'editor-pill', 'editor-button', 'editor-toolbar', 'editor-btn'
 ];
-$legacyRichEditorSource = $richTextEditorPartialSource . "\\n" . $richTextEditorJsSource . "\\n" . $richTextEditorCssSource;
+$legacyRichEditorSource = $richTextEditorPartialSource . "\n" . $richTextEditorJsSource . "\n" . $richTextEditorCssSource;
 $check('Legacy custom rich-editor toolbar, pill controls and contenteditable UI are fully removed',
     array_reduce($legacyRichEditorMarkers, static fn(bool $clean, string $marker): bool => $clean && !str_contains($legacyRichEditorSource, $marker), true));
 $ciServerRouterSource = (string) file_get_contents($root . '/tests/php-server-router.php');
@@ -3841,10 +3841,10 @@ $workspace = new App\Services\AdminFileWorkspace($workspaceTestPath);
 $workspaceValid = true;
 try {
     $workspace->save('operations-notes.md', "Private AAF workspace note\n");
-    $workspaceValid = $workspace->read('operations-notes.md') === "Private AAF workspace note\\n"
+    $workspaceValid = $workspace->read('operations-notes.md') === "Private AAF workspace note\n"
         && count($workspace->listing()) === 1;
     $workspace->save('operations-notes.md', "Updated note\n");
-    $workspaceValid = $workspaceValid && $workspace->read('operations-notes.md') === "Updated note\\n";
+    $workspaceValid = $workspaceValid && $workspace->read('operations-notes.md') === "Updated note\n";
 } catch (Throwable) {
     $workspaceValid = false;
 }
