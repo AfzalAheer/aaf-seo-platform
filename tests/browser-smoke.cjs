@@ -435,6 +435,7 @@ const { chromium } = require('playwright');
         await activateTheme('aaf-default');
         await page.setViewportSize({ width: 1280, height: 900 });
       }
+      await page.goto(baseURL + '/admin', { waitUntil: 'networkidle' });
 
       record(await page.locator('#live-stats .dashboard-kpi').count() === 5,
         'Admin dashboard must render five permission-gated KPI cards for the Super Admin.');
