@@ -1949,6 +1949,19 @@ $check(
 $unsafeThemeCss = $themeManager->sanitizeSettings(['custom_css' => 'body{background:url(https://attacker.test/x)}']);
 $check('Theme custom CSS rejects remote URL loads', $unsafeThemeCss['custom_css'] === '');
 
+$themeControllerForEdit = (string) file_get_contents($root . '/app/Controllers/Admin/ThemeController.php');
+$themeStudioViewForEdit = (string) file_get_contents($root . '/resources/views/admin/themes.php');
+$check(
+    'Theme Studio edits installed themes independently without activating them',
+    str_contains($themeControllerForEdit, "$targetSlug = trim((string) $request->input('theme_slug', $active))")
+        && str_contains($themeControllerForEdit, '$manager->find($targetSlug)')
+        && str_contains($themeControllerForEdit, '$this->themeSettingsPath($targetSlug)')
+        && str_contains($themeStudioViewForEdit, 'name="theme_slug"')
+        && str_contains($themeStudioViewForEdit, '/admin/themes?edit=')
+        && str_contains($themeControllerForEdit, "'#theme-edit'")
+);
+
+
 $defaultThemeLayoutSource = (string) file_get_contents($root . '/themes/aaf-default/templates/layout.php');
 $proGridThemeLayoutSource = (string) file_get_contents($root . '/themes/aaf-pro-grid/templates/layout.php');
 $check(
