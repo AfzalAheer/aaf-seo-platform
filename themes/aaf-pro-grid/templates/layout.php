@@ -70,12 +70,24 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
         $maintenanceNoticeMarkup = '<style nonce="' . $maintenanceNonce . '">.aaf-maintenance-admin-notice{display:flex;align-items:center;justify-content:center;gap:.55rem;padding:.7rem 1rem;background:#fff7d6;color:#633f08;border-bottom:1px solid #f0d58a;font:600 13px/1.5 system-ui,sans-serif;text-align:center}.aaf-maintenance-admin-notice a{color:inherit;font-weight:800;text-decoration:underline;text-underline-offset:2px}@media(max-width:520px){.aaf-maintenance-admin-notice{align-items:flex-start;flex-direction:column;gap:.2rem}}</style>'
             . '<div class="aaf-maintenance-admin-notice" role="status" aria-live="polite"><span>⚠️ Maintenance Mode is active — Visitors see the maintenance page, while you are viewing the live site as Admin.</span><a href="' . $maintenanceHref . '">Manage Maintenance</a></div>';
     }
+    $themeSettingsPath = $themeProjectRoot . '/themes/' . $themeSlug . '/theme-settings.json';
+    $themeSettings = is_file($themeSettingsPath) ? json_decode((string) file_get_contents($themeSettingsPath), true) : [];
+    $themeSettings = is_array($themeSettings) ? (new \\AAF\\Theme\\ThemeManager($themeProjectRoot . '/themes', $themeProjectRoot . '/storage/theme-backups'))->sanitizeSettings($themeSettings) : (new \\AAF\\Theme\\ThemeManager($themeProjectRoot . '/themes', $themeProjectRoot . '/storage/theme-backups'))->sanitizeSettings([]);
+    $themeNonce = htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $themeStyleMarkup = '<style nonce="' . $themeNonce . '">:root{--brand:' . $themeSettings['brand_color'] . ';--brand-strong:' . $themeSettings['secondary_color'] . ';--widget-title:' . $themeSettings['widget_title_color'] . '} .site-footer{background:linear-gradient(120deg,' . $themeSettings['footer_color_start'] . ',' . $themeSettings['footer_color_end'] . ')}</style>';
+    if ($themeSettings['custom_css'] !== '') $themeStyleMarkup .= '<style nonce="' . $themeNonce . '">' . $themeSettings['custom_css'] . '</style>';
+    $themeFaviconMarkup = $themeSettings['favicon'] ? '<link rel="icon" href="' . htmlspecialchars($themeSettings['favicon'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">' : '';
+    $themeLogoText = htmlspecialchars(($themeSettings['logo_text'] ?: $siteName), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $themeLogoMarkup = ($themeSettings['logo_mode'] === 'image' && $themeSettings['logo']) ? '<img src="' . htmlspecialchars($themeSettings['logo'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" alt="' . $themeLogoText . '" style="max-height:42px;max-width:190px">' : $themeLogoText;
+    $themeAboutText = trim($themeSettings['about_us']);
+    $themeAboutMarkup = $themeAboutText !== '' ? '<p>' . nl2br(htmlspecialchars($themeAboutText, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')) . '</p>' : ' $themeAboutMarkup';
+    $themeHtmlAttributes = 'lang="en" dir="' . $themeSettings['direction'] . '" data-theme="' . $themeSettings['mode'] . '"';
     $year = date('Y');
     $schemaJson = $schema === [] ? '' : '<script type="application/ld+json">' . json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';
 
     return <<<HTML
 <!doctype html>
-<html lang="en" data-theme="light">
+<html $themeHtmlAttributes>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -84,7 +96,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
   <meta name="theme-color" content="#059669">
   <meta property="og:title" content="$ogTitle">\n  <meta property="og:description" content="$ogDescription">\n  <meta property="og:url" content="$canonicalUrl">\n  <meta property="og:site_name" content="$siteNameText">\n  <meta property="og:type" content="website">\n  <meta name="twitter:card" content="summary">\n  <meta name="twitter:title" content="$ogTitle">\n  <meta name="twitter:description" content="$ogDescription">
   <title>$titleText · $siteNameText</title>
-  <link rel="canonical" href="$canonicalUrl">
+  <link rel="canonical" href="$canonicalUrl">\n  $themeFaviconMarkup\n  $themeStyleMarkup
   <link rel="stylesheet" href="/themes/$themeSlug/assets/theme.css">
   <script type="application/ld+json">$orgSchema</script>
   $schemaJson
