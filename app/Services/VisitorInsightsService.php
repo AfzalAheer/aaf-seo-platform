@@ -37,7 +37,7 @@ final class VisitorInsightsService
                 unset($session['ip_encrypted']);
             }
             unset($session);
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             $activeSessions = [];
         }
         $events = $this->pdo->prepare(
