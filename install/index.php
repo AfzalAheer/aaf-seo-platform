@@ -72,16 +72,19 @@ $requiredWritablePaths = [
 ];
 $permissionsPass = true;
 $writeCheckByPath = [];
+$writeCheckFailures = [];
 foreach ($requiredWritablePaths as $requiredPath) {
     if (!is_dir($requiredPath) || !is_writable($requiredPath)) {
         $permissionsPass = false;
         $writeCheckByPath[$requiredPath] = false;
+        $writeCheckFailures[] = $requiredPath . ' (missing or is_writable() returned false)';
         continue;
     }
     $writeCheck = \App\Services\InstallerEnvironment::probeWritableDirectory($requiredPath);
     $writeCheckByPath[$requiredPath] = $writeCheck['success'];
     if (!$writeCheck['success']) {
         $permissionsPass = false;
+        $writeCheckFailures[] = $requiredPath . ' (' . $writeCheck['message'] . ')';
     }
 }
 $requirementsPass = version_compare(PHP_VERSION, '8.2.0', '>=')
