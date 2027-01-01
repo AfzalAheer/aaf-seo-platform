@@ -109,7 +109,14 @@ try {
             // Authenticated account traffic is not public visitor activity.
             'authenticated_user' => (int) ($_SESSION['aaf_user_id'] ?? 0) > 0,
             'user_agent' => (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''),
-            'ip_address' => (string) ($_SERVER['REMOTE_ADDR'] ?? ''),
+            'ip_address' => (static function (): string {
+                $remote = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+                if (filter_var(getenv('TRUST_CLOUDFLARE_COUNTRY') ?: 'false', FILTER_VALIDATE_BOOLEAN)) {
+                    $forwarded = (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? '');
+                    if (filter_var($forwarded, FILTER_VALIDATE_IP)) return $forwarded;
+                }
+                return filter_var($remote, FILTER_VALIDATE_IP) ? $remote : '';
+            })(),
             'browser_name' => (static function (string $ua): string {
                 if (preg_match('/Edg\\/([0-9.]+)/i', $ua, $m)) return 'Edge ' . $m[1];
                 if (preg_match('/OPR\\/([0-9.]+)/i', $ua, $m)) return 'Opera ' . $m[1];
