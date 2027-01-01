@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace App\\Controllers\\Admin;
+namespace App\Controllers\Admin;
 
-use AAF\\Http\\Request;
-use AAF\\Http\\Response;
-use App\\Services\\AdminFileWorkspace;
+use AAF\Http\Request;
+use AAF\Http\Response;
+use App\Services\AdminFileWorkspace;
 
 final class FileWorkspaceController extends AdminControllerBase
 {
     private AdminFileWorkspace $workspace;
 
-    public function __construct(\\AAF\\Database\\Connection $connection, ?\\AAF\\Security\\SecurityManager $security = null)
+    public function __construct(\AAF\Database\Connection $connection, ?\AAF\Security\SecurityManager $security = null)
     {
         parent::__construct($connection, $security);
         $this->workspace = new AdminFileWorkspace();
@@ -29,7 +29,7 @@ final class FileWorkspaceController extends AdminControllerBase
             if ($selected !== '') {
                 $content = $this->workspace->read($selected);
             }
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             $message = $exception->getMessage();
             $selected = '';
         }
@@ -49,9 +49,9 @@ final class FileWorkspaceController extends AdminControllerBase
             $this->workspace->save($name, (string) $request->input('content', ''));
             $this->audit('save', 'workspace-file');
             return (new Response())->header('Location', '/admin/file-workspace?file=' . rawurlencode($name))->status(303)->body('');
-        } catch (\\InvalidArgumentException $exception) {
+        } catch (\InvalidArgumentException $exception) {
             return (new Response())->status(422)->json(['error' => $exception->getMessage()]);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             error_log('[AAF file workspace] Save failed: ' . $exception->getMessage());
             return (new Response())->status(422)->json(['error' => 'Workspace file could not be saved.']);
         }
@@ -67,7 +67,7 @@ final class FileWorkspaceController extends AdminControllerBase
             $this->workspace->delete($name);
             $this->audit('delete', 'workspace-file');
             return (new Response())->header('Location', '/admin/file-workspace')->status(303)->body('');
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             error_log('[AAF file workspace] Delete failed: ' . $exception->getMessage());
             return (new Response())->status(422)->json(['error' => 'Workspace file could not be deleted.']);
         }
@@ -85,7 +85,7 @@ final class FileWorkspaceController extends AdminControllerBase
                 ->header('X-Content-Type-Options', 'nosniff')
                 ->header('Cache-Control', 'private, no-store')
                 ->body($content);
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             return (new Response())->status(404)->json(['error' => 'Workspace file not found.']);
         }
     }
