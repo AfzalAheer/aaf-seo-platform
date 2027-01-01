@@ -1983,10 +1983,10 @@ $defaultHomeSource = (string) file_get_contents($root . '/themes/aaf-default/tem
 $proGridHomeSource = (string) file_get_contents($root . '/themes/aaf-pro-grid/templates/home.php');
 $check(
     'Live theme preview renders the selected theme template with its own settings and assets',
-    str_contains($themePreviewRouteSource, "$GLOBALS['AAF_THEME_PREVIEW_SLUG'] = $slug")
-        && str_contains($themePreviewRouteSource, "unset($GLOBALS['AAF_THEME_PREVIEW_SLUG'])")
-        && str_contains($defaultHomeSource, "$GLOBALS['AAF_THEME_PREVIEW_SLUG']")
-        && str_contains($proGridHomeSource, "$GLOBALS['AAF_THEME_PREVIEW_SLUG']")
+    str_contains($themePreviewRouteSource, '$GLOBALS[\'AAF_THEME_PREVIEW_SLUG\'] = $slug')
+        && str_contains($themePreviewRouteSource, 'unset($GLOBALS[\'AAF_THEME_PREVIEW_SLUG\'])')
+        && str_contains($defaultHomeSource, '$GLOBALS[\'AAF_THEME_PREVIEW_SLUG\']')
+        && str_contains($proGridHomeSource, '$GLOBALS[\'AAF_THEME_PREVIEW_SLUG\']')
         && str_contains((string) file_get_contents($root . '/resources/views/admin/themes.php'), '/theme-preview?slug=')
 );
 
