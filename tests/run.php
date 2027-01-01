@@ -3483,7 +3483,7 @@ $reportsControllerSource = (string) file_get_contents($root . '/app/Controllers/
 $reportsViewSource = (string) file_get_contents($root . '/resources/views/admin/reports.php');
 $reportsMigrationSource = (string) file_get_contents($root . '/database/migrations/023_add_analytics_export_permission.php');
 $reportPdo = new PDO('sqlite::memory:');
-$reportPdo->exec('CREATE TABLE analytics_events (id INTEGER PRIMARY KEY, created_at TEXT, path TEXT, tool_slug TEXT, country_code TEXT, device_type TEXT, visitor_hash TEXT, referrer_host TEXT)');
+$reportPdo->exec('CREATE TABLE analytics_events (id INTEGER PRIMARY KEY, created_at TEXT, path TEXT, tool_slug TEXT, country_code TEXT, device_type TEXT, visitor_hash TEXT, referrer_host TEXT, ip_encrypted TEXT, browser_name TEXT DEFAULT 'Unknown', platform_name TEXT DEFAULT 'Unknown')');
 $reportPdo->exec("INSERT INTO analytics_events VALUES (1, '2026-12-26 10:00:00', '/', NULL, 'PK', 'mobile', 'hash-a', 'example.com'), (2, '2026-12-27 10:00:00', '/tools/meta-tag-generator', 'meta-tag-generator', 'PK', 'desktop', 'hash-a', NULL)");
 $reportService = new App\Services\AnalyticsReportService($reportPdo);
 $reportSummary = $reportService->summary('2026-12-26', '2026-12-27');
@@ -3564,18 +3564,22 @@ $visitorControllerSource = (string) file_get_contents($root . '/app/Controllers/
 $visitorViewSource = (string) file_get_contents($root . '/resources/views/admin/visitors.php');
 $visitorPdo = new PDO('sqlite::memory:');
 $visitorPdo->exec('CREATE TABLE analytics_events (id INTEGER PRIMARY KEY, created_at TEXT, path TEXT, tool_slug TEXT, country_code TEXT, device_type TEXT, visitor_hash TEXT, referrer_host TEXT)');
-$visitorPdo->prepare('INSERT INTO analytics_events VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute([1, gmdate('Y-m-d H:i:s', time() - 60), '/', null, 'PK', 'mobile', 'hash-1', null]);
+$visitorPdo->prepare('INSERT INTO analytics_events (id,created_at,path,tool_slug,country_code,device_type,visitor_hash,referrer_host) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute([1, gmdate('Y-m-d H:i:s', time() - 60), '/', null, 'PK', 'mobile', 'hash-1', null]);
 $visitorPdo->prepare('INSERT INTO analytics_events VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute([2, gmdate('Y-m-d H:i:s', time() - 360), '/tools/meta-tag-generator', 'meta-tag-generator', 'PK', 'desktop', 'hash-1', 'example.com']);
-$visitorSummary = (new App\Services\VisitorInsightsService($visitorPdo))->summary();
+$visitorSummary = (new App\Services\VisitorInsightsService($visitorPdo, 'visitor-test-key'))->summary();
 $check(
     'Visitor insights show aggregate active counts and omit visitor identifiers',
     $visitorSummary['active_visitors'] === 1
         && $visitorSummary['events_last_24h'] === 2
         && count($visitorSummary['recent_events']) === 2
         && !array_key_exists('visitor_hash', $visitorSummary['recent_events'][0])
-        && !str_contains($visitorServiceSource, 'ip_address')
-        && !str_contains($visitorViewSource, 'visitor_hash')
+        && str_contains($visitorServiceSource, 'decryptIp')
+        && str_contains($visitorViewSource, 'ip_address')
+        && str_contains($visitorViewSource, 'browser_name')
+        && str_contains($visitorControllerSource, 'analytics.identifiers.view')
         && str_contains($visitorControllerSource, 'VisitorInsightsService')
+        && str_contains($visitorControllerSource, 'APP_KEY')
+        && str_contains($visitorViewSource, 'IP address')
         && str_contains($adminRoutesSource, 'VisitorInsightsController')
         && str_contains($adminLayoutSource, '/admin/visitors')
 );
