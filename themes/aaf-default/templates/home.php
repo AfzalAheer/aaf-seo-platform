@@ -129,7 +129,7 @@ $content = <<<'HTML'
 HTML;
 $themeBasePath = dirname(__DIR__, 3);
 $activeThemeFile = $themeBasePath . '/storage/active-theme';
-$activeThemeSlug = is_file($activeThemeFile) ? trim((string) file_get_contents($activeThemeFile)) : basename(dirname(__DIR__, 2));
+$activeThemeSlug = isset($GLOBALS['AAF_THEME_PREVIEW_SLUG']) ? (string) $GLOBALS['AAF_THEME_PREVIEW_SLUG'] : (is_file($activeThemeFile) ? trim((string) file_get_contents($activeThemeFile)) : basename(dirname(__DIR__, 2)));
 $themeSettingsPath = $themeBasePath . '/themes/' . (preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $activeThemeSlug) ? $activeThemeSlug : basename(dirname(__DIR__, 2))) . '/theme-settings.json';
 if (!is_file($themeSettingsPath)) $themeSettingsPath = $themeBasePath . '/storage/theme-settings.json';
 $themeSettings = is_file($themeSettingsPath) ? json_decode((string) file_get_contents($themeSettingsPath), true) : [];
