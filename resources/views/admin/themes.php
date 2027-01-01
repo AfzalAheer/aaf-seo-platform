@@ -99,12 +99,14 @@
 
   <section class="panel theme-edit-panel" id="theme-edit">
     <header class="panel-header"><div><h2>Edit active theme</h2><p>Branding, layout, tools, footer and design settings for <?= htmlspecialchars($active, ENT_QUOTES, 'UTF-8') ?>.</p></div><span class="theme-chip">Per-theme settings</span></header>
-    <form method="post" action="/admin/themes/customize" class="panel-body theme-settings-form">
+    <form method="post" action="/admin/themes/customize" enctype="multipart/form-data" class="panel-body theme-settings-form">
       <input type="hidden" name="_csrf" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
       <fieldset><legend>Branding</legend>
         <label>Logo mode<select name="logo_mode"><option value="image" <?= ($settings['logo_mode'] ?? 'image') === 'image' ? 'selected' : '' ?>>Image logo</option><option value="text" <?= ($settings['logo_mode'] ?? '') === 'text' ? 'selected' : '' ?>>Text logo</option></select></label>
-        <label>Logo image URL<input type="url" name="logo" value="<?= htmlspecialchars((string)($settings['logo'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" placeholder="/uploads/theme/logo.svg"></label>
-        <label>Favicon URL<input type="url" name="favicon" value="<?= htmlspecialchars((string)($settings['favicon'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" placeholder="/uploads/theme/favicon.png"></label>
+        <label>Upload logo (PNG, JPEG, WEBP, GIF · max 2 MB)<input type="file" name="logo_file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+        <label>Or logo image URL<input type="url" name="logo" value="<?= htmlspecialchars((string)($settings['logo'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" placeholder="/themes/your-theme/assets/logo.png"></label>
+        <label>Upload favicon (PNG, JPEG, WEBP, GIF · max 2 MB)<input type="file" name="favicon_file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+        <label>Or favicon URL<input type="url" name="favicon" value="<?= htmlspecialchars((string)($settings['favicon'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" placeholder="/themes/your-theme/assets/favicon.png"></label>
         <label>Logo text<input name="logo_text" maxlength="80" value="<?= htmlspecialchars((string)($settings['logo_text'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"></label>
       </fieldset>
       <fieldset><legend>Layout & navigation</legend>
