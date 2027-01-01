@@ -86,6 +86,102 @@ final class ThemeManager
         return $manifest;
     }
 
+    /** Create an independent, safely staged copy of an installed theme. */
+    public function cloneTheme(string $sourceSlug, string $name, string $slug, string $description = ''): array
+    {
+        if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $sourceSlug)
+            || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) {
+            throw new RuntimeException('Theme identifier is invalid.');
+        }
+        $name = trim($name);
+        if ($name === '' || strlen($name) > 100 || strlen($description) > 500) {
+            throw new RuntimeException('Theme name or description is invalid.');
+        }
+        $source = $this->find($sourceSlug);
+        if ($source === null) {
+            throw new RuntimeException('Source theme not found.');
+        }
+        if ($sourceSlug === $slug || $this->find($slug) !== null) {
+            throw new RuntimeException('Choose a different, unused theme slug.');
+        }
+        $sourcePath = realpath($this->themesDirectory . '/' . $sourceSlug);
+        $themesRoot = realpath($this->themesDirectory);
+        if ($sourcePath === false || $themesRoot === false
+            || !str_starts_with($sourcePath, rtrim($themesRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
+            throw new RuntimeException('Source theme path is invalid.');
+        }
+        $stage = rtrim($this->themesDirectory, '/') . '/.' . $slug . '.stage-' . bin2hex(random_bytes(8));
+        $target = rtrim($this->themesDirectory, '/') . '/' . $slug;
+        if (!mkdir($stage, 0700, true)) {
+            throw new RuntimeException('Unable to create theme staging directory.');
+        }
+        try {
+            $iterator = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($sourcePath, \FilesystemIterator::SKIP_DOTS),
+                \RecursiveIteratorIterator::SELF_FIRST
+            );
+            foreach ($iterator as $item) {
+                $sourceItem = $item->getPathname();
+                if ($item->isLink()) {
+                    throw new RuntimeException('Theme contains a symbolic link and cannot be cloned.');
+                }
+                $relative = substr($sourceItem, strlen($sourcePath) + 1);
+                $destination = $stage . '/' . $relative;
+                if ($item->isDir()) {
+                    if (!is_dir($destination) && !mkdir($destination, 0700, true)) {
+                        throw new RuntimeException('Unable to create cloned theme directory.');
+                    }
+                } elseif ($item->isFile()) {
+                    $parent = dirname($destination);
+                    if (!is_dir($parent) && !mkdir($parent, 0700, true)) {
+                        throw new RuntimeException('Unable to create cloned theme directory.');
+                    }
+                    if (!copy($sourceItem, $destination)) {
+                        throw new RuntimeException('Unable to copy a theme file.');
+                    }
+                } else {
+                    throw new RuntimeException('Theme contains an unsupported filesystem entry.');
+                }
+            }
+            $manifestPath = $stage . '/theme.json';
+            $manifest = is_file($manifestPath) ? json_decode((string) file_get_contents($manifestPath), true) : null;
+            if (!is_array($manifest)) {
+                throw new RuntimeException('Source theme has no valid theme.json manifest.');
+            }
+            $manifest['slug'] = $slug;
+            $manifest['name'] = $name;
+            $manifest['description'] = $description;
+            $manifest['cloned_from'] = $sourceSlug;
+            $manifest['version'] = '1.0.0';
+            $json = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . PHP_EOL;
+            if (file_put_contents($manifestPath, $json, LOCK_EX) === false) {
+                throw new RuntimeException('Unable to write cloned theme manifest.');
+            }
+            if (file_exists($target) || !rename($stage, $target)) {
+                throw new RuntimeException('Unable to publish cloned theme; target may already exist.');
+            }
+            return ['slug' => $slug, 'name' => $name, 'path' => $target, 'cloned_from' => $sourceSlug];
+        } catch (\Throwable $error) {
+            $this->removeTree($stage);
+            throw $error;
+        }
+    }
+
+    /** Remove a private staging tree without following symbolic links. */
+    private function removeTree(string $path): void
+    {
+        if (!is_dir($path) || is_link($path)) {
+            if (is_file($path) || is_link($path)) @unlink($path);
+            return;
+        }
+        foreach (new \FilesystemIterator($path, \FilesystemIterator::SKIP_DOTS) as $item) {
+            $item->isDir() && !$item->isLink()
+                ? $this->removeTree($item->getPathname())
+                : @unlink($item->getPathname());
+        }
+        @rmdir($path);
+    }
+
     /**
      * Execute the preview operation.
      *
