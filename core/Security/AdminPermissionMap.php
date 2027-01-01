@@ -18,7 +18,7 @@ final class AdminPermissionMap
         'POST /admin/account/avatar' => 'auth.account.manage',
         'GET /admin/analytics' => 'analytics.view',
         'GET /admin/reports' => 'analytics.view',
-        'GET /admin/visitors' => 'analytics.view',
+        'GET /admin/visitors' => 'analytics.identifiers.view',
         'GET /admin/user-settings' => 'users.preferences.view',
         'GET /admin/features' => 'features.view',
         'POST /admin/features/save' => 'features.manage',
