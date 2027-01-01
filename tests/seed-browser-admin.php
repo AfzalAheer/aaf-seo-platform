@@ -32,6 +32,15 @@ $stmt = $pdo->prepare(
 );
 $stmt->execute([$userRoleId, $userEmail, $userHash]);
 
+$appKey = (string) (getenv('APP_KEY') ?: '');
+if ($appKey === '') throw new RuntimeException('APP_KEY is required to seed a privacy-safe online visitor.');
+$onlineVisitorHash = hash_hmac('sha256', 'aaf-ci-dashboard-online-visitor|' . gmdate('Y-m-d'), $appKey);
+$onlineEvent = $pdo->prepare(
+    'INSERT INTO analytics_events (created_at, path, tool_slug, country_code, device_type, visitor_hash, referrer_host)
+     VALUES (UTC_TIMESTAMP(), ?, NULL, NULL, ?, ?, NULL)'
+);
+$onlineEvent->execute(['/tools/meta-tag-generator', 'desktop', $onlineVisitorHash]);
+
 $count = (int) $pdo->query('SELECT COUNT(*) FROM tools')->fetchColumn();
 if ($count < 26) throw new RuntimeException('Expected enough seeded tools to exercise pagination; found ' . $count);
 echo "Seeded isolated CI Super Admin and standard user; {$count} tools available for admin QA.\n";
