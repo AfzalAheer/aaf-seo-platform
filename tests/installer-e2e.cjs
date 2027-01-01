@@ -22,6 +22,9 @@ const fs = require('node:fs');
   page.on('console', message => {
     if (message.type() === 'error') browserErrors.push(message.text());
   });
+  page.on('requestfailed', request => {
+    browserErrors.push('request failed: ' + request.method() + ' ' + request.url() + ' (' + (request.failure()?.errorText || 'unknown') + ')');
+  });
 
   try {
     const installResponse = await page.goto(baseURL + '/install', { waitUntil: 'domcontentloaded' });
