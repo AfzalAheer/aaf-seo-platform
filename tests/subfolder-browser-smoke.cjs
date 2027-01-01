@@ -52,7 +52,8 @@ const { chromium } = require('playwright');
       'A sidebar link escaped the deployment prefix: ' + JSON.stringify(links));
 
     check(await page.locator('html').getAttribute('data-theme') === 'light', 'Light theme did not initialize.');
-    check(await page.locator('#live-stats .dashboard-kpi').count() === 5, 'Dashboard must render all five KPI cards for the full-access CI administrator.');\n    check((await page.locator('#liveOnline').innerText()).trim() === '1', 'Dashboard Users Online KPI did not render the seeded non-zero visitor count.');
+    check(await page.locator('#live-stats .dashboard-kpi').count() === 5, 'Dashboard must render all five KPI cards for the full-access CI administrator.');
+    check((await page.locator('#liveOnline').innerText()).trim() === '1', 'Dashboard Users Online KPI did not render the seeded non-zero visitor count.');
     check(await page.locator('.afzalaheer-chart-legend .tools').count() === 1, 'Dashboard tool-usage chart legend is missing.');
     check(await page.locator('.afzalaheer-area-svg [fill="url(#afzalaheerToolsGrad)"]').count() === 1, 'Dashboard tool-usage area series is missing.');
     await page.locator('#themeToggle').click();
