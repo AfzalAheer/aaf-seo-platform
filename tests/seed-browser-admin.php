@@ -32,6 +32,13 @@ $stmt = $pdo->prepare(
 );
 $stmt->execute([$userRoleId, $userEmail, $userHash]);
 
-$onlineVisitorHash = hash('sha256', 'aaf-ci-dashboard-online-visitor');\n$onlineEvent = $pdo->prepare(\n    'INSERT INTO analytics_events (created_at, path, tool_slug, country_code, device_type, visitor_hash, referrer_host)\n     VALUES (UTC_TIMESTAMP(), ?, NULL, NULL, ?, ?, NULL)'\n);\n$onlineEvent->execute(['/tools/meta-tag-generator', 'desktop', $onlineVisitorHash]);\n\n$count = (int) $pdo->query('SELECT COUNT(*) FROM tools')->fetchColumn();
+$onlineVisitorHash = hash('sha256', 'aaf-ci-dashboard-online-visitor');
+$onlineEvent = $pdo->prepare(
+    'INSERT INTO analytics_events (created_at, path, tool_slug, country_code, device_type, visitor_hash, referrer_host)
+     VALUES (UTC_TIMESTAMP(), ?, NULL, NULL, ?, ?, NULL)'
+);
+$onlineEvent->execute(['/tools/meta-tag-generator', 'desktop', $onlineVisitorHash]);
+
+$count = (int) $pdo->query('SELECT COUNT(*) FROM tools')->fetchColumn();
 if ($count < 26) throw new RuntimeException('Expected enough seeded tools to exercise pagination; found ' . $count);
 echo "Seeded isolated CI Super Admin and standard user; {$count} tools available for admin QA.\n";
