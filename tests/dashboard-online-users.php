@@ -46,7 +46,7 @@ $summary = $service->summary();
 $checks = [
     'Online count is distinct active visitors, not pageview count' => ($summary['online'] ?? null) === 2,
     'The five-minute window includes an event exactly at its cutoff' => ($summary['online'] ?? null) === 2,
-    'Events older than five minutes are not online' => ($summary['online'] ?? null) === 2,
+    'Events older than five minutes are not online' => (new DatabaseAnalyticsService($pdo, 'test-app-key', static fn (): int => $now))->summary(299)['online'] === 1,
     'Online count remains distinct across duplicate pageviews' => ($summary['online'] ?? null) === 2,
     'Today pageviews exclude dashboard and upload paths' => ($summary['pageviews_today'] ?? null) === 4,
     'Today unique visitors are counted distinctly across all eligible events' => ($summary['unique_visitors_today'] ?? null) === 3,
