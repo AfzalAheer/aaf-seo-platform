@@ -49,7 +49,7 @@ final class ThemeController extends AdminControllerBase
         $toolOptions = [];
         try {
             $toolOptions = $this->pdo->query('SELECT slug, name FROM tools WHERE is_active = 1 AND maintenance_mode = 0 ORDER BY sort_order ASC, name ASC')->fetchAll(\PDO::FETCH_ASSOC);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             error_log('[AAF theme tool picker] ' . $exception->getMessage());
         }
         $activeFile = $this->basePath() . '/storage/active-theme';
