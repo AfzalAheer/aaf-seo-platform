@@ -21,7 +21,7 @@ final class VisitorInsightsService
         try {
             $active = $this->pdo->prepare('SELECT COUNT(*) FROM analytics_live_sessions WHERE last_seen >= ?');
             $active->execute([$activeSince]);
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             $active = $this->pdo->prepare('SELECT COUNT(DISTINCT visitor_hash) FROM analytics_events WHERE created_at >= ?');
             $active->execute([gmdate('Y-m-d H:i:s', time() - 300)]);
         }
