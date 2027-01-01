@@ -1949,6 +1949,16 @@ $check(
 $unsafeThemeCss = $themeManager->sanitizeSettings(['custom_css' => 'body{background:url(https://attacker.test/x)}']);
 $check('Theme custom CSS rejects remote URL loads', $unsafeThemeCss['custom_css'] === '');
 
+$safeHtmlLogo = $themeManager->sanitizeSettings([
+    'logo_mode' => 'html',
+    'logo_html' => '<strong onclick="alert(1)">Brand</strong><script>alert(1)</script><img src=x onerror=alert(1)>',
+]);
+$check(
+    'Theme HTML logos retain only safe formatting tags and remove scripts and attributes',
+    $safeHtmlLogo['logo_mode'] === 'html' && $safeHtmlLogo['logo_html'] === '<strong>Brand</strong>'
+);
+
+
 $themeControllerForEdit = (string) file_get_contents($root . '/app/Controllers/Admin/ThemeController.php');
 $themeStudioViewForEdit = (string) file_get_contents($root . '/resources/views/admin/themes.php');
 $check(
