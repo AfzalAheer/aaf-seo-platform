@@ -1798,6 +1798,41 @@ if ($addonCapabilities) {
     }
     $check('AddonsAF rejects tampered package contents before extraction', $tamperRejected);
 
+    $upgradePreservedAfterTamper = false;
+    try {
+        $manager->install($tamperedZip);
+    } catch (Throwable) {
+        $upgradePreservedAfterTamper = is_file($addonsDirectory . '/verify-addon/original.txt')
+            && file_get_contents($addonsDirectory . '/verify-addon/original.txt') === 'restore-me';
+    }
+    $check(
+        'AddonsAF rejected modified upgrade leaves the installed add-on untouched',
+        $upgradePreservedAfterTamper
+            && (glob($addonsDirectory . '/.install-*') ?: []) === []
+            && (glob($addonsDirectory . '/.previous-*') ?: []) === []
+    );
+
+    $traversalZip = $verificationRoot . '/traversal-addon.zip';
+    $traversalArchive = new ZipArchive();
+    $traversalArchive->open($traversalZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $traversalArchive->addFromString('verify-addon/addon.json', json_encode($addonManifest, JSON_THROW_ON_ERROR));
+    $traversalArchive->addFromString('../aaf-addon-traversal-sentinel.txt', 'must-not-extract');
+    $traversalArchive->close();
+    $traversalRejected = false;
+    try {
+        $manager->install($traversalZip);
+    } catch (Throwable) {
+        $traversalRejected = true;
+    }
+    $check(
+        'AddonsAF rejects parent-directory traversal entries before extraction',
+        $traversalRejected
+            && !is_file($verificationRoot . '/aaf-addon-traversal-sentinel.txt')
+            && is_file($addonsDirectory . '/verify-addon/original.txt')
+            && file_get_contents($addonsDirectory . '/verify-addon/original.txt') === 'restore-me'
+            && (glob($addonsDirectory . '/.install-*') ?: []) === []
+    );
+
     $ambiguousZip = $verificationRoot . '/ambiguous-path-addon.zip';
     $ambiguousArchive = new ZipArchive();
     $ambiguousArchive->open($ambiguousZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
