@@ -428,6 +428,25 @@ const { chromium } = require('playwright');
             'Active theme did not render its live sidebar and homepage content at ' + viewport.width + 'px.');
           const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
           record(!overflow, 'Active Pro Grid storefront overflows the viewport at ' + viewport.width + 'px.');
+          await page.evaluate(() => {
+            try { localStorage.setItem('aaf:dark', 'false'); } catch (error) {}
+            document.documentElement.dataset.theme = 'light';
+          });
+          const publicThemeToggle = page.locator('[data-theme-action="dark"]').first();
+          if (await publicThemeToggle.isVisible()) {
+            await publicThemeToggle.click();
+            record(await page.locator('html').getAttribute('data-theme') === 'dark',
+              'Public theme dark mode did not activate at ' + viewport.width + 'px.');
+            const darkSidebar = await page.locator('.site-sidebar-card').evaluate(element => {
+              const style = getComputedStyle(element);
+              return { background: style.backgroundColor, color: style.color };
+            });
+            record(darkSidebar.background !== 'rgba(0, 0, 0, 0)' && darkSidebar.color !== darkSidebar.background,
+              'Public sidebar text/background are not distinguishable in dark mode at ' + viewport.width + 'px.');
+            await publicThemeToggle.click();
+            record(await page.locator('html').getAttribute('data-theme') === 'light',
+              'Public theme did not return to light mode at ' + viewport.width + 'px.');
+          }
         }
         const previewResponse = await page.goto(baseURL + '/theme-preview?slug=aaf-default', { waitUntil: 'networkidle' });
         record(!!previewResponse && previewResponse.status() === 200
