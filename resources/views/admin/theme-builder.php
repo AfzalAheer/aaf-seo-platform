@@ -29,7 +29,7 @@ $builderSections = is_array($sections ?? null) ? $sections : [];
 <form id="visual-theme-builder-form" method="post" action="/admin/themes/builder/save">
     <input type="hidden" name="_csrf" value="<?= $csrf ?>">
     <input type="hidden" name="theme_slug" value="<?= htmlspecialchars((string)($editingThemeSlug ?? 'aaf-default'), ENT_QUOTES, 'UTF-8') ?>">
-    <input type="hidden" id="sections_json" name="sections_json" value="">
+    <input type="hidden" id="sections_json" name="sections_json" value="<?= htmlspecialchars((string)$sectionsJson, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <div class="theme-builder-workspace">
         <section class="panel theme-builder-editor">
             <header class="panel-header">
