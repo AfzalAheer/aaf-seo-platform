@@ -91,17 +91,17 @@ final class ThemeController extends AdminControllerBase
             if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) return null;
             if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK || !is_uploaded_file((string) ($file['tmp_name'] ?? ''))
                 || (int) ($file['size'] ?? 0) < 1 || (int) $file['size'] > 2 * 1024 * 1024) {
-                throw new \\RuntimeException('Theme image must be a valid upload under 2 MB.');
+                throw new \RuntimeException('Theme image must be a valid upload under 2 MB.');
             }
             $tmp = (string) $file['tmp_name'];
             $info = @getimagesize($tmp);
-            $mime = (new \\finfo(FILEINFO_MIME_TYPE))->file($tmp);
+            $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($tmp);
             $types = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp', 'image/gif' => 'gif'];
-            if (!is_array($info) || !isset($types[$mime])) throw new \\RuntimeException('Only PNG, JPEG, WEBP or GIF images are accepted.');
+            if (!is_array($info) || !isset($types[$mime])) throw new \RuntimeException('Only PNG, JPEG, WEBP or GIF images are accepted.');
             $directory = $this->basePath() . '/themes/' . $active . '/assets/uploads';
-            if (!is_dir($directory) && !mkdir($directory, 0750, true) && !is_dir($directory)) throw new \\RuntimeException('Unable to create theme upload directory.');
+            if (!is_dir($directory) && !mkdir($directory, 0750, true) && !is_dir($directory)) throw new \RuntimeException('Unable to create theme upload directory.');
             $filename = $field . '-' . bin2hex(random_bytes(12)) . '.' . $types[$mime];
-            if (!move_uploaded_file($tmp, $directory . '/' . $filename)) throw new \\RuntimeException('Unable to store theme image.');
+            if (!move_uploaded_file($tmp, $directory . '/' . $filename)) throw new \RuntimeException('Unable to store theme image.');
             return '/themes/' . $active . '/assets/uploads/' . $filename;
         };
         $uploadedLogo = $uploadImage('logo_file');
