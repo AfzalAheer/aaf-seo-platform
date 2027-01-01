@@ -86,10 +86,26 @@ final class ThemeController extends AdminControllerBase
         $settingsFile = $this->themeSettingsPath($active);
         $existing = is_file($settingsFile) ? json_decode((string) file_get_contents($settingsFile), true) : [];
         $settings = array_merge(is_array($existing) ? $existing : [], [
-            'brand_color' => (string) $request->input('brand_color', '#185abd'),
+            'brand_color' => (string) $request->input('brand_color', '#10b981'),
+            'secondary_color' => (string) $request->input('secondary_color', '#059669'),
+            'widget_title_color' => (string) $request->input('widget_title_color', '#064e3b'),
+            'footer_color_start' => (string) $request->input('footer_color_start', '#0f172a'),
+            'footer_color_end' => (string) $request->input('footer_color_end', '#064e3b'),
             'logo' => (string) $request->input('logo', ''),
+            'favicon' => (string) $request->input('favicon', ''),
+            'logo_mode' => (string) $request->input('logo_mode', 'image'),
+            'logo_text' => (string) $request->input('logo_text', ''),
+            'sidebar_position' => (string) $request->input('sidebar_position', 'left'),
+            'show_language_switcher' => $request->input('show_language_switcher', '') === '1',
+            'show_home_search' => $request->input('show_home_search', '') === '1',
+            'show_sidebar_search' => $request->input('show_sidebar_search', '') === '1',
+            'show_browse_more' => $request->input('show_browse_more', '') === '1',
+            'popular_tools' => explode(',', (string) $request->input('popular_tools', '')),
+            'footer_tools' => explode(',', (string) $request->input('footer_tools', '')),
+            'about_us' => (string) $request->input('about_us', ''),
+            'direction' => (string) $request->input('direction', 'ltr'),
+            'mode' => (string) $request->input('mode', 'light'),
             'custom_css' => (string) $request->input('custom_css', ''),
-            'custom_js' => (string) $request->input('custom_js', ''),
         ]);
         $manager = new ThemeManager($this->basePath() . '/themes', $this->basePath() . '/storage/theme-backups');
         file_put_contents($settingsFile, json_encode($manager->sanitizeSettings($settings), JSON_PRETTY_PRINT));
