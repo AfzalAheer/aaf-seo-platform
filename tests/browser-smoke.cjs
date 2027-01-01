@@ -35,6 +35,13 @@ const { chromium } = require('playwright');
 
       for (const route of ['/tools', '/category/seo', '/login', '/register', '/password/reset', '/email/verify?token=' + 'a'.repeat(64)]) {
         const response = await page.goto(baseURL + route, { waitUntil: 'networkidle' });
+        if (route === '/tools') {
+          const heartbeat = await page.waitForResponse(response =>
+            response.url().includes('/analytics/ping') && response.request().method() === 'POST',
+          { timeout: 10000 }).catch(() => null);
+          record(!!heartbeat && heartbeat.status() === 204,
+            'Public storefront did not send a successful live analytics heartbeat.');
+        }
         record(!!response && response.status() === 200, route + ' did not return HTTP 200 at ' + width + 'px.');
         const heading = await page.locator('main h1').first().textContent().catch(() => '');
         record(!!heading && heading.trim() !== '', route + ' has no main heading at ' + width + 'px.');
