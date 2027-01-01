@@ -34,11 +34,14 @@ const { chromium } = require('playwright');
       });
 
       for (const route of ['/tools', '/category/seo', '/login', '/register', '/password/reset', '/email/verify?token=' + 'a'.repeat(64)]) {
+        const heartbeatPromise = route === '/tools'
+          ? page.waitForResponse(response =>
+              response.url().includes('/analytics/ping') && response.request().method() === 'POST',
+            { timeout: 10000 }).catch(() => null)
+          : null;
         const response = await page.goto(baseURL + route, { waitUntil: 'networkidle' });
-        if (route === '/tools') {
-          const heartbeat = await page.waitForResponse(response =>
-            response.url().includes('/analytics/ping') && response.request().method() === 'POST',
-          { timeout: 10000 }).catch(() => null);
+        if (heartbeatPromise) {
+          const heartbeat = await heartbeatPromise;
           record(!!heartbeat && heartbeat.status() === 204,
             'Public storefront did not send a successful live analytics heartbeat.');
         }
