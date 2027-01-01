@@ -140,6 +140,10 @@
               <label>New theme name<input name="name" value="<?= htmlspecialchars($name . ' Custom', ENT_QUOTES, 'UTF-8') ?>" maxlength="100" required></label>
               <label>New theme slug<input name="slug" value="<?= htmlspecialchars($slug . '-custom', ENT_QUOTES, 'UTF-8') ?>" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="80" required></label>
               <label>Description<input name="description" value="<?= htmlspecialchars('Independent custom version of ' . $name, ENT_QUOTES, 'UTF-8') ?>" maxlength="500"></label>
+              <label>Author / studio<input name="author" value="Afzal Aheer" maxlength="100"></label>
+              <label>Author email<input name="author_email" type="email" maxlength="254" placeholder="you@example.com"></label>
+              <label>Author website<input name="author_website" type="url" maxlength="2048" placeholder="https://example.com"></label>
+              <label>Copyright<input name="copyright" value="© <?= date('Y') ?> Afzal Aheer" maxlength="200"></label>
               <button class="button secondary" type="submit">Create independent copy</button>
             </form>
           </details>
