@@ -3510,7 +3510,7 @@ $reportsViewSource = (string) file_get_contents($root . '/resources/views/admin/
 $reportsMigrationSource = (string) file_get_contents($root . '/database/migrations/023_add_analytics_export_permission.php');
 $reportPdo = new PDO('sqlite::memory:');
 $reportPdo->exec("CREATE TABLE analytics_events (id INTEGER PRIMARY KEY, created_at TEXT, path TEXT, tool_slug TEXT, country_code TEXT, device_type TEXT, visitor_hash TEXT, referrer_host TEXT, ip_encrypted TEXT, browser_name TEXT DEFAULT 'Unknown', platform_name TEXT DEFAULT 'Unknown')");
-$reportPdo->exec("INSERT INTO analytics_events VALUES (1, '2026-12-26 10:00:00', '/', NULL, 'PK', 'mobile', 'hash-a', 'example.com'), (2, '2026-12-27 10:00:00', '/tools/meta-tag-generator', 'meta-tag-generator', 'PK', 'desktop', 'hash-a', NULL)");
+$reportPdo->exec("INSERT INTO analytics_events (id,created_at,path,tool_slug,country_code,device_type,visitor_hash,referrer_host) VALUES (1, '2026-12-26 10:00:00', '/', NULL, 'PK', 'mobile', 'hash-a', 'example.com'), (2, '2026-12-27 10:00:00', '/tools/meta-tag-generator', 'meta-tag-generator', 'PK', 'desktop', 'hash-a', NULL)");
 $reportService = new App\Services\AnalyticsReportService($reportPdo);
 $reportSummary = $reportService->summary('2026-12-26', '2026-12-27');
 $reportRows = $reportService->exportRows('2026-12-26', '2026-12-27');
