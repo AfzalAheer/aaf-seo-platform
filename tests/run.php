@@ -1912,6 +1912,53 @@ $themeManager = new AAF\Theme\ThemeManager($root . '/themes', $root . '/storage/
 $themes = array_column($themeManager->available(), 'slug');
 $check('Theme switching', in_array('aaf-default', $themes, true) && in_array('aaf-pro-grid', $themes, true) && $themeManager->find('aaf-default') !== null);
 
+$themeCloneRoot = sys_get_temp_dir() . '/aaf-theme-clone-' . bin2hex(random_bytes(5));
+$themeCloneThemes = $themeCloneRoot . '/themes';
+mkdir($themeCloneThemes, 0700, true);
+$copyThemeFixture = static function (string $source, string $destination) use (&$copyThemeFixture): void {
+    mkdir($destination, 0700, true);
+    foreach (new FilesystemIterator($source, FilesystemIterator::SKIP_DOTS) as $item) {
+        $target = $destination . '/' . $item->getFilename();
+        if ($item->isLink()) throw new RuntimeException('Fixture unexpectedly contains a symlink.');
+        if ($item->isDir()) $copyThemeFixture($item->getPathname(), $target);
+        else copy($item->getPathname(), $target);
+    }
+};
+$copyThemeFixture($root . '/themes/aaf-default', $themeCloneThemes . '/aaf-default');
+$cloneManager = new AAF\\Theme\\ThemeManager($themeCloneThemes, $themeCloneRoot . '/backups');
+$clonedTheme = $cloneManager->cloneTheme('aaf-default', 'Buyer Custom Theme', 'buyer-custom-theme', 'Independent buyer design');
+$clonedManifest = json_decode((string) file_get_contents($themeCloneThemes . '/buyer-custom-theme/theme.json'), true);
+$check(
+    'Theme cloning creates an independent copy with updated manifest',
+    ($clonedTheme['cloned_from'] ?? '') === 'aaf-default'
+        && ($clonedManifest['slug'] ?? '') === 'buyer-custom-theme'
+        && ($clonedManifest['name'] ?? '') === 'Buyer Custom Theme'
+        && ($clonedManifest['cloned_from'] ?? '') === 'aaf-default'
+        && is_file($themeCloneThemes . '/buyer-custom-theme/templates/home.php')
+);
+file_put_contents($themeCloneThemes . '/buyer-custom-theme/clone-only.txt', 'independent');
+$check(
+    'Theme clone changes do not affect the source theme',
+    !is_file($themeCloneThemes . '/aaf-default/clone-only.txt')
+        && file_get_contents($themeCloneThemes . '/aaf-default/theme.json') === file_get_contents($root . '/themes/aaf-default/theme.json')
+);
+$cloneCollisionRejected = false;
+try {
+    $cloneManager->cloneTheme('aaf-default', 'Duplicate', 'buyer-custom-theme');
+} catch (RuntimeException) {
+    $cloneCollisionRejected = true;
+}
+$check('Theme clone rejects existing destination slugs', $cloneCollisionRejected);
+$removeThemeCloneTree = static function (string $directory) use (&$removeThemeCloneTree): void {
+    if (!is_dir($directory) || is_link($directory)) { if (is_file($directory) || is_link($directory)) unlink($directory); return; }
+    foreach (new FilesystemIterator($directory, FilesystemIterator::SKIP_DOTS) as $item) {
+        $item->isDir() && !$item->isLink() ? $removeThemeCloneTree($item->getPathname()) : unlink($item->getPathname());
+    }
+    rmdir($directory);
+};
+$removeThemeCloneTree($themeCloneRoot);
+
+
 $installerSource = (string) file_get_contents($root . '/install/index.php');
 $publicFrontController = (string) file_get_contents($root . '/public/index.php');
 $check(
