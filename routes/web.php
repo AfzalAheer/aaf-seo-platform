@@ -33,6 +33,45 @@ $resolveThemeTemplate = static function (string $template) use ($basePath): stri
     return $resolved;
 };
 
+$router->post('/analytics/ping', static function (Request $request) use ($container, $basePath): Response {
+    if ((int) ($_SESSION['aaf_user_id'] ?? 0) > 0) return (new Response())->status(204)->body('');
+    try {
+        $pdo = $container->get(\\AAF\\Database\\Connection::class)->getPdo();
+        $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+        $remoteIp = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+        if (filter_var(getenv('TRUST_CLOUDFLARE_COUNTRY') ?: 'false', FILTER_VALIDATE_BOOLEAN)) {
+            $forwardedIp = (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? '');
+            if (filter_var($forwardedIp, FILTER_VALIDATE_IP)) $remoteIp = $forwardedIp;
+        }
+        $browser = preg_match('/Edg\\/([0-9.]+)/i', $ua, $m) ? 'Edge ' . $m[1]
+            : (preg_match('/OPR\\/([0-9.]+)/i', $ua, $m) ? 'Opera ' . $m[1]
+            : (preg_match('/Firefox\\/([0-9.]+)/i', $ua, $m) ? 'Firefox ' . $m[1]
+            : (preg_match('/Chrome\\/([0-9.]+)/i', $ua, $m) ? 'Chrome ' . $m[1]
+            : (preg_match('/Version\\/([0-9.]+).*Safari/i', $ua, $m) ? 'Safari ' . $m[1] : 'Other / Unknown'))));
+        $platform = preg_match('/Android/i', $ua) ? 'Android'
+            : (preg_match('/iPhone|iPad|iPod/i', $ua) ? 'iOS'
+            : (preg_match('/Windows/i', $ua) ? 'Windows'
+            : (preg_match('/Mac OS X|Macintosh/i', $ua) ? 'macOS'
+            : (preg_match('/Linux/i', $ua) ? 'Linux' : 'Other / Unknown'))));
+        (new \\App\\Services\\DatabaseAnalyticsService($pdo, (string) (getenv('APP_KEY') ?: '')))->heartbeat(
+            (string) $request->query('path', '/'),
+            [
+                'session_id' => session_id(),
+                'authenticated_user' => false,
+                'user_agent' => $ua,
+                'ip_address' => filter_var($remoteIp, FILTER_VALIDATE_IP) ? $remoteIp : '',
+                'browser_name' => $browser,
+                'platform_name' => $platform,
+                'trusted_cloudflare_country' => filter_var(getenv('TRUST_CLOUDFLARE_COUNTRY') ?: 'false', FILTER_VALIDATE_BOOLEAN),
+                'country_code' => (string) ($_SERVER['HTTP_CF_IPCOUNTRY'] ?? ''),
+            ]
+        );
+    } catch (\\Throwable $exception) {
+        error_log('[AAF analytics heartbeat] ' . $exception->getMessage());
+    }
+    return (new Response())->status(204)->header('Cache-Control', 'no-store')->body('');
+});
+
 $router->post('/comments/submit', static function (Request $request) use ($container, $basePath, $security): Response {
     $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
     $limiter = new \AAF\Security\RateLimiter($basePath . '/storage/rate-limits');
