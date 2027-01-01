@@ -1998,6 +1998,59 @@ try {
     $cloneCollisionRejected = true;
 }
 $check('Theme clone rejects existing destination slugs', $cloneCollisionRejected);
+
+if (class_exists(ZipArchive::class)) {
+    $themePackage = $themeCloneRoot . '/valid-theme.zip';
+    $packageZip = new ZipArchive();
+    $packageZip->open($themePackage, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $packageZip->addFromString('theme.json', json_encode(['slug' => 'imported-theme', 'name' => 'Imported Theme'], JSON_THROW_ON_ERROR));
+    $packageZip->addFromString('assets/theme.css', 'body{color:#123456}');
+    $packageZip->close();
+    $installedTheme = $cloneManager->installZip($themePackage);
+    $check(
+        'Theme ZIP installs from a private staging directory and publishes a complete package',
+        ($installedTheme['slug'] ?? '') === 'imported-theme'
+            && is_file($themeCloneThemes . '/imported-theme/theme.json')
+            && file_get_contents($themeCloneThemes . '/imported-theme/assets/theme.css') === 'body{color:#123456}'
+            && (glob($themeCloneThemes . '/.imported-theme.import-*') ?: []) === []
+    );
+
+    $unsafeThemeZip = $themeCloneRoot . '/unsafe-theme.zip';
+    $unsafeArchive = new ZipArchive();
+    $unsafeArchive->open($unsafeThemeZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $unsafeArchive->addFromString('theme.json', json_encode(['slug' => 'unsafe-theme'], JSON_THROW_ON_ERROR));
+    $unsafeArchive->addFromString('../escaped-theme.txt', 'must-not-escape');
+    $unsafeArchive->close();
+    $unsafeThemeRejected = false;
+    try {
+        $cloneManager->installZip($unsafeThemeZip);
+    } catch (RuntimeException) {
+        $unsafeThemeRejected = true;
+    }
+    $check(
+        'Theme ZIP rejects traversal paths before extraction and leaves no outside file',
+        $unsafeThemeRejected
+            && !is_file($themeCloneRoot . '/escaped-theme.txt')
+            && !is_dir($themeCloneThemes . '/unsafe-theme')
+            && (glob($themeCloneThemes . '/.unsafe-theme.import-*') ?: []) === []
+    );
+
+    $duplicateThemeZip = $themeCloneRoot . '/duplicate-theme.zip';
+    $duplicateArchive = new ZipArchive();
+    $duplicateArchive->open($duplicateThemeZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $duplicateArchive->addFromString('theme.json', json_encode(['slug' => 'duplicate-theme'], JSON_THROW_ON_ERROR));
+    $duplicateArchive->addFromString('assets/./theme.css', 'ambiguous');
+    $duplicateArchive->close();
+    $duplicateThemeRejected = false;
+    try {
+        $cloneManager->validateZip($duplicateThemeZip);
+    } catch (RuntimeException) {
+        $duplicateThemeRejected = true;
+    }
+    $check('Theme ZIP rejects ambiguous path segments', $duplicateThemeRejected);
+} else {
+    $skipped[] = 'Theme ZIP import security checks (ZIP extension unavailable)';
+}
 $removeThemeCloneTree = static function (string $directory) use (&$removeThemeCloneTree): void {
     if (!is_dir($directory) || is_link($directory)) { if (is_file($directory) || is_link($directory)) unlink($directory); return; }
     foreach (new FilesystemIterator($directory, FilesystemIterator::SKIP_DOTS) as $item) {
