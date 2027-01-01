@@ -21,12 +21,13 @@ function columnExists(PDO $pdo, string $table, string $column): bool {
     $s->execute([$table, $column]); return (int) $s->fetchColumn() === 1;
 }
 $ran = $migrator->migrate();
-check(count($ran) === 31, 'Expected 31 fresh migrations, got ' . count($ran));
+check(count($ran) === 32, 'Expected 32 fresh migrations, got ' . count($ran));
 check(tableExists($pdo, 'public_comments'), 'public_comments table missing.');
 check($migrator->migrate() === [], 'Migrate must be idempotent.');
 check(columnExists($pdo, 'tools', 'sort_order'), 'tools.sort_order missing.');
 check(columnExists($pdo, 'tools', 'meta_keywords'), 'tools.meta_keywords missing.');
 check(columnExists($pdo, 'tools', 'daily_limit'), 'tools.daily_limit missing.');
+check(columnExists($pdo, 'analytics_events', 'ip_encrypted') && columnExists($pdo, 'analytics_events', 'browser_name') && columnExists($pdo, 'analytics_events', 'platform_name'), 'Encrypted visitor metadata columns missing.');
 check(columnExists($pdo, 'tools', 'addon_slug') && columnExists($pdo, 'tools', 'addon_tool_key'), 'Add-on tool ownership columns missing.');
 check(tableExists($pdo, 'tool_slug_history'), 'tool_slug_history missing.');
 check(tableExists($pdo, 'user_entitlements'), 'user_entitlements missing.');
