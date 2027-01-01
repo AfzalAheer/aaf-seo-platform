@@ -1925,6 +1925,7 @@ $copyThemeFixture = static function (string $source, string $destination) use (&
     }
 };
 $copyThemeFixture($root . '/themes/aaf-default', $themeCloneThemes . '/aaf-default');
+file_put_contents($themeCloneThemes . '/aaf-default/theme-settings.json', json_encode(['brand_color' => '#10b981', 'sections' => [['title' => 'Source']]]));
 $cloneManager = new AAF\\Theme\\ThemeManager($themeCloneThemes, $themeCloneRoot . '/backups');
 $clonedTheme = $cloneManager->cloneTheme('aaf-default', 'Buyer Custom Theme', 'buyer-custom-theme', 'Independent buyer design');
 $clonedManifest = json_decode((string) file_get_contents($themeCloneThemes . '/buyer-custom-theme/theme.json'), true);
@@ -1935,12 +1936,18 @@ $check(
         && ($clonedManifest['name'] ?? '') === 'Buyer Custom Theme'
         && ($clonedManifest['cloned_from'] ?? '') === 'aaf-default'
         && is_file($themeCloneThemes . '/buyer-custom-theme/templates/home.php')
+        && is_file($themeCloneThemes . '/buyer-custom-theme/theme-settings.json')
 );
 file_put_contents($themeCloneThemes . '/buyer-custom-theme/clone-only.txt', 'independent');
+file_put_contents($themeCloneThemes . '/buyer-custom-theme/theme-settings.json', json_encode(['brand_color' => '#059669', 'sections' => [['title' => 'Buyer copy']]]));
+$sourceSettings = json_decode((string) file_get_contents($themeCloneThemes . '/aaf-default/theme-settings.json'), true);
+$cloneSettings = json_decode((string) file_get_contents($themeCloneThemes . '/buyer-custom-theme/theme-settings.json'), true);
 $check(
-    'Theme clone changes do not affect the source theme',
+    'Theme clone changes and builder settings do not affect the source theme',
     !is_file($themeCloneThemes . '/aaf-default/clone-only.txt')
         && file_get_contents($themeCloneThemes . '/aaf-default/theme.json') === file_get_contents($root . '/themes/aaf-default/theme.json')
+        && ($sourceSettings['brand_color'] ?? '') === '#10b981'
+        && ($cloneSettings['brand_color'] ?? '') === '#059669'
 );
 $cloneCollisionRejected = false;
 try {
