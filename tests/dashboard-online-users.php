@@ -5,7 +5,10 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
-use App\Services\DatabaseAnalyticsService;\nuse AAF\Helpers\AfzalAheerTrackHelper;\n\nrequire_once dirname(__DIR__) . '/core/helpers/afzalaheer_track_helper.php';
+use App\Services\DatabaseAnalyticsService;
+use AAF\Helpers\AfzalAheerTrackHelper;
+
+require_once dirname(__DIR__) . '/core/helpers/afzalaheer_track_helper.php';
 
 $pdo = new PDO('sqlite::memory:');
 $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -44,7 +47,8 @@ $checks = [
     'Online count is distinct active visitors, not pageview count' => ($summary['online'] ?? null) === 2,
     'The five-minute window includes an event exactly at its cutoff' => ($summary['online'] ?? null) === 2,
     'Events older than five minutes are not online' => ($summary['online'] ?? null) === 2,
-    'Online count remains distinct across duplicate pageviews' => ($summary['online'] ?? null) === 2,\n    'Today pageviews exclude dashboard and upload paths' => ($summary['pageviews_today'] ?? null) === 4,
+    'Online count remains distinct across duplicate pageviews' => ($summary['online'] ?? null) === 2,
+    'Today pageviews exclude dashboard and upload paths' => ($summary['pageviews_today'] ?? null) === 4,
     'Today unique visitors are counted distinctly across all eligible events' => ($summary['unique_visitors_today'] ?? null) === 3,
     'The live window is reported as five minutes' => ($summary['live_window_seconds'] ?? null) === 300,
     'Live window input is clamped to the supported 60–900 second range' =>
@@ -52,7 +56,16 @@ $checks = [
         && (new DatabaseAnalyticsService($pdo, 'test-app-key', static fn (): int => $now))->summary(99999)['live_window_seconds'] === 900,
 ];
 
-$freshTime = gmdate('Y-m-d H:i:s');\n$helperInsert = $pdo->prepare('INSERT INTO analytics_events (created_at, path, tool_slug, country_code, device_type, visitor_hash, referrer_host) VALUES (?, ?, NULL, NULL, ?, ?, NULL)');\n$helperInsert->execute([$freshTime, '/tools/helper-check-a', 'desktop', 'helper-visitor-a']);\n$helperInsert->execute([$freshTime, '/tools/helper-check-b', 'desktop', 'helper-visitor-a']);\n$helperInsert->execute([$freshTime, '/tools/helper-check-c', 'mobile', 'helper-visitor-b']);\n$helperInsert->execute([$freshTime, '/dashboard', 'desktop', 'helper-admin']);\n$helperSummary = AfzalAheerTrackHelper::summary($pdo, 'test-app-key', sys_get_temp_dir() . '/aaf-dashboard-online-fallback-' . bin2hex(random_bytes(6)) . '.json');\n$checks['Tracking helper returns the distinct online visitor count'] = ($helperSummary['online'] ?? null) === 2;\n\n$failed = [];
+$freshTime = gmdate('Y-m-d H:i:s');
+$helperInsert = $pdo->prepare('INSERT INTO analytics_events (created_at, path, tool_slug, country_code, device_type, visitor_hash, referrer_host) VALUES (?, ?, NULL, NULL, ?, ?, NULL)');
+$helperInsert->execute([$freshTime, '/tools/helper-check-a', 'desktop', 'helper-visitor-a']);
+$helperInsert->execute([$freshTime, '/tools/helper-check-b', 'desktop', 'helper-visitor-a']);
+$helperInsert->execute([$freshTime, '/tools/helper-check-c', 'mobile', 'helper-visitor-b']);
+$helperInsert->execute([$freshTime, '/dashboard', 'desktop', 'helper-admin']);
+$helperSummary = AfzalAheerTrackHelper::summary($pdo, 'test-app-key', sys_get_temp_dir() . '/aaf-dashboard-online-fallback-' . bin2hex(random_bytes(6)) . '.json');
+$checks['Tracking helper returns the distinct online visitor count'] = ($helperSummary['online'] ?? null) === 2;
+
+$failed = [];
 foreach ($checks as $name => $passed) {
     echo ($passed ? 'PASS ' : 'FAIL ') . $name . PHP_EOL;
     if (!$passed) {
