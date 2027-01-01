@@ -2557,6 +2557,7 @@ $check(
         && ($liveSession['current_path'] ?? '') === '/tools/meta-tag-generator'
         && ($liveSession['country_code'] ?? '') === 'PK'
         && ($dbAnalytics->summary()['online'] ?? 0) === 1
+        && (new App\\Services\\VisitorInsightsService($analyticsDb, 'test-app-key'))->summary()['active_sessions'][0]['ip_address'] === '203.0.113.88'
 );
 
 $dbAnalytics->record('/tools/keyword-density?secret=query', [
