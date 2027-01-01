@@ -3886,8 +3886,8 @@ $workspaceViewSource = (string) file_get_contents($root . '/resources/views/admi
 $check(
     'File Workspace routes are least-privilege mapped and its UI states the private text-only boundary',
     AAF\Security\AdminPermissionMap::resolve('GET', '/admin/file-workspace') === 'workspace.view'
-        && AAF\Security\\AdminPermissionMap::resolve('POST', '/admin/file-workspace/save') === 'workspace.manage'
-        && AAF\Security\\AdminPermissionMap::resolve('GET', '/admin/file-workspace/download') === 'workspace.download'
+        && AAF\Security\AdminPermissionMap::resolve('POST', '/admin/file-workspace/save') === 'workspace.manage'
+        && AAF\Security\AdminPermissionMap::resolve('GET', '/admin/file-workspace/download') === 'workspace.download'
         && str_contains($workspaceRouteSource, 'FileWorkspaceController')
         && str_contains($workspacePermissionMigration, 'workspace.manage')
         && str_contains($workspaceViewSource, 'does not expose application source')
