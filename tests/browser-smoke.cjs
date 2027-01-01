@@ -437,6 +437,22 @@ const { chromium } = require('playwright');
         await activateTheme('aaf-default');
         await page.setViewportSize({ width: 1280, height: 900 });
       }
+      const visualBuilderResponse = await page.goto(baseURL + '/admin/themes/builder?theme_slug=aaf-default', { waitUntil: 'networkidle' });
+      record(!!visualBuilderResponse && visualBuilderResponse.status() === 200
+        && await page.locator('#theme-builder-section-list').isVisible()
+        && await page.locator('#theme-builder-live-preview').isVisible(),
+        'Visual Theme Builder editor or live preview did not load.');
+      if (await page.locator('.theme-builder-section-card').count() === 0) {
+        await page.locator('#add-theme-section').click();
+      }
+      const lastBuilderSection = page.locator('.theme-builder-section-card').last();
+      await lastBuilderSection.locator('input').first().fill('CI Live Preview Section');
+      record(await page.locator('#theme-builder-live-preview h3').last().textContent() === 'CI Live Preview Section',
+        'Visual Theme Builder did not update its live section preview.');
+      await lastBuilderSection.locator('input').first().fill('<img src=x onerror=alert(1)>');
+      record(await page.locator('#theme-builder-live-preview img').count() === 0
+        && await page.locator('#theme-builder-live-preview').innerText().then(text => text.includes('<img src=x onerror=alert(1)>')),
+        'Visual Theme Builder preview did not render user text safely.');
       await page.goto(baseURL + '/admin', { waitUntil: 'networkidle' });
 
       record(await page.locator('#live-stats .dashboard-kpi').count() === 5,
