@@ -87,7 +87,7 @@ final class ThemeManager
     }
 
     /** Create an independent, safely staged copy of an installed theme. */
-    public function cloneTheme(string $sourceSlug, string $name, string $slug, string $description = ''): array
+    public function cloneTheme(string $sourceSlug, string $name, string $slug, string $description = '', array $metadata = []): array
     {
         if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $sourceSlug)
             || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) {
@@ -152,6 +152,26 @@ final class ThemeManager
             $manifest['name'] = $name;
             $manifest['description'] = $description;
             $manifest['cloned_from'] = $sourceSlug;
+            $author = trim((string) ($metadata['author'] ?? ''));
+            $authorEmail = trim((string) ($metadata['author_email'] ?? ''));
+            $authorWebsite = trim((string) ($metadata['author_website'] ?? ''));
+            $copyright = trim((string) ($metadata['copyright'] ?? ''));
+            if (strlen($author) > 100 || strlen($authorEmail) > 254 || strlen($authorWebsite) > 2048 || strlen($copyright) > 200) {
+                throw new RuntimeException('Theme author metadata exceeds the allowed length.');
+            }
+            if ($authorEmail !== '' && filter_var($authorEmail, FILTER_VALIDATE_EMAIL) === false) {
+                throw new RuntimeException('Theme author email is invalid.');
+            }
+            if ($authorWebsite !== '') {
+                $website = parse_url($authorWebsite);
+                if (!is_array($website) || !in_array(strtolower((string) ($website['scheme'] ?? '')), ['http', 'https'], true) || empty($website['host'])) {
+                    throw new RuntimeException('Theme author website must be an HTTP or HTTPS URL.');
+                }
+            }
+            if ($author !== '') $manifest['author'] = $author;
+            if ($authorEmail !== '') $manifest['author_email'] = $authorEmail;
+            if ($authorWebsite !== '') $manifest['author_website'] = $authorWebsite;
+            if ($copyright !== '') $manifest['copyright'] = $copyright;
             $manifest['version'] = '1.0.0';
             $json = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . PHP_EOL;
             if (file_put_contents($manifestPath, $json, LOCK_EX) === false) {
