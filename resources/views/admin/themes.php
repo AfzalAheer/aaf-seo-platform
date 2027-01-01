@@ -246,7 +246,7 @@
             </div>
           <?php endif; ?>
           <div class="theme-card-actions">
-            <a class="button secondary" href="/theme-preview?slug=<?= rawurlencode($slug) ?>" target="_blank" rel="noopener noreferrer">Live preview</a>
+            <a class="button secondary" href="<?= htmlspecialchars($appUrl . '/theme-preview?slug=' . rawurlencode($slug), ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">Live preview</a>
             <a class="button secondary" href="/admin/themes?edit=<?= rawurlencode($slug) ?>#theme-edit">Edit settings</a>
             <form method="post" action="/admin/themes/activate">
               <input type="hidden" name="_csrf" value="<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>">
