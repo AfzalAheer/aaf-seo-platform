@@ -34,6 +34,17 @@ $router->get('/assets/app.js', static function () use ($basePath): Response {
     return (new Response())->header('Content-Type', 'application/javascript')->body((string) @file_get_contents($basePath . '/public/assets/app.js'));
 });
 
+$router->get('/api/locales', static function () use ($container): Response {
+    try {
+        $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+        $locales = $pdo->query('SELECT locale_code FROM locales WHERE is_active = 1 ORDER BY is_default DESC, locale_code ASC')->fetchAll(\PDO::FETCH_COLUMN);
+        return (new Response())->header('Cache-Control', 'public, max-age=60')->json(['locales' => $locales]);
+    } catch (\Throwable $exception) {
+        error_log('[AAF public locales] ' . $exception->getMessage());
+        return (new Response())->status(503)->json(['locales' => []]);
+    }
+});
+
 $router->get('/api/locale', static function (Request $request) use ($container): Response {
     $locale = trim((string) $request->query('locale', 'en'));
     $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
