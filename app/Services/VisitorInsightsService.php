@@ -8,7 +8,7 @@ use PDO;
 
 final class VisitorInsightsService
 {
-    public function __construct(private readonly PDO $pdo)
+    public function __construct(private readonly PDO $pdo, private readonly string $appKey = '')
     {
     }
 
@@ -22,14 +22,21 @@ final class VisitorInsightsService
         $daily = $this->pdo->prepare('SELECT COUNT(*) FROM analytics_events WHERE created_at >= ?');
         $daily->execute([$daySince]);
         $events = $this->pdo->prepare(
-            'SELECT created_at, path, tool_slug, country_code, device_type, referrer_host
+            'SELECT created_at, path, tool_slug, country_code, device_type, referrer_host, ip_encrypted, browser_name, platform_name
              FROM analytics_events WHERE created_at >= ? ORDER BY id DESC LIMIT 100'
         );
         $events->execute([$daySince]);
+        $crypto = new DatabaseAnalyticsService($this->pdo, $this->appKey);
+        $rows = $events->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($rows as &$row) {
+            $row['ip_address'] = $crypto->decryptIp(isset($row['ip_encrypted']) ? (string) $row['ip_encrypted'] : null);
+            unset($row['ip_encrypted']);
+        }
+        unset($row);
         return [
             'active_visitors' => (int) $active->fetchColumn(),
             'events_last_24h' => (int) $daily->fetchColumn(),
-            'recent_events' => $events->fetchAll(PDO::FETCH_ASSOC),
+            'recent_events' => $rows,
         ];
     }
 }
