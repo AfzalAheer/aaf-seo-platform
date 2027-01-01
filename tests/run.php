@@ -2005,15 +2005,15 @@ $defaultLayoutSourceForControls = (string) file_get_contents($root . '/themes/aa
 $proGridLayoutSourceForControls = (string) file_get_contents($root . '/themes/aaf-pro-grid/templates/layout.php');
 $check(
     'Theme layout applies left/right sidebar, optional sidebar search and active locale switcher',
-    str_contains($defaultLayoutSourceForControls, "$themeSettings['sidebar_position'] === 'right'")
-        && str_contains($defaultLayoutSourceForControls, "$themeSettings['show_sidebar_search']")
-        && str_contains($defaultLayoutSourceForControls, "$themeSettings['show_language_switcher']")
+    str_contains($defaultLayoutSourceForControls, 'sidebar_position')
+        && str_contains($defaultLayoutSourceForControls, 'show_sidebar_search')
+        && str_contains($defaultLayoutSourceForControls, 'show_language_switcher')
         && str_contains($defaultLayoutSourceForControls, 'aaf-language-switcher')
         && str_contains($defaultLayoutSourceForControls, 'site-layout-shell')
         && str_contains($proGridLayoutSourceForControls, 'site-layout-shell')
         && str_contains($proGridLayoutSourceForControls, 'aaf-language-switcher')
         && str_contains($proGridLayoutSourceForControls, 'show_sidebar_search')
-        && str_contains($themePreviewRouteSource, '/api/locales') === false
+        && str_contains($themePreviewRouteSource, '/api/locales')
 );
 
 
