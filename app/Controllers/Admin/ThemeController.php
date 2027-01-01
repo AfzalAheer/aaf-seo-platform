@@ -176,20 +176,17 @@ final class ThemeController extends AdminControllerBase
     {
         if (!$this->verifyCsrf($this->security, $request->input('_csrf', ''))) return $this->forbidden();
         $upload = $_FILES['theme'] ?? null;
-        if (!is_array($upload) || ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) return (new Response())->status(422)->json(['error' => 'Theme ZIP upload required']);
+        if (!is_array($upload) || ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK
+            || !is_uploaded_file((string) ($upload['tmp_name'] ?? ''))
+            || (int) ($upload['size'] ?? 0) < 1
+            || (int) $upload['size'] > 50 * 1024 * 1024) {
+            return (new Response())->status(422)->json(['error' => 'A valid theme ZIP upload under 50 MB is required.']);
+        }
         try {
             $manager = new ThemeManager($this->basePath() . '/themes', $this->basePath() . '/storage/theme-backups');
-            $manifest = $manager->validateZip((string) $upload['tmp_name']);
-            $slug = (string) $manifest['slug'];
-            $target = $this->basePath() . '/themes/' . $slug;
-            if (is_dir($target)) throw new \RuntimeException('Theme already exists');
-            mkdir($target, 0700, true);
-            $zip = new \ZipArchive();
-            $zip->open((string) $upload['tmp_name']);
-            $zip->extractTo($target);
-            $zip->close();
+            $installed = $manager->installZip((string) $upload['tmp_name']);
             $this->audit('upload', 'theme');
-            return (new Response())->header('Location', '/admin/themes')->status(302)->body('');
+            return (new Response())->header('Location', '/admin/themes?installed=' . rawurlencode($installed['slug']))->status(302)->body('');
         } catch (\Throwable $e) {
             return (new Response())->status(422)->json(['error' => $e->getMessage()]);
         }
