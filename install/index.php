@@ -34,8 +34,9 @@ $remoteAddress = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
 $requestHost = strtolower((string) (parse_url('http://' . $hostHeader, PHP_URL_HOST) ?: ''));
 $isLoopbackAddress = in_array($remoteAddress, ['127.0.0.1', '::1'], true);
 $isLoopbackHost = in_array($requestHost, ['localhost', '127.0.0.1', '::1'], true);
+$localInstallModeSetting = getenv('AAF_LOCAL_INSTALL_MODE');
 $localDevelopmentMode = $appEnvironment === 'local'
-    && filter_var(getenv('AAF_LOCAL_INSTALL_MODE') ?: 'false', FILTER_VALIDATE_BOOLEAN)
+    && ($localInstallModeSetting === false || filter_var($localInstallModeSetting, FILTER_VALIDATE_BOOLEAN))
     && $isLoopbackAddress
     && $isLoopbackHost;
 
@@ -377,12 +378,18 @@ button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 <label>Database Password <input name="db_password" type="password"></label>
 <label>Website URL <input name="app_url" type="url" value="<?= $escape('http://' . ($hostHeader ?: 'localhost')) ?>" required></label>
 </fieldset>
+<?php if ($localDevelopmentMode): ?>
+<fieldset><legend>Local Development Mode</legend>
+<p class="ok">KSWeb localhost mode is active. License verification is skipped only for this loopback request. Public domains must use a valid vendor license.</p>
+</fieldset>
+<?php else: ?>
 <fieldset><legend>License Verification</legend>
-<label>CodeCanyon Purchase Code, SeoXTools.com License Key, or Signed Owner Token <textarea name="purchase_code" rows="4" autocomplete="off" maxlength="6000" <?= $localDevelopmentMode ? '' : 'required' ?>></textarea></label>
+<label>CodeCanyon Purchase Code, SeoXTools.com License Key, or Signed Owner Token <textarea name="purchase_code" rows="4" autocomplete="off" maxlength="6000" required></textarea></label>
 <p>Paste a CodeCanyon purchase code, a direct SeoXTools.com license key, or the complete JSON output from the publisher-issued Owner Token CLI. Owner tokens are checked locally and do not create customer records.</p>
 <p><a href="https://help.market.envato.com/hc/en-us/articles/202822600-Where-Is-My-Purchase-Code" target="_blank" rel="noopener noreferrer">Where can I find my purchase code?</a> &nbsp;|&nbsp; <a href="https://seoxtools.com" target="_blank" rel="noopener noreferrer">Reset domain name</a></p>
 <p>The purchase code is verified by the licensing service and is not saved in the application configuration.</p>
-</fieldset><button>Verify &amp; test database connection</button></form>
+</fieldset>
+<?php endif; ?><button>Verify &amp; test database connection</button></form>
 <?php elseif ($step === 3): ?>
 <form method="post"><input type="hidden" name="_csrf" value="<?= $csrfToken ?>"><input type="hidden" name="step" value="3"><fieldset><legend>Super Admin</legend>
 <label>Name <input name="admin_name" required></label>
