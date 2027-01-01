@@ -405,6 +405,36 @@ const { chromium } = require('playwright');
       }
       record(await page.locator('.sidebar a[href="/admin/tools"]').count() === 1,
         'Permission-visible Manage Tools navigation link is missing.');
+
+      // Activate each installed theme and verify the actual rendered storefront, not a CSS mockup.
+      const activateTheme = async (slug) => {
+        await page.goto(baseURL + '/admin/themes', { waitUntil: 'networkidle' });
+        const themeForm = page.locator('form[action="/admin/themes/activate"]:has(input[name="slug"][value="' + slug + '"])');
+        record(await themeForm.count() === 1, 'Theme activation form is missing for ' + slug + '.');
+        await themeForm.locator('button[type="submit"]').click();
+        await page.waitForURL('**/admin/themes');
+      };
+      try {
+        await activateTheme('aaf-pro-grid');
+        for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 800 }, { width: 390, height: 844 }]) {
+          await page.setViewportSize(viewport);
+          const storefront = await page.goto(baseURL + '/', { waitUntil: 'networkidle' });
+          record(!!storefront && storefront.status() === 200, 'Active Pro Grid storefront did not render at ' + viewport.width + 'px.');
+          record(await page.locator('.site-layout-shell').count() === 1
+            && await page.locator('.site-sidebar').isVisible()
+            && await page.locator('main h1').count() > 0,
+            'Active theme did not render its live sidebar and homepage content at ' + viewport.width + 'px.');
+          const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+          record(!overflow, 'Active Pro Grid storefront overflows the viewport at ' + viewport.width + 'px.');
+        }
+        const previewResponse = await page.goto(baseURL + '/theme-preview?slug=aaf-default', { waitUntil: 'networkidle' });
+        record(!!previewResponse && previewResponse.status() === 200
+          && await page.locator('.site-layout-shell').count() === 1,
+          'Real rendered preview did not load the selected inactive theme.');
+      } finally {
+        await activateTheme('aaf-default');
+      }
+
       record(await page.locator('#live-stats .dashboard-kpi').count() === 5,
         'Admin dashboard must render five permission-gated KPI cards for the Super Admin.');
       record(await page.locator('.afzalaheer-chart-legend .tools').count() === 1,
