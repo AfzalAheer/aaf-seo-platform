@@ -103,7 +103,7 @@ final class AdminFileWorkspace
             throw new \RuntimeException('File exceeds the workspace size limit.');
         }
         $content = file_get_contents($path);
-        if ($content === false || str_contains($content, "\0")) {
+        if ($content === false || str_contains($content, "\0") || preg_match('//u', $content) !== 1) {
             throw new \RuntimeException('Only plain-text files can be opened.');
         }
         return $content;
@@ -112,7 +112,7 @@ final class AdminFileWorkspace
     public function save(string $name, string $content): void
     {
         $path = $this->path($name);
-        if (strlen($content) > self::MAX_BYTES || str_contains($content, "\0")) {
+        if (strlen($content) > self::MAX_BYTES || str_contains($content, "\0") || preg_match('//u', $content) !== 1) {
             throw new \InvalidArgumentException('Content must be plain text and no larger than 512 KB.');
         }
         if (file_exists($path) && !is_file($path)) {
