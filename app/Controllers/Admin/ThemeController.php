@@ -56,7 +56,7 @@ final class ThemeController extends AdminControllerBase
         $active = is_file($activeFile) ? trim((string) file_get_contents($activeFile)) : 'aaf-default';
         $requestedEdit = trim((string) $request->input('edit', ''));
         $editingThemeSlug = $requestedEdit !== '' && $manager->find($requestedEdit) !== null ? $requestedEdit : $active;
-        $appUrl = \\App\\Services\\SiteUrlPolicy::canonicalBaseUrl((string) (getenv('APP_URL') ?: 'http://localhost'), [], (string) (getenv('APP_ENV') ?: 'production'));
+        $appUrl = \App\Services\SiteUrlPolicy::canonicalBaseUrl((string) (getenv('APP_URL') ?: 'http://localhost'), [], (string) (getenv('APP_ENV') ?: 'production'));
         $themePreviewUrl = $appUrl . '/theme-preview?slug=' . rawurlencode($editingThemeSlug);
         $settingsFile = $this->themeSettingsPath($editingThemeSlug);
         if ($editingThemeSlug === $active && !is_file($settingsFile)) $settingsFile = $this->basePath() . '/storage/theme-settings.json';
