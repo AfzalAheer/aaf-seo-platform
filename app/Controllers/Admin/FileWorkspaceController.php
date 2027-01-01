@@ -18,6 +18,21 @@ final class FileWorkspaceController extends AdminControllerBase
         $this->workspace = new AdminFileWorkspace();
     }
 
+    private function adminPath(string $path): string
+    {
+        $scriptPath = parse_url((string) ($_SERVER['SCRIPT_NAME'] ?? ''), PHP_URL_PATH);
+        $basePath = '';
+        if (is_string($scriptPath) && preg_match('~^(.*?)/index\\.php$~D', $scriptPath, $matches) === 1) {
+            $basePath = rtrim((string) $matches[1], '/');
+        } else {
+            $basePath = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), PHP_URL_PATH) ?: ''), '/');
+        }
+        if ($basePath !== '' && preg_match('#^(?:/[A-Za-z0-9._~-]+)+$#D', $basePath) !== 1) {
+            $basePath = '';
+        }
+        return $basePath . $path;
+    }
+
     public function index(Request $request): Response
     {
         $files = [];
@@ -48,7 +63,7 @@ final class FileWorkspaceController extends AdminControllerBase
             $name = (string) $request->input('name', '');
             $this->workspace->save($name, (string) $request->input('content', ''));
             $this->audit('save', 'workspace-file');
-            return (new Response())->header('Location', '/admin/file-workspace?file=' . rawurlencode($name))->status(303)->body('');
+            return (new Response())->header('Location', $this->adminPath('/admin/file-workspace?file=' . rawurlencode($name)))->status(303)->body('');
         } catch (\InvalidArgumentException $exception) {
             return (new Response())->status(422)->json(['error' => $exception->getMessage()]);
         } catch (\Throwable $exception) {
@@ -66,7 +81,7 @@ final class FileWorkspaceController extends AdminControllerBase
             $name = (string) $request->input('name', '');
             $this->workspace->delete($name);
             $this->audit('delete', 'workspace-file');
-            return (new Response())->header('Location', '/admin/file-workspace')->status(303)->body('');
+            return (new Response())->header('Location', $this->adminPath('/admin/file-workspace'))->status(303)->body('');
         } catch (\Throwable $exception) {
             error_log('[AAF file workspace] Delete failed: ' . $exception->getMessage());
             return (new Response())->status(422)->json(['error' => 'Workspace file could not be deleted.']);
