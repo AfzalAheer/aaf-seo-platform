@@ -472,6 +472,25 @@ const { chromium } = require('playwright');
       record(await page.locator('#theme-builder-live-preview img').count() === 0
         && await page.locator('#theme-builder-live-preview').innerText().then(text => text.includes('<img src=x onerror=alert(1)>')),
         'Visual Theme Builder preview did not render user text safely.');
+      await page.goto(baseURL + '/admin/themes?edit=aaf-default#theme-edit', { waitUntil: 'networkidle' });
+      const popularPicker = page.locator('[data-tool-picker][data-max="20"]');
+      const footerPicker = page.locator('[data-tool-picker][data-max="5"]');
+      record(await popularPicker.count() === 1 && await footerPicker.count() === 1
+        && await popularPicker.locator('input[type="checkbox"]').count() > 0,
+        'Database-backed popular/footer tool pickers did not load.');
+      const popularBoxes = popularPicker.locator('input[type="checkbox"]');
+      let popularSelected = await popularPicker.locator('input[type="checkbox"]:checked').count();
+      for (let i = 0; i < await popularBoxes.count() && popularSelected < 20; i++) {
+        const box = popularBoxes.nth(i);
+        if (!(await box.isChecked())) {
+          await box.check();
+          popularSelected++;
+        }
+      }
+      if (await popularBoxes.count() > 20) {
+        record(await popularPicker.locator('input[type="checkbox"]:not(:checked)').first().isDisabled(),
+          'Popular tools picker did not enforce its 20-item limit.');
+      }
       await page.goto(baseURL + '/admin', { waitUntil: 'networkidle' });
 
       record(await page.locator('#live-stats .dashboard-kpi').count() === 5,
