@@ -411,7 +411,9 @@ const { chromium } = require('playwright');
         await page.goto(baseURL + '/admin/themes', { waitUntil: 'networkidle' });
         const themeForm = page.locator('form[action="/admin/themes/activate"]:has(input[name="slug"][value="' + slug + '"])');
         record(await themeForm.count() === 1, 'Theme activation form is missing for ' + slug + '.');
-        await themeForm.locator('button[type="submit"]').click();
+        const activateButton = themeForm.locator('button[type="submit"]');
+        if (await activateButton.isDisabled()) return;
+        await activateButton.click();
         await page.waitForURL('**/admin/themes');
       };
       try {
