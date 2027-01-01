@@ -48,8 +48,10 @@ final class ThemeController extends AdminControllerBase
         $themes = $manager->available();
         $activeFile = $this->basePath() . '/storage/active-theme';
         $active = is_file($activeFile) ? trim((string) file_get_contents($activeFile)) : 'aaf-default';
-        $settingsFile = $this->themeSettingsPath($active);
-        if (!is_file($settingsFile)) $settingsFile = $this->basePath() . '/storage/theme-settings.json';
+        $requestedEdit = trim((string) $request->input('edit', ''));
+        $editingThemeSlug = $requestedEdit !== '' && $manager->find($requestedEdit) !== null ? $requestedEdit : $active;
+        $settingsFile = $this->themeSettingsPath($editingThemeSlug);
+        if ($editingThemeSlug === $active && !is_file($settingsFile)) $settingsFile = $this->basePath() . '/storage/theme-settings.json';
         $settings = is_file($settingsFile) ? (json_decode((string) file_get_contents($settingsFile), true) ?: []) : [];
         $token = $this->security?->csrfToken() ?? '';
         ob_start();
@@ -83,12 +85,15 @@ final class ThemeController extends AdminControllerBase
         if (!$this->verifyCsrf($this->security, $request->input('_csrf', ''))) return $this->forbidden();
         $activeFile = $this->basePath() . '/storage/active-theme';
         $active = is_file($activeFile) ? trim((string) file_get_contents($activeFile)) : 'aaf-default';
-        $settingsFile = $this->themeSettingsPath($active);
+        $targetSlug = trim((string) $request->input('theme_slug', $active));
+        $manager = new ThemeManager($this->basePath() . '/themes', $this->basePath() . '/storage/theme-backups');
+        if ($manager->find($targetSlug) === null) return (new Response())->status(422)->json(['error' => 'Select an installed theme to edit.']);
+        $settingsFile = $this->themeSettingsPath($targetSlug);
         $existing = is_file($settingsFile) ? json_decode((string) file_get_contents($settingsFile), true) : [];
         $existing = is_array($existing) ? $existing : [];
         if (is_link($settingsFile)) return (new Response())->status(503)->json(['error' => 'Theme settings file cannot be a symbolic link.']);
         $uploadedPaths = [];
-        $uploadImage = function (string $field) use ($active, &$uploadedPaths): ?string {
+        $uploadImage = function (string $field) use ($targetSlug, &$uploadedPaths): ?string {
             $file = $_FILES[$field] ?? null;
             if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) return null;
             if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK || !is_uploaded_file((string) ($file['tmp_name'] ?? ''))
@@ -107,7 +112,7 @@ final class ThemeController extends AdminControllerBase
             }
 
             $themesRoot = realpath($this->basePath() . '/themes');
-            $themeRoot = realpath($this->basePath() . '/themes/' . $active);
+            $themeRoot = realpath($this->basePath() . '/themes/' . $targetSlug);
             if ($themesRoot === false || $themeRoot === false
                 || !str_starts_with($themeRoot, rtrim($themesRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
                 throw new \RuntimeException('Active theme upload directory is not safe.');
@@ -138,7 +143,7 @@ final class ThemeController extends AdminControllerBase
             }
             @chmod($destination, 0644);
             $uploadedPaths[] = $destination;
-            return '/themes/' . $active . '/assets/uploads/' . $filename;
+            return '/themes/' . $targetSlug . '/assets/uploads/' . $filename;
         };
         try {
             $uploadedLogo = $uploadImage('logo_file');
@@ -169,7 +174,6 @@ final class ThemeController extends AdminControllerBase
             'mode' => (string) $request->input('mode', 'light'),
             'custom_css' => (string) $request->input('custom_css', ''),
         ]);
-        $manager = new ThemeManager($this->basePath() . '/themes', $this->basePath() . '/storage/theme-backups');
         $json = json_encode($manager->sanitizeSettings($settings), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         $temporary = $settingsFile . '.' . bin2hex(random_bytes(8)) . '.tmp';
         if (@file_put_contents($temporary, $json . "\n", LOCK_EX) === false
