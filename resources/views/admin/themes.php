@@ -189,7 +189,7 @@
       </div>
     </header>
     <div class="theme-live-preview-frame-wrap">
-      <iframe id="theme-live-preview-frame" src="<?= htmlspecialchars($themePreviewUrl, ENT_QUOTES, 'UTF-8') ?>" title="Actual storefront theme preview" loading="lazy" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+      <iframe id="theme-live-preview-frame" src="<?= htmlspecialchars($themePreviewUrl, ENT_QUOTES, 'UTF-8') ?>" title="Actual storefront theme preview" loading="eager" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
     </div>
   </section>
 
