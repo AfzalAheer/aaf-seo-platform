@@ -349,6 +349,9 @@ final class ThemeManager
             }
             return $result;
         };
+        $logoHtml = strip_tags((string) ($settings['logo_html'] ?? ''), '<strong><em><b><i><span><br>');
+        $logoHtml = preg_replace('/<(\\/?)(strong|em|b|i|span|br)\\b[^>]*>/i', '<$1$2>', $logoHtml) ?? '';
+        $logoHtml = mb_substr($logoHtml, 0, 500, 'UTF-8');
         $css = (string) ($settings['custom_css'] ?? '');
         if (strlen($css) > 20000
             || preg_match('/<\/?style|@import|expression\s*\(|javascript\s*:|behavior\s*:|url\s*\(/i', $css)) {
@@ -362,8 +365,9 @@ final class ThemeManager
             'footer_color_end' => $color($settings['footer_color_end'] ?? null, '#064e3b'),
             'logo' => $safeUrl($settings['logo'] ?? null),
             'favicon' => $safeUrl($settings['favicon'] ?? null),
-            'logo_mode' => (($settings['logo_mode'] ?? 'image') === 'text') ? 'text' : 'image',
+            'logo_mode' => in_array(($settings['logo_mode'] ?? 'image'), ['text', 'html'], true) ? (string) $settings['logo_mode'] : 'image',
             'logo_text' => mb_substr(trim((string) ($settings['logo_text'] ?? '')), 0, 80),
+            'logo_html' => $logoHtml,
             'sidebar_position' => (($settings['sidebar_position'] ?? 'left') === 'right') ? 'right' : 'left',
             'show_language_switcher' => !empty($settings['show_language_switcher']),
             'show_home_search' => array_key_exists('show_home_search', $settings) ? !empty($settings['show_home_search']) : true,
