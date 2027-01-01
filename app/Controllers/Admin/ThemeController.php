@@ -46,6 +46,7 @@ final class ThemeController extends AdminControllerBase
     {
         $manager = new ThemeManager($this->basePath() . '/themes', $this->basePath() . '/storage/theme-backups');
         $themes = $manager->available();
+        $toolOptions = $this->pdo->query('SELECT slug, name FROM tools WHERE is_active = 1 AND maintenance_mode = 0 ORDER BY sort_order ASC, name ASC')->fetchAll(\\PDO::FETCH_ASSOC);
         $activeFile = $this->basePath() . '/storage/active-theme';
         $active = is_file($activeFile) ? trim((string) file_get_contents($activeFile)) : 'aaf-default';
         $requestedEdit = trim((string) $request->input('edit', ''));
@@ -157,6 +158,10 @@ final class ThemeController extends AdminControllerBase
             foreach ($uploadedPaths as $uploadedPath) if (is_file($uploadedPath) && !is_link($uploadedPath)) @unlink($uploadedPath);
             return (new Response())->status(422)->json(['error' => $error->getMessage()]);
         }
+        $popularToolsInput = $request->input('popular_tools', []);
+        $footerToolsInput = $request->input('footer_tools', []);
+        if (!is_array($popularToolsInput)) $popularToolsInput = explode(',', (string) $popularToolsInput);
+        if (!is_array($footerToolsInput)) $footerToolsInput = explode(',', (string) $footerToolsInput);
         $settings = array_merge($existing, [
             'brand_color' => (string) $request->input('brand_color', '#10b981'),
             'secondary_color' => (string) $request->input('secondary_color', '#059669'),
@@ -173,8 +178,8 @@ final class ThemeController extends AdminControllerBase
             'show_home_search' => $request->input('show_home_search', '') === '1',
             'show_sidebar_search' => $request->input('show_sidebar_search', '') === '1',
             'show_browse_more' => $request->input('show_browse_more', '') === '1',
-            'popular_tools' => explode(',', (string) $request->input('popular_tools', '')),
-            'footer_tools' => explode(',', (string) $request->input('footer_tools', '')),
+            'popular_tools' => $popularToolsInput,
+            'footer_tools' => $footerToolsInput,
             'about_us' => (string) $request->input('about_us', ''),
             'direction' => (string) $request->input('direction', 'ltr'),
             'mode' => (string) $request->input('mode', 'light'),
