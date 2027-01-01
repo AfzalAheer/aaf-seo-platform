@@ -1953,7 +1953,7 @@ $themeControllerForEdit = (string) file_get_contents($root . '/app/Controllers/A
 $themeStudioViewForEdit = (string) file_get_contents($root . '/resources/views/admin/themes.php');
 $check(
     'Theme Studio edits installed themes independently without activating them',
-    str_contains($themeControllerForEdit, '$targetSlug = trim((string) $request->input(\\'theme_slug\\', $active))')
+    str_contains($themeControllerForEdit, '$targetSlug = trim((string) $request->input(\'theme_slug\', $active))')
         && str_contains($themeControllerForEdit, '$manager->find($targetSlug)')
         && str_contains($themeControllerForEdit, '$this->themeSettingsPath($targetSlug)')
         && str_contains($themeStudioViewForEdit, 'name="theme_slug"')
