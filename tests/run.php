@@ -2535,7 +2535,7 @@ $check('Signed license rejects tampered token', !App\Services\LicenseClient::val
 
 $analyticsDb = new PDO('sqlite::memory:');
 $analyticsDb->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-$analyticsDb->exec('CREATE TABLE analytics_events (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, path TEXT NOT NULL, tool_slug TEXT NULL, country_code TEXT NULL, device_type TEXT NOT NULL, visitor_hash TEXT NOT NULL, referrer_host TEXT NULL, ip_encrypted TEXT NULL, browser_name TEXT NOT NULL DEFAULT 'Unknown', platform_name TEXT NOT NULL DEFAULT 'Unknown')');
+$analyticsDb->exec("CREATE TABLE analytics_events (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, path TEXT NOT NULL, tool_slug TEXT NULL, country_code TEXT NULL, device_type TEXT NOT NULL, visitor_hash TEXT NOT NULL, referrer_host TEXT NULL, ip_encrypted TEXT NULL, browser_name TEXT NOT NULL DEFAULT 'Unknown', platform_name TEXT NOT NULL DEFAULT 'Unknown')");
 $dbAnalytics = new App\Services\DatabaseAnalyticsService($analyticsDb, 'test-app-key');
 $analyticsDb->exec("CREATE TABLE analytics_live_sessions (visitor_hash TEXT PRIMARY KEY, last_seen TEXT NOT NULL, current_path TEXT NOT NULL, country_code TEXT NULL, device_type TEXT NOT NULL, browser_name TEXT NOT NULL, platform_name TEXT NOT NULL, ip_encrypted TEXT NULL)");
 $heartbeatContext = [
