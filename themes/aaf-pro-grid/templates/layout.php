@@ -73,6 +73,10 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
     $themeSettingsPath = $themeProjectRoot . '/themes/' . $themeSlug . '/theme-settings.json';
     $themeSettings = is_file($themeSettingsPath) ? json_decode((string) file_get_contents($themeSettingsPath), true) : [];
     $themeSettings = is_array($themeSettings) ? (new \AAF\Theme\ThemeManager($themeProjectRoot . '/themes', $themeProjectRoot . '/storage/theme-backups'))->sanitizeSettings($themeSettings) : (new \AAF\Theme\ThemeManager($themeProjectRoot . '/themes', $themeProjectRoot . '/storage/theme-backups'))->sanitizeSettings([]);
+    $themeManifestPath = $themeProjectRoot . '/themes/' . $themeSlug . '/theme.json';
+    $themeManifest = is_file($themeManifestPath) ? json_decode((string) file_get_contents($themeManifestPath), true) : [];
+    $themeManifest = is_array($themeManifest) ? $themeManifest : [];
+    $themeCopyright = trim((string) ($themeManifest['copyright'] ?? ''));
     $themeNonce = htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $themeStyleMarkup = '<style nonce="' . $themeNonce . '">:root{--brand:' . $themeSettings['brand_color'] . ';--brand-strong:' . $themeSettings['secondary_color'] . ';--color-primary:' . $themeSettings['brand_color'] . ';--color-primary-hover:' . $themeSettings['secondary_color'] . ';--color-accent:' . $themeSettings['secondary_color'] . ';--widget-title:' . $themeSettings['widget_title_color'] . '} .site-footer{background:linear-gradient(120deg,' . $themeSettings['footer_color_start'] . ',' . $themeSettings['footer_color_end'] . ')}</style>';
     if ($themeSettings['custom_css'] !== '') $themeStyleMarkup .= '<style nonce="' . $themeNonce . '">' . $themeSettings['custom_css'] . '</style>';
@@ -84,7 +88,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
     $year = date('Y');
     $themeAboutText = trim($themeSettings['about_us']);
     $themeAboutMarkup = $themeAboutText !== '' ? '<p>' . nl2br(htmlspecialchars($themeAboutText, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')) . '</p>' : '<p>Fast, private, accessible online utilities for modern teams.</p>';
-    $copyrightText = htmlspecialchars(trim((string) ($themeSettings['copyright'] ?? '')) ?: '© ' . $year . ' ' . $siteName . '. Built for accessible productivity.', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $copyrightText = htmlspecialchars($themeCopyright !== '' ? $themeCopyright : '© ' . $year . ' ' . $siteName . '. Built for accessible productivity.', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $themeHtmlAttributes = 'lang="en" dir="' . $themeSettings['direction'] . '" data-theme="' . $themeSettings['mode'] . '"';
     $themeFooterToolsMarkup = '';
     foreach ($themeSettings['footer_tools'] as $footerTool) {
