@@ -332,7 +332,7 @@
         updateSafeHtmlPreview();
     }
     if (mode) {
-        mode.addEventListener('change', updateMode);
+        mode.addEventListener('change', function () { updateMode(); sendThemeDraftPreview(); });
         updateMode();
     }
     if (textInput && textPreview) {
@@ -351,6 +351,7 @@
             reader.onload = function () {
                 target.src = String(reader.result || '');
                 target.hidden = false;
+                if (typeof sendThemeDraftPreview === 'function') sendThemeDraftPreview();
             };
             reader.readAsDataURL(file);
         });
@@ -361,8 +362,65 @@
             if (!target) return;
             target.src = input.value.trim();
             target.hidden = input.value.trim() === '';
+            if (typeof sendThemeDraftPreview === 'function') sendThemeDraftPreview();
         });
     });
+
+    const customizeForm = document.getElementById('theme-customize-form');
+    const previewFrame = document.getElementById('theme-live-preview-frame');
+    const previewDevice = document.getElementById('theme-preview-device');
+    const previewReload = document.getElementById('theme-preview-reload');
+    window.sendThemeDraftPreview = function () {
+        if (!customizeForm || !previewFrame || !previewFrame.contentWindow) return;
+        const value = function (name) {
+            const field = customizeForm.querySelector('[name="' + name + '"]');
+            return field ? field.value : '';
+        };
+        const checked = function (name) {
+            const field = customizeForm.querySelector('[name="' + name + '"]');
+            return !!(field && field.checked);
+        };
+        const logoPreview = document.getElementById('theme-logo-preview');
+        const faviconPreview = document.getElementById('theme-favicon-preview');
+        const draft = {
+            brand_color: value('brand_color'),
+            secondary_color: value('secondary_color'),
+            widget_title_color: value('widget_title_color'),
+            footer_color_start: value('footer_color_start'),
+            footer_color_end: value('footer_color_end'),
+            logo_mode: value('logo_mode'),
+            logo: logoPreview && !logoPreview.hidden ? logoPreview.src : value('logo'),
+            logo_text: value('logo_text'),
+            logo_html: value('logo_html'),
+            favicon: faviconPreview && !faviconPreview.hidden ? faviconPreview.src : value('favicon'),
+            sidebar_position: value('sidebar_position'),
+            direction: value('direction'),
+            mode: value('mode'),
+            show_language_switcher: checked('show_language_switcher'),
+            show_home_search: checked('show_home_search'),
+            show_sidebar_search: checked('show_sidebar_search'),
+            show_browse_more: checked('show_browse_more'),
+            about_us: value('about_us')
+        };
+        previewFrame.contentWindow.postMessage({type: 'AAF_THEME_PREVIEW_DRAFT', settings: draft}, '*');
+    };
+    if (customizeForm) {
+        customizeForm.addEventListener('input', window.sendThemeDraftPreview);
+        customizeForm.addEventListener('change', window.sendThemeDraftPreview);
+    }
+    if (previewFrame) previewFrame.addEventListener('load', window.sendThemeDraftPreview);
+    if (previewDevice && previewFrame) {
+        previewDevice.addEventListener('change', function () {
+            const widths = {desktop: '100%', tablet: '768px', mobile: '390px'};
+            previewFrame.style.width = widths[previewDevice.value] || '100%';
+        });
+    }
+    if (previewReload && previewFrame) {
+        previewReload.addEventListener('click', function () {
+            previewFrame.src = previewFrame.src;
+        });
+    }
+
     document.querySelectorAll('[data-tool-picker]').forEach(function (picker) {
         const maximum = Math.max(1, parseInt(picker.getAttribute('data-max') || '1', 10));
         const boxes = Array.from(picker.querySelectorAll('input[type="checkbox"]'));
