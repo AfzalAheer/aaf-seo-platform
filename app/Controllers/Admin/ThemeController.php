@@ -72,7 +72,7 @@ final class ThemeController extends AdminControllerBase
         if ($manager->find($slug) === null) return (new Response())->status(422)->json(['error' => 'Theme not found']);
         file_put_contents($this->basePath() . '/storage/active-theme', $slug);
         $this->audit('activate', 'theme');
-        return (new Response())->header('Location', '/admin/themes')->status(302)->body('');
+        return (new Response())->header('Location', '/admin/themes?edit=' . rawurlencode($targetSlug) . '#theme-edit')->status(302)->body('');
     }
 
     /**
