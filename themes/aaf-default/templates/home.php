@@ -134,6 +134,17 @@ $themeSettingsPath = $themeBasePath . '/themes/' . (preg_match('/^[a-z0-9]+(?:-[
 if (!is_file($themeSettingsPath)) $themeSettingsPath = $themeBasePath . '/storage/theme-settings.json';
 $themeSettings = is_file($themeSettingsPath) ? json_decode((string) file_get_contents($themeSettingsPath), true) : [];
 $themeSections = is_array($themeSettings) && is_array($themeSettings['sections'] ?? null) ? $themeSettings['sections'] : [];
+if (is_array($themeSettings)) {
+    $themeManagerForHome = new \AAF\Theme\ThemeManager($themeBasePath . '/themes', $themeBasePath . '/storage/theme-backups');
+    $themeSettings = $themeManagerForHome->sanitizeSettings($themeSettings);
+    if (!$themeSettings['show_home_search']) {
+        $content = preg_replace('#<div class="hero-search-wrap">.*?</div>#s', '', $content, 1) ?? $content;
+    }
+    if (!$themeSettings['show_browse_more']) {
+        $content = str_replace('Browse the full catalog →', '', $content);
+        $content = str_replace('View all tools', '', $content);
+    }
+}
 if ($themeSections !== []) {
     try {
         $content .= (new \App\Services\ThemeContentBuilder())->render($themeSections);
