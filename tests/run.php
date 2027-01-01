@@ -2007,10 +2007,10 @@ $themeActivationMethod = ($themeActivationStart !== false && $themeActivationEnd
 $check(
     'Theme activation redirects to the selected theme and atomically writes a symlink-safe active marker',
     $themeActivationMethod !== ''
-        && str_contains($themeActivationMethod, "rawurlencode($slug)")
-        && str_contains($themeActivationMethod, "is_link($storage)")
-        && str_contains($themeActivationMethod, "is_link($activeFile)")
-        && str_contains($themeActivationMethod, "rename($temporary, $activeFile)")
+        && str_contains($themeActivationMethod, 'rawurlencode($slug)')
+        && str_contains($themeActivationMethod, 'is_link($storage)')
+        && str_contains($themeActivationMethod, 'is_link($activeFile)')
+        && str_contains($themeActivationMethod, 'rename($temporary, $activeFile)')
         && !str_contains($themeActivationMethod, '$targetSlug')
 );
 $themeStudioToolPickerSource = (string) file_get_contents($root . '/resources/views/admin/themes.php');
