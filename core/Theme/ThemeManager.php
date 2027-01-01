@@ -349,7 +349,9 @@ final class ThemeManager
             }
             return $result;
         };
-        $logoHtml = strip_tags((string) ($settings['logo_html'] ?? ''), '<strong><em><b><i><span><br>');
+        $logoHtml = (string) ($settings['logo_html'] ?? '');
+        $logoHtml = preg_replace('#<(script|style|iframe)\b[^>]*>.*?</\1>#is', '', $logoHtml) ?? '';
+        $logoHtml = strip_tags($logoHtml, '<strong><em><b><i><span><br>');
         $logoHtml = preg_replace('/<(\\/?)(strong|em|b|i|span|br)\\b[^>]*>/i', '<$1$2>', $logoHtml) ?? '';
         $logoHtml = mb_substr($logoHtml, 0, 500, 'UTF-8');
         $css = (string) ($settings['custom_css'] ?? '');
