@@ -103,7 +103,7 @@ final class ThemeController extends AdminControllerBase
             $tmp = (string) $file['tmp_name'];
             $info = @getimagesize($tmp);
             $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($tmp);
-            $types = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp', 'image/gif' => 'gif'];
+            $types = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp', 'image/gif' => 'gif', 'image/x-icon' => 'ico', 'image/vnd.microsoft.icon' => 'ico'];
             if (!is_array($info) || !isset($types[$mime])
                 || (int) ($info[0] ?? 0) < 1 || (int) ($info[1] ?? 0) < 1
                 || (int) $info[0] > 8192 || (int) $info[1] > 8192
