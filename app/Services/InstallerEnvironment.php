@@ -60,7 +60,9 @@ final class InstallerEnvironment
                 unlink($probe);
                 return ['success' => false, 'message' => $fallbackWarning !== '' ? $fallbackWarning : 'PHP created the probe outside the requested directory'];
             }
-            $written = file_put_contents($probe, 'AAF installer write check', LOCK_EX);
+
+            // Android shared storage may reject flock-based exclusive locking.
+            $written = file_put_contents($probe, 'AAF installer write check');
             $writeWarning = $warning;
             $deleted = unlink($probe);
             if ($written === false || !$deleted) {
@@ -84,7 +86,8 @@ final class InstallerEnvironment
             return true;
         });
         try {
-            $written = file_put_contents($path, $contents, LOCK_EX);
+            // Installer writes are sequential; avoid unsupported exclusive locks.
+            $written = file_put_contents($path, $contents);
             return $written === false
                 ? ['success' => false, 'message' => $warning !== '' ? $warning : 'PHP file_put_contents returned false']
                 : ['success' => true, 'message' => ''];
