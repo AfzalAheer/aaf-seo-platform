@@ -113,6 +113,7 @@
         <label>Upload favicon (PNG, ICO, JPEG, WEBP, GIF · max 2 MB)<input type="file" name="favicon_file" accept="image/png,image/x-icon,image/vnd.microsoft.icon,image/jpeg,image/webp,image/gif,.ico" data-image-preview="theme-favicon-preview"></label>
         <label>Or favicon URL<input type="url" name="favicon" value="<?= htmlspecialchars((string)($settings['favicon'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" placeholder="/themes/your-theme/assets/favicon.ico" data-url-preview="theme-favicon-preview"></label>
         <label id="theme-logo-text-panel">Logo text<input name="logo_text" maxlength="80" value="<?= htmlspecialchars((string)($settings['logo_text'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"></label>
+        <div class="theme-brand-preview" id="theme-logo-text-preview" aria-live="polite"><span>Text logo preview</span><strong><?= htmlspecialchars((string)($settings['logo_text'] ?? ''), ENT_QUOTES, 'UTF-8') ?></strong></div>
         <label id="theme-logo-html-panel">Safe HTML logo markup<textarea name="logo_html" rows="3" maxlength="500" placeholder="<strong>Brand</strong> <em>Studio</em>"><?= htmlspecialchars((string)($settings['logo_html'] ?? ''), ENT_QUOTES, 'UTF-8') ?></textarea><small>Only strong, em, b, i, span and br tags are retained; attributes and scripts are removed.</small></label>
       </fieldset>
       <fieldset><legend>Layout & navigation</legend>
@@ -219,4 +220,64 @@
       </form>
     </div>
   </section>
+
+<script nonce="<?= htmlspecialchars((string)($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+(function () {
+    const mode = document.getElementById('theme-logo-mode');
+    const textPanel = document.getElementById('theme-logo-text-panel');
+    const htmlPanel = document.getElementById('theme-logo-html-panel');
+    const textPreview = document.getElementById('theme-logo-text-preview');
+    const textInput = document.querySelector('[name="logo_text"]');
+    const htmlInput = document.querySelector('[name="logo_html"]');
+    function updateMode() {
+        if (!mode) return;
+        if (textPanel) textPanel.hidden = mode.value !== 'text';
+        if (htmlPanel) htmlPanel.hidden = mode.value !== 'html';
+        if (textPreview) textPreview.hidden = mode.value !== 'text';
+        document.querySelectorAll('[id="theme-logo-image-panel"]').forEach(function (panel) {
+            panel.hidden = mode.value !== 'image';
+        });
+    }
+    if (mode) {
+        mode.addEventListener('change', updateMode);
+        updateMode();
+    }
+    if (textInput && textPreview) {
+        textInput.addEventListener('input', function () {
+            const output = textPreview.querySelector('strong');
+            if (output) output.textContent = textInput.value || 'Your logo text';
+        });
+    }
+    if (htmlInput && textPreview) {
+        htmlInput.addEventListener('input', function () {
+            if (mode && mode.value === 'html') {
+                const output = textPreview.querySelector('strong');
+                if (output) output.textContent = htmlInput.value.replace(/<[^>]*>/g, '').slice(0, 80) || 'Safe HTML logo';
+            }
+        });
+    }
+    document.querySelectorAll('[data-image-preview]').forEach(function (input) {
+        input.addEventListener('change', function () {
+            const file = input.files && input.files[0];
+            const target = document.getElementById(input.getAttribute('data-image-preview'));
+            if (!file || !target || !file.type.startsWith('image/')) return;
+            const reader = new FileReader();
+            reader.onload = function () {
+                target.src = String(reader.result || '');
+                target.hidden = false;
+            };
+            reader.readAsDataURL(file);
+        });
+    });
+    document.querySelectorAll('[data-url-preview]').forEach(function (input) {
+        input.addEventListener('input', function () {
+            const target = document.getElementById(input.getAttribute('data-url-preview'));
+            if (!target) return;
+            target.src = input.value.trim();
+            target.hidden = input.value.trim() === '';
+        });
+    });
+})();
+</script>
+
 </div>
