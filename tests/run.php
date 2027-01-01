@@ -3563,9 +3563,9 @@ $visitorServiceSource = (string) file_get_contents($root . '/app/Services/Visito
 $visitorControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/VisitorInsightsController.php');
 $visitorViewSource = (string) file_get_contents($root . '/resources/views/admin/visitors.php');
 $visitorPdo = new PDO('sqlite::memory:');
-$visitorPdo->exec('CREATE TABLE analytics_events (id INTEGER PRIMARY KEY, created_at TEXT, path TEXT, tool_slug TEXT, country_code TEXT, device_type TEXT, visitor_hash TEXT, referrer_host TEXT)');
+$visitorPdo->exec('CREATE TABLE analytics_events (id INTEGER PRIMARY KEY, created_at TEXT, path TEXT, tool_slug TEXT, country_code TEXT, device_type TEXT, visitor_hash TEXT, referrer_host TEXT, ip_encrypted TEXT, browser_name TEXT DEFAULT 'Unknown', platform_name TEXT DEFAULT 'Unknown')');
 $visitorPdo->prepare('INSERT INTO analytics_events (id,created_at,path,tool_slug,country_code,device_type,visitor_hash,referrer_host) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute([1, gmdate('Y-m-d H:i:s', time() - 60), '/', null, 'PK', 'mobile', 'hash-1', null]);
-$visitorPdo->prepare('INSERT INTO analytics_events VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute([2, gmdate('Y-m-d H:i:s', time() - 360), '/tools/meta-tag-generator', 'meta-tag-generator', 'PK', 'desktop', 'hash-1', 'example.com']);
+$visitorPdo->prepare('INSERT INTO analytics_events (id,created_at,path,tool_slug,country_code,device_type,visitor_hash,referrer_host) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute([2, gmdate('Y-m-d H:i:s', time() - 360), '/tools/meta-tag-generator', 'meta-tag-generator', 'PK', 'desktop', 'hash-1', 'example.com']);
 $visitorSummary = (new App\Services\VisitorInsightsService($visitorPdo, 'visitor-test-key'))->summary();
 
 $visitorRecorder = new App\Services\DatabaseAnalyticsService($visitorPdo, 'visitor-test-key');
