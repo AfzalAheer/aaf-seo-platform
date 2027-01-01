@@ -1,4 +1,16 @@
-<section class="panel"><div class="panel-body"><a class="button secondary" href="/admin/themes/builder">Open safe homepage builder</a></div></section>
+<style>
+.theme-manager-intro .panel-body{display:flex;align-items:center;justify-content:space-between;gap:1.25rem;flex-wrap:wrap}
+.theme-manager-intro h2{margin:.1rem 0 .4rem}
+.theme-manager-intro p{margin:0;color:var(--muted,#64748b);max-width:58ch}
+.theme-manager-stats{display:grid;min-width:110px;padding:1rem 1.25rem;border:1px solid var(--border,#dbe3ed);border-radius:14px}
+.theme-manager-stats strong{font-size:1.7rem;color:var(--brand,#10b981)}
+.theme-manager-stats span{font-size:.8rem;color:var(--muted,#64748b)}
+.theme-clone-form{display:grid;gap:.5rem;min-width:220px;margin-top:.75rem;padding:.75rem;border:1px solid var(--border,#dbe3ed);border-radius:12px}
+.theme-clone-form label{display:grid;gap:.25rem;font-size:.78rem}
+.theme-clone-form input{width:100%;min-width:0}
+@media(max-width:700px){.theme-manager-intro .panel-body{align-items:stretch}.theme-manager-stats{min-width:0}}
+</style>
+<section class="panel"><div class="panel-body"><a class="button secondary" href="/admin/themes/builder">Open Theme Builder</a></div></section>
 
 <section class="panel">
 
@@ -15,7 +27,7 @@ Slug</th>
 <th>
 Status</th>
 <th>
-Action</th>
+Actions</th>
 </tr>
 </thead>
 <tbody>
@@ -36,6 +48,14 @@ Action</th>
 <button <?= $active=== $slug?'disabled':'' ?>>
 Activate</button>
 </form>
+<form method="post" action="/admin/themes/clone" class="theme-clone-form">
+<input type="hidden" name="_csrf" value="<?= htmlspecialchars($token,ENT_QUOTES,'UTF-8') ?>">
+<input type="hidden" name="source_slug" value="<?= htmlspecialchars($slug,ENT_QUOTES,'UTF-8') ?>">
+<label>New theme name<input name="name" value="<?= htmlspecialchars((string)($theme['name']??$slug),ENT_QUOTES,'UTF-8') ?>" maxlength="100" required></label>
+<label>New theme slug<input name="slug" value="<?= htmlspecialchars($slug.'-custom',ENT_QUOTES,'UTF-8') ?>" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required></label>
+<label>Description<input name="description" value="<?= htmlspecialchars((string)($theme['description']??''),ENT_QUOTES,'UTF-8') ?>" maxlength="500"></label>
+<button class="secondary">Clone theme</button>
+</form>
 
     </td>
 </tr>
@@ -50,6 +70,7 @@ Activate</button>
 
   <h2>
 Customize active theme</h2>
+<p>Customization applies to the active theme. Clone first when you want a separate buyer-designed version.</p>
 
   <form method="post" action="/admin/themes/customize" class="grid">
 
@@ -82,7 +103,7 @@ Save customization</button>
 
 <section class="panel" style="margin-top:1rem">
 <h2>
-Upload theme ZIP</h2>
+Import theme ZIP</h2>
 <form method="post" action="/admin/themes/upload" enctype="multipart/form-data">
 <input type="hidden" name="_csrf" value="<?= htmlspecialchars($token,ENT_QUOTES,'UTF-8') ?>">
 <input type="file" name="theme" accept=".zip" required>
