@@ -479,6 +479,21 @@ const { chromium } = require('playwright');
         && await page.locator('#theme-logo-html-preview-content').innerText() === 'Safe logo'
         && await page.locator('#theme-logo-html-preview img').count() === 0,
         'Safe HTML logo preview rendered untrusted markup.');
+      const storefrontFrame = page.locator('#theme-live-preview-frame');
+      await storefrontFrame.scrollIntoViewIfNeeded();
+      const storefrontPreview = page.frameLocator('#theme-live-preview-frame');
+      await storefrontPreview.locator('.site-layout-shell').waitFor();
+      await page.locator('[name="brand_color"]').evaluate(element => {
+        element.value = '#ff0000';
+        element.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      await page.waitForTimeout(200);
+      record(await storefrontPreview.locator('html').evaluate(element => element.style.getPropertyValue('--brand')) === '#ff0000',
+        'Unsaved brand color did not update the isolated live storefront preview.');
+      await page.locator('[name="sidebar_position"]').selectOption('right');
+      await page.waitForTimeout(100);
+      record(await storefrontPreview.locator('.site-layout-shell').evaluate(element => element.classList.contains('sidebar-right')),
+        'Unsaved sidebar position did not update the live storefront preview.');
       const popularPicker = page.locator('[data-tool-picker][data-max="20"]');
       const footerPicker = page.locator('[data-tool-picker][data-max="5"]');
       record(await popularPicker.count() === 1 && await footerPicker.count() === 1
