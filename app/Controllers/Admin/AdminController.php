@@ -70,6 +70,11 @@ final class AdminController extends AdminControllerBase
         $canViewAds = $hasPermission('ads.view');
         $canViewBlog = $hasPermission('blog.view');
         $canViewAuthHistory = $hasPermission('auth.audit.view');
+        $canViewScheduler = $hasPermission('scheduler.view');
+        $canViewWorkspace = $hasPermission('workspace.view');
+        $canViewLogs = $hasPermission('logs.view');
+        $canViewLocalization = $hasPermission('localization.view');
+        $canViewRoles = $hasPermission('roles.view');
 
         $todayStart = gmdate('Y-m-d 00:00:00');
         $newUsersToday = 0;
