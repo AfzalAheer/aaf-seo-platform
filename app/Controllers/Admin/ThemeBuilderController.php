@@ -92,6 +92,11 @@ final class ThemeBuilderController extends AdminControllerBase
             throw new RuntimeException('Theme settings storage path is not safe.');
         }
         $existing = is_file($target) ? json_decode((string) file_get_contents($target), true) : [];
+        if ($targetSlug === $this->activeThemeSlug() && !is_file($target)) {
+            $legacySettingsFile = $storage . '/theme-settings.json';
+            if (is_link($legacySettingsFile)) throw new RuntimeException('Legacy theme settings file cannot be a symbolic link.');
+            if (is_file($legacySettingsFile)) $existing = json_decode((string) file_get_contents($legacySettingsFile), true);
+        }
         $existing = is_array($existing) ? $existing : [];
         $manager = new ThemeManager($basePath . '/themes', $storage . '/theme-backups');
         $settings = $manager->sanitizeSettings(array_merge($existing, ['sections' => $sections]));
@@ -126,7 +131,12 @@ final class ThemeBuilderController extends AdminControllerBase
         if (is_link($storage) || is_link($target)) {
             throw new RuntimeException('Theme settings storage path is not safe.');
         }
-        $existing = is_file($target) ? json_decode((string)file_get_contents($target), true) : [];
+        $existing = is_file($target) ? json_decode((string) file_get_contents($target), true) : [];
+        if ($targetSlug === $this->activeThemeSlug() && !is_file($target)) {
+            $legacySettingsFile = $storage . '/theme-settings.json';
+            if (is_link($legacySettingsFile)) throw new RuntimeException('Legacy theme settings file cannot be a symbolic link.');
+            if (is_file($legacySettingsFile)) $existing = json_decode((string) file_get_contents($legacySettingsFile), true);
+        }
         $existing = is_array($existing) ? $existing : [];
         $manager = new ThemeManager($basePath . '/themes', $storage . '/theme-backups');
         $settings = $manager->sanitizeSettings(array_merge($existing, ['sections' => $sections]));
