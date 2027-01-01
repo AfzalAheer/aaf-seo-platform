@@ -136,10 +136,16 @@ $menuItems = [
         ],
     ],
     [
-        'type' => 'accordion', 'key' => 'interface-seo', 'label' => 'Interface & SEO', 'icon' => 'palette',
+        'type' => 'accordion', 'key' => 'interface', 'label' => 'Interface', 'icon' => 'palette',
         'children' => [
-            ['key' => 'themes', 'label' => 'Manage Themes', 'href' => '/admin/themes', 'permission' => 'themes.view'],
+            ['key' => 'themes', 'label' => 'Themes', 'href' => '/admin/themes', 'permission' => 'themes.view'],
             ['key' => 'theme-builder', 'label' => 'Theme Builder', 'href' => '/admin/themes/builder', 'permission' => 'themes.builder.view'],
+            ['key' => 'appearance-settings', 'label' => 'Appearance Settings', 'href' => '/admin/themes#theme-edit', 'permission' => 'themes.view'],
+        ],
+    ],
+    [
+        'type' => 'accordion', 'key' => 'seo-localization', 'label' => 'SEO & Localization', 'icon' => 'globe',
+        'children' => [
             ['key' => 'languages', 'label' => 'Localization / Languages', 'href' => '/admin/localization', 'permission' => 'localization.view'],
             ['key' => 'seo-settings', 'label' => 'Sitemap & SEO Meta', 'href' => '/admin/seo', 'permission' => 'seo.view'],
         ],
