@@ -1946,6 +1946,19 @@ $check(
         && $themeEditSettings['direction'] === 'rtl'
         && $themeEditSettings['mode'] === 'dark'
 );
+
+$publicThemeRoutesSource = (string) file_get_contents($root . '/routes/web.php');
+$check(
+    'Active theme templates are used across homepage, category, tool and blog routes with safe fallback',
+    str_contains($publicThemeRoutesSource, '$resolveThemeTemplate')
+        && str_contains($publicThemeRoutesSource, "include $resolveThemeTemplate('home.php')")
+        && str_contains($publicThemeRoutesSource, "include $resolveThemeTemplate('category.php')")
+        && str_contains($publicThemeRoutesSource, "include $resolveThemeTemplate('tool.php')")
+        && str_contains($publicThemeRoutesSource, "include $resolveThemeTemplate('blog-post.php')")
+        && str_contains($publicThemeRoutesSource, 'is_link($candidate)')
+        && str_contains($publicThemeRoutesSource, 'themeRoot')
+);
+
 $unsafeThemeCss = $themeManager->sanitizeSettings(['custom_css' => 'body{background:url(https://attacker.test/x)}']);
 $check('Theme custom CSS rejects remote URL loads', $unsafeThemeCss['custom_css'] === '');
 
