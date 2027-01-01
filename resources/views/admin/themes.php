@@ -181,7 +181,7 @@
               <input type="hidden" name="slug" value="<?= htmlspecialchars($slug, ENT_QUOTES, 'UTF-8') ?>">
               <button class="button <?= $isActive ? 'secondary' : '' ?>" type="submit" <?= $isActive ? 'disabled aria-disabled="true"' : '' ?>><?= $isActive ? 'Currently active' : 'Activate theme' ?></button>
             </form>
-            <?php if ($isActive): ?><a class="button secondary" href="/admin/themes/builder">Customize layout</a><?php endif; ?>
+            <a class="button secondary" href="/admin/themes/builder?theme_slug=<?= rawurlencode($slug) ?>">Visual builder</a>
           </div>
           <details class="theme-clone-details">
             <summary>Clone this theme</summary>
