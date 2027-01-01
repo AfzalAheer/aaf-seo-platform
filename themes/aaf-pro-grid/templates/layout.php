@@ -27,7 +27,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
     $themeProjectRoot = dirname(__DIR__, 3);
     $themeRoot = realpath($themeProjectRoot . '/themes');
     $activeThemeFile = $themeProjectRoot . '/storage/active-theme';
-    $themeSlug = is_file($activeThemeFile) ? trim((string) file_get_contents($activeThemeFile)) : basename(dirname(__DIR__));
+    $themeSlug = isset($GLOBALS['AAF_THEME_PREVIEW_SLUG']) ? (string) $GLOBALS['AAF_THEME_PREVIEW_SLUG'] : (is_file($activeThemeFile) ? trim((string) file_get_contents($activeThemeFile)) : basename(dirname(__DIR__)));
     $themeDirectory = preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $themeSlug) ? realpath($themeProjectRoot . '/themes/' . $themeSlug) : false;
     if ($themeRoot === false || $themeDirectory === false
         || !str_starts_with($themeDirectory, rtrim($themeRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
@@ -37,7 +37,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
     $themeProjectRoot = dirname(__DIR__, 3);
     $themeRoot = realpath($themeProjectRoot . '/themes');
     $activeThemeFile = $themeProjectRoot . '/storage/active-theme';
-    $themeSlug = is_file($activeThemeFile) ? trim((string) file_get_contents($activeThemeFile)) : basename(dirname(__DIR__));
+    $themeSlug = isset($GLOBALS['AAF_THEME_PREVIEW_SLUG']) ? (string) $GLOBALS['AAF_THEME_PREVIEW_SLUG'] : (is_file($activeThemeFile) ? trim((string) file_get_contents($activeThemeFile)) : basename(dirname(__DIR__)));
     $themeDirectory = preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $themeSlug) ? realpath($themeProjectRoot . '/themes/' . $themeSlug) : false;
     if ($themeRoot === false || $themeDirectory === false
         || !str_starts_with($themeDirectory, rtrim($themeRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
