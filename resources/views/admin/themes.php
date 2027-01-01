@@ -313,6 +313,25 @@
             target.hidden = input.value.trim() === '';
         });
     });
+    document.querySelectorAll('[data-tool-picker]').forEach(function (picker) {
+        const maximum = Math.max(1, parseInt(picker.getAttribute('data-max') || '1', 10));
+        const boxes = Array.from(picker.querySelectorAll('input[type="checkbox"]'));
+        const count = picker.querySelector('[data-picker-count]');
+        const search = picker.querySelector('[data-picker-search]');
+        function refreshPicker() {
+            const selected = boxes.filter(function (box) { return box.checked; }).length;
+            if (count) count.textContent = String(selected);
+            const term = search ? search.value.trim().toLowerCase() : '';
+            boxes.forEach(function (box) {
+                box.disabled = !box.checked && selected >= maximum;
+                const label = box.closest('.theme-tool-option');
+                if (label) label.hidden = term !== '' && !label.textContent.toLowerCase().includes(term);
+            });
+        }
+        boxes.forEach(function (box) { box.addEventListener('change', refreshPicker); });
+        if (search) search.addEventListener('input', refreshPicker);
+        refreshPicker();
+    });
 })();
 </script>
 
