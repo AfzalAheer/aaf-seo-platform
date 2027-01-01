@@ -9,8 +9,8 @@ use PDO;
 use Throwable;
 
 /**
- * Database-backed, privacy-preserving first-party analytics.
- * No raw IP, full user-agent, query string, or fingerprint is persisted.
+ * Database-backed first-party analytics. Visitor IPs are encrypted at rest and
+ * revealed only through the separately permissioned visitor-insights screen.
  */
 final class DatabaseAnalyticsService
 {
@@ -35,6 +35,10 @@ final class DatabaseAnalyticsService
             if (preg_match('/^[A-Z]{2}$/', $candidate) === 1 && !in_array($candidate, ['XX', 'T1'], true)) $country = $candidate;
         }
         $tool = preg_match('~^/tools/([a-z0-9-]+)$~', $path, $matches) === 1 ? $matches[1] : null;
+        $ip = filter_var((string) ($context['ip_address'] ?? ''), FILTER_VALIDATE_IP) ?: null;
+        $ipEncrypted = $ip !== null && $this->appKey !== '' ? $this->encryptIp($ip) : null;
+        $browser = substr((string) ($context['browser_name'] ?? 'Unknown'), 0, 80);
+        $platform = substr((string) ($context['platform_name'] ?? 'Unknown'), 0, 80);
         $referrerHost = null;
         $referrer = trim((string) ($context['referrer'] ?? ''));
         if ($referrer !== '') {
@@ -42,13 +46,32 @@ final class DatabaseAnalyticsService
             if (is_string($host) && preg_match('/^[a-z0-9.-]{1,253}$/i', $host)) $referrerHost = strtolower($host);
         }
         try {
-            $stmt = $this->pdo->prepare('INSERT INTO analytics_events (created_at, path, tool_slug, country_code, device_type, visitor_hash, referrer_host) VALUES (?, ?, ?, ?, ?, ?, ?)');
-            $stmt->execute([gmdate('Y-m-d H:i:s'), $path, $tool, $country, $device, $visitorHash, $referrerHost]);
+            $stmt = $this->pdo->prepare('INSERT INTO analytics_events (created_at, path, tool_slug, country_code, device_type, visitor_hash, referrer_host, ip_encrypted, browser_name, platform_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+            $stmt->execute([gmdate('Y-m-d H:i:s'), $path, $tool, $country, $device, $visitorHash, $referrerHost, $ipEncrypted, $browser, $platform]);
             return true;
         } catch (Throwable) {
             // The tracking facade may use its bounded fallback store when this write fails.
             return false;
         }
+    }
+
+    private function encryptIp(string $ip): string
+    {
+        $key = hash_hmac('sha256', 'AAF analytics visitor IP v1', $this->appKey, true);
+        $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+        return base64_encode($nonce . sodium_crypto_secretbox($ip, $nonce, $key));
+    }
+
+    public function decryptIp(?string $payload): string
+    {
+        if ($payload === null || $payload === '' || $this->appKey === '') return 'Unavailable';
+        $raw = base64_decode($payload, true);
+        if (!is_string($raw) || strlen($raw) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) return 'Unavailable';
+        $nonce = substr($raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+        $cipher = substr($raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+        $key = hash_hmac('sha256', 'AAF analytics visitor IP v1', $this->appKey, true);
+        $plain = sodium_crypto_secretbox_open($cipher, $nonce, $key);
+        return is_string($plain) && filter_var($plain, FILTER_VALIDATE_IP) ? $plain : 'Unavailable';
     }
 
     public function summary(int $liveWindowSeconds = 300): array
