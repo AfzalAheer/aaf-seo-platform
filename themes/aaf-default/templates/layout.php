@@ -201,10 +201,7 @@ function aaf_default_layout(string $title, string $content, string $description 
   <a class="skip-link" href="#main">Skip to main content</a>
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="$baseUrl/" aria-label="AAF Platform home">
-        <span class="brand-mark" aria-hidden="true">A</span>
-        <span>$siteNameText</span>
-      </a>
+      <a class="brand" href="$baseUrl/" aria-label="$siteNameText home">$themeLogoMarkup</a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation">☰</button>
       <div class="header-actions">
         <button class="icon-button hide-mobile" type="button" data-theme-action="dark" aria-pressed="false" aria-label="Toggle dark mode">◐</button>
@@ -249,7 +246,7 @@ function aaf_default_layout(string $title, string $content, string $description 
       <div class="footer-grid">
         <section>
           <strong>$siteNameText</strong>
-          <p>Fast, private, accessible online utilities for modern teams.</p>
+          $themeAboutMarkup
           $contactEmailHtml
         </section>
         <nav aria-label="Product navigation">
