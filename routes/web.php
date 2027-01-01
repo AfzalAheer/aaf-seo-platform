@@ -14,6 +14,25 @@ use App\Controllers\CommentController;
 use App\Services\AdManagerService;
 use App\Services\SitemapGenerator;
 
+$resolveThemeTemplate = static function (string $template) use ($basePath): string {
+    $defaultTemplate = $basePath . '/themes/aaf-default/templates/' . $template;
+    if (!preg_match('/^[a-z0-9-]+\\.php$/', $template)) return $defaultTemplate;
+    $activeFile = $basePath . '/storage/active-theme';
+    $slug = is_file($activeFile) ? trim((string) file_get_contents($activeFile)) : 'aaf-default';
+    if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) return $defaultTemplate;
+    $manager = new ThemeManager($basePath . '/themes', $basePath . '/storage/theme-backups');
+    if ($manager->find($slug) === null) return $defaultTemplate;
+    $themesRoot = realpath($basePath . '/themes');
+    $themeRoot = realpath($basePath . '/themes/' . $slug);
+    if ($themesRoot === false || $themeRoot === false
+        || !str_starts_with($themeRoot, rtrim($themesRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) return $defaultTemplate;
+    $candidate = $themeRoot . '/templates/' . $template;
+    $resolved = realpath($candidate);
+    if ($resolved === false || is_link($candidate) || !is_file($resolved)
+        || !str_starts_with($resolved, rtrim($themeRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) return $defaultTemplate;
+    return $resolved;
+};
+
 $router->post('/comments/submit', static function (Request $request) use ($container, $basePath, $security): Response {
     $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
     $limiter = new \AAF\Security\RateLimiter($basePath . '/storage/rate-limits');
@@ -60,7 +79,7 @@ $router->get('/search', static function (Request $request) use ($container, $bas
     return (new SearchController($pdo, $basePath))->index($request);
 });
 
-$router->get('/', static function () use ($basePath, $security, $container): Response {
+$router->get('/', static function () use ($basePath, $security, $container, $resolveThemeTemplate): Response {
     $security->csrfToken();
     $pdo = null;
     $siteSettings = [
@@ -78,7 +97,7 @@ $router->get('/', static function () use ($basePath, $security, $container): Res
     $title = trim($siteSettings['title']) !== '' ? $siteSettings['title'] : 'Home';
     $GLOBALS['AAF_PUBLIC_PDO'] = $pdo;
     try {
-        include $basePath . '/themes/aaf-default/templates/home.php';
+        include $resolveThemeTemplate('home.php');
     } finally {
         unset($GLOBALS['AAF_PUBLIC_PDO']);
     }
@@ -242,20 +261,20 @@ $router->post('/account/2fa/confirm', static fn(Request $request): Response => $
 $router->post('/account/2fa/disable', static fn(Request $request): Response => $container->get(UserAccountController::class)->disableTwoFactor($request));
 $router->post('/account/2fa/recovery-codes/regenerate', static fn(Request $request): Response => $container->get(UserAccountController::class)->regenerateRecoveryCodes($request));
 foreach (['seo', 'text', 'image', 'developer', 'calculator', 'marketing'] as $categorySlug) {
-    $router->get('/category/' . $categorySlug, static function () use ($basePath, $categorySlug): Response {
+    $router->get('/category/' . $categorySlug, static function () use ($basePath, $categorySlug, $resolveThemeTemplate): Response {
         ob_start();
         $title = ucwords($categorySlug) . ' Tools';
-        include $basePath . '/themes/aaf-default/templates/category.php';
+        include $resolveThemeTemplate('category.php');
         return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
     });
 }
-$router->get('/tools', static function () use ($basePath): Response {
+$router->get('/tools', static function () use ($basePath, $resolveThemeTemplate): Response {
     ob_start();
     $title = 'Tools';
     include $basePath . '/themes/aaf-default/templates/home.php';
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
-$router->get('/tools/{slug}', static function (Request $request) use ($basePath, $container, $security): Response {
+$router->get('/tools/{slug}', static function (Request $request) use ($basePath, $container, $security, $resolveThemeTemplate): Response {
     $slug = trim((string) basename($request->path()));
     if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) {
         return (new Response())->status(404)->header('Content-Type', 'text/html; charset=utf-8')->body('Tool not found');
@@ -305,7 +324,7 @@ $router->get('/tools/{slug}', static function (Request $request) use ($basePath,
         $toolSlug = $slug;
         $title = trim((string) ($toolRecord['meta_title'] ?: $toolRecord['name']));
         ob_start();
-        include $basePath . '/themes/aaf-default/templates/tool.php';
+        include $resolveThemeTemplate('tool.php');
         return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
     } catch (\Throwable $exception) {
         error_log('[AAF public tool route] ' . $exception->getMessage());
@@ -471,12 +490,12 @@ $router->get('/sitemap-index.xml', static function (): Response {
     );
     return (new Response())->header('Content-Type', 'application/xml; charset=utf-8')->body((new SitemapGenerator())->index([$base . '/sitemap.xml']));
 });
-$router->get('/blog/on-page-seo-guide', static function () use ($basePath, $container, $security): Response {
+$router->get('/blog/on-page-seo-guide', static function () use ($resolveThemeTemplate, $basePath, $container, $security): Response {
     $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
     $communityMarkup = (new CommentController($pdo, $security, new \AAF\Security\RateLimiter($basePath . '/storage/rate-limits')))->renderSection('article', 'on-page-seo-guide');
     ob_start();
     $title = 'The practical guide to useful on-page SEO';
-    include $basePath . '/themes/aaf-default/templates/blog-post.php';
+    include $resolveThemeTemplate('blog-post.php');
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
 $router->get('/blog', static fn(): Response => (new BlogController())->index(Request::fromGlobals()));
