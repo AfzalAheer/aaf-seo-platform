@@ -3837,13 +3837,13 @@ $check(
 
 
 $workspaceTestPath = $root . '/storage/admin-workspace-test-' . bin2hex(random_bytes(4));
-$workspace = new App\\Services\\AdminFileWorkspace($workspaceTestPath);
+$workspace = new App\Services\AdminFileWorkspace($workspaceTestPath);
 $workspaceValid = true;
 try {
-    $workspace->save('operations-notes.md', "Private AAF workspace note\\n");
+    $workspace->save('operations-notes.md', "Private AAF workspace note\n");
     $workspaceValid = $workspace->read('operations-notes.md') === "Private AAF workspace note\\n"
         && count($workspace->listing()) === 1;
-    $workspace->save('operations-notes.md', "Updated note\\n");
+    $workspace->save('operations-notes.md', "Updated note\n");
     $workspaceValid = $workspaceValid && $workspace->read('operations-notes.md') === "Updated note\\n";
 } catch (Throwable) {
     $workspaceValid = false;
@@ -3885,7 +3885,7 @@ $workspacePermissionMigration = (string) file_get_contents($root . '/database/mi
 $workspaceViewSource = (string) file_get_contents($root . '/resources/views/admin/file-workspace.php');
 $check(
     'File Workspace routes are least-privilege mapped and its UI states the private text-only boundary',
-    AAF\\Security\\AdminPermissionMap::resolve('GET', '/admin/file-workspace') === 'workspace.view'
+    AAF\Security\AdminPermissionMap::resolve('GET', '/admin/file-workspace') === 'workspace.view'
         && AAF\\Security\\AdminPermissionMap::resolve('POST', '/admin/file-workspace/save') === 'workspace.manage'
         && AAF\\Security\\AdminPermissionMap::resolve('GET', '/admin/file-workspace/download') === 'workspace.download'
         && str_contains($workspaceRouteSource, 'FileWorkspaceController')
