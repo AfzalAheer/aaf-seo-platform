@@ -1927,7 +1927,7 @@ $copyThemeFixture = static function (string $source, string $destination) use (&
 $copyThemeFixture($root . '/themes/aaf-default', $themeCloneThemes . '/aaf-default');
 file_put_contents($themeCloneThemes . '/aaf-default/theme-settings.json', json_encode(['brand_color' => '#10b981', 'sections' => [['title' => 'Source']]]));
 $cloneManager = new AAF\Theme\ThemeManager($themeCloneThemes, $themeCloneRoot . '/backups');
-$clonedTheme = $cloneManager->cloneTheme('aaf-default', 'Buyer Custom Theme', 'buyer-custom-theme', 'Independent buyer design');
+$clonedTheme = $cloneManager->cloneTheme('aaf-default', 'Buyer Custom Theme', 'buyer-custom-theme', 'Independent buyer design', ['author' => 'Afzal Aheer', 'author_email' => 'author@example.test', 'author_website' => 'https://seoxtools.com', 'copyright' => '© 2027 Afzal Aheer']);
 $clonedManifest = json_decode((string) file_get_contents($themeCloneThemes . '/buyer-custom-theme/theme.json'), true);
 $check(
     'Theme cloning creates an independent copy with updated manifest',
@@ -1935,6 +1935,10 @@ $check(
         && ($clonedManifest['slug'] ?? '') === 'buyer-custom-theme'
         && ($clonedManifest['name'] ?? '') === 'Buyer Custom Theme'
         && ($clonedManifest['cloned_from'] ?? '') === 'aaf-default'
+        && ($clonedManifest['author'] ?? '') === 'Afzal Aheer'
+        && ($clonedManifest['author_email'] ?? '') === 'author@example.test'
+        && ($clonedManifest['author_website'] ?? '') === 'https://seoxtools.com'
+        && ($clonedManifest['copyright'] ?? '') === '© 2027 Afzal Aheer'
         && is_file($themeCloneThemes . '/buyer-custom-theme/templates/home.php')
         && is_file($themeCloneThemes . '/buyer-custom-theme/theme-settings.json')
 );
