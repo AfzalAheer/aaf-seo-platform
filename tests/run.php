@@ -836,7 +836,10 @@ $sqlite->exec("CREATE TABLE analytics_events (
     country_code TEXT NULL,
     device_type TEXT NOT NULL,
     visitor_hash TEXT NOT NULL,
-    referrer_host TEXT NULL
+    referrer_host TEXT NULL,
+    ip_encrypted TEXT NULL,
+    browser_name TEXT NOT NULL DEFAULT 'Unknown',
+    platform_name TEXT NOT NULL DEFAULT 'Unknown'
 )");
 $trackingFallback = sys_get_temp_dir() . '/aaf-tracking-fallback-' . bin2hex(random_bytes(4)) . '.json';
 $trackingContext = [
@@ -2532,7 +2535,7 @@ $check('Signed license rejects tampered token', !App\Services\LicenseClient::val
 
 $analyticsDb = new PDO('sqlite::memory:');
 $analyticsDb->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-$analyticsDb->exec('CREATE TABLE analytics_events (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, path TEXT NOT NULL, tool_slug TEXT NULL, country_code TEXT NULL, device_type TEXT NOT NULL, visitor_hash TEXT NOT NULL, referrer_host TEXT NULL)');
+$analyticsDb->exec('CREATE TABLE analytics_events (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, path TEXT NOT NULL, tool_slug TEXT NULL, country_code TEXT NULL, device_type TEXT NOT NULL, visitor_hash TEXT NOT NULL, referrer_host TEXT NULL, ip_encrypted TEXT NULL, browser_name TEXT NOT NULL DEFAULT 'Unknown', platform_name TEXT NOT NULL DEFAULT 'Unknown')');
 $dbAnalytics = new App\Services\DatabaseAnalyticsService($analyticsDb, 'test-app-key');
 $dbAnalytics->record('/tools/keyword-density?secret=query', [
     'method'=>'GET','session_id'=>'test-session','user_agent'=>'Mozilla Android Mobile',
@@ -3919,6 +3922,7 @@ $check(
 );
 
 
+$adminDashboardPermissionSource = (string) file_get_contents($root . '/core/Security/AdminPermissionMap.php');
 $adminDashboardViewSource = (string) file_get_contents($root . '/resources/views/admin/dashboard.php');
 $adminDashboardControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AdminController.php');
 $check(
@@ -3932,6 +3936,10 @@ $check(
         && str_contains($adminDashboardViewSource, 'Audience &amp; Traffic Sources')
         && str_contains($adminDashboardControllerSource, 'AdminServerHealthService')
         && str_contains($adminDashboardControllerSource, 'AfzalAheerTrackHelper::summary')
+        && str_contains($adminDashboardControllerSource, 'analytics.identifiers.view')
+        && str_contains($adminDashboardViewSource, 'Visitor IP')
+        && str_contains($adminDashboardViewSource, 'Browser / OS')
+        && str_contains($adminDashboardPermissionSource, "'GET /admin/visitors' => 'analytics.identifiers.view'")
 );
 $check(
     'Dashboard quick links are gated by the corresponding least-privilege permissions',
