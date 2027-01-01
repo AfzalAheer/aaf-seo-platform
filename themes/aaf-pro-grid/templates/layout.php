@@ -90,6 +90,15 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
         $themeFooterToolsMarkup .= '<p><a href="' . rtrim($appUrl, '/') . '/tools/' . rawurlencode($footerTool) . '">' . $footerLabel . '</a></p>';
     }
 
+    $themeSidebarClass = $themeSettings['sidebar_position'] === 'right' ? 'sidebar-right' : 'sidebar-left';
+    $themeSidebarSearchMarkup = $themeSettings['show_sidebar_search']
+        ? '<form class="site-sidebar-search" action="' . rtrim($appUrl, '/') . '/tools" method="get" role="search"><label class="sr-only" for="sidebar-tool-search">Search tools</label><input id="sidebar-tool-search" data-live-tool-search type="search" name="q" placeholder="Search tools…" autocomplete="off"><button type="submit" aria-label="Search tools">⌕</button></form>'
+        : '';
+    $themeStyleMarkup .= '<style nonce="' . $themeNonce . '">'
+        . '.site-layout-shell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:24px;max-width:1480px;margin:0 auto;padding:0 22px;align-items:start}.site-layout-shell.sidebar-right{grid-template-columns:minmax(0,1fr) 250px}.site-layout-shell.sidebar-right .site-sidebar{grid-column:2;grid-row:1}.site-layout-shell.sidebar-right #main{grid-column:1;grid-row:1}.site-layout-shell #main{min-width:0}.site-sidebar{position:sticky;top:18px;min-width:0}.site-sidebar-card{padding:18px;border:1px solid var(--border,#dbe5e1);border-radius:18px;background:var(--surface,#fff);box-shadow:0 12px 28px rgba(15,23,42,.06)}.site-sidebar-card h2{margin:0 0 14px;font-size:16px;color:var(--widget-title,var(--text,#173b35))}.site-sidebar-links{display:grid;gap:7px;margin-top:14px}.site-sidebar-links a{display:flex;align-items:center;min-height:40px;padding:8px 10px;border:1px solid transparent;border-radius:11px;color:var(--text,#173b35);text-decoration:none;font-weight:600;font-size:13px}.site-sidebar-links a:hover{border-color:var(--border,#dbe5e1);background:var(--surface-alt,#f4f8f6)}.site-sidebar-search{display:flex;gap:6px}.site-sidebar-search input{min-width:0;width:100%;height:42px;padding:0 11px;border:1px solid var(--border,#dbe5e1);border-radius:11px;background:var(--surface,#fff);color:var(--text,#173b35)}.site-sidebar-search button{width:42px;flex:0 0 42px;border:0;border-radius:11px;background:var(--brand,#10b981);color:#fff;font-size:21px;cursor:pointer}.site-layout-shell #main .container{max-width:100%}@media(max-width:980px){.site-layout-shell,.site-layout-shell.sidebar-right{display:flex;flex-direction:column;gap:16px;padding:0 16px}.site-sidebar{position:static;width:100%;order:0}.site-layout-shell #main{order:1;width:100%}.site-sidebar-card{padding:14px}.site-layout-shell #main .container{padding-left:0;padding-right:0}}'
+        . '</style>';
+
+
     $themeLanguageMarkup = '';
     if ($themeSettings['show_language_switcher']) {
         $localeListUrl = json_encode(rtrim($appUrl, '/') . '/api/locales', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
@@ -152,9 +161,25 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
     </div>
   </aside>
 
-  <main id="main" tabindex="-1">
-    $content
-  </main>
+  <div class="site-layout-shell $themeSidebarClass">
+    <aside class="site-sidebar" aria-label="Tool navigation">
+      <section class="site-sidebar-card">
+        <h2 data-i18n="sidebar.explore_tools">Explore tools</h2>
+        $themeSidebarSearchMarkup
+        <nav class="site-sidebar-links" aria-label="Tool categories">
+          <a href="$appUrl/tools" data-i18n="sidebar.all_tools">All tools</a>
+          <a href="$appUrl/category/seo" data-i18n="sidebar.seo_tools">SEO tools</a>
+          <a href="$appUrl/category/text" data-i18n="sidebar.text_tools">Text tools</a>
+          <a href="$appUrl/category/image" data-i18n="sidebar.image_tools">Image tools</a>
+          <a href="$appUrl/category/developer" data-i18n="sidebar.developer_tools">Developer tools</a>
+          <a href="$appUrl/category/calculator" data-i18n="sidebar.calculator_tools">Calculators</a>
+        </nav>
+      </section>
+    </aside>
+    <main id="main" tabindex="-1">
+      $content
+    </main>
+  </div>
 
   <aside class="ad-zone container" aria-label="Advertisement">
     <span>Advertisement · Zone 1</span>
