@@ -1,5 +1,6 @@
 <style>
 .theme-tool-picker{display:grid;gap:9px;padding:13px;border:1px solid var(--border,#dbe5e1);border-radius:15px;background:var(--surface-alt,#f8faf9)}.theme-tool-picker-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}.theme-tool-picker-heading span{font-size:11px;color:var(--muted,#64748b)}.theme-tool-picker-search{width:100%;min-height:40px;padding:8px 11px;border:1px solid var(--border,#dbe5e1);border-radius:11px;background:var(--surface,#fff);color:var(--text,#173b35)}.theme-tool-picker-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;max-height:190px;overflow:auto;padding:3px}.theme-tool-option{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 9px;border:1px solid transparent;border-radius:10px;background:var(--surface,#fff);font-size:12px}.theme-tool-option:hover{border-color:var(--border,#dbe5e1)}.theme-tool-option input{flex:0 0 auto}.theme-tool-option span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.theme-tool-option small{margin-left:auto;color:#b45309;font-size:10px}.theme-tool-option[hidden]{display:none}@media(max-width:620px){.theme-tool-picker-options{grid-template-columns:1fr}}
+.theme-card-author{display:grid;gap:4px;margin-top:9px;padding:10px 12px;border:1px solid var(--border,#dbe5e1);border-radius:12px;background:var(--surface-alt,#f8faf9);font-size:11px;color:var(--muted,#64748b);overflow-wrap:anywhere}.theme-card-author strong{color:var(--text,#173b35)}
 .theme-brand-preview{display:flex;align-items:center;gap:12px;min-height:58px;padding:10px 12px;border:1px dashed var(--border,#dbe5e1);border-radius:14px;background:var(--surface-alt,#f8faf9)}.theme-brand-preview span{font-size:11px;color:var(--muted,#64748b);font-weight:700}.theme-brand-preview img{max-width:190px;max-height:46px;object-fit:contain}.theme-brand-preview img#theme-favicon-preview{width:32px;height:32px}
 <style>
 .theme-studio{display:grid;gap:20px}
@@ -195,6 +196,10 @@
         $isActive = $active === $slug;
         $isPro = str_contains($slug, 'pro') || str_contains(strtolower($name), 'grid');
         $supports = is_array($theme['supports'] ?? null) ? $theme['supports'] : ['responsive'];
+        $authorName = (string)($theme['author'] ?? '');
+        $authorEmail = (string)($theme['author_email'] ?? '');
+        $authorWebsite = (string)($theme['author_website'] ?? '');
+        $themeCopyright = (string)($theme['copyright'] ?? '');
       ?>
       <article class="theme-card <?= $isActive ? 'is-active' : '' ?>">
         <div class="theme-card-preview <?= $isPro ? 'pro' : '' ?>" aria-label="<?= htmlspecialchars($name, ENT_QUOTES, 'UTF-8') ?> visual layout preview">
@@ -216,6 +221,14 @@
             <?php foreach (array_slice($supports, 0, 5) as $support): ?><span class="theme-chip"><?= htmlspecialchars(strtoupper((string)$support), ENT_QUOTES, 'UTF-8') ?></span><?php endforeach; ?>
             <?php if (!empty($theme['cloned_from'])): ?><span class="theme-chip">Custom copy</span><?php endif; ?>
           </div>
+          <?php if ($authorName !== '' || $authorEmail !== '' || $authorWebsite !== '' || $themeCopyright !== ''): ?>
+            <div class="theme-card-author">
+              <?php if ($authorName !== ''): ?><span><strong>Author:</strong> <?= htmlspecialchars($authorName, ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
+              <?php if ($authorEmail !== ''): ?><span><strong>Email:</strong> <?= htmlspecialchars($authorEmail, ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
+              <?php if ($authorWebsite !== ''): ?><span><strong>Website:</strong> <?= htmlspecialchars($authorWebsite, ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
+              <?php if ($themeCopyright !== ''): ?><span><strong>Copyright:</strong> <?= htmlspecialchars($themeCopyright, ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
+            </div>
+          <?php endif; ?>
           <div class="theme-card-actions">
             <a class="button secondary" href="/theme-preview?slug=<?= rawurlencode($slug) ?>" target="_blank" rel="noopener noreferrer">Live preview</a>
             <a class="button secondary" href="/admin/themes?edit=<?= rawurlencode($slug) ?>#theme-edit">Edit settings</a>
