@@ -27,12 +27,12 @@ final class ThemeController extends AdminControllerBase
     private function themeSettingsPath(string $slug): string
     {
         if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) {
-            throw new \\RuntimeException('Active theme identifier is invalid.');
+            throw new \RuntimeException('Active theme identifier is invalid.');
         }
         $root = realpath($this->basePath() . '/themes');
         $theme = realpath($this->basePath() . '/themes/' . $slug);
         if ($root === false || $theme === false || !str_starts_with($theme, rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
-            throw new \\RuntimeException('Active theme directory is not available.');
+            throw new \RuntimeException('Active theme directory is not available.');
         }
         return $theme . '/theme-settings.json';
     }
