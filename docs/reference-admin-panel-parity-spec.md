@@ -314,3 +314,20 @@ The following Theme Studio implementation has been added on feat/premium-theme-m
 **Still outstanding in this Theme Studio workstream:** verify all new controls in a browser against both themes; exercise real logo/favicon uploads and failed-save cleanup; confirm clone metadata and independent settings; verify the live preview and visual editor through Playwright; finish MySQL 8.0 browser, MariaDB and PHP regression runs.
 
 The wider AtoZ dashboard parity program remains separate from PR #65. In particular, the buyer-facing File Manager and Database Editor are required work items under the restricted design above; they are not marked complete by this Theme Studio implementation.
+
+
+## 11. Advanced Features — exact AtoZ behavior and AAF buyer-facing replacement
+
+Direct inspection of the AtoZ source repository confirms:
+
+- File Manager is exposed at Upload/admin/exploder/index.php. Its checked-in defaults include $use_auth = false, $root_path = $_SERVER['DOCUMENT_ROOT'], and $edit_files = true; this exposes a broad document-root file surface and editing capability.
+- Database Editor is exposed at Upload/admin/exploder/db-editor.php. It checks an AtoZ admin session token, then loads an Adminer plugin with a one-click login populated from the application's database host, username, password and database name.
+- Database Backup is a separate admin controller with settings for gzip and scheduled backups, plus immediate backup, download and backup-list actions.
+
+AAF will include buyer-facing equivalents rather than omitting these menu capabilities:
+
+1. **File Manager:** a polished file browser rooted only in explicitly approved application-owned directories (for example, a theme's public assets or a dedicated uploads workspace). Include list/search, folder navigation, upload, rename, move, copy, download, delete, text preview and safe text editing where the file type is explicitly allowed. Enforce RBAC per operation, CSRF, MIME/extension and size checks, symlink/traversal rejection, executable-file blocking, versioned backups, audit records and recoverable trash. No document-root browsing, .env/secret access, vendor/core PHP editing or shell execution.
+2. **Database Editor:** a polished schema/table browser for explicitly approved business tables. Include paginated row browsing, safe search/filter, allowlisted column editing, insert/update/delete through prepared statements, export with permission checks, read-only schema inspection and transaction-aware rollback where supported. Enforce table/column allowlists, role permissions, row and export limits, CSRF, audit records, destructive confirmations and automatic pre-change backups. Do not expose Adminer, database credentials, arbitrary SQL execution or DDL through the browser.
+3. **Database Backup:** retain the existing backup service and complete the buyer workflow with encrypted/off-webroot storage, integrity verification, scheduled retention, authenticated downloads and tested restore/rollback.
+
+These are required parity features, not optional exclusions. They will be implemented as a dedicated advanced-operations workstream after Theme Studio verification so their security tests and backup/restore behavior can be reviewed independently.
