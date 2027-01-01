@@ -24,6 +24,19 @@ final class ThemeController extends AdminControllerBase
      */
     private function basePath(): string { return dirname(__DIR__, 3); }
 
+    private function themeSettingsPath(string $slug): string
+    {
+        if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) {
+            throw new \\RuntimeException('Active theme identifier is invalid.');
+        }
+        $root = realpath($this->basePath() . '/themes');
+        $theme = realpath($this->basePath() . '/themes/' . $slug);
+        if ($root === false || $theme === false || !str_starts_with($theme, rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
+            throw new \\RuntimeException('Active theme directory is not available.');
+        }
+        return $theme . '/theme-settings.json';
+    }
+
     /**
      * Execute the index operation.
      *
@@ -35,7 +48,8 @@ final class ThemeController extends AdminControllerBase
         $themes = $manager->available();
         $activeFile = $this->basePath() . '/storage/active-theme';
         $active = is_file($activeFile) ? trim((string) file_get_contents($activeFile)) : 'aaf-default';
-        $settingsFile = $this->basePath() . '/storage/theme-settings.json';
+        $settingsFile = $this->themeSettingsPath($active);
+        if (!is_file($settingsFile)) $settingsFile = $this->basePath() . '/storage/theme-settings.json';
         $settings = is_file($settingsFile) ? (json_decode((string) file_get_contents($settingsFile), true) ?: []) : [];
         $token = $this->security?->csrfToken() ?? '';
         ob_start();
@@ -67,7 +81,9 @@ final class ThemeController extends AdminControllerBase
     public function customize(Request $request): Response
     {
         if (!$this->verifyCsrf($this->security, $request->input('_csrf', ''))) return $this->forbidden();
-        $settingsFile = $this->basePath() . '/storage/theme-settings.json';
+        $activeFile = $this->basePath() . '/storage/active-theme';
+        $active = is_file($activeFile) ? trim((string) file_get_contents($activeFile)) : 'aaf-default';
+        $settingsFile = $this->themeSettingsPath($active);
         $existing = is_file($settingsFile) ? json_decode((string) file_get_contents($settingsFile), true) : [];
         $settings = array_merge(is_array($existing) ? $existing : [], [
             'brand_color' => (string) $request->input('brand_color', '#185abd'),
