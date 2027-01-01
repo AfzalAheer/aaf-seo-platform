@@ -1998,6 +1998,21 @@ $check(
         && str_contains($themeControllerForEdit, "'#theme-edit'")
 );
 
+$themeActivationSource = (string) file_get_contents($root . '/app/Controllers/Admin/ThemeController.php');
+$themeActivationStart = strpos($themeActivationSource, 'public function activate(');
+$themeActivationEnd = strpos($themeActivationSource, 'public function customize(', $themeActivationStart === false ? 0 : $themeActivationStart);
+$themeActivationMethod = ($themeActivationStart !== false && $themeActivationEnd !== false)
+    ? substr($themeActivationSource, $themeActivationStart, $themeActivationEnd - $themeActivationStart)
+    : '';
+$check(
+    'Theme activation redirects to the selected theme and atomically writes a symlink-safe active marker',
+    $themeActivationMethod !== ''
+        && str_contains($themeActivationMethod, "rawurlencode($slug)")
+        && str_contains($themeActivationMethod, "is_link($storage)")
+        && str_contains($themeActivationMethod, "is_link($activeFile)")
+        && str_contains($themeActivationMethod, "rename($temporary, $activeFile)")
+        && !str_contains($themeActivationMethod, '$targetSlug')
+);
 $themeStudioToolPickerSource = (string) file_get_contents($root . '/resources/views/admin/themes.php');
 $themeControllerToolPickerSource = (string) file_get_contents($root . '/app/Controllers/Admin/ThemeController.php');
 $check(
