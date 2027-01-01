@@ -432,7 +432,7 @@ const { chromium } = require('playwright');
             try { localStorage.setItem('aaf:dark', 'false'); } catch (error) {}
             document.documentElement.dataset.theme = 'light';
           });
-          const publicThemeToggle = page.locator('[data-theme-action="dark"]').first();
+          const publicThemeToggle = page.locator('[data-theme-action="dark"]:visible').first();
           if (await publicThemeToggle.isVisible()) {
             await publicThemeToggle.click();
             record(await page.locator('html').getAttribute('data-theme') === 'dark',
