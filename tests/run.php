@@ -1971,6 +1971,18 @@ $check(
     $safeHtmlLogo['logo_mode'] === 'html' && $safeHtmlLogo['logo_html'] === '<strong>Brand</strong>'
 );
 
+$themeManagerSourceForMetadata = (string) file_get_contents($root . '/core/Theme/ThemeManager.php');
+$themeControllerSourceForMetadata = (string) file_get_contents($root . '/app/Controllers/Admin/ThemeController.php');
+$check(
+    'Theme clone author and copyright metadata is saved and rendered by both storefront layouts',
+    str_contains($themeManagerSourceForMetadata, "'author_email' => $authorEmail")
+        && str_contains($themeManagerSourceForMetadata, "'author_website' => $authorWebsite")
+        && str_contains($themeManagerSourceForMetadata, "'copyright' => $copyright")
+        && str_contains($themeControllerSourceForMetadata, "'author_email' => trim")
+        && str_contains($defaultThemeLayoutSource, '$themeCopyright')
+        && str_contains($proGridThemeLayoutSource, '$themeCopyright')
+);
+
 
 $themeControllerForEdit = (string) file_get_contents($root . '/app/Controllers/Admin/ThemeController.php');
 $themeStudioViewForEdit = (string) file_get_contents($root . '/resources/views/admin/themes.php');
