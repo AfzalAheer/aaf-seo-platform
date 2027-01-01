@@ -107,7 +107,13 @@ final class ThemeController extends AdminControllerBase
                 trim((string) $request->input('source_slug', '')),
                 trim((string) $request->input('name', '')),
                 strtolower(trim((string) $request->input('slug', ''))),
-                trim((string) $request->input('description', ''))
+                trim((string) $request->input('description', '')),
+                [
+                    'author' => trim((string) $request->input('author', '')),
+                    'author_email' => trim((string) $request->input('author_email', '')),
+                    'author_website' => trim((string) $request->input('author_website', '')),
+                    'copyright' => trim((string) $request->input('copyright', '')),
+                ]
             );
             $this->audit('clone', 'theme');
             return (new Response())->header('Location', '/admin/themes?cloned=1')->status(302)->body('');
