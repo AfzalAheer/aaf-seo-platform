@@ -36,7 +36,7 @@ $resolveThemeTemplate = static function (string $template) use ($basePath): stri
 $router->post('/analytics/ping', static function (Request $request) use ($container, $basePath): Response {
     if ((int) ($_SESSION['aaf_user_id'] ?? 0) > 0) return (new Response())->status(204)->body('');
     try {
-        $pdo = $container->get(\\AAF\\Database\\Connection::class)->getPdo();
+        $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
         $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
         $remoteIp = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
         if (filter_var(getenv('TRUST_CLOUDFLARE_COUNTRY') ?: 'false', FILTER_VALIDATE_BOOLEAN)) {
@@ -53,7 +53,7 @@ $router->post('/analytics/ping', static function (Request $request) use ($contai
             : (preg_match('/Windows/i', $ua) ? 'Windows'
             : (preg_match('/Mac OS X|Macintosh/i', $ua) ? 'macOS'
             : (preg_match('/Linux/i', $ua) ? 'Linux' : 'Other / Unknown'))));
-        (new \\App\\Services\\DatabaseAnalyticsService($pdo, (string) (getenv('APP_KEY') ?: '')))->heartbeat(
+        (new \App\Services\DatabaseAnalyticsService($pdo, (string) (getenv('APP_KEY') ?: '')))->heartbeat(
             (string) $request->query('path', '/'),
             [
                 'session_id' => session_id(),
@@ -66,7 +66,7 @@ $router->post('/analytics/ping', static function (Request $request) use ($contai
                 'country_code' => (string) ($_SERVER['HTTP_CF_IPCOUNTRY'] ?? ''),
             ]
         );
-    } catch (\\Throwable $exception) {
+    } catch (\Throwable $exception) {
         error_log('[AAF analytics heartbeat] ' . $exception->getMessage());
     }
     return (new Response())->status(204)->header('Cache-Control', 'no-store')->body('');
