@@ -334,7 +334,7 @@ foreach ((new ThemeManager($basePath . '/themes', $basePath . '/storage/theme-ba
         || !str_starts_with($themeDirectory, rtrim($themeRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) continue;
     $assetsDirectory = realpath($themeDirectory . '/assets');
     if ($assetsDirectory === false || !str_starts_with($assetsDirectory, rtrim($themeDirectory, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) continue;
-    $assetIterator = new \\RecursiveIteratorIterator(new \\RecursiveDirectoryIterator($assetsDirectory, \\FilesystemIterator::SKIP_DOTS));
+    $assetIterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($assetsDirectory, \FilesystemIterator::SKIP_DOTS));
     foreach ($assetIterator as $asset) {
         if (!$asset->isFile() || $asset->isLink()) continue;
         $assetPath = $asset->getPathname();
