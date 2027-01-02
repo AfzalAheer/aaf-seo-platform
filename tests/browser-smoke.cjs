@@ -556,6 +556,14 @@ const { chromium } = require('playwright');
           'Unsaved footer tool selection did not update the actual storefront preview iframe.');
       }
       const popularBoxes = popularPicker.locator('input[type="checkbox"]');
+      if (await popularBoxes.count() > 0) {
+        await popularBoxes.first().check();
+        const selectedPopularSlug = await popularBoxes.first().getAttribute('value');
+        await storefrontPreview.locator('.tool-grid a').first().waitFor({ state: 'attached', timeout: 3000 });
+        record(await storefrontPreview.locator('.tool-grid a').first().getAttribute('href')
+          .then(href => href.endsWith('/tools/' + selectedPopularSlug)),
+          'Unsaved popular tool selection did not update the actual storefront preview iframe.');
+      }
       let popularSelected = await popularPicker.locator('input[type="checkbox"]:checked').count();
       for (let i = 0; i < await popularBoxes.count() && popularSelected < 20; i++) {
         const box = popularBoxes.nth(i);
