@@ -28,7 +28,14 @@ final class DatabaseEditorController extends AdminControllerBase
         'blog_tags' => 'Blog tags',
     ];
     private const PAGE_SIZE = 25;
-    private const HIDDEN_COLUMN = '/(?:password|passwd|secret|token|credential|private[_-]?key|api[_-]?key|recovery|two[_-]?factor|mfa|authenticator)/i';
+    private const EDITABLE_COLUMNS = [
+        'tools' => ['name','slug','description','category_id','icon','is_featured','is_active','maintenance_mode','captcha_enabled','access_level','meta_title','meta_description','canonical_url','long_article_html'],
+        'tool_categories' => ['name','slug','icon','description','meta_title','meta_description','is_active','sort_order'],
+        'redirects' => ['source_path','target_url','status_code','is_active'],
+        'blog_categories' => ['name','slug','meta_title','meta_description','is_active'],
+        'blog_tags' => ['name','slug'],
+    ];
+    private const HIDDEN_COLUMN = '/(?:password|passwd|secret|token|credential|private[_-]?key|api[_-]?key|recovery|two[_-]?factor|mfa|authenticator|hash|salt|signature|nonce|cookie|session|settings_json|config_json|options_json)/i';
 
     private function validTable(string $table): bool { return isset(self::TABLES[$table]); }
     private function identifier(string $name): string
@@ -46,6 +53,15 @@ final class DatabaseEditorController extends AdminControllerBase
             $field = (string) ($column['Field'] ?? '');
             return $field !== '' && !preg_match(self::HIDDEN_COLUMN, $field);
         }));
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    private function writableColumns(string $table): array
+    {
+        $allowed = self::EDITABLE_COLUMNS[$table] ?? [];
+        return array_values(array_filter($this->columns($table), static fn(array $column): bool =>
+            in_array((string)($column['Field'] ?? ''), $allowed, true)
+        ));
     }
 
     private function primaryKey(string $table): string
@@ -106,6 +122,7 @@ final class DatabaseEditorController extends AdminControllerBase
         $csrf = htmlspecialchars($this->security?->csrfToken() ?? '', ENT_QUOTES, 'UTF-8');
         $tableLabels = self::TABLES;
         $columnMeta = $columns;
+        $writableColumns = $this->writableColumns($table);
         ob_start();
         include dirname(__DIR__, 3) . '/resources/views/admin/database-editor.php';
         return $this->html('Database Editor', 'database-editor', (string) ob_get_clean());
@@ -119,7 +136,7 @@ final class DatabaseEditorController extends AdminControllerBase
         if (!$this->validTable($table) || !in_array($mode, ['create','update'], true)) {
             return (new Response())->status(422)->body('Unsupported database operation.');
         }
-        $columns = $this->columns($table);
+        $columns = $this->writableColumns($table);
         $allowed = [];
         foreach ($columns as $column) {
             $name = (string) $column['Field'];
@@ -139,7 +156,16 @@ final class DatabaseEditorController extends AdminControllerBase
             $data[$name] = $value === '' ? null : $value;
         }
         if (!$data) return (new Response())->status(422)->body('Provide at least one field value.');
+        $updateId = null;
+        if ($mode === 'update') {
+            $updateId = filter_var($request->input('id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if (!$updateId) return (new Response())->status(422)->body('A valid row ID is required.');
+        }
         try {
+            if ($mode === 'update') {
+                // Preserve the previous row state before an update that can overwrite buyer data.
+                (new BackupController($this->connection, $this->security))->createSafetySnapshotForDatabaseEditor();
+            }
             $this->pdo->beginTransaction();
             if ($mode === 'create') {
                 $names = array_keys($data);
@@ -150,8 +176,7 @@ final class DatabaseEditorController extends AdminControllerBase
                 $id = (int) $this->pdo->lastInsertId();
                 $this->audit('create', 'database:' . $table, $id > 0 ? $id : null);
             } else {
-                $id = filter_var($request->input('id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-                if (!$id) return (new Response())->status(422)->body('A valid row ID is required.');
+                $id = $updateId;
                 $sets = [];
                 foreach (array_keys($data) as $name) $sets[] = $this->identifier($name) . '=?';
                 $stmt = $this->pdo->prepare('UPDATE ' . $this->identifier($table) . ' SET ' . implode(',', $sets)
