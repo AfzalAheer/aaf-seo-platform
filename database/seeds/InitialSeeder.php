@@ -12,7 +12,7 @@ final class InitialSeeder
     {
         $pdo->beginTransaction();
         try {
-            $pdo->exec("INSERT IGNORE INTO roles (name, slug) VALUES ('Super Admin','super-admin'), ('Administrator','administrator'), ('User','user')");
+            $pdo->exec("INSERT IGNORE INTO roles (name, slug) VALUES ('Super Admin','super-admin'), ('Administrator','administrator'), ('User','user'), ('Blog Writer','blog-writer'), ('Blog Editor','blog-editor')");
             $permissionDefinitions = [
                 'Full administration' => 'admin.*',
                 'View dashboard' => 'dashboard.view',
@@ -71,6 +71,9 @@ final class InitialSeeder
                 'Publish and schedule CMS pages' => 'pages.publish',
                 'View blog' => 'blog.view',
                 'Manage blog' => 'blog.manage',
+                'Write Blog drafts' => 'blog.write',
+                'Publish Blog articles' => 'blog.publish',
+                'Moderate Blog comments' => 'blog.moderate',
                 'View diagnostics' => 'diagnostics.view',
                 'View integrity status' => 'system.integrity.view',
                 'Manage integrity snapshots' => 'system.integrity.manage',
