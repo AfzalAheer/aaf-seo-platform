@@ -26,10 +26,10 @@ if (!empty($tags)) {
 $relatedMarkup = '';
 if (!empty($relatedPosts)) {
     $relatedMarkup = '<section class="related-articles container"><h2>Related articles</h2><div class="related-articles-grid">';
-    foreach ($relatedPosts as $related) $relatedMarkup .= '<a class="related-article-card" href="/blog-post?slug=' . rawurlencode((string)$related['slug']) . '"><strong>' . $e($related['title']) . '</strong><span>' . $e($related['excerpt'] ?? '') . '</span></a>';
+    foreach ($relatedPosts as $related) $relatedMarkup .= '<a class="related-article-card" href="/blog/' . rawurlencode((string)$related['slug']) . '"><strong>' . $e($related['title']) . '</strong><span>' . $e($related['excerpt'] ?? '') . '</span></a>';
     $relatedMarkup .= '</div></section>';
 }
-$shareUrl = rawurlencode((string)($canonical ?? aaf_base_url() . '/blog-post?slug=' . rawurlencode((string)$post['slug'])));
+$shareUrl = rawurlencode((string)($canonical ?? aaf_base_url() . '/blog/' . rawurlencode((string)$post['slug'])));
 $shareTitle = rawurlencode((string)$post['title']);
 $authorName = trim((string)($post['author_name'] ?? '')) ?: 'SeoXTools Editorial';
 $authorBlock = '<section class="article-author-card" aria-label="About the author"><div class="author-avatar-fallback" aria-hidden="true">SX</div><p class="eyebrow">About the author</p><h2>' . $e($authorName) . '</h2><p class="author-role">SeoXTools Editorial</p><p>Practical guidance for accessible, useful and search-ready websites.</p><div class="share-toolbar" aria-label="Share this article"><a href="https://www.facebook.com/sharer/sharer.php?u=' . $shareUrl . '" target="_blank" rel="noopener noreferrer">Facebook</a><a href="https://twitter.com/intent/tweet?url=' . $shareUrl . '&amp;text=' . $shareTitle . '" target="_blank" rel="noopener noreferrer">Share on X</a><a href="https://wa.me/?text=' . $shareTitle . '%20' . $shareUrl . '" target="_blank" rel="noopener noreferrer">WhatsApp</a></div></section>';
