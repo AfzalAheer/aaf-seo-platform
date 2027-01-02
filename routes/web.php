@@ -570,24 +570,24 @@ $router->post('/ads.txt', static function (Request $request) use ($basePath): Re
 });
 $router->get('/sitemap.xml', static function () use ($container, $basePath): Response {
     try {
-        $pdo = $container->get(\\AAF\\Database\\Connection::class)->getPdo();
+        $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
         $base = (string)(getenv('APP_URL') ?: 'http://localhost');
-        $result = (new \\App\\Services\\SitemapBuildService($pdo, $basePath . '/storage/blog/posts.json'))->build($base);
+        $result = (new \App\Services\SitemapBuildService($pdo, $basePath . '/storage/blog/posts.json'))->build($base);
         return (new Response())->header('Content-Type', 'application/xml; charset=utf-8')
             ->header('Cache-Control', 'public, max-age=300, stale-while-revalidate=60')->body($result['xml']);
-    } catch (\\Throwable $exception) {
+    } catch (\Throwable $exception) {
         error_log('[AAF sitemap] ' . $exception->getMessage());
         return (new Response())->status(503)->header('Content-Type', 'text/plain; charset=utf-8')->body('Sitemap is temporarily unavailable.');
     }
 });
 $router->get('/sitemap.xml.gz', static function () use ($container, $basePath): Response {
     try {
-        $pdo = $container->get(\\AAF\\Database\\Connection::class)->getPdo();
+        $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
         $base = (string)(getenv('APP_URL') ?: 'http://localhost');
-        $result = (new \\App\\Services\\SitemapBuildService($pdo, $basePath . '/storage/blog/posts.json'))->build($base);
+        $result = (new \App\Services\SitemapBuildService($pdo, $basePath . '/storage/blog/posts.json'))->build($base);
         return (new Response())->header('Content-Type', 'application/gzip')
             ->header('Cache-Control', 'public, max-age=300, stale-while-revalidate=60')->body($result['gzip']);
-    } catch (\\Throwable $exception) {
+    } catch (\Throwable $exception) {
         error_log('[AAF sitemap gzip] ' . $exception->getMessage());
         return (new Response())->status(503)->header('Content-Type', 'text/plain; charset=utf-8')->body('Gzip sitemap is temporarily unavailable.');
     }
