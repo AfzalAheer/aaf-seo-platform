@@ -518,7 +518,11 @@ const { chromium } = require('playwright');
         element.dispatchEvent(new Event('input', { bubbles: true }));
       });
       await page.waitForTimeout(200);
-      record(await storefrontPreview.locator('html').evaluate(element => getComputedStyle(element).getPropertyValue('--brand').trim()) === '#ff0000',
+      record(await storefrontFrame.getAttribute('data-preview-ack') === 'accepted',
+        'Sandboxed preview did not acknowledge a valid parent draft message with its opaque-origin handshake.');
+      record(await storefrontFrame.getAttribute('sandbox') === 'allow-scripts',
+        'Theme preview sandbox was relaxed; allow-same-origin must remain absent.');
+            record(await storefrontPreview.locator('html').evaluate(element => getComputedStyle(element).getPropertyValue('--brand').trim()) === '#ff0000',
         'Unsaved brand color did not update the isolated live storefront preview.');
       await page.locator('[name="sidebar_position"]').selectOption('right');
       await page.waitForTimeout(100);
@@ -540,6 +544,29 @@ const { chromium } = require('playwright');
       await page.waitForTimeout(100);
       record(await storefrontPreview.locator('#aaf-theme-preview-draft-styles').textContent().then(text => !text.includes('invalid.example')),
         'Unsafe custom CSS was applied to the isolated storefront preview.');
+      const priorAckId = await storefrontFrame.getAttribute('data-preview-ack-id');
+      await storefrontPreview.locator('html').evaluate(frameRoot => {
+        window.dispatchEvent(new MessageEvent('message', {
+          source: window,
+          data: {type: 'AAF_THEME_PREVIEW_DRAFT', version: 1, requestId: 99001, settings: {}}
+        }));
+      });
+      record(await storefrontFrame.getAttribute('data-preview-ack-id') === priorAckId,
+        'Preview accepted a draft message whose source was not the parent WindowProxy.');
+      await page.evaluate(() => {
+        const frame = document.getElementById('theme-live-preview-frame');
+        frame.contentWindow.postMessage({
+          type: 'AAF_THEME_PREVIEW_DRAFT', version: 1, requestId: 99002,
+          settings: {mode: 'light'}
+        }, '*');
+      });
+      await page.waitForFunction(() => {
+        const frame = document.getElementById('theme-live-preview-frame');
+        return frame.dataset.previewAckId === '99002';
+      }, {timeout: 3000});
+      record(await storefrontFrame.getAttribute('data-preview-ack') === 'rejected'
+        && await storefrontPreview.locator('html').getAttribute('data-theme') === 'dark',
+        'Preview accepted an unexpected or incomplete settings payload instead of rejecting it.');
       await page.locator('[name="custom_css"]').fill('');
       const popularPicker = page.locator('[data-tool-picker][data-max="20"]');
       const footerPicker = page.locator('[data-tool-picker][data-max="5"]');
