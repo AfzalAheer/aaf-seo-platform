@@ -171,6 +171,7 @@ $router->post('/admin/pages/restore', static fn(): Response => (new PagesControl
 $router->post('/admin/pages/menu-order', static fn(): Response => (new PagesController($connection, $security))->menuOrder(Request::fromGlobals()));
 $router->get('/admin/blog', static fn(): Response => (new BlogCmsController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/blog/post/save', static fn(): Response => (new BlogCmsController($connection, $security))->postSave(Request::fromGlobals()));
+$router->post('/admin/blog/post/save-draft', static fn(): Response => (new BlogCmsController($connection, $security))->postSaveDraft(Request::fromGlobals()));
 $router->post('/admin/blog/upload-image', static fn(): Response => (new ToolContentUploadController($connection, $security))->upload(Request::fromGlobals()));
 $router->post('/admin/blog/post/delete', static fn(): Response => (new BlogCmsController($connection, $security))->postDelete(Request::fromGlobals()));
 $router->post('/admin/blog/post/autosave', static fn(): Response => (new BlogCmsController($connection, $security))->postAutosave(Request::fromGlobals()));
