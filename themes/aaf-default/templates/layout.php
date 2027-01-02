@@ -340,7 +340,8 @@ JS;
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="$csrfToken">
   <meta name="aaf-analytics-ping" content="$analyticsPingUrl">
-  <meta name="description" content="$descriptionText">\n  $robotsMarkup\n  $keywordsTag\n  <meta property="og:title" content="$ogTitle">\n  <meta property="og:description" content="$ogDescription">\n  <meta property="og:url" content="$canonicalUrl">
+  <meta name="description" content="$descriptionText">
+  $robotsMarkup\n  $keywordsTag\n  <meta property="og:title" content="$ogTitle">\n  <meta property="og:description" content="$ogDescription">\n  <meta property="og:url" content="$canonicalUrl">
   <meta property="og:site_name" content="$siteNameText">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary">
@@ -376,7 +377,8 @@ JS;
       <a href="$baseUrl/tools" data-i18n="nav.tools">Tools</a>
       <a href="$baseUrl/search" data-i18n="nav.search">Search</a>
       <a href="$baseUrl/category/seo" data-i18n="nav.categories">Categories</a>
-      <a href="$baseUrl/blog" data-i18n="nav.blog">Blog</a>\n      $pageHeaderMenuMarkup
+      <a href="$baseUrl/blog" data-i18n="nav.blog">Blog</a>
+      $pageHeaderMenuMarkup
       <a href="$baseUrl/dashboard" data-i18n="nav.dashboard">Dashboard</a>
       <a href="$baseUrl/login" data-i18n="nav.sign_in">Sign in</a>
     </nav>
@@ -437,7 +439,8 @@ JS;
           <strong>Company</strong>
           <p><a href="$baseUrl/privacy">Privacy</a></p>
           <p><a href="$baseUrl/terms">Terms</a></p>
-          <p><a href="$baseUrl/contact">Contact</a></p>\n          $pageFooterMenuMarkup
+          <p><a href="$baseUrl/contact">Contact</a></p>
+          $pageFooterMenuMarkup
         </nav>
       </div>
       <nav class="footer-social-links" aria-label="Social media">$socialLinksHtml</nav>
