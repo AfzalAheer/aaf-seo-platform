@@ -159,8 +159,8 @@ final class PagesController extends AdminControllerBase
         $scheduled = trim((string)$request->input('published_at', ''));
         if (!$id) return (new Response())->status(422)->json(['error'=>'Invalid page ID.']);
         try {
-            $date = $scheduled !== '' ? new DateTimeImmutable($scheduled) : new DateTimeImmutable('now');
-            $status = $date > new DateTimeImmutable('now') ? 'scheduled' : 'published';
+            $date = $scheduled !== '' ? new DateTimeImmutable($scheduled, new \DateTimeZone('UTC')) : new DateTimeImmutable('now', new \DateTimeZone('UTC'));
+            $status = $date > new DateTimeImmutable('now', new \DateTimeZone('UTC')) ? 'scheduled' : 'published';
             $publishedAt = $date->format('Y-m-d H:i:s');
             $update = $this->pdo->prepare('UPDATE pages SET status=?,published_at=?,deleted_at=NULL WHERE id=?');
             $update->execute([$status,$publishedAt,$id]);
