@@ -13,8 +13,8 @@ return [
             ['Write Blog drafts','blog.write'],['Publish Blog articles','blog.publish'],
             ['Moderate Blog comments','blog.moderate'],
         ] as [$name,$slug]) $insert->execute([$name,$slug]);
-        $ids = $pdo->query("SELECT id,slug FROM permissions WHERE slug IN ('blog.view','blog.manage','blog.write','blog.publish','blog.moderate')")->fetchAll(PDO::FETCH_KEY_PAIR);
-        $roles = $pdo->query("SELECT id,slug FROM roles WHERE slug IN ('super-admin','administrator','blog-writer','blog-editor')")->fetchAll(PDO::FETCH_KEY_PAIR);
+        $ids = $pdo->query("SELECT slug,id FROM permissions WHERE slug IN ('blog.view','blog.manage','blog.write','blog.publish','blog.moderate')")->fetchAll(PDO::FETCH_KEY_PAIR);
+        $roles = $pdo->query("SELECT slug,id FROM roles WHERE slug IN ('super-admin','administrator','blog-writer','blog-editor')")->fetchAll(PDO::FETCH_KEY_PAIR);
         $grant = $pdo->prepare('INSERT IGNORE INTO role_permissions (role_id,permission_id) VALUES (?,?)');
         foreach (['super-admin','administrator'] as $roleSlug) {
             foreach (['blog.view','blog.manage','blog.write','blog.publish','blog.moderate'] as $permissionSlug) {
