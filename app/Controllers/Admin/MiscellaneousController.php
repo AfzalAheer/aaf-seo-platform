@@ -6,61 +6,77 @@ namespace App\Controllers\Admin;
 
 use AAF\Http\Request;
 use AAF\Http\Response;
+use App\Services\SafeCleanupService;
+use Throwable;
 
 final class MiscellaneousController extends AdminControllerBase
 {
-    public function index(Request $request): Response
+    private function cleanupService(): SafeCleanupService
+    {
+        return new SafeCleanupService(dirname(__DIR__, 3));
+    }
+
+    private function renderPage(array $preview, ?array $result = null, string $error = ''): Response
     {
         $root = dirname(__DIR__, 3);
-        $cachePath = $root . '/storage/cache';
-        $cacheFiles = 0;
-        $cacheBytes = 0;
-        if (is_dir($cachePath) && !is_link($cachePath)) {
-            try {
-                $iterator = new \RecursiveIteratorIterator(
-                    new \RecursiveDirectoryIterator($cachePath, \FilesystemIterator::SKIP_DOTS),
-                    \RecursiveIteratorIterator::LEAVES_ONLY
-                );
-                foreach ($iterator as $item) {
-                    if ($cacheFiles >= 10000) break;
-                    if ($item->isFile() && !$item->isLink()) {
-                        $cacheFiles++;
-                        $cacheBytes += (int) $item->getSize();
-                    }
-                }
-            } catch (\Throwable) {
-                // A partial cache summary is safer than failing the admin page.
-            }
-        }
-
         $taskCount = 0;
         $latestRun = null;
         try {
-            $taskCount = (int) $this->pdo->query('SELECT COUNT(*) FROM scheduled_tasks WHERE enabled = 1')->fetchColumn();
+            $taskCount = (int)$this->pdo->query('SELECT COUNT(*) FROM scheduled_tasks WHERE enabled = 1')->fetchColumn();
             $latestRun = $this->pdo->query('SELECT status, finished_at FROM scheduler_runs ORDER BY id DESC LIMIT 1')->fetch(\PDO::FETCH_ASSOC) ?: null;
-        } catch (\Throwable) {
-            // Scheduler migrations may not yet be applied on an older installation.
+        } catch (Throwable) {
+            // Older installations may not yet have scheduler tables.
         }
-
         $maintenance = is_file($root . '/storage/maintenance.lock');
         $recovery = is_file($root . '/storage/recovery.lock');
         $csrf = htmlspecialchars($this->security?->csrfToken() ?? '', ENT_QUOTES, 'UTF-8');
-        $content = '<section class="page-header"><div><h1>Miscellaneous operations</h1><p>Central access to operational tools, runtime diagnostics, and administrative utilities.</p></div></section>'
-            . '<section class="kpi-grid">'
-            . '<article class="card kpi"><span class="kpi-label">Cache files</span><strong class="kpi-value">' . $cacheFiles . '</strong><span class="kpi-change">' . number_format($cacheBytes / 1048576, 2) . ' MB measured (10,000-file cap)</span></article>'
-            . '<article class="card kpi"><span class="kpi-label">Enabled scheduled tasks</span><strong class="kpi-value">' . $taskCount . '</strong><span class="kpi-change">Allowlisted tasks only</span></article>'
-            . '<article class="card kpi"><span class="kpi-label">Maintenance</span><strong class="kpi-value">' . ($maintenance ? 'On' : 'Off') . '</strong><span class="kpi-change">Public traffic state</span></article>'
-            . '<article class="card kpi"><span class="kpi-label">Recovery</span><strong class="kpi-value">' . ($recovery ? 'On' : 'Off') . '</strong><span class="kpi-change">Restricted recovery state</span></article>'
-            . '</section><section class="panel" style="margin-top:16px"><header class="panel-header"><h2>Operational tools</h2></header><div class="panel-body grid-2">'
-            . '<p><a href="/admin/cache">Cache management</a><br>Inspect and clear application cache files.</p>'
-            . '<p><a href="/admin/scheduler">Scheduled tasks</a><br>Review UTC schedules, heartbeat, and run history.</p>'
-            . '<p><a href="/admin/logs">Error logs</a><br>Review bounded, redacted application logs.</p>'
-            . '<p><a href="/admin/diagnostics">System diagnostics</a><br>Review runtime health, security, and integrity.</p>'
-            . '<p><a href="/admin/adblock-diagnostics">Ad delivery diagnostics</a><br>Check the current administrator browser locally; no visitor tracking.</p>'
-            . '<p><a href="/admin/backups">Backups</a><br>Create and manage database recovery points.</p>'
-            . '</div></section><section class="panel" style="margin-top:16px"><header class="panel-header"><h2>Latest scheduler result</h2></header><div class="panel-body">'
-            . htmlspecialchars(is_array($latestRun) ? (string)($latestRun['status'] ?? 'Unknown') . ' · ' . (string)($latestRun['finished_at'] ?? 'No finish time') : 'No scheduler run recorded yet', ENT_QUOTES, 'UTF-8')
-            . '</div></section>';
-        return $this->html('Miscellaneous Operations', 'miscellaneous', $content);
+        ob_start();
+        include $root . '/resources/views/admin/miscellaneous.php';
+        return $this->html('Miscellaneous Operations', 'miscellaneous', (string)ob_get_clean());
+    }
+
+    public function index(Request $request): Response
+    {
+        try {
+            return $this->renderPage($this->cleanupService()->preview(), $_SESSION['_cleanup_result'] ?? null);
+        } catch (Throwable $exception) {
+            error_log('[AAF cleanup] Preview failed: ' . $exception->getMessage());
+            return $this->renderPage(['files'=>0,'bytes'=>0,'cutoff'=>time()-604800,'retention_days'=>7,'truncated'=>false], null,
+                'Safe cleanup preview is temporarily unavailable. No files were changed.');
+        } finally {
+            unset($_SESSION['_cleanup_result']);
+        }
+    }
+
+    public function previewCleanup(Request $request): Response
+    {
+        if ($this->security === null || !$this->verifyCsrf($this->security, $request->input('_csrf', ''))) return $this->forbidden();
+        try {
+            $preview = $this->cleanupService()->preview();
+            $this->audit('preview_cleanup', 'cache');
+            return $this->renderPage($preview, null, 'Dry run only — no files have been deleted.');
+        } catch (Throwable $exception) {
+            error_log('[AAF cleanup] Preview failed: ' . $exception->getMessage());
+            return $this->renderPage(['files'=>0,'bytes'=>0,'cutoff'=>time()-604800,'retention_days'=>7,'truncated'=>false], null,
+                'Cleanup preview failed safely. No files were changed.');
+        }
+    }
+
+    public function runCleanup(Request $request): Response
+    {
+        if ($this->security === null || !$this->verifyCsrf($this->security, $request->input('_csrf', ''))) return $this->forbidden();
+        if ($request->input('confirm') !== 'CLEAN EXPIRED CACHE') {
+            return (new Response())->status(422)->json(['error'=>'Confirm the exact cleanup action before running it.']);
+        }
+        try {
+            $result = $this->cleanupService()->clean();
+            $this->audit('cleanup_expired_cache', 'cache');
+            $_SESSION['_cleanup_result'] = $result;
+            $_SESSION['_flash'] = 'Safe cache cleanup finished. ' . (int)$result['deleted'] . ' expired files removed.';
+            return (new Response())->header('Location', '/admin/miscellaneous')->status(303)->body('');
+        } catch (Throwable $exception) {
+            error_log('[AAF cleanup] Run failed: ' . $exception->getMessage());
+            return (new Response())->status(503)->json(['error'=>'Cleanup was blocked. No unapproved storage paths were changed.']);
+        }
     }
 }
