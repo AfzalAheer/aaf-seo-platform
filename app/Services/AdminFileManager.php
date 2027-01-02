@@ -206,6 +206,8 @@ final class AdminFileManager
     {
         $sourceRelative = $this->relative($sourceRelative);
         $destinationRelative = $this->relative($destinationRelative);
+        $this->requireDownload($sourceRelative);
+        $this->requireDownload($destinationRelative);
         $source = $this->path($sourceRelative);
         $destination = $this->path($destinationRelative, true);
         if (!is_file($source) || file_exists($destination) || !is_dir(dirname($destination))) throw new RuntimeException('Move requires a regular source file and an unused destination path.');
@@ -308,6 +310,7 @@ final class AdminFileManager
             || !hash_equals($data['sha256'], (string)hash_file('sha256', $blob))) {
             throw new RuntimeException('Snapshot integrity verification failed.');
         }
+        $this->requireDownload($data['path']);
         $destination = $this->path($data['path'], true);
         if (!is_dir(dirname($destination)) || (file_exists($destination) && !is_file($destination))) {
             throw new RuntimeException('Snapshot restore destination is not available.');
