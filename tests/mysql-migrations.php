@@ -24,7 +24,7 @@ function columnExists(PDO $pdo, string $table, string $column): bool {
     $s->execute([$table, $column]); return (int) $s->fetchColumn() === 1;
 }
 $ran = $migrator->migrate();
-check(count($ran) === 39, 'Expected 39 fresh migrations, got ' . count($ran));
+check(count($ran) === 40, 'Expected 40 fresh migrations, got ' . count($ran));
 check(tableExists($pdo, 'public_comments'), 'public_comments table missing.');
 check(tableExists($pdo, 'analytics_live_sessions'), 'analytics_live_sessions table missing.');
 $databasePermissions = $pdo->query("SELECT COUNT(*) FROM permissions WHERE slug IN ('database.view', 'database.manage')")->fetchColumn();
@@ -143,15 +143,23 @@ check(str_contains($sitemapBuild['xml'], 'https://example.test/page/ci-about'), 
 check(is_string($sitemapBuild['gzip']) && gzdecode($sitemapBuild['gzip']) === $sitemapBuild['xml'], 'Gzip sitemap does not decompress to the XML sitemap.');
 $pdo->prepare("INSERT INTO pages (title,slug,content_html,status,published_at) VALUES (?,?,?,'scheduled',DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 MINUTE))")
     ->execute(['CI Scheduled Page','ci-scheduled','<p>Scheduled publication test.</p>']);
-$pdo->exec("UPDATE scheduled_tasks SET enabled=0 WHERE task_key <> 'publish_scheduled_pages'");
+$pdo->prepare("INSERT INTO posts (slug,title,excerpt,content_html,status,published_at) VALUES (?,?,?,?,'scheduled',DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 MINUTE))")
+    ->execute(['ci-scheduled-blog','CI Scheduled Blog','Scheduled Blog test','<p>Scheduled Blog publication test.</p>']);
+$pdo->exec("UPDATE scheduled_tasks SET enabled=0 WHERE task_key NOT IN ('publish_scheduled_pages','publish_scheduled_posts')");
 $pdo->prepare("INSERT INTO scheduled_tasks (task_key,cron_expression,enabled,last_run_at) VALUES ('publish_scheduled_pages','* * * * *',1,NULL) ON DUPLICATE KEY UPDATE cron_expression=VALUES(cron_expression),enabled=1,last_run_at=NULL")->execute();
+$pdo->prepare("INSERT INTO scheduled_tasks (task_key,cron_expression,enabled,last_run_at) VALUES ('publish_scheduled_posts','* * * * *',1,NULL) ON DUPLICATE KEY UPDATE cron_expression=VALUES(cron_expression),enabled=1,last_run_at=NULL")->execute();
 $ranScheduledTasks = (new ScheduledTaskRunner())->runDue($pdo, $root, time());
 check(in_array('publish_scheduled_pages', $ranScheduledTasks, true), 'Scheduled page publishing task was not due or registered.');
+check(in_array('publish_scheduled_posts', $ranScheduledTasks, true), 'Scheduled Blog publishing task was not due or registered.');
 $scheduledStatus = $pdo->prepare('SELECT status FROM pages WHERE slug=? LIMIT 1');
 $scheduledStatus->execute(['ci-scheduled']);
 check($scheduledStatus->fetchColumn() === 'published', 'Scheduled page was not published by the scheduler.');
+$scheduledPostStatus = $pdo->prepare('SELECT status FROM posts WHERE slug=? LIMIT 1');
+$scheduledPostStatus->execute(['ci-scheduled-blog']);
+check($scheduledPostStatus->fetchColumn() === 'published', 'Scheduled Blog post was not published by the scheduler.');
 $pdo->exec("DELETE FROM pages WHERE slug IN ('ci-about','ci-scheduled')");
-$pdo->exec("UPDATE scheduled_tasks SET enabled=1 WHERE task_key IN ('sitemap_rebuild','cleanup_tokens','cache_cleanup')");
+$pdo->exec("DELETE FROM posts WHERE slug='ci-scheduled-blog'");
+$pdo->exec("UPDATE scheduled_tasks SET enabled=1 WHERE task_key IN ('sitemap_rebuild','cleanup_tokens','cache_cleanup','publish_scheduled_pages','publish_scheduled_posts')");
 // Disposable backup/restore rehearsal: the CI database is isolated for this job.
 $backupFixture = 'aaf_backup_roundtrip_fixture';
 $pdo->exec('DROP TABLE IF EXISTS ' . $backupFixture);
