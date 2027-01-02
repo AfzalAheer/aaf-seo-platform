@@ -418,6 +418,12 @@ const { chromium } = require('playwright');
       record(await page.locator('.dashboard-page-header').isVisible()
         && await page.locator('.dashboard-subtitle').innerText().then(text => text.includes('website performance')),
         'Premium dashboard workspace header is missing or incomplete.');
+      const pagesAdminResponse = await page.goto(baseURL + '/admin/pages', { waitUntil: 'domcontentloaded' });
+      record(!!pagesAdminResponse && pagesAdminResponse.status() === 200
+        && await page.getByRole('heading', { name: 'Pages CMS' }).isVisible()
+        && await page.locator('form[action="/admin/pages/save"]').isVisible(),
+        'Standalone Pages CMS admin screen or editor form did not load.');
+      await page.goto(baseURL + '/admin', { waitUntil: 'domcontentloaded' });
       // The grouped navigation and theme switch must work without CSP or runtime errors.
       for (const groupName of ['Manage Site', 'Analytics', 'SEO Tools', 'Blog & Pages', 'Google Search & AI', 'Email Setup', 'Users & Admins', 'Interface', 'SEO & Localization', 'System & Addons']) {
         record(await page.locator('.nav-accordion').filter({ hasText: groupName }).count() === 1,
