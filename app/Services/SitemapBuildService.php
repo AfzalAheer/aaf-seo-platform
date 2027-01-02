@@ -71,7 +71,7 @@ final class SitemapBuildService
         foreach ($posts as $slug) {
             $slug = (string)$slug;
             if (preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) === 1) {
-                $urls[] = $origin . '/blog-post?slug=' . rawurlencode($slug);
+                $urls[] = $origin . '/blog/' . rawurlencode($slug);
             }
         }
 
