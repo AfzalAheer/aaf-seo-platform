@@ -175,6 +175,8 @@ $router->post('/admin/blog/comment/delete', static fn(): Response => (new BlogCm
 // Diagnostics, Maintenance, Integrity & Snapshot Updates
 $router->get('/admin/maintenance-mode', static fn(): Response => (new OperationsController($connection, $security))->index(Request::fromGlobals()));
 $router->get('/admin/miscellaneous', static fn(): Response => (new MiscellaneousController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/miscellaneous/cleanup/preview', static fn(): Response => (new MiscellaneousController($connection, $security))->previewCleanup(Request::fromGlobals()));
+$router->post('/admin/miscellaneous/cleanup/run', static fn(): Response => (new MiscellaneousController($connection, $security))->runCleanup(Request::fromGlobals()));
 $router->get('/admin/adblock-diagnostics', static fn(): Response => (new AdblockDiagnosticsController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/adblock-detection/save', static fn(): Response => (new AdblockDiagnosticsController($connection, $security))->save(Request::fromGlobals()));
 $router->get('/admin/ajax/health', static fn(): Response => (new AdminAjaxController($connection, $security))->health(Request::fromGlobals()));
