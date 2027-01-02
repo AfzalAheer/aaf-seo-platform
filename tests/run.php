@@ -4029,6 +4029,12 @@ $check(
         && str_contains($defaultThemeLayoutSource, 'previewDraftStyle.setAttribute')
         && !str_contains($defaultThemeLayoutSource, 'root.style.setProperty')
 );
+$themeManagerViewSource = (string) file_get_contents($root . '/resources/views/admin/themes.php');
+$check(
+    'Theme manager inline styles use the active CSP nonce',
+    substr_count($themeManagerViewSource, '<style nonce=') >= 2
+        && !str_contains($themeManagerViewSource, '<style>')
+);
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
