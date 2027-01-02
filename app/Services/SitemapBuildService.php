@@ -50,6 +50,19 @@ final class SitemapBuildService
             }
         }
 
+        $pages = $this->pdo->query(
+            "SELECT slug FROM pages
+             WHERE status='published' AND (published_at IS NULL OR published_at <= UTC_TIMESTAMP())
+               AND deleted_at IS NULL
+             ORDER BY slug ASC LIMIT 10000"
+        )->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($pages as $slug) {
+            $slug = (string)$slug;
+            if (preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) === 1) {
+                $urls[] = $origin . '/page/' . rawurlencode($slug);
+            }
+        }
+
         $posts = is_file($this->blogPostsFile) ? json_decode((string)file_get_contents($this->blogPostsFile), true) : [];
         if (is_array($posts)) {
             foreach ($posts as $post) {
@@ -62,8 +75,12 @@ final class SitemapBuildService
         }
 
         $urls = array_slice(array_values(array_unique($urls)), 0, 10000);
+        $xml = (new SitemapGenerator())->urls($urls);
+        $gzip = gzencode($xml, 9);
+        if (!is_string($gzip)) throw new InvalidArgumentException('Unable to compress sitemap output.');
         return [
-            'xml' => (new SitemapGenerator())->urls($urls),
+            'xml' => $xml,
+            'gzip' => $gzip,
             'url_count' => count($urls),
         ];
     }
