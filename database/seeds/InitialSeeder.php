@@ -32,6 +32,7 @@ final class InitialSeeder
                 'Manage settings' => 'settings.manage',
                 'View SMTP settings' => 'smtp.view',
                 'Manage SMTP settings' => 'smtp.manage',
+                'Manage safe system cleanup' => 'system.cleanup.manage',
                 'View cache' => 'cache.view',
                 'Manage cache' => 'cache.manage',
                 'View logs' => 'logs.view',
