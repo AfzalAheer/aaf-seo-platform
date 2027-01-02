@@ -55,7 +55,7 @@ function aaf_default_layout(string $title, string $content, string $description 
         $globalSettings,
         (string) (getenv('APP_ENV') ?: ($_ENV['APP_ENV'] ?? 'local'))
     );
-    $analyticsPingUrl = rtrim($baseUrl, '/') . '/analytics/ping';
+    $analyticsPingUrl = isset($GLOBALS['AAF_THEME_PREVIEW_SLUG']) ? '' : rtrim($baseUrl, '/') . '/analytics/ping';
     $themeProjectRoot = dirname(__DIR__, 3);
     $themeRoot = realpath($themeProjectRoot . '/themes');
     $activeThemeFile = $themeProjectRoot . '/storage/active-theme';
