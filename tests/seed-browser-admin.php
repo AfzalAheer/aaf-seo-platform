@@ -34,4 +34,6 @@ $stmt->execute([$userRoleId, $userEmail, $userHash]);
 
 $count = (int) $pdo->query('SELECT COUNT(*) FROM tools')->fetchColumn();
 if ($count < 26) throw new RuntimeException('Expected enough seeded tools to exercise pagination; found ' . $count);
+$pdo->prepare("INSERT INTO pages (title,slug,excerpt,content_html,meta_title,meta_description,status,published_at,menu_location,menu_order) VALUES (?,?,?,?,?,?,'published',UTC_TIMESTAMP(),'header',1) ON DUPLICATE KEY UPDATE title=VALUES(title),excerpt=VALUES(excerpt),content_html=VALUES(content_html),meta_title=VALUES(meta_title),meta_description=VALUES(meta_description),status='published',published_at=UTC_TIMESTAMP(),menu_location='header',menu_order=1")
+    ->execute(['CI About Page','ci-about','A public CMS page for browser verification.','<p id="ci-page-body">Standalone page rendering works.</p>','CI About Page SEO','A test page description.']);
 echo "Seeded isolated CI Super Admin and standard user; {$count} tools available for admin QA.\n";
