@@ -11,8 +11,8 @@ The purchased reference package contains 50 PHP files under `Upload/admin/contro
 
 | Status | Count |
 |---|---:|
-| Implemented | 48 |
-| Partial | 0 |
+| Implemented | 46 |
+| Partial | 2 |
 | Planned | 1 |
 | Shared entry point | 1 |
 | **Total** | **50** |
@@ -25,6 +25,17 @@ This register distinguishes:
 
 A mapping is not proof of complete behavioral parity. Every implemented module still requires ongoing regression coverage. The marketplace integration remains intentionally planned because its external trust and commerce provider is not configured.
 
+## Additional advanced admin modules
+
+These AtoZ advanced tools are outside the 50 root controller inventory and must be tracked separately. They are not marked implemented until their complete workflows and security tests pass.
+
+| Module | Current AAF state | Required completion |
+|---|---|---|
+| File Manager | Partial — private text-only File Workspace exists | Premium file browser rooted in approved private/application-owned directories; folder navigation, create, upload, rename, move, copy, download, delete, text preview/edit, recoverable trash, version snapshots, per-operation RBAC, CSRF, audit, MIME/size limits, traversal and symlink rejection. Never expose document-root browsing, .env, credentials, vendor/core PHP editing or shell execution. |
+| Database Editor | Planned — no dedicated route/controller/service/view | Allowlisted schema/table browser, read-only schema inspection, paginated row view, safe filters, per-table and per-column permissions, prepared-statement CRUD, bounded exports, destructive confirmation, audit and automatic pre-change recovery snapshot. No Adminer, arbitrary SQL, DDL, shell or credential display. |
+| Database Backup/Restore | Partial — existing controller requires replacement/hardening | Streamed bounded dumps, atomic publication, SHA-256 plus HMAC manifests, tamper detection, private off-webroot storage, retention policy, verified downloads, pre-restore snapshot, generated-format validation and documented recovery drill. MySQL DDL is not fully transactional; never claim transaction rollback as full restore recovery. |
+| Pages CMS | Partial — Blog CMS is separate and must remain separate | Dedicated page lifecycle with SEO fields, canonical/noindex controls, safe content rendering, preview, revision/recovery, status transitions and independent permissions. |
+| Shop Addons | Planned | Remains pending until official catalog, signing trust root, distribution and licensing/purchase API are available. |
 ## Controller mapping
 
 | Reference module | AAF destination / closest module | Status | Notes |
@@ -46,7 +57,7 @@ A mapping is not proof of complete behavioral parity. Every implemented module s
 | `category.php` | `CategoriesController`, `/admin/categories` | Implemented | AAF tool-category management. |
 | `cron-job.php` | `SchedulerController`, `ScheduledTaskRunner`, `CronScheduler`, CLI runner | Implemented | Admin-configurable UTC schedules run sitemap rebuild, 30-day token cleanup and seven-day cache cleanup through a CLI-only, flock-guarded allowlist with run history. |
 | `dashboard.php` | `AdminController::dashboard()`, dashboard view | Implemented | Premium dashboard, KPIs, 7-day chart, recent activity, users, server snapshot, signed release status and login history are in the dashboard implementation branch. |
-| `database-backup.php` | `BackupController`, `/admin/backups` | Implemented | AAF backup/restore workflow. |
+| `database-backup.php` | `BackupController`, `/admin/backups` | Partial | Existing create/download/restore foundation is not production-complete: streamed atomic snapshots, authenticated integrity manifests, restore preflight, automatic pre-restore recovery and rehearsed failure recovery remain required. |
 | `ddos-protection.php` | `SecurityPolicyController`, `/admin/security/policies` | Implemented | Bounded DB-backed limits now drive login, registration, password-reset and two-factor throttles; this remains application-level protection, not CDN/WAF mitigation. |
 | `edit-tools.php` | `ToolsController::edit()`, `/admin/tools/edit` | Implemented | Dedicated responsive editor for tool identity, category, access, visibility, CAPTCHA, ordering, SEO metadata and safe About content; catalogue availability can also be toggled through a CSRF-protected, permission-gated JSON endpoint. |
 | `error-log-viewer.php` | `LogsController`, `/admin/logs` | Implemented | AAF log viewer. |
@@ -62,7 +73,7 @@ A mapping is not proof of complete behavioral parity. Every implemented module s
 | `mail-templates.php` | `MailTemplatesController`, `/admin/mail-templates` | Implemented | Database-backed plain-text templates are used by verification and password-reset email flows; CSRF, allowlisted placeholders, RBAC and audit are enforced. |
 | `maintenance.php` | `OperationsController`, maintenance middleware and diagnostics | Implemented | Lock toggles are CSRF/RBAC protected; public traffic receives 503 while admin access remains available for recovery. |
 | `manage-addons.php` | `AddonsController`, `/admin/addons` | Implemented | AAF add-on management. |
-| `manage-pages.php` | `BlogCmsController`, `/admin/blog` | Implemented | Pages/blog CMS consolidated in one module. |
+| `manage-pages.php` | Dedicated Pages CMS | Partial | Blog CMS exists separately, but the standalone Pages lifecycle (create/edit/publish/draft/archive, slug/canonical/SEO metadata, preview and safe deletion) is not yet implemented. Blog must remain a separate module. |
 | `manage-themes.php` | `ThemeController`, `/admin/themes` | Implemented | Theme management. |
 | `manage-tools.php` | `ToolsController`, `/admin/tools` | Implemented | Searchable, filterable catalogue, bulk activation, dashboard shortcut and signed add-on tool discovery. |
 | `manage-users.php` | `UsersController`, `/admin/users` | Implemented | User management. |
