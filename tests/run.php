@@ -4116,6 +4116,68 @@ $cleanupFileManager = static function (string $path) use (&$cleanupFileManager):
 };
 $cleanupFileManager($fileManagerTestRoot);
 $check('File Manager snapshot, restore, move, rename, trash, ZIP and traversal regression workflow', $fileManagerTestPassed);
+$cleanupServiceSource = (string) file_get_contents($root . '/app/Services/SafeCleanupService.php');
+$miscControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/MiscellaneousController.php');
+$miscViewSource = (string) file_get_contents($root . '/resources/views/admin/miscellaneous.php');
+$check(
+    'Miscellaneous cleanup is dry-run first, bounded, retention-based and restricted to cache storage',
+    str_contains($cleanupServiceSource, 'RETENTION_DAYS = 7')
+        && str_contains($cleanupServiceSource, 'MAX_SCAN_FILES = 10000')
+        && str_contains($cleanupServiceSource, 'MAX_DELETE_FILES = 1000')
+        && str_contains($cleanupServiceSource, 'is_link(')
+        && str_contains($cleanupServiceSource, 'flock(')
+        && str_contains($miscControllerSource, 'previewCleanup(')
+        && str_contains($miscControllerSource, 'runCleanup(')
+        && str_contains($miscViewSource, 'Refresh dry-run preview')
+        && str_contains($miscViewSource, 'Run safe cleanup')
+);
+$cleanupTestRoot = sys_get_temp_dir() . '/aaf-cleanup-test-' . bin2hex(random_bytes(6));
+mkdir($cleanupTestRoot . '/storage/cache/nested', 0700, true);
+$oldCacheFile = $cleanupTestRoot . '/storage/cache/nested/old.cache';
+$newCacheFile = $cleanupTestRoot . '/storage/cache/new.cache';
+$outsideFile = $cleanupTestRoot . '/outside.cache';
+file_put_contents($oldCacheFile, 'old');
+file_put_contents($newCacheFile, 'new');
+file_put_contents($outsideFile, 'outside');
+touch($oldCacheFile, time() - (10 * 86400));
+touch($outsideFile, time() - (10 * 86400));
+@symlink($cleanupTestRoot, $cleanupTestRoot . '/storage/cache/linked');
+$cleanupPassed = false;
+try {
+    $cleanupService = new App\Services\SafeCleanupService($cleanupTestRoot);
+    $cleanupPreview = $cleanupService->preview();
+    $cleanupResult = $cleanupService->clean();
+    $cleanupPassed = (int)$cleanupPreview['files'] === 1
+        && (int)$cleanupResult['deleted'] === 1
+        && !is_file($oldCacheFile)
+        && is_file($newCacheFile)
+        && is_file($outsideFile);
+} catch (Throwable $exception) {
+    error_log('[AAF cleanup tests] ' . $exception->getMessage());
+}
+$cleanupTestRemove = static function (string $path) use (&$cleanupTestRemove): void {
+    if (is_link($path) || is_file($path)) { @unlink($path); return; }
+    if (!is_dir($path)) return;
+    foreach (array_diff(scandir($path) ?: [], ['.','..']) as $entry) $cleanupTestRemove($path . DIRECTORY_SEPARATOR . $entry);
+    @rmdir($path);
+};
+$cleanupTestRemove($cleanupTestRoot);
+$check('Safe cleanup removes only expired cache files and does not follow symlinks', $cleanupPassed);
+$cleanupServiceSource = (string) file_get_contents($root . '/app/Services/SafeCleanupService.php');
+$miscControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/MiscellaneousController.php');
+$miscViewSource = (string) file_get_contents($root . '/resources/views/admin/miscellaneous.php');
+$check(
+    'Miscellaneous cleanup is dry-run first, bounded, retention-based and restricted to cache storage',
+    str_contains($cleanupServiceSource, 'RETENTION_DAYS = 7')
+        && str_contains($cleanupServiceSource, 'MAX_SCAN_FILES = 10000')
+        && str_contains($cleanupServiceSource, 'MAX_DELETE_FILES = 1000')
+        && str_contains($cleanupServiceSource, 'is_link(')
+        && str_contains($cleanupServiceSource, 'flock(')
+        && str_contains($miscControllerSource, 'previewCleanup(')
+        && str_contains($miscControllerSource, 'runCleanup(')
+        && str_contains($miscViewSource, 'Refresh dry-run preview')
+        && str_contains($miscViewSource, 'Run safe cleanup')
+);
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
