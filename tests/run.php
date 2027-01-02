@@ -941,6 +941,7 @@ $adminBootstrapSource = (string) file_get_contents($root . '/public/index.php');
 $check('Admin middleware fails closed for unmapped routes', str_contains($adminBootstrapSource, 'Administrative permission is not configured'));
 
 $miscControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/MiscellaneousController.php');
+$miscViewSource = (string) file_get_contents($root . '/resources/views/admin/miscellaneous.php');
 $ajaxControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AdminAjaxController.php');
 $adblockControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AdblockDiagnosticsController.php');
 $adblockViewSource = (string) file_get_contents($root . '/resources/views/admin/adblock-detection.php');
@@ -952,7 +953,7 @@ $check(
         && AAF\Security\AdminPermissionMap::resolve('GET', '/admin/ajax/cache') === 'cache.view'
         && AAF\Security\AdminPermissionMap::resolve('GET', '/admin/ajax/scheduler') === 'scheduler.view'
         && str_contains($miscControllerSource, 'scheduled_tasks')
-        && str_contains($miscControllerSource, '/admin/cache')
+        && str_contains($miscViewSource, '/admin/cache')
         && str_contains($ajaxControllerSource, 'SELECT 1')
         && str_contains($ajaxControllerSource, 'Cache-Control')
 );
