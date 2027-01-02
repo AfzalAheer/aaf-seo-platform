@@ -1251,6 +1251,47 @@ $check(
 
 
 
+$backupControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/BackupController.php');
+$backupViewSource = (string) file_get_contents($root . '/resources/views/admin/backups.php');
+$check(
+    'Database backups use SHA-256 plus an APP_KEY-derived HMAC manifest',
+    str_contains($backupControllerSource, "hash_file('sha256'")
+        && str_contains($backupControllerSource, 'hash_hmac')
+        && str_contains($backupControllerSource, 'hash_hkdf')
+        && str_contains($backupControllerSource, 'verifiedManifest')
+);
+$check(
+    'Database backup publication uses private temporary files and atomic rename',
+    str_contains($backupControllerSource, "fopen(\$temp, 'x+b')")
+        && str_contains($backupControllerSource, "chmod(\$temp, 0600)")
+        && str_contains($backupControllerSource, 'rename($manifestTemp')
+        && str_contains($backupControllerSource, 'rename($temp, $final)')
+);
+$check(
+    'Database restore rejects arbitrary SQL and requires an unchanged signed local backup',
+    str_contains($backupControllerSource, 'knownLocalUpload')
+        && str_contains($backupControllerSource, 'Only an unchanged, signed backup')
+        && str_contains($backupControllerSource, 'readStatements')
+);
+$check(
+    'Backup downloads require integrity verification and the UI never labels unverified files as available',
+    str_contains($backupControllerSource, 'verifiedManifest($file) === null')
+        && str_contains($backupViewSource, 'Unverified')
+        && str_contains($backupViewSource, 'Verified')
+        && !str_contains($backupViewSource, '>Available</span>')
+);
+$check(
+    'Restore creates a safety snapshot and does not claim transactional DDL rollback',
+    str_contains($backupControllerSource, '$safety = $this->createSnapshot()')
+        && str_contains($backupControllerSource, 'DDL may auto-commit')
+        && str_contains($backupViewSource, 'not guaranteed to roll back automatically')
+);
+$check(
+    'Backup UI explains base-table scope and the initial size limit',
+    str_contains($backupViewSource, '20 MB initial archive limit')
+        && str_contains($backupViewSource, 'Views, triggers, routines and scheduled events are not included')
+);
+
 $updateRoot = sys_get_temp_dir() . '/aaf-update-rollback-' . bin2hex(random_bytes(4));
 $updateBackupDirectory = $updateRoot . '/storage/updates/snapshots';
 mkdir($updateRoot . '/addons', 0700, true);
@@ -3188,8 +3229,8 @@ $check(
     strpos($adminLayoutSource, "'label' => 'Manage Site'") < strpos($adminLayoutSource, "'label' => 'Analytics'")
         && strpos($adminLayoutSource, "'label' => 'Analytics'") < strpos($adminLayoutSource, "'label' => 'SEO Tools'")
         && strpos($adminLayoutSource, "'label' => 'SEO Tools'") < strpos($adminLayoutSource, "'label' => 'Blog & Pages'")
-        && strpos($adminLayoutSource, "'label' => 'Blog & Pages'") < strpos($adminLayoutSource, "'label' => 'Google Search & AI'")
-        && strpos($adminLayoutSource, "'label' => 'Google Search & AI'") < strpos($adminLayoutSource, "'label' => 'Advertisements'")
+        && strpos($adminLayoutSource, "'label' => 'Blog & Pages'") < strpos($adminLayoutSource, "'label' => 'Google Search'")
+        && strpos($adminLayoutSource, "'label' => 'Google Search'") < strpos($adminLayoutSource, "'label' => 'Advertisements'")
         && strpos($adminLayoutSource, "'label' => 'Advertisements'") < strpos($adminLayoutSource, "'label' => 'Email Setup'")
         && strpos($adminLayoutSource, "'label' => 'Email Setup'") < strpos($adminLayoutSource, "'label' => 'Users & Admins'")
         && strpos($adminLayoutSource, "'label' => 'Users & Admins'") < strpos($adminLayoutSource, "'label' => 'Interface'")

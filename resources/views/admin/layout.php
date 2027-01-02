@@ -107,7 +107,7 @@ $menuItems = [
         ],
     ],
     [
-        'type' => 'accordion', 'key' => 'google-ai', 'label' => 'Google Search & AI', 'icon' => 'search',
+        'type' => 'accordion', 'key' => 'google-search', 'label' => 'Google Search', 'icon' => 'search',
         'children' => [
             ['key' => 'google-search-api', 'label' => 'Google Custom Search API', 'href' => '/admin/google-search', 'permission' => 'google_search.view'],
         ],

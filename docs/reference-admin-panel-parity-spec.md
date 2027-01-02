@@ -27,7 +27,6 @@ The user's local dashboard text includes:
 - Analytics
 - SEO Tools
 - Google Custom Search API
-- AI Models
 - Advertisements
 - Email Setup
 - Administrators
@@ -43,7 +42,6 @@ The user's local dashboard text includes:
 - PHP Information
 - Advanced Features (Beta): File Manager, Database Editor, Database Backup, License Change
 
-**Important discrepancy:** The supplied archive's `links.php` registers Google Custom Search API and Homepage Categories, but does not register an AI Models menu item. A scan of first-party files under `Upload/` for `AI Models`, `OpenAI`, `Gemini`, `Claude`, and GPT identifiers returned no matches. Therefore AI Models is treated as user-observed local UI evidence from a different/customized build or add-on, not as a verified feature of this exact archive. AAF will still include a first-party AI provider manager as a requested capability, but its precise the reference product behavior cannot be claimed without that page/source.
 
 The source `links.php` also assigns the key `'4'` twice: an initial “App Settings” sample menu is overwritten by “SEO Tools” in PHP. The rendered source menu therefore does not include that overwritten sample entry.
 
@@ -56,7 +54,6 @@ The source `links.php` also assigns the key `'4'` twice: an initial “App Setti
 | Analytics | Overview; Overall Report; Visitors Log; Recent History; Who's Online | `analytics-overview.php`, `overall-report.php`, `visitors-log.php`, `recent-history.php`, `who-online.php` |
 | SEO Tools | Manage Tools; Additional Option (API setup such as plagiarism and Moz credentials) | `manage-tools.php`, `edit-tools.php`, `additional-option.php` |
 | Google Custom Search API | Configure Google Custom Search integration | `google-custom-search-api.php` + matching view |
-| AI Models | Present in user's local UI text only; absent from supplied archive menu/source scan | User-provided local UI evidence; archive discrepancy above |
 | Advertisements | Manage ad snippets/slots and text/small SEO ads | `site-ads.php` |
 | Email Setup | Send Email; Email Templates; Mail Settings | `send-email.php`, `mail-templates.php`, `mail-settings.php` |
 | Administrators | Admin profile/account, logo and credential changes, admin history | `admin-accs.php` |
@@ -111,7 +108,6 @@ AAF already has a working foundation for several corresponding areas:
 | Maintenance | `/admin/maintenance` | Existing route; review user-facing maintenance workflow |
 | Captcha, IP ban, DDoS, adblock | No matching dedicated AAF controllers/routes found in current admin route inventory | Missing |
 | Google Custom Search API | No matching dedicated AAF controller/route found | Missing |
-| AI Models | No matching dedicated AAF controller/route found | Missing; provider manager requested |
 | Miscellaneous cleanup | No equivalent dedicated AAF module found | Missing; design narrow, auditable maintenance tasks |
 | File Manager / Database Editor | No buyer-facing equivalent yet | Required for buyer parity: build a restricted workspace File Manager and table-scoped Database Editor with RBAC, CSRF, audit, backups and rollback; do not expose unrestricted filesystem roots, shell execution or arbitrary SQL |
 
@@ -140,7 +136,6 @@ Every module must include all applicable layers before being marked complete:
 - Do not expose raw visitor IP, full user-agent, server IP, filesystem paths or sensitive server telemetry on general dashboard pages. Use role-restricted, redacted diagnostics where operationally necessary.
 - DDoS controls must be rate-limited and resilient; avoid self-lockout and denial-of-service controls that can be abused by an attacker.
 - CAPTCHA must have an actual provider verification flow and must be enforced on public endpoints before the setting is exposed.
-- AI provider management must use provider adapters, encrypted API credentials, model allowlists, timeouts, usage limits, redacted request logs and explicit enable/disable controls. No secret is committed to Git.
 - Google Custom Search integration must validate API configuration and quotas; keys are stored encrypted and are never embedded in public HTML.
 - Add-on installation must validate manifests, compatibility, paths, archive limits, integrity/signatures where supported, declared capabilities and migrations; arbitrary PHP install scripts are not trusted by default.
 - Backups must be stored outside the public web root, protected from cross-tenant access, integrity checked and tested through restore.
@@ -155,7 +150,6 @@ This is a multi-PR program. The order is dependency-driven:
 3. **Manage Site controls:** basic settings, maintenance, CAPTCHA provider, IP blocklist, rate limiting/DDoS protection, privacy-safe bot/adblock handling.
 4. **Analytics parity:** overview, aggregate reports, visitor/event logs, recent tool activity and online estimates with privacy controls.
 5. **SEO integrations:** Google Custom Search, tool API settings, robots/sitemap generation, scheduled sitemap builds.
-6. **AI Models:** provider registry, encrypted credentials, model configuration, health checks, quotas and audit.
 7. **Content and interface:** pages/links, language management, homepage categories, themes/interface settings.
 8. **Email:** SMTP, test mail, templated messages, controlled admin email sending and delivery logs.
 9. **Operations:** cron scheduler/status, error logs, diagnostics, safe maintenance/cleanup tasks.
@@ -167,7 +161,6 @@ A module is “complete” only when all applicable layers and tests above are p
 
 ## 7. Open questions / evidence still needed
 
-- The local dashboard includes AI Models, but the supplied archive does not. To reproduce the exact existing AI Models screen, inspect that local page or receive its source/view. AAF can still build a secure native provider manager independently.
 - Confirm whether the local installation has additional add-ons or a newer modified build beyond the supplied CodeCanyon archive. Keep this as a provenance question; do not silently merge different versions' behavior.
 - Browser/runtime behavior and the user's local localhost database are not directly accessible from the GitHub workspace. Use user-supplied screenshots or exported source for those checks.
 
@@ -291,7 +284,6 @@ The form posts these fields to the edit controller. It stores the public slug in
 - Cron Job viewer reads/clears a cron log and displays the cron command/path. AAF must avoid exposing absolute filesystem paths or shell execution controls to ordinary admins; show scheduler health and documented setup instructions instead.
 
 ### Evidence boundary
-This pass is source inspection of the exact supplied the reference product archive and static review of AAF's main-branch files. It is not a live test of the user's localhost the reference product installation or AAF's MySQL/browser runtime. The user's local dashboard includes an AI Models entry that remains a separately user-observed feature; its exact UI/behavior is not in this archive.
 
 
 ## 10. PR #65 — AAF Theme Studio parity implementation update (2027-01-01)
