@@ -373,6 +373,7 @@ const { chromium } = require('playwright');
       });
       await page.goto(baseURL + '/tools', { waitUntil: 'domcontentloaded' });
       const publicAdblockNotice = page.locator('#aaf-adblock-notice');
+      await publicAdblockNotice.waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
       record(await publicAdblockNotice.isVisible(), 'Public ad-block notice did not appear when the probe was hidden.');
       record((await publicAdblockNotice.innerText()).includes('CI visitor ad-block notice'),
         'Public ad-block notice did not use the administrator-saved message.');
@@ -517,7 +518,7 @@ const { chromium } = require('playwright');
         element.dispatchEvent(new Event('input', { bubbles: true }));
       });
       await page.waitForTimeout(200);
-      record(await storefrontPreview.locator('html').evaluate(element => element.style.getPropertyValue('--brand')) === '#ff0000',
+      record(await storefrontPreview.locator('html').evaluate(element => getComputedStyle(element).getPropertyValue('--brand').trim()) === '#ff0000',
         'Unsaved brand color did not update the isolated live storefront preview.');
       await page.locator('[name="sidebar_position"]').selectOption('right');
       await page.waitForTimeout(100);
