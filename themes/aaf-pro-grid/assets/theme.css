@@ -156,6 +156,7 @@ button,
   gap: 24px;
 }
 
+.brand img.theme-preview-logo { max-height: 42px; max-width: 190px; object-fit: contain; }
 .brand {
   display: inline-flex;
   align-items: center;
@@ -1280,3 +1281,6 @@ html[dir="rtl"] .header-actions {
     white-space: nowrap;
   }
 }
+
+/* Standalone CMS page presentation */
+.content-page{max-width:920px;margin:clamp(24px,5vw,64px) auto;padding:clamp(18px,3vw,32px);background:var(--surface,#fff);border:1px solid var(--border,#e2e8f0);border-radius:18px;box-shadow:var(--shadow,0 10px 30px rgba(15,23,42,.05))}.content-page-header{margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid var(--border,#e2e8f0)}.content-page-header h1{font-size:clamp(28px,4vw,42px);line-height:1.15;letter-spacing:-.03em;margin:0 0 10px}.content-page-excerpt{color:var(--muted,#64748b);font-size:16px;line-height:1.65;margin:0}.content-page-body{font-size:15px;line-height:1.8;overflow-wrap:anywhere}.content-page-body h2,.content-page-body h3{line-height:1.3;margin:1.7em 0 .55em}.content-page-body img{max-width:100%;height:auto;border-radius:12px}.content-page-body table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse}.content-page-body th,.content-page-body td{border:1px solid var(--border,#e2e8f0);padding:9px 12px}.content-page-body a{color:var(--brand,#059669);text-decoration:underline;text-underline-offset:3px}
