@@ -48,7 +48,7 @@ $joinPath = static fn(string $name): string => ($dir !== '' ? $dir . '/' : '') .
     <thead><tr><th><input type="checkbox" aria-label="Select all files" onclick="document.querySelectorAll('[data-fm-zip]').forEach(x=>x.checked=this.checked)"></th><th>Name</th><th>Size</th><th>Actions</th></tr></thead>
     <tbody>
     <?php foreach (($folders ?? []) as $folder): ?>
-     <tr><td>—</td><td><a class="fm-name" href="<?= $e($basePath) ?>/admin/file-manager?dir=<?= rawurlencode($folder['path']) ?>"><span class="fm-icon">▰</span><?= $e($folder['name']) ?>/</a></td><td class="fm-muted">Folder</td><td class="fm-muted">Open folder</td></tr>
+     <tr><td>—</td><td><a class="fm-name" href="<?= $e($basePath) ?>/admin/file-manager?dir=<?= rawurlencode($folder['path']) ?>"><span class="fm-icon">▰</span><?= $e($folder['name']) ?>/</a></td><td class="fm-muted">Folder</td><td><form method="post" action="<?= $e($basePath) ?>/admin/file-manager/folder/delete" onsubmit="return confirm('Delete this empty folder?')"><input type="hidden" name="_csrf" value="<?= $csrf ?>"><input type="hidden" name="path" value="<?= $e($folder['path']) ?>"><input type="hidden" name="dir" value="<?= $e($dir) ?>"><button class="fm-btn danger" type="submit">Delete empty</button></form></td></tr>
     <?php endforeach; ?>
     <?php foreach (($files ?? []) as $file): ?>
      <tr>
