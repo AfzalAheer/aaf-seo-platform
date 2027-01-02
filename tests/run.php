@@ -3243,7 +3243,7 @@ $check(
         && str_contains($adminLayoutSource, "'href' => '/admin/scheduler'")
         && !str_contains($adminLayoutSource, "'href' => '/admin/ai-models'")
         && !str_contains($adminLayoutSource, "'href' => '/admin/file-manager'")
-        && !str_contains($adminLayoutSource, "'href' => '/admin/database-editor'")
+        && str_contains($adminLayoutSource, "'href' => '/admin/database-editor'")
 );
 $check(
     'Dashboard welcome strip and five primary KPI cards use real permission-gated values',
