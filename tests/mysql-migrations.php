@@ -21,7 +21,7 @@ function columnExists(PDO $pdo, string $table, string $column): bool {
     $s->execute([$table, $column]); return (int) $s->fetchColumn() === 1;
 }
 $ran = $migrator->migrate();
-check(count($ran) === 34, 'Expected 34 fresh migrations, got ' . count($ran));
+check(count($ran) === 35, 'Expected 35 fresh migrations, got ' . count($ran));
 check(tableExists($pdo, 'public_comments'), 'public_comments table missing.');
 check(tableExists($pdo, 'analytics_live_sessions'), 'analytics_live_sessions table missing.');
 $databasePermissions = $pdo->query("SELECT COUNT(*) FROM permissions WHERE slug IN ('database.view', 'database.manage')")->fetchColumn();
