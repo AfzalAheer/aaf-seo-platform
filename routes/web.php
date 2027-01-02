@@ -113,6 +113,56 @@ $router->get('/api/locale', static function (Request $request) use ($container):
     ]);
 });
 
+$router->get('/page/{slug}', static function (Request $request) use ($container, $basePath, $resolveThemeTemplate): Response {
+    if (preg_match('~^/page/([a-z0-9]+(?:-[a-z0-9]+)*)$~D', $request->path(), $match) !== 1) {
+        return (new Response())->status(404)->header('Content-Type', 'text/plain; charset=utf-8')->body('Page not found.');
+    }
+    $slug = $match[1];
+    try {
+        $pdo = $container->get(\\AAF\\Database\\Connection::class)->getPdo();
+        $statement = $pdo->prepare("SELECT * FROM pages WHERE slug=? AND status='published' AND (published_at IS NULL OR published_at <= UTC_TIMESTAMP()) AND deleted_at IS NULL LIMIT 1");
+        $statement->execute([$slug]);
+        $page = $statement->fetch(\\PDO::FETCH_ASSOC);
+        if (!is_array($page)) {
+            $sourcePath = '/page/' . $slug;
+            $redirect = $pdo->prepare('SELECT target_url,status_code FROM redirects WHERE source_path=? AND is_active=1 LIMIT 1');
+            $redirect->execute([$sourcePath]);
+            $target = $redirect->fetch(\\PDO::FETCH_ASSOC);
+            if (is_array($target)) {
+                $destination = trim((string)($target['target_url'] ?? ''));
+                $scheme = strtolower((string)parse_url($destination, PHP_URL_SCHEME));
+                $safeTarget = (str_starts_with($destination, '/') && !str_starts_with($destination, '//'))
+                    || (filter_var($destination, FILTER_VALIDATE_URL) && in_array($scheme, ['http','https'], true));
+                if ($safeTarget && $destination !== $sourcePath) {
+                    $status = in_array((int)$target['status_code'], [301,302], true) ? (int)$target['status_code'] : 301;
+                    return (new Response())->header('Location', $destination)->status($status)->body('');
+                }
+            }
+            return (new Response())->status(404)->header('Content-Type', 'text/html; charset=utf-8')->body('Page not found.');
+        }
+        $GLOBALS['AAF_PUBLIC_PDO'] = $pdo;
+        $GLOBALS['AAF_SITE_SETTINGS'] = \\App\\Services\\SiteSettingsRepository::read($pdo);
+        require_once $resolveThemeTemplate('layout.php');
+        $title = trim((string)($page['meta_title'] ?? '')) ?: (string)$page['title'];
+        $description = trim((string)($page['meta_description'] ?? '')) ?: (string)($page['excerpt'] ?? '');
+        $canonical = trim((string)($page['canonical_url'] ?? ''));
+        $meta = ['canonical_url'=>$canonical, 'noindex'=>(bool)($page['noindex'] ?? false)];
+        $contentHtml = \\App\\Services\\ToolContentSanitizer::sanitize((string)$page['content_html']);
+        $content = '<article class="content-page container"><header class="content-page-header"><h1>'
+            . htmlspecialchars((string)$page['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+            . '</h1>' . ($description !== '' ? '<p class="content-page-excerpt">' . htmlspecialchars((string)$page['excerpt'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>' : '')
+            . '</header><div class="content-page-body">' . $contentHtml . '</div></article>';
+        $schema = ['@context'=>'https://schema.org','@type'=>'WebPage','name'=>(string)$page['title'],'url'=>($canonical !== '' ? $canonical : aaf_base_url() . '/page/' . $slug)];
+        $html = aaf_default_layout($title, $content, $description, $meta, $schema);
+        unset($GLOBALS['AAF_PUBLIC_PDO'], $GLOBALS['AAF_SITE_SETTINGS']);
+        return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->header('Cache-Control', 'public, max-age=60')->body($html);
+    } catch (\\Throwable $exception) {
+        unset($GLOBALS['AAF_PUBLIC_PDO'], $GLOBALS['AAF_SITE_SETTINGS']);
+        error_log('[AAF public page] ' . $exception->getMessage());
+        return (new Response())->status(503)->header('Content-Type', 'text/plain; charset=utf-8')->body('This page is temporarily unavailable.');
+    }
+});
+
 $router->get('/search', static function (Request $request) use ($container, $basePath): Response {
     $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
     return (new SearchController($pdo, $basePath))->index($request);
@@ -462,7 +512,22 @@ $router->get('/theme-preview', static function (Request $request) use ($basePath
         unset($GLOBALS['AAF_THEME_PREVIEW_SLUG'], $GLOBALS['AAF_PUBLIC_PDO']);
     }
     $html = (string) ob_get_clean();
-    return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body($html . '<script>' . $a11y->script() . '</script>');
+    // The preview is the sole same-origin embeddable application page. Keep the
+    // global DENY / frame-ancestors none policy everywhere else.
+    $nonce = (string) ($_SERVER['AAF_CSP_NONCE'] ?? '');
+    $nonce = preg_match('/^[A-Za-z0-9+\\/=]+$/D', $nonce) ? $nonce : '';
+    $previewCsp = "default-src 'self'; script-src 'self' 'nonce-" . $nonce
+        . "' https://challenges.cloudflare.com https://www.googletagmanager.com; "
+        . "frame-src 'self' https://challenges.cloudflare.com; "
+        . "connect-src 'self' https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com; "
+        . "img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com; "
+        . "style-src 'self' 'nonce-" . $nonce . "'; style-src-attr 'unsafe-inline'; "
+        . "frame-ancestors 'self'; base-uri 'self'; object-src 'none'";
+    return (new Response())->header('Content-Type', 'text/html; charset=utf-8')
+        ->header('X-Frame-Options', 'SAMEORIGIN')
+        ->header('Content-Security-Policy', $previewCsp)
+        ->header('Referrer-Policy', 'no-referrer')
+        ->body($html . '<script nonce="' . htmlspecialchars($nonce, ENT_QUOTES, 'UTF-8') . '">' . $a11y->script() . '</script>');
 });
 $router->get('/install', static function () use ($basePath): Response {
     ob_start(); include $basePath . '/install/index.php';
