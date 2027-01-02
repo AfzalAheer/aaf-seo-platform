@@ -72,6 +72,7 @@ final class AdminPermissionMap
         'POST /admin/file-manager/rename' => 'filemanager.manage',
         'POST /admin/file-manager/move' => 'filemanager.manage',
         'POST /admin/file-manager/delete' => 'filemanager.manage',
+        'POST /admin/file-manager/folder/delete' => 'filemanager.manage',
         'POST /admin/file-manager/recover' => 'filemanager.recover',
         'POST /admin/file-manager/snapshot/restore' => 'filemanager.recover',
         'GET /admin/file-manager/download' => 'filemanager.download',
