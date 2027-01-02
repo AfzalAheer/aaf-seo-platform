@@ -114,6 +114,7 @@ $router->post('/admin/file-manager/upload', static fn(): Response => (new FileMa
 $router->post('/admin/file-manager/rename', static fn(): Response => (new FileManagerController($connection, $security))->rename(Request::fromGlobals()));
 $router->post('/admin/file-manager/move', static fn(): Response => (new FileManagerController($connection, $security))->move(Request::fromGlobals()));
 $router->post('/admin/file-manager/delete', static fn(): Response => (new FileManagerController($connection, $security))->delete(Request::fromGlobals()));
+$router->post('/admin/file-manager/folder/delete', static fn(): Response => (new FileManagerController($connection, $security))->deleteFolder(Request::fromGlobals()));
 $router->post('/admin/file-manager/recover', static fn(): Response => (new FileManagerController($connection, $security))->recover(Request::fromGlobals()));
 $router->post('/admin/file-manager/snapshot/restore', static fn(): Response => (new FileManagerController($connection, $security))->restoreSnapshot(Request::fromGlobals()));
 $router->get('/admin/file-manager/download', static fn(): Response => (new FileManagerController($connection, $security))->download(Request::fromGlobals()));
