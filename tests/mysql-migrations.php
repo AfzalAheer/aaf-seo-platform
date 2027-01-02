@@ -141,8 +141,9 @@ check(is_string($sitemapBuild['gzip']) && gzdecode($sitemapBuild['gzip']) === $s
 $pdo->prepare("INSERT INTO pages (title,slug,content_html,status,published_at) VALUES (?,?,?,'scheduled',DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 MINUTE))")
     ->execute(['CI Scheduled Page','ci-scheduled','<p>Scheduled publication test.</p>']);
 $pdo->exec("UPDATE scheduled_tasks SET enabled=0 WHERE task_key <> 'publish_scheduled_pages'");
-$pdo->prepare("UPDATE scheduled_tasks SET cron_expression='* * * * *',enabled=1,last_run_at=NULL WHERE task_key='publish_scheduled_pages'")->execute();
-(new ScheduledTaskRunner())->runDue($pdo, $root, time());
+$pdo->prepare("INSERT INTO scheduled_tasks (task_key,cron_expression,enabled,last_run_at) VALUES ('publish_scheduled_pages','* * * * *',1,NULL) ON DUPLICATE KEY UPDATE cron_expression=VALUES(cron_expression),enabled=1,last_run_at=NULL")->execute();
+$ranScheduledTasks = (new ScheduledTaskRunner())->runDue($pdo, $root, time());
+check(in_array('publish_scheduled_pages', $ranScheduledTasks, true), 'Scheduled page publishing task was not due or registered.');
 $scheduledStatus = $pdo->prepare('SELECT status FROM pages WHERE slug=? LIMIT 1');
 $scheduledStatus->execute(['ci-scheduled']);
 check($scheduledStatus->fetchColumn() === 'published', 'Scheduled page was not published by the scheduler.');
