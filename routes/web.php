@@ -619,10 +619,21 @@ $router->get('/blog/on-page-seo-guide', static function () use ($resolveThemeTem
     include $resolveThemeTemplate('blog-post.php');
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
-$router->get('/blog', static fn(): Response => (new BlogController())->index(Request::fromGlobals()));
-$router->get('/blog-post', static fn(): Response => (new BlogController())->post(Request::fromGlobals()));
-$router->get('/blog-related', static fn(): Response => (new BlogController())->related(Request::fromGlobals()));
-$router->post('/blog/save', static fn(): Response => (new BlogController())->save(Request::fromGlobals()));
+$makeBlogController = static fn(): BlogController => new BlogController(
+    $container->get(\\AAF\\Database\\Connection::class)->getPdo(),
+    $basePath,
+    $security,
+    $resolveThemeTemplate
+);
+$router->get('/blog', static function (Request $request) use ($makeBlogController): Response {
+    return $makeBlogController()->index($request);
+});
+$router->get('/blog-post', static function (Request $request) use ($makeBlogController): Response {
+    return $makeBlogController()->post($request);
+});
+$router->get('/blog-related', static function (Request $request) use ($makeBlogController): Response {
+    return $makeBlogController()->related($request);
+});
 $router->get('/ads/zones', static function (): Response {
     $zones = array_map(static fn(string $zone): array => ['zone' => $zone, 'provider' => null, 'html' => null], (new AdManagerService())->zones());
     $notice = \App\Services\AdblockNoticeSettings::read();
