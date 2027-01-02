@@ -11,6 +11,7 @@ final class ScheduledTaskCatalog
         'cleanup_tokens' => ['label' => 'Clean expired account tokens', 'description' => 'Remove used/expired reset and verification tokens after 30 days and old revoked session/API records.', 'default_cron' => '30 2 * * *'],
         'cache_cleanup' => ['label' => 'Clean temporary cache files', 'description' => 'Remove regular .cache/.tmp files older than seven days from storage/cache only.', 'default_cron' => '0 3 * * 0'],
         'publish_scheduled_pages' => ['label' => 'Publish scheduled CMS pages', 'description' => 'Publish pages whose scheduled UTC publication time has arrived.', 'default_cron' => '* * * * *'],
+        'publish_scheduled_posts' => ['label' => 'Publish scheduled Blog posts', 'description' => 'Publish Blog posts whose scheduled UTC publication time has arrived.', 'default_cron' => '* * * * *'],
     ];
 
     public function isAllowed(string $taskKey): bool
