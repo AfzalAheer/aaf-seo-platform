@@ -64,7 +64,9 @@ final class ScheduledTaskRunner
                 throw new RuntimeException('Production sitemap URL must use HTTPS.');
             }
             $result = (new SitemapBuildService($pdo, $basePath . '/storage/blog/posts.json'))->build($base);
-            $target = $basePath . '/public/sitemap.xml';
+            $publicRoot = $basePath . '/public';
+            if (is_link($publicRoot) || !is_dir($publicRoot) || realpath($publicRoot) !== $publicRoot) throw new RuntimeException('Public document root is not safe.');
+            $target = $publicRoot . '/sitemap.xml';
             if (is_link($target)) throw new RuntimeException('Sitemap target is not safe.');
             $temporary = $target . '.' . bin2hex(random_bytes(8)) . '.tmp';
             if (@file_put_contents($temporary, $result['xml'], LOCK_EX) === false
@@ -85,18 +87,13 @@ final class ScheduledTaskRunner
         }
 
         if ($taskKey === 'cache_cleanup') {
-            $root = $basePath . '/storage/cache';
-            if (is_link($root) || !is_dir($root)) return ['deleted_files' => 0];
-            $realRoot = realpath($root);
-            if ($realRoot === false) return ['deleted_files' => 0];
-            $deleted = 0;
-            foreach (glob($realRoot . '/*') ?: [] as $path) {
-                if (is_link($path) || !is_file($path) || !preg_match('/\.(?:cache|tmp)$/', $path)) continue;
-                $real = realpath($path);
-                if ($real === false || !str_starts_with($real, $realRoot . DIRECTORY_SEPARATOR)) continue;
-                if ((int)filemtime($real) < time() - (7 * 86400) && @unlink($real)) $deleted++;
-            }
-            return ['deleted_files' => $deleted, 'retention_days' => 7];
+            $result = (new SafeCleanupService($basePath))->clean();
+            return [
+                'deleted_files' => (int)($result['deleted'] ?? 0),
+                'deleted_bytes' => (int)($result['deleted_bytes'] ?? 0),
+                'retention_days' => (int)($result['retention_days'] ?? 7),
+                'truncated' => (bool)($result['truncated'] ?? false),
+            ];
         }
 
         throw new RuntimeException('Scheduled task is not allowlisted.');
