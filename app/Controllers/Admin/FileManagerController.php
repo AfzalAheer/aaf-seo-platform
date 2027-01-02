@@ -148,6 +148,16 @@ final class FileManagerController extends AdminControllerBase
         } catch (Throwable $exception) { return $this->failed($exception, 'delete'); }
     }
 
+    public function deleteFolder(Request $request): Response
+    {
+        if (!$this->csrfValid($request)) return $this->forbidden();
+        try {
+            $this->manager->deleteFolder((string)$request->input('path', ''));
+            $this->audit('delete_empty_folder', 'file-manager');
+            return $this->redirect((string)$request->input('dir', ''));
+        } catch (Throwable $exception) { return $this->failed($exception, 'delete empty folder'); }
+    }
+
     public function recover(Request $request): Response
     {
         if (!$this->csrfValid($request)) return $this->forbidden();
