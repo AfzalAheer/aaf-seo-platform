@@ -24,7 +24,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
         $basePath = ($scriptDir === '/' || $scriptDir === '.') ? '' : $scriptDir;
         $appUrl = $scheme . '://' . $host . $basePath;
     }
-    $analyticsPingUrl = rtrim($appUrl, '/') . '/analytics/ping';
+    $analyticsPingUrl = isset($GLOBALS['AAF_THEME_PREVIEW_SLUG']) ? '' : rtrim($appUrl, '/') . '/analytics/ping';
     $themeProjectRoot = dirname(__DIR__, 3);
     $themeRoot = realpath($themeProjectRoot . '/themes');
     $activeThemeFile = $themeProjectRoot . '/storage/active-theme';
@@ -78,6 +78,26 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
     $themeManifest = is_file($themeManifestPath) ? json_decode((string) file_get_contents($themeManifestPath), true) : [];
     $themeManifest = is_array($themeManifest) ? $themeManifest : [];
     $themeCopyright = trim((string) ($themeManifest['copyright'] ?? ''));
+    $pageHeaderMenuMarkup = '';
+    $pageFooterMenuMarkup = '';
+    $publicPdo = $GLOBALS['AAF_PUBLIC_PDO'] ?? null;
+    if ($publicPdo instanceof \\PDO) {
+        try {
+            $pageMenuStatement = $publicPdo->query("SELECT title,slug,menu_location FROM pages WHERE status='published' AND (published_at IS NULL OR published_at <= UTC_TIMESTAMP()) AND deleted_at IS NULL AND menu_location IN ('header','footer') ORDER BY menu_order ASC,title ASC LIMIT 50");
+            while (($pageMenu = $pageMenuStatement->fetch(\\PDO::FETCH_ASSOC)) !== false) {
+                $pageMenuUrl = $baseUrl . '/page/' . rawurlencode((string)$pageMenu['slug']);
+                $pageMenuLink = '<a href="' . htmlspecialchars($pageMenuUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">'
+                    . htmlspecialchars((string)$pageMenu['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</a>';
+                if (($pageMenu['menu_location'] ?? '') === 'header') $pageHeaderMenuMarkup .= $pageMenuLink;
+                if (($pageMenu['menu_location'] ?? '') === 'footer') $pageFooterMenuMarkup .= '<p>' . $pageMenuLink . '</p>';
+            }
+            $pageMenuStatement->closeCursor();
+        } catch (\\Throwable) {
+            $pageHeaderMenuMarkup = '';
+            $pageFooterMenuMarkup = '';
+        }
+    }
+
     $themeNonce = htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
     $themePreviewListenerScript = <<<'JS'
@@ -108,6 +128,11 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
         parsed.body.childNodes.forEach(function (node) { copy(node, fragment); });
         return fragment;
     }
+    const previewStyleNonce = document.currentScript ? document.currentScript.nonce : '';
+    const previewDraftStyle = document.createElement('style');
+    previewDraftStyle.id = 'aaf-theme-preview-draft-styles';
+    if (previewStyleNonce) previewDraftStyle.setAttribute('nonce', previewStyleNonce);
+    document.head.appendChild(previewDraftStyle);
     window.addEventListener('message', function (event) {
         if (event.source !== window.parent || !event.data || event.data.type !== 'AAF_THEME_PREVIEW_DRAFT') return;
         const settings = event.data.settings || {};
@@ -119,10 +144,12 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
             footer_color_start: ['--footer-start'],
             footer_color_end: ['--footer-end']
         };
+        const draftDeclarations = [];
         Object.keys(colors).forEach(function (key) {
             const value = String(settings[key] || '');
-            if (/^#[0-9a-f]{6}$/i.test(value)) colors[key].forEach(function (token) { root.style.setProperty(token, value); });
+            if (/^#[0-9a-f]{6}$/i.test(value)) colors[key].forEach(function (token) { draftDeclarations.push(token + ':' + value); });
         });
+        previewDraftStyle.textContent = draftDeclarations.length ? ':root{' + draftDeclarations.join(';') + '}' : '';
         if (['light', 'dark'].includes(settings.mode)) root.dataset.theme = settings.mode;
         if (['ltr', 'rtl'].includes(settings.direction)) root.dir = settings.direction;
         const shell = document.querySelector('.site-layout-shell');
@@ -151,8 +178,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
                 const image = document.createElement('img');
                 image.src = settings.logo;
                 image.alt = 'Site logo';
-                image.style.maxHeight = '42px';
-                image.style.maxWidth = '190px';
+                image.className = 'theme-preview-logo';
                 brand.appendChild(image);
             } else if (settings.logo_mode === 'html') {
                 brand.appendChild(safeLogoFragment(settings.logo_html));
@@ -227,7 +253,7 @@ JS;
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="$csrfToken">
   <meta name="aaf-analytics-ping" content="$analyticsPingUrl">
-  <meta name="description" content="$descriptionText">
+  <meta name="description" content="$descriptionText">\n  $robotsMarkup
   <meta name="theme-color" content="#059669">
   <meta property="og:title" content="$ogTitle">\n  <meta property="og:description" content="$ogDescription">\n  <meta property="og:url" content="$canonicalUrl">\n  <meta property="og:site_name" content="$siteNameText">\n  <meta property="og:type" content="website">\n  <meta name="twitter:card" content="summary">\n  <meta name="twitter:title" content="$ogTitle">\n  <meta name="twitter:description" content="$ogDescription">
   <title>$titleText · $siteNameText</title>
