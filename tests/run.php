@@ -1262,6 +1262,17 @@ $check(
         && str_contains($pagesMigrationSource, 'pages.publish')
         && str_contains($scheduledPagesMigrationSource, 'publish_scheduled_pages')
 );
+$blogRolesMigrationSource = (string) file_get_contents($root . '/database/migrations/040_blog_editorial_roles.php');
+$check(
+    'Blog Writer and Blog Editor roles have separated write, publish and moderation permissions',
+    str_contains($blogRolesMigrationSource, 'blog-writer')
+        && str_contains($blogRolesMigrationSource, 'blog-editor')
+        && str_contains($blogRolesMigrationSource, 'blog.write')
+        && str_contains($blogRolesMigrationSource, 'blog.publish')
+        && str_contains($blogRolesMigrationSource, 'blog.moderate')
+        && str_contains($adminPermissionMapSource, "'POST /admin/blog/post/save-draft' => 'blog.write'")
+        && str_contains($adminPermissionMapSource, "'POST /admin/blog/post/save' => 'blog.publish'")
+);
 $blogCmsControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/BlogCmsController.php');
 $blogPublicControllerSource = (string) file_get_contents($root . '/app/Controllers/Blog/BlogController.php');
 $blogAdminViewSource = (string) file_get_contents($root . '/resources/views/admin/blog.php');
