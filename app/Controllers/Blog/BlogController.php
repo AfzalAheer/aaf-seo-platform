@@ -63,7 +63,7 @@ final class BlogController
         $schema = ['@context'=>'https://schema.org','@type'=>'Blog','name'=>'SeoXTools Journal','description'=>$description];
         $this->publicContext();
         ob_start();
-        try { include ($this->resolveTemplate)('blog-index.php'); $html = (string)ob_get_clean(); }
+        try { $templatePath = ($this->resolveTemplate)('blog-index.php'); include $templatePath; $html = (string)ob_get_clean(); }
         catch (Throwable $exception) { ob_end_clean(); $this->clearPublicContext(); throw $exception; }
         $this->clearPublicContext();
         return (new Response())->header('Content-Type','text/html; charset=utf-8')
@@ -132,7 +132,7 @@ final class BlogController
         }
         $this->publicContext();
         ob_start();
-        try { include ($this->resolveTemplate)('blog-post.php'); $html = (string)ob_get_clean(); }
+        try { $templatePath = ($this->resolveTemplate)('blog-post.php'); include $templatePath; $html = (string)ob_get_clean(); }
         catch (Throwable $exception) { ob_end_clean(); $this->clearPublicContext(); error_log('[AAF blog] Render failed: ' . $exception->getMessage()); return (new Response())->status(503)->body('Article is temporarily unavailable.'); }
         $this->clearPublicContext();
         return (new Response())->header('Content-Type','text/html; charset=utf-8')
