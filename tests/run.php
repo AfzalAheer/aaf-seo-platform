@@ -3998,6 +3998,25 @@ $check(
         && str_contains($themePreviewRouteSource, "header('Content-Security-Policy'")
 );
 
+$themeDefaultScriptSource = (string) file_get_contents($root . '/themes/aaf-default/assets/theme.js');
+$themeProScriptSource = (string) file_get_contents($root . '/themes/aaf-pro-grid/assets/theme.js');
+$themeDefaultLayoutSource = (string) file_get_contents($root . '/themes/aaf-default/templates/layout.php');
+$themeProLayoutSource = (string) file_get_contents($root . '/themes/aaf-pro-grid/templates/layout.php');
+$securityConfigSource = (string) file_get_contents($root . '/config/security.php');
+$check(
+    'Public theme heartbeat carries CSRF and is disabled inside isolated preview frames',
+    str_contains($themeDefaultScriptSource, 'X-CSRF-Token')
+        && str_contains($themeProScriptSource, 'X-CSRF-Token')
+        && str_contains($themeDefaultLayoutSource, "isset($GLOBALS['AAF_THEME_PREVIEW_SLUG']) ? ''")
+        && str_contains($themeProLayoutSource, "isset($GLOBALS['AAF_THEME_PREVIEW_SLUG']) ? ''")
+);
+$check(
+    'Both public themes toggle hyphenated accessibility attributes without invalid dataset properties',
+    str_contains($themeDefaultScriptSource, 'setAttribute("data-large-text"')
+        && str_contains($themeProScriptSource, 'setAttribute("data-large-text"')
+        && str_contains($themeProScriptSource, 'getAttribute("data-" + stateKey)')
+        && str_contains($securityConfigSource, "'unsafe-inline'")
+);
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
