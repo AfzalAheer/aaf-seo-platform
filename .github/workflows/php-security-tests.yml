@@ -190,6 +190,7 @@ jobs:
       DB_DATABASE: aaf_ci
       DB_USERNAME: root
       DB_PASSWORD: aaf_ci_root_password
+      APP_KEY: aaf-ci-test-key-not-for-production
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
