@@ -66,7 +66,7 @@ final class BlogCmsController extends AdminControllerBase
         $page = max(1,(int)$request->query('page',1));
         $where = ' WHERE 1=1'; $params=[];
         if ($status !== 'all') { $where .= ' AND p.status=:status'; $params['status']=$status; }
-        if ($query !== '') { $where .= ' AND (p.title LIKE :q OR p.slug LIKE :q)'; $params['q']='%'.mb_substr($query,0,100).'%'; }
+        if ($query !== '') { $where .= ' AND (p.title LIKE :q1 OR p.slug LIKE :q2)'; $params['q1']='%'.mb_substr($query,0,100).'%'; $params['q2']=$params['q1']; }
         $count=$this->pdo->prepare('SELECT COUNT(*) FROM posts p'.$where);$count->execute($params);$total=(int)$count->fetchColumn();
         $totalPages=max(1,(int)ceil($total/self::PAGE_SIZE));$page=min($page,$totalPages);
         $list=$this->pdo->prepare('SELECT p.*,u.name author_name,c.name category_name FROM posts p LEFT JOIN users u ON u.id=p.author_id LEFT JOIN blog_categories c ON c.id=p.category_id'.$where.' ORDER BY p.updated_at DESC,p.id DESC LIMIT '.self::PAGE_SIZE.' OFFSET '.(($page-1)*self::PAGE_SIZE));
