@@ -103,6 +103,7 @@ $menuItems = [
         'type' => 'accordion', 'key' => 'blog-pages', 'label' => 'Blog & Pages', 'icon' => 'edit',
         'children' => [
             ['key' => 'blog-cms', 'label' => 'Blog CMS', 'href' => '/admin/blog', 'permission' => 'blog.view'],
+            ['key' => 'pages-cms', 'label' => 'Pages CMS', 'href' => '/admin/pages', 'permission' => 'pages.view'],
             ['key' => 'community-comments', 'label' => 'Community Comments', 'href' => '/admin/blog#community-comments', 'permission' => 'blog.view'],
         ],
     ],
