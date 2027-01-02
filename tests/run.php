@@ -3676,7 +3676,7 @@ $sitemapBuild = (new App\Services\SitemapBuildService($sitemapPdo, ''))->build('
 $check(
     'Sitemap builder includes active routes and published posts while excluding hidden content',
     str_contains($sitemapBuild['xml'], 'https://example.com/tools/meta-tag-generator')
-        && str_contains($sitemapBuild['xml'], '/blog-post?slug=published-guide')
+        && str_contains($sitemapBuild['xml'], '/blog/published-guide')
         && str_contains($sitemapBuild['xml'], '/page/published-page')
         && gzdecode($sitemapBuild['gzip']) === $sitemapBuild['xml']
         && !str_contains($sitemapBuild['xml'], 'draft-guide')
