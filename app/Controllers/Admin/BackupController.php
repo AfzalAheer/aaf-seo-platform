@@ -121,7 +121,7 @@ final class BackupController extends AdminControllerBase
                 try {
                     $rows = $this->pdo->query('SELECT * FROM ' . $quoted);
                     if (!$rows) throw new RuntimeException('A database table could not be read.');
-                    while (($row = $rows->fetch(\\PDO::FETCH_NUM)) !== false) {
+                    while (($row = $rows->fetch(\PDO::FETCH_NUM)) !== false) {
                         $values = [];
                         foreach ($row as $value) {
                             if ($value === null) { $values[] = 'NULL'; continue; }
@@ -132,7 +132,7 @@ final class BackupController extends AdminControllerBase
                         $this->writeStatement($handle, 'INSERT INTO ' . $quoted . ' VALUES (' . implode(',', $values) . ')');
                     }
                 } finally {
-                    if ($rows instanceof \\PDOStatement) $rows->closeCursor();
+                    if ($rows instanceof \PDOStatement) $rows->closeCursor();
                     if ($bufferedAttribute !== null && $previousBuffered !== null) {
                         $this->pdo->setAttribute($bufferedAttribute, $previousBuffered);
                     }
@@ -192,7 +192,7 @@ final class BackupController extends AdminControllerBase
     }
 
     /** Stream one verified statement at a time; never retain the full SQL dump in memory. */
-    private function statements(string $path): \\Generator
+    private function statements(string $path): \Generator
     {
         $handle = fopen($path, 'rb');
         if (!is_resource($handle)) throw new RuntimeException('Backup could not be read.');
