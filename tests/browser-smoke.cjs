@@ -520,6 +520,8 @@ const { chromium } = require('playwright');
           && savedCloneFormState.direction === 'rtl' && savedCloneFormState.mode === 'dark',
           'Saved cloned theme settings did not persist independently.');
 
+        // Clear accessibility preferences left by earlier smoke cases so the saved theme defaults are tested, not a prior visitor override.
+        await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
         const savedPreview = await page.goto(baseURL + '/theme-preview?slug=' + cloneSlug, { waitUntil: 'domcontentloaded' });
         record(!!savedPreview && savedPreview.status() === 200,
           'Saved cloned theme preview did not return HTTP 200.');
