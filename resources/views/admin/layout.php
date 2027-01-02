@@ -155,7 +155,7 @@ $menuItems = [
         'children' => [
             ['key' => 'addons-manager', 'label' => 'Addons Manager', 'href' => '/admin/addons', 'permission' => 'addons.view'],
             ['key' => 'scheduler', 'label' => 'Cron Job / Scheduler', 'href' => '/admin/scheduler', 'permission' => 'scheduler.view'],
-            ['key' => 'file-workspace', 'label' => 'File Workspace', 'href' => '/admin/file-workspace', 'permission' => 'workspace.view'],
+            ['key' => 'file-workspace', 'label' => 'File Workspace', 'href' => '/admin/file-workspace', 'permission' => 'workspace.view'],\n            ['key' => 'database-editor', 'label' => 'Database Editor', 'href' => '/admin/database-editor', 'permission' => 'database.view'],
             ['key' => 'backups', 'label' => 'Backups', 'href' => '/admin/backups', 'permission' => 'backups.view'],
             ['key' => 'cache', 'label' => 'Cache', 'href' => '/admin/cache', 'permission' => 'cache.view'],
             ['key' => 'error-logs', 'label' => 'Error Logs', 'href' => '/admin/logs', 'permission' => 'logs.view'],
