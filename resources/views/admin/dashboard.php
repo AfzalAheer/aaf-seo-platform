@@ -361,7 +361,7 @@ $toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[
         </header>
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Tool / Page</th><th>Category</th><th>Visitor</th><th>Visitor ID</th><th>Time</th><th>Action</th></tr></thead>
+                <thead><tr><th>Tool / Page</th><th>Category</th><th>Country</th><?php if (!empty($canViewVisitorIdentifiers)): ?><th>Visitor IP</th><th>Browser / OS</th><?php endif; ?><th>Device</th><th>Visitor</th><th>Visitor ID</th><th>Time</th><th>Action</th></tr></thead>
                 <tbody>
                 <?php foreach (($analytics['recent'] ?? []) as $visit): ?>
                     <?php
@@ -377,6 +377,12 @@ $toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[
                     <tr>
                         <td><a class="tool-link" href="<?= htmlspecialchars($toolHref, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($displayTool, ENT_QUOTES, 'UTF-8') ?></a></td>
                         <td><span class="afzalaheer-badge aqua"><?= htmlspecialchars((string) (($visit['category_name'] ?? '') !== '' ? $visit['category_name'] : 'Page'), ENT_QUOTES, 'UTF-8') ?></span></td>
+                        <td><?= htmlspecialchars((string) ($visit['country_code'] ?? '—'), ENT_QUOTES, 'UTF-8') ?></td>
+                        <?php if (!empty($canViewVisitorIdentifiers)): ?>
+                        <td><code><?= htmlspecialchars((string) ($visit['ip_address'] ?? 'Unavailable'), ENT_QUOTES, 'UTF-8') ?></code></td>
+                        <td><?= htmlspecialchars((string) ($visit['browser_name'] ?? 'Unknown'), ENT_QUOTES, 'UTF-8') ?> / <?= htmlspecialchars((string) ($visit['platform_name'] ?? 'Unknown'), ENT_QUOTES, 'UTF-8') ?></td>
+                        <?php endif; ?>
+                        <td><?= htmlspecialchars((string) ($visit['device_type'] ?? 'unknown'), ENT_QUOTES, 'UTF-8') ?></td>
                         <td><span class="afzalaheer-badge neutral"><?= htmlspecialchars($username !== '' ? $username : 'Guest', ENT_QUOTES, 'UTF-8') ?></span></td>
                         <td><code title="Privacy-preserving daily visitor fingerprint"><?= htmlspecialchars((string) (($visit['visitor_id'] ?? '') !== '' ? $visit['visitor_id'] : 'Protected'), ENT_QUOTES, 'UTF-8') ?></code></td>
                         <td><?= htmlspecialchars((string) ($visit['created_at'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
@@ -384,14 +390,14 @@ $toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[
                     </tr>
                 <?php endforeach; ?>
                 <?php if (empty($analytics['recent'])): ?>
-                    <tr><td colspan="6" class="empty-state">No visitor activity yet.</td></tr>
+                    <tr><td colspan="<?= !empty($canViewVisitorIdentifiers) ? 10 : 8 ?>" class="empty-state">No visitor activity yet.</td></tr>
                 <?php endif; ?>
                 </tbody>
             </table>
         </div>
         <div class="afzalaheer-box-footer">
             <span>Public page &amp; SEO tool visits</span>
-            <span>Raw IPs are not retained; daily HMAC visitor IDs are shown instead.</span>
+            <span>Visitor IP and browser details are restricted to authorized roles; IP values are encrypted at rest.</span>
         </div>
     </article>
     <?php endif; ?>
@@ -547,6 +553,12 @@ $toolsAreaPath = $toolsLinePath !== '' ? "{$toolsLinePath} L {$chartPointsTools[
                 <?php if (!empty($canViewBlog)): ?><a class="dashboard-quick-link" href="<?= htmlspecialchars($dashboardHref('/admin/blog'), ENT_QUOTES, 'UTF-8') ?>"><strong>Pages &amp; Blog</strong><small>Content management</small></a><?php endif; ?>
                 <?php if (!empty($canViewSettings)): ?><a class="dashboard-quick-link" href="<?= htmlspecialchars($dashboardHref('/admin/basic-settings'), ENT_QUOTES, 'UTF-8') ?>"><strong>Basic Settings</strong><small>Site identity, SEO &amp; social links</small></a><?php endif; ?>
                 <?php if (!empty($canViewDiagnostics)): ?><a class="dashboard-quick-link" href="<?= htmlspecialchars($dashboardHref('/admin/miscellaneous'), ENT_QUOTES, 'UTF-8') ?>"><strong>Operations</strong><small>Platform diagnostics &amp; health</small></a><a class="dashboard-quick-link" href="<?= htmlspecialchars($dashboardHref('/admin/adblock-diagnostics'), ENT_QUOTES, 'UTF-8') ?>"><strong>Adblock Detection</strong><small>Ad delivery browser check</small></a><?php endif; ?>
+                <?php if (!empty($canViewScheduler)): ?><a class="dashboard-quick-link" href="<?= htmlspecialchars($dashboardHref('/admin/scheduler'), ENT_QUOTES, 'UTF-8') ?>"><strong>Cron Job / Scheduler</strong><small>Scheduled platform tasks</small></a><?php endif; ?>
+                <?php if (!empty($canViewWorkspace)): ?><a class="dashboard-quick-link" href="<?= htmlspecialchars($dashboardHref('/admin/file-workspace'), ENT_QUOTES, 'UTF-8') ?>"><strong>Private File Workspace</strong><small>Restricted operational files</small></a><?php endif; ?>
+                <?php if (!empty($canViewBackups)): ?><a class="dashboard-quick-link" href="<?= htmlspecialchars($dashboardHref('/admin/backups'), ENT_QUOTES, 'UTF-8') ?>"><strong>Database Backups</strong><small>Managed backup &amp; restore</small></a><?php endif; ?>
+                <?php if (!empty($canViewLogs)): ?><a class="dashboard-quick-link" href="<?= htmlspecialchars($dashboardHref('/admin/logs'), ENT_QUOTES, 'UTF-8') ?>"><strong>Error Logs</strong><small>Application diagnostics</small></a><?php endif; ?>
+                <?php if (!empty($canViewLocalization)): ?><a class="dashboard-quick-link" href="<?= htmlspecialchars($dashboardHref('/admin/localization'), ENT_QUOTES, 'UTF-8') ?>"><strong>Language Editor</strong><small>Localization &amp; translations</small></a><?php endif; ?>
+                <?php if (!empty($canViewRoles)): ?><a class="dashboard-quick-link" href="<?= htmlspecialchars($dashboardHref('/admin/roles'), ENT_QUOTES, 'UTF-8') ?>"><strong>Administrators &amp; Roles</strong><small>Admin accounts and permissions</small></a><?php endif; ?>
             </div>
         </div>
     </article>

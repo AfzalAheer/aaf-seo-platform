@@ -86,7 +86,7 @@ $menuItems = [
         'children' => [
             ['key' => 'analytics-overview', 'label' => 'Overview', 'href' => '/admin/analytics#analytics', 'permission' => 'analytics.view'],
             ['key' => 'analytics-report', 'label' => 'Overall Report', 'href' => '/admin/analytics', 'permission' => 'analytics.view'],
-            ['key' => 'visitor-log', 'label' => 'Visitors Log / Insights', 'href' => '/admin/visitors', 'permission' => 'analytics.view'],
+            ['key' => 'visitor-log', 'label' => 'Visitors Log / Insights', 'href' => '/admin/visitors', 'permission' => 'analytics.identifiers.view'],
             ['key' => 'audit-history', 'label' => 'Audit History', 'href' => '/admin/audit', 'permission' => 'audit.view'],
             ['key' => 'analytics-reports', 'label' => 'Analytics Reports', 'href' => '/admin/reports', 'permission' => 'analytics.view'],
         ],
@@ -136,10 +136,16 @@ $menuItems = [
         ],
     ],
     [
-        'type' => 'accordion', 'key' => 'interface-seo', 'label' => 'Interface & SEO', 'icon' => 'palette',
+        'type' => 'accordion', 'key' => 'interface', 'label' => 'Interface', 'icon' => 'palette',
         'children' => [
-            ['key' => 'themes', 'label' => 'Manage Themes', 'href' => '/admin/themes', 'permission' => 'themes.view'],
+            ['key' => 'themes', 'label' => 'Themes', 'href' => '/admin/themes', 'permission' => 'themes.view'],
             ['key' => 'theme-builder', 'label' => 'Theme Builder', 'href' => '/admin/themes/builder', 'permission' => 'themes.builder.view'],
+            ['key' => 'appearance-settings', 'label' => 'Appearance Settings', 'href' => '/admin/themes#theme-edit', 'permission' => 'themes.view'],
+        ],
+    ],
+    [
+        'type' => 'accordion', 'key' => 'seo-localization', 'label' => 'SEO & Localization', 'icon' => 'globe',
+        'children' => [
             ['key' => 'languages', 'label' => 'Localization / Languages', 'href' => '/admin/localization', 'permission' => 'localization.view'],
             ['key' => 'seo-settings', 'label' => 'Sitemap & SEO Meta', 'href' => '/admin/seo', 'permission' => 'seo.view'],
         ],
@@ -149,6 +155,7 @@ $menuItems = [
         'children' => [
             ['key' => 'addons-manager', 'label' => 'Addons Manager', 'href' => '/admin/addons', 'permission' => 'addons.view'],
             ['key' => 'scheduler', 'label' => 'Cron Job / Scheduler', 'href' => '/admin/scheduler', 'permission' => 'scheduler.view'],
+            ['key' => 'file-workspace', 'label' => 'File Workspace', 'href' => '/admin/file-workspace', 'permission' => 'workspace.view'],
             ['key' => 'backups', 'label' => 'Backups', 'href' => '/admin/backups', 'permission' => 'backups.view'],
             ['key' => 'cache', 'label' => 'Cache', 'href' => '/admin/cache', 'permission' => 'cache.view'],
             ['key' => 'error-logs', 'label' => 'Error Logs', 'href' => '/admin/logs', 'permission' => 'logs.view'],

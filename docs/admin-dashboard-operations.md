@@ -33,6 +33,7 @@ Replace /usr/bin/php and /path/to/aaf-seo-platform with the actual PHP executabl
 ### Retention controls
 
 - Analytics events: 30 days by default; DatabaseAnalyticsService::prune() clamps configured retention to 7–90 days.
+- Live visitor heartbeat sessions: stale rows are removed after 24 hours; the dashboard counts heartbeats within the configured live window.
 - Administrator authentication events: 90 days by default; AAF_AUTH_EVENT_RETENTION_DAYS accepts 1–365 days.
 - File-backed analytics fallback also discards events older than 30 days during locked reads and writes, and caps its event file at 100,000 rows.
 - Do not disable pruning indefinitely; retention is part of the privacy and storage policy.
@@ -48,7 +49,8 @@ The dashboard re-verifies the manifest before showing release notes or update av
 The dashboard uses the same role-permission model as the route middleware:
 
 - dashboard.view: dashboard page.
-- analytics.view: traffic KPIs, chart, audience breakdown, top pages/tools, referrers, recent visitor activity and live refresh endpoint.
+- analytics.view: traffic KPIs, chart, audience breakdown, top pages/tools, referrers, recent visitor activity and live refresh endpoint. Public themes send same-origin visitor heartbeats every 30 seconds; online status is not a socket connection count.
+- analytics.identifiers.view: visitor IP, parsed browser/platform metadata and the detailed visitor log. IP addresses are encrypted at rest; full user-agent strings are not stored.
 - users.view: registration KPI and latest users.
 - audit.view: recent admin activity and audit count.
 - auth.audit.view: administrator login history.
@@ -72,4 +74,4 @@ After deployment or a migration:
 6. Confirm release metadata is hidden when stale, malformed or signature-invalid.
 7. Verify mobile navigation and dashboard tables at narrow viewport widths.
 
-The dashboard intentionally does not expose a server IP, absolute filesystem paths, raw visitor IPs, full user-agent strings, arbitrary process details, unrestricted phpinfo output or unrestricted file/database editors.
+The dashboard exposes visitor IP and parsed browser details only to roles with `analytics.identifiers.view`; IP values are encrypted at rest and full user-agent strings are not retained. It does not expose server IPs, absolute filesystem paths, arbitrary process details, unrestricted phpinfo output or unrestricted file/database editors.

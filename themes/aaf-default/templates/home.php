@@ -10,13 +10,13 @@ $content = <<<'HTML'
   <div class="container hero-inner">
     <div>
       <p class="eyebrow">One workspace · every utility</p>
-      <h1>Find the right online tool in seconds.</h1>
-      <p>Run focused SEO, text, developer, image, and calculation tasks without leaving your browser.</p>
+      <h1 data-i18n="home.hero.title">Find the right online tool in seconds.</h1>
+      <p data-i18n="home.hero.subtitle">Run focused SEO, text, developer, image, and calculation tasks without leaving your browser.</p>
       <div class="hero-search-wrap">
         <form class="hero-search" action="/tools" role="search">
           <label class="sr-only" for="tool-search">Search tools</label>
-          <input id="tool-search" data-live-tool-search type="search" name="q" placeholder="Search 32 professional tools…" autocomplete="off">
-          <button type="submit">Explore tools</button>
+          <input id="tool-search" data-live-tool-search data-i18n="home.search.placeholder" data-i18n-attr="placeholder" type="search" name="q" placeholder="Search 32 professional tools…" autocomplete="off">
+          <button type="submit" data-i18n="home.search.button">Explore tools</button>
         </form>
       </div>
     </div>
@@ -38,12 +38,13 @@ $content = <<<'HTML'
     <header class="section-heading">
       <div>
         <p class="eyebrow">Popular now</p>
-        <h2>Featured tools</h2>
-        <p>Fast, repeatable utilities for everyday product and marketing work.</p>
+        <h2 data-i18n="home.featured.title">Featured tools</h2>
+        <p data-i18n="home.featured.subtitle">Fast, repeatable utilities for everyday product and marketing work.</p>
       </div>
       <a class="button secondary" href="/tools">View all tools</a>
     </header>
     <div class="tool-grid">
+      <!--AAF_POPULAR_TOOLS_START-->
       <article class="tool-card">
         <div class="tool-icon" aria-hidden="true">SEO</div>
         <h3><a href="/tools/meta-tag-generator">Meta Tag Generator</a></h3>
@@ -79,7 +80,7 @@ $content = <<<'HTML'
         <h3><a href="/tools/loan-calculator">Loan Calculator</a></h3>
         <p>Estimate recurring payments from principal, rate, and term.</p>
         <a class="text-link" href="/tools/loan-calculator">Open tool →</a>
-      </article>
+      </article>      <!--AAF_POPULAR_TOOLS_END-->
     </div>
   </div>
 </section>
@@ -127,9 +128,72 @@ $content = <<<'HTML'
   </div>
 </section>
 HTML;
-$themeSettingsPath = dirname(__DIR__, 3) . '/storage/theme-settings.json';
+$themeBasePath = dirname(__DIR__, 3);
+$activeThemeFile = $themeBasePath . '/storage/active-theme';
+$storedActiveThemeSlug = is_file($activeThemeFile) ? trim((string) file_get_contents($activeThemeFile)) : basename(dirname(__DIR__));
+$activeThemeSlug = isset($GLOBALS['AAF_THEME_PREVIEW_SLUG']) ? (string) $GLOBALS['AAF_THEME_PREVIEW_SLUG'] : $storedActiveThemeSlug;
+$themeSettingsPath = $themeBasePath . '/themes/' . (preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $activeThemeSlug) ? $activeThemeSlug : basename(dirname(__DIR__))) . '/theme-settings.json';
+if (!is_file($themeSettingsPath) && $activeThemeSlug === $storedActiveThemeSlug) $themeSettingsPath = $themeBasePath . '/storage/theme-settings.json';
 $themeSettings = is_file($themeSettingsPath) ? json_decode((string) file_get_contents($themeSettingsPath), true) : [];
 $themeSections = is_array($themeSettings) && is_array($themeSettings['sections'] ?? null) ? $themeSettings['sections'] : [];
+if (is_array($themeSettings)) {
+    $themeManagerForHome = new \AAF\Theme\ThemeManager($themeBasePath . '/themes', $themeBasePath . '/storage/theme-backups');
+    $themeSettings = $themeManagerForHome->sanitizeSettings($themeSettings);
+
+    if ($themeSettings['popular_tools'] !== []) {
+        $popularRows = [];
+        if (isset($pdo) && $pdo instanceof \PDO) {
+            try {
+                $placeholders = implode(',', array_fill(0, count($themeSettings['popular_tools']), '?'));
+                $popularQuery = $pdo->prepare(
+                    'SELECT t.slug, t.name, t.icon, t.meta_description
+                     FROM tools t
+                     INNER JOIN tool_categories c ON c.id = t.category_id
+                     WHERE t.slug IN (' . $placeholders . ')
+                       AND t.is_active = 1 AND t.maintenance_mode = 0 AND c.is_active = 1'
+                );
+                $popularQuery->execute($themeSettings['popular_tools']);
+                foreach ($popularQuery->fetchAll(\PDO::FETCH_ASSOC) as $popularRow) {
+                    $popularRows[(string) $popularRow['slug']] = $popularRow;
+                }
+            } catch (\Throwable $exception) {
+                error_log('[AAF theme popular tools] ' . $exception->getMessage());
+            }
+        }
+        $popularToolsMarkup = '';
+        foreach ($themeSettings['popular_tools'] as $popularSlug) {
+            if (!isset($popularRows[$popularSlug])) continue;
+            $popularRow = $popularRows[$popularSlug];
+            $toolSlug = rawurlencode($popularSlug);
+            $toolName = htmlspecialchars((string) $popularRow['name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $toolIcon = htmlspecialchars(trim((string) ($popularRow['icon'] ?? '')) ?: 'TOOL', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $toolDescription = trim((string) ($popularRow['meta_description'] ?? ''));
+            if ($toolDescription === '') $toolDescription = 'Open ' . (string) $popularRow['name'] . ' and start working.';
+            $toolDescription = htmlspecialchars($toolDescription, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $toolUrl = '/tools/' . $toolSlug;
+            $popularToolsMarkup .= '<article class="tool-card"><div class="tool-icon" aria-hidden="true">' . $toolIcon . '</div>'
+                . '<h3><a href="' . $toolUrl . '">' . $toolName . '</a></h3><p>' . $toolDescription . '</p>'
+                . '<a class="text-link" href="' . $toolUrl . '">Open tool →</a></article>';
+        }
+        if ($popularToolsMarkup === '') {
+            $popularToolsMarkup = '<p class="empty-state">Your selected popular tools are not currently available.</p>';
+        }
+        $content = preg_replace(
+            '/<!--AAF_POPULAR_TOOLS_START-->.*?<!--AAF_POPULAR_TOOLS_END-->/s',
+            $popularToolsMarkup,
+            $content,
+            1
+        ) ?? $content;
+    }
+
+    if (!$themeSettings['show_home_search']) {
+        $content = preg_replace('#<div class="hero-search-wrap">.*?</div>#s', '', $content, 1) ?? $content;
+    }
+    if (!$themeSettings['show_browse_more']) {
+        $content = str_replace('Browse the full catalog →', '', $content);
+        $content = str_replace('View all tools', '', $content);
+    }
+}
 if ($themeSections !== []) {
     try {
         $content .= (new \App\Services\ThemeContentBuilder())->render($themeSections);

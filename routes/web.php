@@ -14,6 +14,64 @@ use App\Controllers\CommentController;
 use App\Services\AdManagerService;
 use App\Services\SitemapGenerator;
 
+$resolveThemeTemplate = static function (string $template) use ($basePath): string {
+    $defaultTemplate = $basePath . '/themes/aaf-default/templates/' . $template;
+    if (!preg_match('/^[a-z0-9-]+\\.php$/', $template)) return $defaultTemplate;
+    $activeFile = $basePath . '/storage/active-theme';
+    $slug = is_file($activeFile) ? trim((string) file_get_contents($activeFile)) : 'aaf-default';
+    if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) return $defaultTemplate;
+    $manager = new ThemeManager($basePath . '/themes', $basePath . '/storage/theme-backups');
+    if ($manager->find($slug) === null) return $defaultTemplate;
+    $themesRoot = realpath($basePath . '/themes');
+    $themeRoot = realpath($basePath . '/themes/' . $slug);
+    if ($themesRoot === false || $themeRoot === false
+        || !str_starts_with($themeRoot, rtrim($themesRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) return $defaultTemplate;
+    $candidate = $themeRoot . '/templates/' . $template;
+    $resolved = realpath($candidate);
+    if ($resolved === false || is_link($candidate) || !is_file($resolved)
+        || !str_starts_with($resolved, rtrim($themeRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) return $defaultTemplate;
+    return $resolved;
+};
+
+$router->post('/analytics/ping', static function (Request $request) use ($container, $basePath): Response {
+    if ((int) ($_SESSION['aaf_user_id'] ?? 0) > 0) return (new Response())->status(204)->body('');
+    try {
+        $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+        $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+        $remoteIp = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+        if (filter_var(getenv('TRUST_CLOUDFLARE_COUNTRY') ?: 'false', FILTER_VALIDATE_BOOLEAN)) {
+            $forwardedIp = (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? '');
+            if (filter_var($forwardedIp, FILTER_VALIDATE_IP)) $remoteIp = $forwardedIp;
+        }
+        $browser = preg_match('/Edg\\/([0-9.]+)/i', $ua, $m) ? 'Edge ' . $m[1]
+            : (preg_match('/OPR\\/([0-9.]+)/i', $ua, $m) ? 'Opera ' . $m[1]
+            : (preg_match('/Firefox\\/([0-9.]+)/i', $ua, $m) ? 'Firefox ' . $m[1]
+            : (preg_match('/Chrome\\/([0-9.]+)/i', $ua, $m) ? 'Chrome ' . $m[1]
+            : (preg_match('/Version\\/([0-9.]+).*Safari/i', $ua, $m) ? 'Safari ' . $m[1] : 'Other / Unknown'))));
+        $platform = preg_match('/Android/i', $ua) ? 'Android'
+            : (preg_match('/iPhone|iPad|iPod/i', $ua) ? 'iOS'
+            : (preg_match('/Windows/i', $ua) ? 'Windows'
+            : (preg_match('/Mac OS X|Macintosh/i', $ua) ? 'macOS'
+            : (preg_match('/Linux/i', $ua) ? 'Linux' : 'Other / Unknown'))));
+        (new \App\Services\DatabaseAnalyticsService($pdo, (string) (getenv('APP_KEY') ?: '')))->heartbeat(
+            (string) $request->query('path', '/'),
+            [
+                'session_id' => session_id(),
+                'authenticated_user' => false,
+                'user_agent' => $ua,
+                'ip_address' => filter_var($remoteIp, FILTER_VALIDATE_IP) ? $remoteIp : '',
+                'browser_name' => $browser,
+                'platform_name' => $platform,
+                'trusted_cloudflare_country' => filter_var(getenv('TRUST_CLOUDFLARE_COUNTRY') ?: 'false', FILTER_VALIDATE_BOOLEAN),
+                'country_code' => (string) ($_SERVER['HTTP_CF_IPCOUNTRY'] ?? ''),
+            ]
+        );
+    } catch (\Throwable $exception) {
+        error_log('[AAF analytics heartbeat] ' . $exception->getMessage());
+    }
+    return (new Response())->status(204)->header('Cache-Control', 'no-store')->body('');
+});
+
 $router->post('/comments/submit', static function (Request $request) use ($container, $basePath, $security): Response {
     $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
     $limiter = new \AAF\Security\RateLimiter($basePath . '/storage/rate-limits');
@@ -34,6 +92,17 @@ $router->get('/assets/app.js', static function () use ($basePath): Response {
     return (new Response())->header('Content-Type', 'application/javascript')->body((string) @file_get_contents($basePath . '/public/assets/app.js'));
 });
 
+$router->get('/api/locales', static function () use ($container): Response {
+    try {
+        $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+        $locales = $pdo->query('SELECT locale_code FROM locales WHERE is_active = 1 ORDER BY is_default DESC, locale_code ASC')->fetchAll(\PDO::FETCH_COLUMN);
+        return (new Response())->header('Cache-Control', 'public, max-age=60')->json(['locales' => $locales]);
+    } catch (\Throwable $exception) {
+        error_log('[AAF public locales] ' . $exception->getMessage());
+        return (new Response())->status(503)->json(['locales' => []]);
+    }
+});
+
 $router->get('/api/locale', static function (Request $request) use ($container): Response {
     $locale = trim((string) $request->query('locale', 'en'));
     $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
@@ -49,8 +118,9 @@ $router->get('/search', static function (Request $request) use ($container, $bas
     return (new SearchController($pdo, $basePath))->index($request);
 });
 
-$router->get('/', static function () use ($basePath, $security, $container): Response {
+$router->get('/', static function () use ($basePath, $security, $container, $resolveThemeTemplate): Response {
     $security->csrfToken();
+    $pdo = null;
     $siteSettings = [
         'title' => '', 'description' => '', 'keywords' => '', 'site_name' => '',
         'email' => '', 'copyright' => '', 'google_analytics_id' => '',
@@ -64,7 +134,12 @@ $router->get('/', static function () use ($basePath, $security, $container): Res
     }
     ob_start();
     $title = trim($siteSettings['title']) !== '' ? $siteSettings['title'] : 'Home';
-    include $basePath . '/themes/aaf-default/templates/home.php';
+    $GLOBALS['AAF_PUBLIC_PDO'] = $pdo;
+    try {
+        include $resolveThemeTemplate('home.php');
+    } finally {
+        unset($GLOBALS['AAF_PUBLIC_PDO']);
+    }
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
 $router->get('/admin/login', static function () use ($basePath, $security): Response {
@@ -225,20 +300,31 @@ $router->post('/account/2fa/confirm', static fn(Request $request): Response => $
 $router->post('/account/2fa/disable', static fn(Request $request): Response => $container->get(UserAccountController::class)->disableTwoFactor($request));
 $router->post('/account/2fa/recovery-codes/regenerate', static fn(Request $request): Response => $container->get(UserAccountController::class)->regenerateRecoveryCodes($request));
 foreach (['seo', 'text', 'image', 'developer', 'calculator', 'marketing'] as $categorySlug) {
-    $router->get('/category/' . $categorySlug, static function () use ($basePath, $categorySlug): Response {
+    $router->get('/category/' . $categorySlug, static function () use ($basePath, $categorySlug, $resolveThemeTemplate): Response {
         ob_start();
         $title = ucwords($categorySlug) . ' Tools';
-        include $basePath . '/themes/aaf-default/templates/category.php';
+        include $resolveThemeTemplate('category.php');
         return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
     });
 }
-$router->get('/tools', static function () use ($basePath): Response {
+$router->get('/tools', static function () use ($basePath, $resolveThemeTemplate, $container): Response {
+    $pdo = null;
+    try {
+        $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+    } catch (\Throwable $exception) {
+        error_log('[AAF public tools homepage] ' . $exception->getMessage());
+    }
     ob_start();
     $title = 'Tools';
-    include $basePath . '/themes/aaf-default/templates/home.php';
+    $GLOBALS['AAF_PUBLIC_PDO'] = $pdo;
+    try {
+        include $resolveThemeTemplate('home.php');
+    } finally {
+        unset($GLOBALS['AAF_PUBLIC_PDO']);
+    }
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
-$router->get('/tools/{slug}', static function (Request $request) use ($basePath, $container, $security): Response {
+$router->get('/tools/{slug}', static function (Request $request) use ($basePath, $container, $security, $resolveThemeTemplate): Response {
     $slug = trim((string) basename($request->path()));
     if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) {
         return (new Response())->status(404)->header('Content-Type', 'text/html; charset=utf-8')->body('Tool not found');
@@ -288,7 +374,7 @@ $router->get('/tools/{slug}', static function (Request $request) use ($basePath,
         $toolSlug = $slug;
         $title = trim((string) ($toolRecord['meta_title'] ?: $toolRecord['name']));
         ob_start();
-        include $basePath . '/themes/aaf-default/templates/tool.php';
+        include $resolveThemeTemplate('tool.php');
         return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
     } catch (\Throwable $exception) {
         error_log('[AAF public tool route] ' . $exception->getMessage());
@@ -311,15 +397,50 @@ $router->get('/health', static function (): Response {
 $router->get('/themes', static function () use ($basePath): Response {
     return (new Response())->json(['themes' => (new ThemeManager($basePath . '/themes', $basePath . '/storage/theme-backups'))->available()]);
 });
-foreach (['aaf-default', 'aaf-pro-grid'] as $themeSlug) {
-    $router->get('/themes/' . $themeSlug . '/assets/theme.css', static function () use ($basePath, $themeSlug): Response {
-        return (new Response())->header('Content-Type', 'text/css')->body((string) @file_get_contents($basePath . '/themes/' . $themeSlug . '/assets/theme.css'));
-    });
-    $router->get('/themes/' . $themeSlug . '/assets/theme.js', static function () use ($basePath, $themeSlug): Response {
-        return (new Response())->header('Content-Type', 'application/javascript')->body((string) @file_get_contents($basePath . '/themes/' . $themeSlug . '/assets/theme.js'));
-    });
+$themeRoot = realpath($basePath . '/themes');
+$assetMimeTypes = [
+    'css' => 'text/css; charset=utf-8',
+    'js' => 'application/javascript; charset=utf-8',
+    'svg' => 'image/svg+xml',
+    'png' => 'image/png',
+    'jpg' => 'image/jpeg',
+    'jpeg' => 'image/jpeg',
+    'webp' => 'image/webp',
+    'gif' => 'image/gif',
+    'ico' => 'image/x-icon',
+    'woff' => 'font/woff',
+    'woff2' => 'font/woff2',
+    'ttf' => 'font/ttf',
+];
+foreach ((new ThemeManager($basePath . '/themes', $basePath . '/storage/theme-backups'))->available() as $installedTheme) {
+    $themeSlug = (string) ($installedTheme['slug'] ?? '');
+    if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $themeSlug)) continue;
+    $themeDirectory = realpath($basePath . '/themes/' . $themeSlug);
+    if ($themeRoot === false || $themeDirectory === false
+        || !str_starts_with($themeDirectory, rtrim($themeRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) continue;
+    $assetsDirectory = realpath($themeDirectory . '/assets');
+    if ($assetsDirectory === false || !str_starts_with($assetsDirectory, rtrim($themeDirectory, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) continue;
+    $assetIterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($assetsDirectory, \FilesystemIterator::SKIP_DOTS));
+    foreach ($assetIterator as $asset) {
+        if (!$asset->isFile() || $asset->isLink()) continue;
+        $assetPath = $asset->getPathname();
+        $extension = strtolower(pathinfo($assetPath, PATHINFO_EXTENSION));
+        if (!isset($assetMimeTypes[$extension])) continue;
+        $relativeAsset = str_replace(DIRECTORY_SEPARATOR, '/', substr($assetPath, strlen($assetsDirectory) + 1));
+        $assetUrl = '/themes/' . $themeSlug . '/assets/' . $relativeAsset;
+        $mimeType = $assetMimeTypes[$extension];
+        $router->get($assetUrl, static function () use ($assetPath, $mimeType): Response {
+            if (!is_file($assetPath) || is_link($assetPath)) return (new Response())->status(404)->body('');
+            $contents = @file_get_contents($assetPath);
+            if ($contents === false) return (new Response())->status(404)->body('');
+            return (new Response())->header('Content-Type', $mimeType)
+                ->header('X-Content-Type-Options', 'nosniff')
+                ->header('Cache-Control', 'public, max-age=3600')
+                ->body($contents);
+        });
+    }
 }
-$router->get('/theme-preview', static function (Request $request) use ($basePath): Response {
+$router->get('/theme-preview', static function (Request $request) use ($basePath, $container): Response {
     $slug = (string) $request->query('slug', 'aaf-default');
     $theme = (new ThemeManager($basePath . '/themes', $basePath . '/storage/theme-backups'))->find($slug);
     if ($theme === null) return (new Response())->json(['error' => 'Theme not found'], 404);
@@ -327,9 +448,36 @@ $router->get('/theme-preview', static function (Request $request) use ($basePath
     ob_start();
     $title = $theme['name'] ?? $slug;
     $a11yToolbar = $a11y->toolbar();
-    include $basePath . '/themes/' . $slug . '/templates/home.php';
+    try {
+        $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
+    } catch (\Throwable $exception) {
+        $pdo = null;
+        error_log('[AAF theme preview] ' . $exception->getMessage());
+    }
+    $GLOBALS['AAF_THEME_PREVIEW_SLUG'] = $slug;
+    $GLOBALS['AAF_PUBLIC_PDO'] = $pdo;
+    try {
+        include $basePath . '/themes/' . $slug . '/templates/home.php';
+    } finally {
+        unset($GLOBALS['AAF_THEME_PREVIEW_SLUG'], $GLOBALS['AAF_PUBLIC_PDO']);
+    }
     $html = (string) ob_get_clean();
-    return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body($html . '<script>' . $a11y->script() . '</script>');
+    // The preview is the sole same-origin embeddable application page. Keep the
+    // global DENY / frame-ancestors none policy everywhere else.
+    $nonce = (string) ($_SERVER['AAF_CSP_NONCE'] ?? '');
+    $nonce = preg_match('/^[A-Za-z0-9+\\/=]+$/D', $nonce) ? $nonce : '';
+    $previewCsp = "default-src 'self'; script-src 'self' 'nonce-" . $nonce
+        . "' https://challenges.cloudflare.com https://www.googletagmanager.com; "
+        . "frame-src 'self' https://challenges.cloudflare.com; "
+        . "connect-src 'self' https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com; "
+        . "img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com; "
+        . "style-src 'self' 'nonce-" . $nonce . "'; style-src-attr 'unsafe-inline'; "
+        . "frame-ancestors 'self'; base-uri 'self'; object-src 'none'";
+    return (new Response())->header('Content-Type', 'text/html; charset=utf-8')
+        ->header('X-Frame-Options', 'SAMEORIGIN')
+        ->header('Content-Security-Policy', $previewCsp)
+        ->header('Referrer-Policy', 'no-referrer')
+        ->body($html . '<script nonce="' . htmlspecialchars($nonce, ENT_QUOTES, 'UTF-8') . '">' . $a11y->script() . '</script>');
 });
 $router->get('/install', static function () use ($basePath): Response {
     ob_start(); include $basePath . '/install/index.php';
@@ -407,12 +555,12 @@ $router->get('/sitemap-index.xml', static function (): Response {
     );
     return (new Response())->header('Content-Type', 'application/xml; charset=utf-8')->body((new SitemapGenerator())->index([$base . '/sitemap.xml']));
 });
-$router->get('/blog/on-page-seo-guide', static function () use ($basePath, $container, $security): Response {
+$router->get('/blog/on-page-seo-guide', static function () use ($resolveThemeTemplate, $basePath, $container, $security): Response {
     $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
     $communityMarkup = (new CommentController($pdo, $security, new \AAF\Security\RateLimiter($basePath . '/storage/rate-limits')))->renderSection('article', 'on-page-seo-guide');
     ob_start();
     $title = 'The practical guide to useful on-page SEO';
-    include $basePath . '/themes/aaf-default/templates/blog-post.php';
+    include $resolveThemeTemplate('blog-post.php');
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
 $router->get('/blog', static fn(): Response => (new BlogController())->index(Request::fromGlobals()));

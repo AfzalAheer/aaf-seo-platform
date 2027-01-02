@@ -30,6 +30,7 @@ use App\Controllers\Admin\ReportsController;
 use App\Controllers\Admin\VisitorInsightsController;
 use App\Controllers\Admin\UserSettingsController;
 use App\Controllers\Admin\FeatureFlagsController;
+use App\Controllers\Admin\FileWorkspaceController;
 use App\Controllers\Admin\SchedulerController;
 use App\Controllers\Admin\SecurityPolicyController;
 use App\Controllers\Admin\SeoController;
@@ -52,6 +53,7 @@ $router->post('/admin/account/avatar', static fn(): Response => (new AdminAccoun
 $router->get('/admin/analytics', static fn(): Response => (new AdminController($connection, $security))->dashboard(Request::fromGlobals()));
 $router->get('/admin/reports', static fn(): Response => (new ReportsController($connection, $security))->index(Request::fromGlobals()));
 $router->get('/admin/visitors', static fn(): Response => (new VisitorInsightsController($connection, $security))->index(Request::fromGlobals()));
+$router->get('/admin/visitors/live', static fn(): Response => (new VisitorInsightsController($connection, $security))->live(Request::fromGlobals()));
 $router->get('/admin/user-settings', static fn(): Response => (new UserSettingsController($connection, $security))->index(Request::fromGlobals()));
 $router->get('/admin/features', static fn(): Response => (new FeatureFlagsController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/features/save', static fn(): Response => (new FeatureFlagsController($connection, $security))->save(Request::fromGlobals()));
@@ -99,7 +101,11 @@ $router->post('/admin/mail-templates/save', static fn(): Response => (new MailTe
 $router->get('/admin/cache', static fn(): Response => (new CacheController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/cache/clear', static fn(): Response => (new CacheController($connection, $security))->clear(Request::fromGlobals()));
 
-// Logs, Audit & Backups
+// Logs, Audit, Backups & Private Workspace
+$router->get('/admin/file-workspace', static fn(): Response => (new FileWorkspaceController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/file-workspace/save', static fn(): Response => (new FileWorkspaceController($connection, $security))->save(Request::fromGlobals()));
+$router->post('/admin/file-workspace/delete', static fn(): Response => (new FileWorkspaceController($connection, $security))->delete(Request::fromGlobals()));
+$router->get('/admin/file-workspace/download', static fn(): Response => (new FileWorkspaceController($connection, $security))->download(Request::fromGlobals()));
 $router->get('/admin/logs', static fn(): Response => (new LogsController($connection, $security))->index(Request::fromGlobals()));
 $router->get('/admin/google-search', static fn(): Response => (new GoogleSearchController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/google-search/save', static fn(): Response => (new GoogleSearchController($connection, $security))->save(Request::fromGlobals()));
@@ -117,6 +123,7 @@ $router->get('/admin/themes/builder', static fn(): Response => (new ThemeBuilder
 $router->post('/admin/themes/builder/save', static fn(): Response => (new ThemeBuilderController($connection, $security))->save(Request::fromGlobals()));
 $router->post('/admin/themes/builder/preset', static fn(): Response => (new ThemeBuilderController($connection, $security))->applyPreset(Request::fromGlobals()));
 $router->post('/admin/themes/activate', static fn(): Response => (new ThemeController($connection, $security))->activate(Request::fromGlobals()));
+$router->post('/admin/themes/clone', static fn(): Response => (new ThemeController($connection, $security))->clone(Request::fromGlobals()));
 $router->post('/admin/themes/customize', static fn(): Response => (new ThemeController($connection, $security))->customize(Request::fromGlobals()));
 $router->post('/admin/themes/upload', static fn(): Response => (new ThemeController($connection, $security))->upload(Request::fromGlobals()));
 $router->get('/admin/addons', static fn(): Response => (new AddonsController($connection, $security))->index(Request::fromGlobals()));

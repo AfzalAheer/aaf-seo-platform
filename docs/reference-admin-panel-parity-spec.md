@@ -113,7 +113,7 @@ AAF already has a working foundation for several corresponding areas:
 | Google Custom Search API | No matching dedicated AAF controller/route found | Missing |
 | AI Models | No matching dedicated AAF controller/route found | Missing; provider manager requested |
 | Miscellaneous cleanup | No equivalent dedicated AAF module found | Missing; design narrow, auditable maintenance tasks |
-| File Manager / Database Editor | No equivalent unrestricted web tools | Intentionally not copied; use narrow file/DB maintenance operations instead |
+| File Manager / Database Editor | No buyer-facing equivalent yet | Required for buyer parity: build a restricted workspace File Manager and table-scoped Database Editor with RBAC, CSRF, audit, backups and rollback; do not expose unrestricted filesystem roots, shell execution or arbitrary SQL |
 
 The sidebar change in PR #16 is only a navigation organization step. It does not complete any of the above feature gaps.
 
@@ -135,7 +135,8 @@ Every module must include all applicable layers before being marked complete:
 
 - No GET-based state changes.
 - No raw password or API secret storage; secrets must be encrypted at rest and never re-rendered in forms.
-- No arbitrary shell execution, unrestricted file browsing, or unrestricted SQL editor in the public admin application.
+- Buyer-facing File Manager is required, but it must be confined to administrator-approved application storage roots; reject symlinks and traversal, block executable uploads, enforce per-role operations and size limits, keep versioned backups, and log every write/delete/rename.
+- Buyer-facing Database Editor is required, but it must be table-scoped with explicit schema/table allowlists, prepared-statement CRUD, row limits, pagination, read-only query inspection, destructive-action confirmation and backup/restore integration. Do not expose arbitrary SQL execution, DDL, shell access or database credentials to browser users.
 - Do not expose raw visitor IP, full user-agent, server IP, filesystem paths or sensitive server telemetry on general dashboard pages. Use role-restricted, redacted diagnostics where operationally necessary.
 - DDoS controls must be rate-limited and resilient; avoid self-lockout and denial-of-service controls that can be abused by an attacker.
 - CAPTCHA must have an actual provider verification flow and must be enforced on public endpoints before the setting is exposed.
@@ -159,7 +160,7 @@ This is a multi-PR program. The order is dependency-driven:
 8. **Email:** SMTP, test mail, templated messages, controlled admin email sending and delivery logs.
 9. **Operations:** cron scheduler/status, error logs, diagnostics, safe maintenance/cleanup tasks.
 10. **Add-ons:** secure marketplace metadata, package inspection, install/activate/rollback and capability permissions.
-11. **Advanced data operations:** database backup/restore and restricted maintenance workflows. No unrestricted web File Manager or Database Editor.
+11. **Advanced data operations:** restricted File Manager, table-scoped Database Editor, database backup/restore and reversible maintenance workflows.
 12. **Final parity verification:** module-by-module tests, mobile/desktop UI QA, permission matrix, backup restore drill and documentation.
 
 A module is “complete” only when all applicable layers and tests above are present. A visible menu item is not completion evidence.
@@ -291,3 +292,42 @@ The form posts these fields to the edit controller. It stores the public slug in
 
 ### Evidence boundary
 This pass is source inspection of the exact supplied the reference product archive and static review of AAF's main-branch files. It is not a live test of the user's localhost the reference product installation or AAF's MySQL/browser runtime. The user's local dashboard includes an AI Models entry that remains a separately user-observed feature; its exact UI/behavior is not in this archive.
+
+
+## 10. PR #65 — AAF Theme Studio parity implementation update (2027-01-01)
+
+The following Theme Studio implementation has been added on feat/premium-theme-manager-clone-workflow (PR #65 remains draft and unmerged):
+
+- Per-theme settings are stored independently; cloned themes can be edited and visually configured without activating them.
+- Theme cards expose independent Edit, Visual Builder, Live Preview and Apply actions. Clone completion opens the clone's editor.
+- Branding supports image, text and allowlisted safe-HTML logos; image and favicon uploads are validated, path-contained and previewable in the browser. ICO favicon files are supported.
+- Layout controls now affect both shipped storefront themes: left/right sidebar, optional sidebar search, language switcher, homepage search, Browse More Tools, popular tools and footer tools.
+- Popular tools are loaded from the active tool/category catalogue, in configured order, with disabled and maintenance tools excluded.
+- The language switcher reads the active Localization Catalog and only replaces explicitly keyed data-i18n text/attributes.
+- Theme Builder is now a visual section editor with add/remove/reorder, validated section types and live section preview; the saved section JSON remains a server-side validated contract.
+- /theme-preview renders the selected installed theme's actual template. Public homepage, category, tool and blog-post routes resolve the active theme's matching template with realpath containment and default-theme fallback.
+- Theme defaults for dark mode and RTL are respected unless a visitor has already saved a local accessibility preference.
+- Theme ZIP import has bounded archive/entry sizes, traversal/symlink/duplicate-path rejection, staging and cleanup protections.
+
+**Verification status:** source changes and regression/browser test updates are committed, but the newest CI run must complete before claiming PHP, MariaDB, MySQL or browser checks pass. Visual verification on real desktop/tablet/mobile devices is still outstanding. No merge has been performed.
+
+**Still outstanding in this Theme Studio workstream:** verify all new controls in a browser against both themes; exercise real logo/favicon uploads and failed-save cleanup; confirm clone metadata and independent settings; verify the live preview and visual editor through Playwright; finish MySQL 8.0 browser, MariaDB and PHP regression runs.
+
+The wider AtoZ dashboard parity program remains separate from PR #65. In particular, the buyer-facing File Manager and Database Editor are required work items under the restricted design above; they are not marked complete by this Theme Studio implementation.
+
+
+## 11. Advanced Features — exact AtoZ behavior and AAF buyer-facing replacement
+
+Direct inspection of the AtoZ source repository confirms:
+
+- File Manager is exposed at Upload/admin/exploder/index.php. Its checked-in defaults include $use_auth = false, $root_path = $_SERVER['DOCUMENT_ROOT'], and $edit_files = true; this exposes a broad document-root file surface and editing capability.
+- Database Editor is exposed at Upload/admin/exploder/db-editor.php. It checks an AtoZ admin session token, then loads an Adminer plugin with a one-click login populated from the application's database host, username, password and database name.
+- Database Backup is a separate admin controller with settings for gzip and scheduled backups, plus immediate backup, download and backup-list actions.
+
+AAF will include buyer-facing equivalents rather than omitting these menu capabilities:
+
+1. **File Manager:** a polished file browser rooted only in explicitly approved application-owned directories (for example, a theme's public assets or a dedicated uploads workspace). Include list/search, folder navigation, upload, rename, move, copy, download, delete, text preview and safe text editing where the file type is explicitly allowed. Enforce RBAC per operation, CSRF, MIME/extension and size checks, symlink/traversal rejection, executable-file blocking, versioned backups, audit records and recoverable trash. No document-root browsing, .env/secret access, vendor/core PHP editing or shell execution.
+2. **Database Editor:** a polished schema/table browser for explicitly approved business tables. Include paginated row browsing, safe search/filter, allowlisted column editing, insert/update/delete through prepared statements, export with permission checks, read-only schema inspection and transaction-aware rollback where supported. Enforce table/column allowlists, role permissions, row and export limits, CSRF, audit records, destructive confirmations and automatic pre-change backups. Do not expose Adminer, database credentials, arbitrary SQL execution or DDL through the browser.
+3. **Database Backup:** retain the existing backup service and complete the buyer workflow with encrypted/off-webroot storage, integrity verification, scheduled retention, authenticated downloads and tested restore/rollback.
+
+These are required parity features, not optional exclusions. They will be implemented as a dedicated advanced-operations workstream after Theme Studio verification so their security tests and backup/restore behavior can be reviewed independently.

@@ -13,6 +13,7 @@ return [
         $permissions = [
             ['View dashboard', 'dashboard.view'],
             ['View analytics', 'analytics.view'],
+            ['View visitor IP and browser identifiers', 'analytics.identifiers.view'],
             ['View license', 'license.view'],
             ['Manage license', 'license.manage'],
             ['View tools', 'tools.view'],
@@ -35,6 +36,9 @@ return [
             ['Create backups', 'backups.create'],
             ['Restore backups', 'backups.restore'],
             ['Download backups', 'backups.download'],
+            ['View private file workspace', 'workspace.view'],
+            ['Manage private workspace files', 'workspace.manage'],
+            ['Download private workspace files', 'workspace.download'],
             ['View themes', 'themes.view'],
             ['Manage themes', 'themes.manage'],
             ['View add-ons', 'addons.view'],

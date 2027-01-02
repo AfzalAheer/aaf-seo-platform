@@ -19,9 +19,48 @@ final class ThemeBuilderController extends AdminControllerBase
         return dirname(__DIR__, 3);
     }
 
+    private function activeThemeSlug(): string
+    {
+        $activeFile = $this->basePath() . '/storage/active-theme';
+        return is_file($activeFile) ? trim((string) file_get_contents($activeFile)) : 'aaf-default';
+    }
+
+    private function themeSettingsPath(?string $slug = null): string
+    {
+        $base = $this->basePath();
+        $slug = $slug ?? $this->activeThemeSlug();
+        if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug)) {
+            throw new RuntimeException('Theme identifier is invalid.');
+        }
+        $manager = new ThemeManager($base . '/themes', $base . '/storage/theme-backups');
+        if ($manager->find($slug) === null) {
+            throw new RuntimeException('Selected theme is not installed.');
+        }
+        $root = realpath($base . '/themes');
+        $theme = realpath($base . '/themes/' . $slug);
+        if ($root === false || $theme === false || !str_starts_with($theme, rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)) {
+            throw new RuntimeException('Theme directory is not available.');
+        }
+        return $theme . '/theme-settings.json';
+    }
+
     public function index(Request $request): Response
     {
-        $settingsFile = $this->basePath() . '/storage/theme-settings.json';
+        $activeThemeSlug = $this->activeThemeSlug();
+        $requestedThemeSlug = trim((string) $request->query('theme_slug', $request->query('edit', '')));
+        $themeManager = new ThemeManager($this->basePath() . '/themes', $this->basePath() . '/storage/theme-backups');
+        $editingThemeSlug = $requestedThemeSlug !== '' && $themeManager->find($requestedThemeSlug) !== null ? $requestedThemeSlug : $activeThemeSlug;
+        $scriptPath = parse_url((string) ($_SERVER['SCRIPT_NAME'] ?? ''), PHP_URL_PATH);
+        $appBasePath = '';
+        if (is_string($scriptPath) && preg_match('~^(.*?)/index\\.php$~D', $scriptPath, $matches) === 1) {
+            $appBasePath = rtrim((string) $matches[1], '/');
+        } else {
+            $appBasePath = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), PHP_URL_PATH) ?: ''), '/');
+        }
+        if ($appBasePath !== '' && preg_match('#^(?:/[A-Za-z0-9._~-]+)+$#D', $appBasePath) !== 1) $appBasePath = '';
+        $appUrl = $appBasePath;
+        $themePreviewUrl = $appUrl . '/theme-preview?slug=' . rawurlencode($editingThemeSlug);
+        $settingsFile = $this->themeSettingsPath($editingThemeSlug);
         $settings = is_file($settingsFile) ? json_decode((string) file_get_contents($settingsFile), true) : [];
         $settings = is_array($settings) ? $settings : [];
         try {
@@ -57,11 +96,17 @@ final class ThemeBuilderController extends AdminControllerBase
 
         $basePath = $this->basePath();
         $storage = $basePath . '/storage';
-        $target = $storage . '/theme-settings.json';
+        $targetSlug = trim((string) $request->input('theme_slug', $this->activeThemeSlug()));
+        $target = $this->themeSettingsPath($targetSlug);
         if (is_link($storage) || is_link($target)) {
             throw new RuntimeException('Theme settings storage path is not safe.');
         }
         $existing = is_file($target) ? json_decode((string) file_get_contents($target), true) : [];
+        if ($targetSlug === $this->activeThemeSlug() && !is_file($target)) {
+            $legacySettingsFile = $storage . '/theme-settings.json';
+            if (is_link($legacySettingsFile)) throw new RuntimeException('Legacy theme settings file cannot be a symbolic link.');
+            if (is_file($legacySettingsFile)) $existing = json_decode((string) file_get_contents($legacySettingsFile), true);
+        }
         $existing = is_array($existing) ? $existing : [];
         $manager = new ThemeManager($basePath . '/themes', $storage . '/theme-backups');
         $settings = $manager->sanitizeSettings(array_merge($existing, ['sections' => $sections]));
@@ -74,7 +119,7 @@ final class ThemeBuilderController extends AdminControllerBase
             return (new Response())->status(503)->json(['error' => 'Unable to save theme sections.']);
         }
         $this->audit('save_sections', 'theme');
-        return (new Response())->header('Location', '/admin/themes/builder?saved=1')->status(302)->body('');
+        return (new Response())->header('Location', '/admin/themes/builder?theme_slug=' . rawurlencode($targetSlug) . '&saved=1')->status(302)->body('');
     }
 
     public function applyPreset(Request $request): Response
@@ -91,11 +136,17 @@ final class ThemeBuilderController extends AdminControllerBase
 
         $basePath = $this->basePath();
         $storage = $basePath . '/storage';
-        $target = $storage . '/theme-settings.json';
+        $targetSlug = trim((string) $request->input('theme_slug', $this->activeThemeSlug()));
+        $target = $this->themeSettingsPath($targetSlug);
         if (is_link($storage) || is_link($target)) {
             throw new RuntimeException('Theme settings storage path is not safe.');
         }
-        $existing = is_file($target) ? json_decode((string)file_get_contents($target), true) : [];
+        $existing = is_file($target) ? json_decode((string) file_get_contents($target), true) : [];
+        if ($targetSlug === $this->activeThemeSlug() && !is_file($target)) {
+            $legacySettingsFile = $storage . '/theme-settings.json';
+            if (is_link($legacySettingsFile)) throw new RuntimeException('Legacy theme settings file cannot be a symbolic link.');
+            if (is_file($legacySettingsFile)) $existing = json_decode((string) file_get_contents($legacySettingsFile), true);
+        }
         $existing = is_array($existing) ? $existing : [];
         $manager = new ThemeManager($basePath . '/themes', $storage . '/theme-backups');
         $settings = $manager->sanitizeSettings(array_merge($existing, ['sections' => $sections]));

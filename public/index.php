@@ -109,6 +109,30 @@ try {
             // Authenticated account traffic is not public visitor activity.
             'authenticated_user' => (int) ($_SESSION['aaf_user_id'] ?? 0) > 0,
             'user_agent' => (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''),
+            'ip_address' => (static function (): string {
+                $remote = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+                if (filter_var(getenv('TRUST_CLOUDFLARE_COUNTRY') ?: 'false', FILTER_VALIDATE_BOOLEAN)) {
+                    $forwarded = (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? '');
+                    if (filter_var($forwarded, FILTER_VALIDATE_IP)) return $forwarded;
+                }
+                return filter_var($remote, FILTER_VALIDATE_IP) ? $remote : '';
+            })(),
+            'browser_name' => (static function (string $ua): string {
+                if (preg_match('/Edg\\/([0-9.]+)/i', $ua, $m)) return 'Edge ' . $m[1];
+                if (preg_match('/OPR\\/([0-9.]+)/i', $ua, $m)) return 'Opera ' . $m[1];
+                if (preg_match('/Firefox\\/([0-9.]+)/i', $ua, $m)) return 'Firefox ' . $m[1];
+                if (preg_match('/Chrome\\/([0-9.]+)/i', $ua, $m)) return 'Chrome ' . $m[1];
+                if (preg_match('/Version\\/([0-9.]+).*Safari/i', $ua, $m)) return 'Safari ' . $m[1];
+                return 'Other / Unknown';
+            })((string) ($_SERVER['HTTP_USER_AGENT'] ?? '')),
+            'platform_name' => (static function (string $ua): string {
+                if (preg_match('/Android/i', $ua)) return 'Android';
+                if (preg_match('/iPhone|iPad|iPod/i', $ua)) return 'iOS';
+                if (preg_match('/Windows/i', $ua)) return 'Windows';
+                if (preg_match('/Mac OS X|Macintosh/i', $ua)) return 'macOS';
+                if (preg_match('/Linux/i', $ua)) return 'Linux';
+                return 'Other / Unknown';
+            })((string) ($_SERVER['HTTP_USER_AGENT'] ?? '')),
             'trusted_cloudflare_country' => filter_var(getenv('TRUST_CLOUDFLARE_COUNTRY') ?: 'false', FILTER_VALIDATE_BOOLEAN),
             'country_code' => (string) ($_SERVER['HTTP_CF_IPCOUNTRY'] ?? ''),
             'referrer' => (string) ($_SERVER['HTTP_REFERER'] ?? ''),

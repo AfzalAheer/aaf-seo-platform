@@ -836,7 +836,10 @@ $sqlite->exec("CREATE TABLE analytics_events (
     country_code TEXT NULL,
     device_type TEXT NOT NULL,
     visitor_hash TEXT NOT NULL,
-    referrer_host TEXT NULL
+    referrer_host TEXT NULL,
+    ip_encrypted TEXT NULL,
+    browser_name TEXT NOT NULL DEFAULT 'Unknown',
+    platform_name TEXT NOT NULL DEFAULT 'Unknown'
 )");
 $trackingFallback = sys_get_temp_dir() . '/aaf-tracking-fallback-' . bin2hex(random_bytes(4)) . '.json';
 $trackingContext = [
@@ -1042,7 +1045,7 @@ $check(
 );
 $check(
     'Canonical URL middleware is registered before application middleware and uses persisted site preferences',
-    str_contains($frontControllerSource, 'new \\App\\Services\\SiteUrlMiddleware')
+    str_contains($frontControllerSource, 'new \\App\Services\\SiteUrlMiddleware')
         && str_contains($frontControllerSource, 'AAF_SITE_SETTINGS')
         && str_contains($siteUrlMiddlewareSource, 'SiteSettingsRepository::read')
         && str_contains($siteUrlMiddlewareSource, 'SiteUrlPolicy::redirectLocation')
@@ -1111,7 +1114,7 @@ $localCanonicalBypass = App\Services\SiteUrlPolicy::redirectLocation(
 $check('Canonical URL policy bypasses redirects throughout local development, including LAN access', $localCanonicalBypass === null);
 $invalidHostRedirect = App\Services\SiteUrlPolicy::redirectLocation(
     ['force_https' => '1', 'force_www' => '0'],
-    ['HTTP_HOST' => "seoxtools.com\\r\\nLocation: https://evil.example", 'HTTPS' => 'off', 'REMOTE_ADDR' => '203.0.113.12', 'REQUEST_URI' => '/'],
+    ['HTTP_HOST' => "seoxtools.com\\r\nLocation: https://evil.example", 'HTTPS' => 'off', 'REMOTE_ADDR' => '203.0.113.12', 'REQUEST_URI' => '/'],
     'https://seoxtools.com',
     'production'
 );
@@ -1707,7 +1710,7 @@ if ($addonCapabilities) {
 
     $publisherSource = $verificationRoot . '/publisher-source';
     mkdir($publisherSource, 0700, true);
-    file_put_contents($publisherSource . '/Addon.php', "<?php // publisher package fixture\\n");
+    file_put_contents($publisherSource . '/Addon.php', "<?php // publisher package fixture\n");
     file_put_contents($publisherSource . '/addon.json', json_encode([
         'slug' => 'publisher-fixture',
         'name' => 'Publisher Fixture',
@@ -1802,7 +1805,7 @@ if ($addonCapabilities) {
     $ambiguousArchive = new ZipArchive();
     $ambiguousArchive->open($ambiguousZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
     $ambiguousArchive->addFromString('verify-addon/addon.json', json_encode($addonManifest, JSON_THROW_ON_ERROR));
-    $ambiguousArchive->addFromString('verify-addon//Addon.php', "<?php\\n");
+    $ambiguousArchive->addFromString('verify-addon//Addon.php', "<?php\n");
     $ambiguousArchive->close();
     $ambiguousPathRejected = false;
     try {
@@ -1911,6 +1914,358 @@ if ($addonCapabilities) {
 $themeManager = new AAF\Theme\ThemeManager($root . '/themes', $root . '/storage/theme-backups');
 $themes = array_column($themeManager->available(), 'slug');
 $check('Theme switching', in_array('aaf-default', $themes, true) && in_array('aaf-pro-grid', $themes, true) && $themeManager->find('aaf-default') !== null);
+$themeEditSettings = $themeManager->sanitizeSettings([
+    'brand_color' => '#12abef',
+    'secondary_color' => '#059669',
+    'widget_title_color' => '#123456',
+    'footer_color_start' => '#101010',
+    'footer_color_end' => '#202020',
+    'logo' => '/themes/aaf-default/assets/logo.png',
+    'favicon' => 'https://example.test/favicon.png',
+    'logo_mode' => 'text',
+    'logo_text' => 'Buyer Brand',
+    'sidebar_position' => 'right',
+    'show_language_switcher' => true,
+    'show_home_search' => true,
+    'show_sidebar_search' => true,
+    'show_browse_more' => true,
+    'popular_tools' => array_merge(['meta-tag-generator', 'word-counter'], array_map(static fn(int $i): string => 'extra-tool-' . $i, range(1, 30))),
+    'footer_tools' => ['meta-tag-generator', 'word-counter', 'json-formatter', 'regex-tester', 'loan-calculator', 'extra-tool'],
+    'about_us' => 'Independent buyer brand',
+    'direction' => 'rtl',
+    'mode' => 'dark',
+    'custom_css' => '.site-header{border-radius:16px}',
+]);
+$check(
+    'Theme edit settings validate brand, logo, layout, tool limits, footer content, RTL and dark mode',
+    $themeEditSettings['brand_color'] === '#12abef'
+        && $themeEditSettings['logo_mode'] === 'text'
+        && $themeEditSettings['logo_text'] === 'Buyer Brand'
+        && $themeEditSettings['sidebar_position'] === 'right'
+        && $themeEditSettings['show_home_search'] === true
+        && count($themeEditSettings['popular_tools']) === 20
+        && count($themeEditSettings['footer_tools']) === 5
+        && $themeEditSettings['about_us'] === 'Independent buyer brand'
+        && $themeEditSettings['direction'] === 'rtl'
+        && $themeEditSettings['mode'] === 'dark'
+);
+
+$publicThemeRoutesSource = (string) file_get_contents($root . '/routes/web.php');
+$check(
+    'Active theme templates are used across homepage, category, tool and blog routes with safe fallback',
+    str_contains($publicThemeRoutesSource, '$resolveThemeTemplate')
+        && str_contains($publicThemeRoutesSource, 'include $resolveThemeTemplate(\'home.php\')')
+        && str_contains($publicThemeRoutesSource, 'include $resolveThemeTemplate(\'category.php\')')
+        && str_contains($publicThemeRoutesSource, 'include $resolveThemeTemplate(\'tool.php\')')
+        && str_contains($publicThemeRoutesSource, 'include $resolveThemeTemplate(\'blog-post.php\')')
+        && str_contains($publicThemeRoutesSource, 'is_link($candidate)')
+        && str_contains($publicThemeRoutesSource, 'themeRoot')
+);
+
+$unsafeThemeCss = $themeManager->sanitizeSettings(['custom_css' => 'body{background:url(https://attacker.test/x)}']);
+$check('Theme custom CSS rejects remote URL loads', $unsafeThemeCss['custom_css'] === '');
+
+$safeHtmlLogo = $themeManager->sanitizeSettings([
+    'logo_mode' => 'html',
+    'logo_html' => '<strong onclick="alert(1)">Brand</strong><script>alert(1)</script><img src=x onerror=alert(1)>',
+]);
+$check(
+    'Theme HTML logos retain only safe formatting tags and remove scripts and attributes',
+    $safeHtmlLogo['logo_mode'] === 'html' && $safeHtmlLogo['logo_html'] === '<strong>Brand</strong>'
+);
+
+$themeManagerSourceForMetadata = (string) file_get_contents($root . '/core/Theme/ThemeManager.php');
+$themeControllerSourceForMetadata = (string) file_get_contents($root . '/app/Controllers/Admin/ThemeController.php');
+$defaultThemeLayoutSourceForMetadata = (string) file_get_contents($root . '/themes/aaf-default/templates/layout.php');
+$proGridThemeLayoutSourceForMetadata = (string) file_get_contents($root . '/themes/aaf-pro-grid/templates/layout.php');
+$check(
+    'Theme clone author and copyright metadata is saved and rendered by both storefront layouts',
+    str_contains($themeManagerSourceForMetadata, "manifest['author_email'] =")
+        && str_contains($themeManagerSourceForMetadata, "manifest['author_website'] =")
+        && str_contains($themeManagerSourceForMetadata, "manifest['copyright'] =")
+        && str_contains($themeControllerSourceForMetadata, "'author_email' => trim")
+        && str_contains($defaultThemeLayoutSourceForMetadata, '$themeCopyright')
+        && str_contains($proGridThemeLayoutSourceForMetadata, '$themeCopyright')
+);
+
+
+$themeControllerForEdit = (string) file_get_contents($root . '/app/Controllers/Admin/ThemeController.php');
+$themeStudioViewForEdit = (string) file_get_contents($root . '/resources/views/admin/themes.php');
+$check(
+    'Theme Studio edits installed themes independently without activating them',
+    str_contains($themeControllerForEdit, '$targetSlug = trim((string) $request->input(\'theme_slug\', $active))')
+        && str_contains($themeControllerForEdit, '$manager->find($targetSlug)')
+        && str_contains($themeControllerForEdit, '$this->themeSettingsPath($targetSlug)')
+        && str_contains($themeStudioViewForEdit, 'name="theme_slug"')
+        && str_contains($themeStudioViewForEdit, '/admin/themes?edit=')
+        && str_contains($themeControllerForEdit, "'#theme-edit'")
+);
+
+$themeActivationSource = (string) file_get_contents($root . '/app/Controllers/Admin/ThemeController.php');
+$themeActivationStart = strpos($themeActivationSource, 'public function activate(');
+$themeActivationEnd = strpos($themeActivationSource, 'public function customize(', $themeActivationStart === false ? 0 : $themeActivationStart);
+$themeActivationMethod = ($themeActivationStart !== false && $themeActivationEnd !== false)
+    ? substr($themeActivationSource, $themeActivationStart, $themeActivationEnd - $themeActivationStart)
+    : '';
+$check(
+    'Theme activation redirects to the selected theme and atomically writes a symlink-safe active marker',
+    $themeActivationMethod !== ''
+        && str_contains($themeActivationMethod, 'rawurlencode($slug)')
+        && str_contains($themeActivationMethod, 'is_link($storage)')
+        && str_contains($themeActivationMethod, 'is_link($activeFile)')
+        && str_contains($themeActivationMethod, 'rename($temporary, $activeFile)')
+        && !str_contains($themeActivationMethod, '$targetSlug')
+);
+$themeStudioToolPickerSource = (string) file_get_contents($root . '/resources/views/admin/themes.php');
+$themeControllerToolPickerSource = (string) file_get_contents($root . '/app/Controllers/Admin/ThemeController.php');
+$check(
+    'Theme Studio uses searchable database-backed tool pickers capped at 20 popular and 5 footer tools',
+    str_contains($themeStudioToolPickerSource, 'data-tool-picker data-max="20"')
+        && str_contains($themeStudioToolPickerSource, 'data-tool-picker data-max="5"')
+        && str_contains($themeStudioToolPickerSource, 'name="popular_tools[]"')
+        && str_contains($themeStudioToolPickerSource, 'name="footer_tools[]"')
+        && str_contains($themeControllerToolPickerSource, 'SELECT slug, name FROM tools')
+        && str_contains($themeControllerToolPickerSource, '$popularToolsInput')
+        && str_contains($themeControllerToolPickerSource, '$footerToolsInput')
+);
+
+
+
+$defaultThemeLayoutSource = (string) file_get_contents($root . '/themes/aaf-default/templates/layout.php');
+$proGridThemeLayoutSource = (string) file_get_contents($root . '/themes/aaf-pro-grid/templates/layout.php');
+$check(
+    'Default theme renders the configured image/text logo and About Us footer content',
+    str_contains($defaultThemeLayoutSource, '$themeLogoMarkup</a>')
+        && str_contains($defaultThemeLayoutSource, '$themeAboutMarkup')
+        && !str_contains($defaultThemeLayoutSource, '<span class="brand-mark" aria-hidden="true">A</span>')
+);
+$check(
+    'Pro Grid renders the configured image/text logo, About Us content and escaped copyright',
+    str_contains($proGridThemeLayoutSource, '$themeLogoMarkup</a>')
+        && str_contains($proGridThemeLayoutSource, '$themeAboutMarkup')
+        && str_contains($proGridThemeLayoutSource, '$copyrightText</div>')
+        && str_contains($proGridThemeLayoutSource, 'Fast, private, accessible online utilities for modern teams.')
+);
+
+$themePreviewRouteSource = (string) file_get_contents($root . '/routes/web.php');
+$defaultHomeSource = (string) file_get_contents($root . '/themes/aaf-default/templates/home.php');
+$proGridHomeSource = (string) file_get_contents($root . '/themes/aaf-pro-grid/templates/home.php');
+$check(
+    'Live theme preview renders the selected theme template with its own settings and assets',
+    str_contains($themePreviewRouteSource, '$GLOBALS[\'AAF_THEME_PREVIEW_SLUG\'] = $slug')
+        && str_contains($themePreviewRouteSource, 'unset($GLOBALS[\'AAF_THEME_PREVIEW_SLUG\'], $GLOBALS[\'AAF_PUBLIC_PDO\'])')
+        && str_contains($defaultHomeSource, '$GLOBALS[\'AAF_THEME_PREVIEW_SLUG\']')
+        && str_contains($proGridHomeSource, '$GLOBALS[\'AAF_THEME_PREVIEW_SLUG\']')
+        && str_contains((string) file_get_contents($root . '/resources/views/admin/themes.php'), '/theme-preview?slug=')
+);
+
+$check(
+    'Popular tool selections render from active tools in configured order on both themes',
+    str_contains($defaultHomeSource, 'popular_tools')
+        && str_contains($defaultHomeSource, 't.is_active = 1 AND t.maintenance_mode = 0 AND c.is_active = 1')
+        && str_contains($defaultHomeSource, 'AAF_POPULAR_TOOLS_START')
+        && str_contains($proGridHomeSource, 'popular_tools')
+        && str_contains($proGridHomeSource, 'AAF_POPULAR_TOOLS_START')
+        && str_contains($proGridHomeSource, "show_home_search")
+        && str_contains($proGridHomeSource, "show_browse_more")
+);
+
+$defaultLayoutSourceForControls = (string) file_get_contents($root . '/themes/aaf-default/templates/layout.php');
+$proGridLayoutSourceForControls = (string) file_get_contents($root . '/themes/aaf-pro-grid/templates/layout.php');
+$check(
+    'Theme layout applies left/right sidebar, optional sidebar search and active locale switcher',
+    str_contains($defaultLayoutSourceForControls, 'sidebar_position')
+        && str_contains($defaultLayoutSourceForControls, 'show_sidebar_search')
+        && str_contains($defaultLayoutSourceForControls, 'show_language_switcher')
+        && str_contains($defaultLayoutSourceForControls, 'aaf-language-switcher')
+        && str_contains($defaultLayoutSourceForControls, 'site-layout-shell')
+        && str_contains($proGridLayoutSourceForControls, 'site-layout-shell')
+        && str_contains($proGridLayoutSourceForControls, 'aaf-language-switcher')
+        && str_contains($proGridLayoutSourceForControls, 'show_sidebar_search')
+        && str_contains($themePreviewRouteSource, '/api/locales')
+);
+
+$themeStudioPreviewViewSource = (string) file_get_contents($root . '/resources/views/admin/themes.php');
+$themeControllerPreviewSource = (string) file_get_contents($root . '/app/Controllers/Admin/ThemeController.php');
+$check(
+    'Theme Studio embeds an isolated real storefront preview and streams safe unsaved settings',
+    str_contains($themeStudioPreviewViewSource, 'id="theme-live-preview-frame"')
+        && str_contains($themeStudioPreviewViewSource, 'sandbox="allow-scripts"')
+        && !str_contains($themeStudioPreviewViewSource, 'sandbox="allow-scripts allow-same-origin"')
+        && str_contains($themeStudioPreviewViewSource, 'AAF_THEME_PREVIEW_DRAFT')
+        && str_contains($defaultLayoutSourceForControls, 'AAF_THEME_PREVIEW_DRAFT')
+        && str_contains($proGridLayoutSourceForControls, 'AAF_THEME_PREVIEW_DRAFT')
+        && str_contains($themeControllerPreviewSource, '$themePreviewUrl')
+);
+
+
+
+
+
+$themeCloneRoot = sys_get_temp_dir() . '/aaf-theme-clone-' . bin2hex(random_bytes(5));
+$themeCloneThemes = $themeCloneRoot . '/themes';
+mkdir($themeCloneThemes, 0700, true);
+$copyThemeFixture = static function (string $source, string $destination) use (&$copyThemeFixture): void {
+    mkdir($destination, 0700, true);
+    foreach (new FilesystemIterator($source, FilesystemIterator::SKIP_DOTS) as $item) {
+        $target = $destination . '/' . $item->getFilename();
+        if ($item->isLink()) throw new RuntimeException('Fixture unexpectedly contains a symlink.');
+        if ($item->isDir()) $copyThemeFixture($item->getPathname(), $target);
+        else copy($item->getPathname(), $target);
+    }
+};
+$copyThemeFixture($root . '/themes/aaf-default', $themeCloneThemes . '/aaf-default');
+file_put_contents($themeCloneThemes . '/aaf-default/theme-settings.json', json_encode(['brand_color' => '#10b981', 'sections' => [['title' => 'Source']]]));
+$cloneManager = new AAF\Theme\ThemeManager($themeCloneThemes, $themeCloneRoot . '/backups');
+$clonedTheme = $cloneManager->cloneTheme('aaf-default', 'Buyer Custom Theme', 'buyer-custom-theme', 'Independent buyer design', ['author' => 'Afzal Aheer', 'author_email' => 'author@example.test', 'author_website' => 'https://seoxtools.com', 'copyright' => '© 2027 Afzal Aheer']);
+$clonedManifest = json_decode((string) file_get_contents($themeCloneThemes . '/buyer-custom-theme/theme.json'), true);
+$check(
+    'Theme cloning creates an independent copy with updated manifest',
+    ($clonedTheme['cloned_from'] ?? '') === 'aaf-default'
+        && ($clonedManifest['slug'] ?? '') === 'buyer-custom-theme'
+        && ($clonedManifest['name'] ?? '') === 'Buyer Custom Theme'
+        && ($clonedManifest['cloned_from'] ?? '') === 'aaf-default'
+        && ($clonedManifest['author'] ?? '') === 'Afzal Aheer'
+        && ($clonedManifest['author_email'] ?? '') === 'author@example.test'
+        && ($clonedManifest['author_website'] ?? '') === 'https://seoxtools.com'
+        && ($clonedManifest['copyright'] ?? '') === '© 2027 Afzal Aheer'
+        && is_file($themeCloneThemes . '/buyer-custom-theme/templates/home.php')
+        && is_file($themeCloneThemes . '/buyer-custom-theme/theme-settings.json')
+);
+file_put_contents($themeCloneThemes . '/buyer-custom-theme/clone-only.txt', 'independent');
+file_put_contents($themeCloneThemes . '/buyer-custom-theme/theme-settings.json', json_encode(['brand_color' => '#059669', 'sections' => [['title' => 'Buyer copy']]]));
+$sourceSettings = json_decode((string) file_get_contents($themeCloneThemes . '/aaf-default/theme-settings.json'), true);
+$cloneSettings = json_decode((string) file_get_contents($themeCloneThemes . '/buyer-custom-theme/theme-settings.json'), true);
+$check(
+    'Theme clone changes and builder settings do not affect the source theme',
+    !is_file($themeCloneThemes . '/aaf-default/clone-only.txt')
+        && file_get_contents($themeCloneThemes . '/aaf-default/theme.json') === file_get_contents($root . '/themes/aaf-default/theme.json')
+        && ($sourceSettings['brand_color'] ?? '') === '#10b981'
+        && ($cloneSettings['brand_color'] ?? '') === '#059669'
+);
+$cloneCollisionRejected = false;
+try {
+    $cloneManager->cloneTheme('aaf-default', 'Duplicate', 'buyer-custom-theme');
+} catch (RuntimeException) {
+    $cloneCollisionRejected = true;
+}
+$check('Theme clone rejects existing destination slugs', $cloneCollisionRejected);
+
+if (class_exists(ZipArchive::class)) {
+    $themePackage = $themeCloneRoot . '/valid-theme.zip';
+    $packageZip = new ZipArchive();
+    $packageZip->open($themePackage, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $packageZip->addFromString('theme.json', json_encode(['slug' => 'imported-theme', 'name' => 'Imported Theme'], JSON_THROW_ON_ERROR));
+    $packageZip->addFromString('assets/theme.css', 'body{color:#123456}');
+    $packageZip->close();
+    $installedTheme = $cloneManager->installZip($themePackage);
+    $check(
+        'Theme ZIP installs from a private staging directory and publishes a complete package',
+        ($installedTheme['slug'] ?? '') === 'imported-theme'
+            && is_file($themeCloneThemes . '/imported-theme/theme.json')
+            && file_get_contents($themeCloneThemes . '/imported-theme/assets/theme.css') === 'body{color:#123456}'
+            && (glob($themeCloneThemes . '/.imported-theme.import-*') ?: []) === []
+    );
+
+    $unsafeThemeZip = $themeCloneRoot . '/unsafe-theme.zip';
+    $unsafeArchive = new ZipArchive();
+    $unsafeArchive->open($unsafeThemeZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $unsafeArchive->addFromString('theme.json', json_encode(['slug' => 'unsafe-theme'], JSON_THROW_ON_ERROR));
+    $unsafeArchive->addFromString('../escaped-theme.txt', 'must-not-escape');
+    $unsafeArchive->close();
+    $unsafeThemeRejected = false;
+    try {
+        $cloneManager->installZip($unsafeThemeZip);
+    } catch (RuntimeException) {
+        $unsafeThemeRejected = true;
+    }
+    $check(
+        'Theme ZIP rejects traversal paths before extraction and leaves no outside file',
+        $unsafeThemeRejected
+            && !is_file($themeCloneRoot . '/escaped-theme.txt')
+            && !is_dir($themeCloneThemes . '/unsafe-theme')
+            && (glob($themeCloneThemes . '/.unsafe-theme.import-*') ?: []) === []
+    );
+
+    $duplicateThemeZip = $themeCloneRoot . '/duplicate-theme.zip';
+    $duplicateArchive = new ZipArchive();
+    $duplicateArchive->open($duplicateThemeZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $duplicateArchive->addFromString('theme.json', json_encode(['slug' => 'duplicate-theme'], JSON_THROW_ON_ERROR));
+    $duplicateArchive->addFromString('assets/./theme.css', 'ambiguous');
+    $duplicateArchive->close();
+    $duplicateThemeRejected = false;
+    try {
+        $cloneManager->validateZip($duplicateThemeZip);
+    } catch (RuntimeException) {
+        $duplicateThemeRejected = true;
+    }
+    $check('Theme ZIP rejects ambiguous path segments', $duplicateThemeRejected);
+
+    $symlinkThemeZip = $themeCloneRoot . '/symlink-theme.zip';
+    $symlinkArchive = new ZipArchive();
+    $symlinkArchive->open($symlinkThemeZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $symlinkArchive->addFromString('theme.json', json_encode(['slug' => 'symlink-theme'], JSON_THROW_ON_ERROR));
+    $symlinkArchive->addFromString('assets/linked-file', '../outside.txt');
+    if (method_exists($symlinkArchive, 'setExternalAttributesName')) {
+        $symlinkArchive->setExternalAttributesName('assets/linked-file', ZipArchive::OPSYS_UNIX, 0120777 << 16);
+        $symlinkArchive->close();
+        $symlinkThemeRejected = false;
+        try {
+            $cloneManager->validateZip($symlinkThemeZip);
+        } catch (RuntimeException) {
+            $symlinkThemeRejected = true;
+        }
+        $check('Theme ZIP rejects symbolic-link entries', $symlinkThemeRejected);
+    } else {
+        $symlinkArchive->close();
+        $skipped[] = 'Theme ZIP symbolic-link metadata check (ZIP API unavailable)';
+    }
+
+    $failedStageThemeZip = $themeCloneRoot . '/failed-stage-theme.zip';
+    $failedStageArchive = new ZipArchive();
+    $failedStageArchive->open($failedStageThemeZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $failedStageArchive->addFromString('theme.json', json_encode(['slug' => 'failed-stage-theme', 'name' => 'Failed Stage Theme'], JSON_THROW_ON_ERROR));
+    $failedStageArchive->addFromString('assets', 'not-a-directory');
+    $failedStageArchive->addFromString('assets/child.css', 'cannot-be-extracted');
+    $failedStageArchive->close();
+    $failedStageRejected = false;
+    try {
+        $cloneManager->installZip($failedStageThemeZip);
+    } catch (RuntimeException) {
+        $failedStageRejected = true;
+    }
+    $check(
+        'Theme ZIP failed extraction removes private staging data and never publishes a partial theme',
+        $failedStageRejected
+            && !is_dir($themeCloneThemes . '/failed-stage-theme')
+            && (glob($themeCloneThemes . '/.failed-stage-theme.import-*') ?: []) === []
+    );
+
+    $compressedThemeZip = $themeCloneRoot . '/compressed-theme.zip';
+    $compressedArchive = new ZipArchive();
+    $compressedArchive->open($compressedThemeZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $compressedArchive->addFromString('theme.json', json_encode(['slug' => 'compressed-theme'], JSON_THROW_ON_ERROR));
+    $compressedArchive->addFromString('assets/payload.bin', str_repeat('0', 2 * 1024 * 1024));
+    $compressedArchive->close();
+    $compressedThemeRejected = false;
+    try {
+        $cloneManager->validateZip($compressedThemeZip);
+    } catch (RuntimeException) {
+        $compressedThemeRejected = true;
+    }
+    $check('Theme ZIP rejects extreme compression ratios', $compressedThemeRejected);
+} else {
+    $skipped[] = 'Theme ZIP import security checks (ZIP extension unavailable)';
+}
+$removeThemeCloneTree = static function (string $directory) use (&$removeThemeCloneTree): void {
+    if (!is_dir($directory) || is_link($directory)) { if (is_file($directory) || is_link($directory)) unlink($directory); return; }
+    foreach (new FilesystemIterator($directory, FilesystemIterator::SKIP_DOTS) as $item) {
+        $item->isDir() && !$item->isLink() ? $removeThemeCloneTree($item->getPathname()) : unlink($item->getPathname());
+    }
+    rmdir($directory);
+};
+$removeThemeCloneTree($themeCloneRoot);
+
 
 $installerSource = (string) file_get_contents($root . '/install/index.php');
 $publicFrontController = (string) file_get_contents($root . '/public/index.php');
@@ -2015,7 +2370,7 @@ $legacyRichEditorMarkers = [
     'aaf-editor-toolbar', 'aaf-editor-select', 'data-editor-command', 'data-editor-block',
     'contenteditable', 'document.execCommand', 'editor-pill', 'editor-button', 'editor-toolbar', 'editor-btn'
 ];
-$legacyRichEditorSource = $richTextEditorPartialSource . "\\n" . $richTextEditorJsSource . "\\n" . $richTextEditorCssSource;
+$legacyRichEditorSource = $richTextEditorPartialSource . "\n" . $richTextEditorJsSource . "\n" . $richTextEditorCssSource;
 $check('Legacy custom rich-editor toolbar, pill controls and contenteditable UI are fully removed',
     array_reduce($legacyRichEditorMarkers, static fn(bool $clean, string $marker): bool => $clean && !str_contains($legacyRichEditorSource, $marker), true));
 $ciServerRouterSource = (string) file_get_contents($root . '/tests/php-server-router.php');
@@ -2180,8 +2535,31 @@ $check('Signed license rejects tampered token', !App\Services\LicenseClient::val
 
 $analyticsDb = new PDO('sqlite::memory:');
 $analyticsDb->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-$analyticsDb->exec('CREATE TABLE analytics_events (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, path TEXT NOT NULL, tool_slug TEXT NULL, country_code TEXT NULL, device_type TEXT NOT NULL, visitor_hash TEXT NOT NULL, referrer_host TEXT NULL)');
+$analyticsDb->exec("CREATE TABLE analytics_events (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, path TEXT NOT NULL, tool_slug TEXT NULL, country_code TEXT NULL, device_type TEXT NOT NULL, visitor_hash TEXT NOT NULL, referrer_host TEXT NULL, ip_encrypted TEXT NULL, browser_name TEXT NOT NULL DEFAULT 'Unknown', platform_name TEXT NOT NULL DEFAULT 'Unknown')");
 $dbAnalytics = new App\Services\DatabaseAnalyticsService($analyticsDb, 'test-app-key');
+$analyticsDb->exec("CREATE TABLE analytics_live_sessions (visitor_hash TEXT PRIMARY KEY, last_seen TEXT NOT NULL, current_path TEXT NOT NULL, country_code TEXT NULL, device_type TEXT NOT NULL, browser_name TEXT NOT NULL, platform_name TEXT NOT NULL, ip_encrypted TEXT NULL)");
+$heartbeatContext = [
+    'session_id' => 'live-session-one',
+    'user_agent' => 'Mozilla/5.0 (Android 13; Mobile)',
+    'ip_address' => '203.0.113.88',
+    'browser_name' => 'Chrome 120',
+    'platform_name' => 'Android',
+    'trusted_cloudflare_country' => true,
+    'country_code' => 'PK',
+];
+$heartbeatFirst = $dbAnalytics->heartbeat('/tools/keyword-density', $heartbeatContext);
+$heartbeatSecond = $dbAnalytics->heartbeat('/tools/meta-tag-generator', $heartbeatContext);
+$liveSession = $analyticsDb->query('SELECT * FROM analytics_live_sessions')->fetch(PDO::FETCH_ASSOC);
+$check(
+    'Live visitor heartbeat tracks current page and refreshes one active session instead of inflating pageviews',
+    $heartbeatFirst && $heartbeatSecond
+        && (int) $analyticsDb->query('SELECT COUNT(*) FROM analytics_live_sessions')->fetchColumn() === 1
+        && ($liveSession['current_path'] ?? '') === '/tools/meta-tag-generator'
+        && ($liveSession['country_code'] ?? '') === 'PK'
+        && ($dbAnalytics->summary()['online'] ?? 0) === 1
+        && (new App\Services\VisitorInsightsService($analyticsDb, 'test-app-key'))->summary()['active_sessions'][0]['ip_address'] === '203.0.113.88'
+);
+
 $dbAnalytics->record('/tools/keyword-density?secret=query', [
     'method'=>'GET','session_id'=>'test-session','user_agent'=>'Mozilla Android Mobile',
     'trusted_cloudflare_country'=>true,'country_code'=>'PK','referrer'=>'https://www.google.com/search?q=private',
@@ -2814,8 +3192,11 @@ $check(
         && strpos($adminLayoutSource, "'label' => 'Google Search & AI'") < strpos($adminLayoutSource, "'label' => 'Advertisements'")
         && strpos($adminLayoutSource, "'label' => 'Advertisements'") < strpos($adminLayoutSource, "'label' => 'Email Setup'")
         && strpos($adminLayoutSource, "'label' => 'Email Setup'") < strpos($adminLayoutSource, "'label' => 'Users & Admins'")
-        && strpos($adminLayoutSource, "'label' => 'Users & Admins'") < strpos($adminLayoutSource, "'label' => 'Interface & SEO'")
-        && strpos($adminLayoutSource, "'label' => 'Interface & SEO'") < strpos($adminLayoutSource, "'label' => 'System & Addons'")
+        && strpos($adminLayoutSource, "'label' => 'Users & Admins'") < strpos($adminLayoutSource, "'label' => 'Interface'")
+        && strpos($adminLayoutSource, "'label' => 'Interface'") < strpos($adminLayoutSource, "'label' => 'System & Addons'")
+        && str_contains($adminLayoutSource, "'label' => 'Appearance Settings'")
+        && str_contains($adminLayoutSource, "'href' => '/admin/themes#theme-edit'")
+        && str_contains($adminLayoutSource, "'label' => 'SEO & Localization'")
         && str_contains($adminLayoutSource, "'href' => '/admin/maintenance-mode'")
         && str_contains($adminLayoutSource, "'href' => '/admin/security/policies'")
         && str_contains($adminLayoutSource, "'href' => '/admin/scheduler'")
@@ -2860,7 +3241,8 @@ $check(
 $check(
     'Recent dashboard activity exposes tool categories and privacy-preserving visitor fingerprints',
     str_contains($dashboardViewSource, 'Visitor ID')
-        && str_contains($dashboardViewSource, 'Raw IPs are not retained')
+        && str_contains($dashboardViewSource, 'Visitor IP and browser details are restricted to authorized roles; IP values are encrypted at rest.')
+        && str_contains((string) file_get_contents($root . '/app/Controllers/Admin/AdminController.php'), "hasPermission('analytics.identifiers.view')")
         && str_contains((string) file_get_contents($root . '/app/Services/DatabaseAnalyticsService.php'), 'visitor_hash')
         && str_contains((string) file_get_contents($root . '/app/Services/DatabaseAnalyticsService.php'), 'category_name')
 );
@@ -3084,6 +3466,11 @@ $check(
         && str_contains($themeBuilderSource, 'array_is_list')
         && str_contains($themeBuilderControllerSource, 'verifyCsrf')
         && str_contains($themeBuilderViewSource, 'sections_json')
+        && str_contains($themeBuilderViewSource, 'theme-builder-section-list')
+        && str_contains($themeBuilderViewSource, 'theme-builder-live-preview')
+        && str_contains($themeBuilderViewSource, 'add-theme-section')
+        && str_contains($themeBuilderViewSource, 'name="theme_slug"')
+        && str_contains($themeBuilderControllerSource, '$this->themeSettingsPath($targetSlug)')
         && str_contains($themeBuilderMigrationSource, 'themes.builder.manage')
         && str_contains($themeDefaultHomeSource, 'ThemeContentBuilder')
         && str_contains($themeProHomeSource, 'ThemeContentBuilder')
@@ -3123,8 +3510,8 @@ $reportsControllerSource = (string) file_get_contents($root . '/app/Controllers/
 $reportsViewSource = (string) file_get_contents($root . '/resources/views/admin/reports.php');
 $reportsMigrationSource = (string) file_get_contents($root . '/database/migrations/023_add_analytics_export_permission.php');
 $reportPdo = new PDO('sqlite::memory:');
-$reportPdo->exec('CREATE TABLE analytics_events (id INTEGER PRIMARY KEY, created_at TEXT, path TEXT, tool_slug TEXT, country_code TEXT, device_type TEXT, visitor_hash TEXT, referrer_host TEXT)');
-$reportPdo->exec("INSERT INTO analytics_events VALUES (1, '2026-12-26 10:00:00', '/', NULL, 'PK', 'mobile', 'hash-a', 'example.com'), (2, '2026-12-27 10:00:00', '/tools/meta-tag-generator', 'meta-tag-generator', 'PK', 'desktop', 'hash-a', NULL)");
+$reportPdo->exec("CREATE TABLE analytics_events (id INTEGER PRIMARY KEY, created_at TEXT, path TEXT, tool_slug TEXT, country_code TEXT, device_type TEXT, visitor_hash TEXT, referrer_host TEXT, ip_encrypted TEXT, browser_name TEXT DEFAULT 'Unknown', platform_name TEXT DEFAULT 'Unknown')");
+$reportPdo->exec("INSERT INTO analytics_events (id,created_at,path,tool_slug,country_code,device_type,visitor_hash,referrer_host) VALUES (1, '2026-12-26 10:00:00', '/', NULL, 'PK', 'mobile', 'hash-a', 'example.com'), (2, '2026-12-27 10:00:00', '/tools/meta-tag-generator', 'meta-tag-generator', 'PK', 'desktop', 'hash-a', NULL)");
 $reportService = new App\Services\AnalyticsReportService($reportPdo);
 $reportSummary = $reportService->summary('2026-12-26', '2026-12-27');
 $reportRows = $reportService->exportRows('2026-12-26', '2026-12-27');
@@ -3201,21 +3588,48 @@ $check(
 
 $visitorServiceSource = (string) file_get_contents($root . '/app/Services/VisitorInsightsService.php');
 $visitorControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/VisitorInsightsController.php');
+$visitorPermissionSource = (string) file_get_contents($root . '/core/Security/AdminPermissionMap.php');
 $visitorViewSource = (string) file_get_contents($root . '/resources/views/admin/visitors.php');
 $visitorPdo = new PDO('sqlite::memory:');
-$visitorPdo->exec('CREATE TABLE analytics_events (id INTEGER PRIMARY KEY, created_at TEXT, path TEXT, tool_slug TEXT, country_code TEXT, device_type TEXT, visitor_hash TEXT, referrer_host TEXT)');
-$visitorPdo->prepare('INSERT INTO analytics_events VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute([1, gmdate('Y-m-d H:i:s', time() - 60), '/', null, 'PK', 'mobile', 'hash-1', null]);
-$visitorPdo->prepare('INSERT INTO analytics_events VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute([2, gmdate('Y-m-d H:i:s', time() - 360), '/tools/meta-tag-generator', 'meta-tag-generator', 'PK', 'desktop', 'hash-1', 'example.com']);
-$visitorSummary = (new App\Services\VisitorInsightsService($visitorPdo))->summary();
+$visitorPdo->exec("CREATE TABLE analytics_events (id INTEGER PRIMARY KEY, created_at TEXT, path TEXT, tool_slug TEXT, country_code TEXT, device_type TEXT, visitor_hash TEXT, referrer_host TEXT, ip_encrypted TEXT, browser_name TEXT DEFAULT 'Unknown', platform_name TEXT DEFAULT 'Unknown')");
+$visitorPdo->prepare('INSERT INTO analytics_events (id,created_at,path,tool_slug,country_code,device_type,visitor_hash,referrer_host) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute([1, gmdate('Y-m-d H:i:s', time() - 60), '/', null, 'PK', 'mobile', 'hash-1', null]);
+$visitorPdo->prepare('INSERT INTO analytics_events (id,created_at,path,tool_slug,country_code,device_type,visitor_hash,referrer_host) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute([2, gmdate('Y-m-d H:i:s', time() - 360), '/tools/meta-tag-generator', 'meta-tag-generator', 'PK', 'desktop', 'hash-1', 'example.com']);
+$visitorSummary = (new App\Services\VisitorInsightsService($visitorPdo, 'visitor-test-key'))->summary();
+
+$visitorRecorder = new App\Services\DatabaseAnalyticsService($visitorPdo, 'visitor-test-key');
+$visitorRecorder->record('/about', [
+    'method' => 'GET',
+    'session_id' => 'visitor-session',
+    'ip_address' => '203.0.113.77',
+    'browser_name' => 'Chrome 120',
+    'platform_name' => 'Android',
+]);
+$visitorDetailedSummary = (new App\Services\VisitorInsightsService($visitorPdo, 'visitor-test-key'))->summary();
+$storedIpCipher = (string) $visitorPdo->query('SELECT ip_encrypted FROM analytics_events WHERE path = "/about"')->fetchColumn();
+$check(
+    'Visitor IP is encrypted in storage and visible with parsed browser metadata in authorized insights',
+    $storedIpCipher !== '' && $storedIpCipher !== '203.0.113.77'
+        && ($visitorDetailedSummary['recent_events'][0]['ip_address'] ?? '') === '203.0.113.77'
+        && ($visitorDetailedSummary['recent_events'][0]['browser_name'] ?? '') === 'Chrome 120'
+        && ($visitorDetailedSummary['recent_events'][0]['platform_name'] ?? '') === 'Android'
+);
+
 $check(
     'Visitor insights show aggregate active counts and omit visitor identifiers',
     $visitorSummary['active_visitors'] === 1
         && $visitorSummary['events_last_24h'] === 2
         && count($visitorSummary['recent_events']) === 2
         && !array_key_exists('visitor_hash', $visitorSummary['recent_events'][0])
-        && !str_contains($visitorServiceSource, 'ip_address')
-        && !str_contains($visitorViewSource, 'visitor_hash')
+        && str_contains($visitorServiceSource, 'decryptIp')
+        && str_contains($visitorViewSource, 'ip_address')
+        && str_contains($visitorViewSource, 'browser_name')
+        && str_contains($visitorPermissionSource, "'GET /admin/visitors' => 'analytics.identifiers.view'")
+        && str_contains($visitorPermissionSource, "'GET /admin/visitors/live' => 'analytics.identifiers.view'")
+        && str_contains($visitorControllerSource, 'function live(Request $request)')
+        && str_contains($visitorViewSource, 'setInterval(refresh, 15000)')
         && str_contains($visitorControllerSource, 'VisitorInsightsService')
+        && str_contains($visitorControllerSource, 'APP_KEY')
+        && str_contains($visitorViewSource, 'IP address')
         && str_contains($adminRoutesSource, 'VisitorInsightsController')
         && str_contains($adminLayoutSource, '/admin/visitors')
 );
@@ -3475,6 +3889,152 @@ $check(
         && !str_contains($proGridThemeAuthSource, 'apiRequest("/auth/login"')
 );
 
+
+$workspaceTestPath = $root . '/storage/admin-workspace-test-' . bin2hex(random_bytes(4));
+$workspace = new App\Services\AdminFileWorkspace($workspaceTestPath);
+$workspaceValid = true;
+try {
+    $workspace->save('operations-notes.md', "Private AAF workspace note\n");
+    $workspaceValid = $workspace->read('operations-notes.md') === "Private AAF workspace note\n"
+        && count($workspace->listing()) === 1;
+    $workspace->save('operations-notes.md', "Updated note\n");
+    $workspaceValid = $workspaceValid && $workspace->read('operations-notes.md') === "Updated note\n";
+} catch (Throwable) {
+    $workspaceValid = false;
+}
+$workspaceTraversalRejected = false;
+try {
+    $workspace->save('../outside.txt', 'blocked');
+} catch (InvalidArgumentException) {
+    $workspaceTraversalRejected = true;
+}
+$workspaceExecutableRejected = false;
+try {
+    $workspace->save('payload.php', '<?php echo 1;');
+} catch (InvalidArgumentException) {
+    $workspaceExecutableRejected = true;
+}
+$workspaceSymlinkRejected = false;
+if (is_dir($workspaceTestPath)) {
+    @symlink($root . '/.env', $workspaceTestPath . '/linked.txt');
+    try {
+        $workspace->read('linked.txt');
+    } catch (RuntimeException) {
+        $workspaceSymlinkRejected = true;
+    }
+    foreach (glob($workspaceTestPath . '/*') ?: [] as $workspaceItem) {
+        @unlink($workspaceItem);
+    }
+    foreach (glob($workspaceTestPath . '/.*.tmp') ?: [] as $workspaceItem) {
+        @unlink($workspaceItem);
+    }
+    @rmdir($workspaceTestPath);
+}
+$check(
+    'Private file workspace supports atomic text saves and reads while rejecting traversal, executable types and symlinks',
+    $workspaceValid && $workspaceTraversalRejected && $workspaceExecutableRejected && $workspaceSymlinkRejected
+);
+$workspaceRouteSource = (string) file_get_contents($root . '/routes/admin.php');
+$workspacePermissionMigration = (string) file_get_contents($root . '/database/migrations/011_seed_granular_admin_permissions.php');
+$workspaceViewSource = (string) file_get_contents($root . '/resources/views/admin/file-workspace.php');
+$check(
+    'File Workspace routes are least-privilege mapped and its UI states the private text-only boundary',
+    AAF\Security\AdminPermissionMap::resolve('GET', '/admin/file-workspace') === 'workspace.view'
+        && AAF\Security\AdminPermissionMap::resolve('POST', '/admin/file-workspace/save') === 'workspace.manage'
+        && AAF\Security\AdminPermissionMap::resolve('GET', '/admin/file-workspace/download') === 'workspace.download'
+        && str_contains($workspaceRouteSource, 'FileWorkspaceController')
+        && str_contains($workspacePermissionMigration, 'workspace.manage')
+        && str_contains($workspaceViewSource, 'does not expose application source')
+        && str_contains($workspaceViewSource, 'maxlength="524288"')
+);
+
+
+$adminDashboardPermissionSource = (string) file_get_contents($root . '/core/Security/AdminPermissionMap.php');
+$adminDashboardViewSource = (string) file_get_contents($root . '/resources/views/admin/dashboard.php');
+$adminDashboardControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/AdminController.php');
+$check(
+    'AAF dashboard includes AtoZ-inspired traffic, access, admin history, platform health and content insight panels',
+    str_contains($adminDashboardViewSource, 'Pageviews History &amp; Tool Usage')
+        && str_contains($adminDashboardViewSource, 'Recent Access History')
+        && str_contains($adminDashboardViewSource, 'Administrator login history')
+        && str_contains($adminDashboardViewSource, 'Runtime environment')
+        && str_contains($adminDashboardViewSource, 'Latest New Users')
+        && str_contains($adminDashboardViewSource, 'Top Pages &amp; Tools Today')
+        && str_contains($adminDashboardViewSource, 'Audience &amp; Traffic Sources')
+        && str_contains($adminDashboardControllerSource, 'AdminServerHealthService')
+        && str_contains($adminDashboardControllerSource, 'AfzalAheerTrackHelper::summary')
+        && str_contains($adminDashboardControllerSource, 'analytics.identifiers.view')
+        && str_contains($adminDashboardViewSource, 'Visitor IP')
+        && str_contains($adminDashboardViewSource, 'Browser / OS')
+        && str_contains($adminDashboardPermissionSource, "'GET /admin/visitors' => 'analytics.identifiers.view'")
+);
+$check(
+    'Dashboard quick links are gated by the corresponding least-privilege permissions',
+    str_contains($adminDashboardControllerSource, '$canViewScheduler = $hasPermission')
+        && str_contains($adminDashboardControllerSource, '$canViewWorkspace = $hasPermission')
+        && str_contains($adminDashboardControllerSource, '$canViewLogs = $hasPermission')
+        && str_contains($adminDashboardControllerSource, '$canViewLocalization = $hasPermission')
+        && str_contains($adminDashboardControllerSource, '$canViewRoles = $hasPermission')
+        && str_contains($adminDashboardViewSource, '$canViewScheduler')
+        && str_contains($adminDashboardViewSource, '$canViewWorkspace')
+        && str_contains($adminDashboardViewSource, '$canViewBackups')
+        && str_contains($adminDashboardViewSource, '$canViewLogs')
+        && str_contains($adminDashboardViewSource, '$canViewLocalization')
+        && str_contains($adminDashboardViewSource, '$canViewRoles')
+        && str_contains($adminDashboardViewSource, '/admin/scheduler')
+        && str_contains($adminDashboardViewSource, '/admin/file-workspace')
+        && str_contains($adminDashboardViewSource, '/admin/backups')
+        && str_contains($adminDashboardViewSource, '/admin/logs')
+        && str_contains($adminDashboardViewSource, '/admin/localization')
+        && str_contains($adminDashboardViewSource, '/admin/roles')
+);
+$themePreviewRouteSource = (string) file_get_contents($root . '/routes/web.php');
+$securityHeaderConfigSource = (string) file_get_contents($root . '/config/security.php');
+$check(
+    'Theme preview permits same-origin iframe rendering without weakening global frame protection',
+    str_contains($securityHeaderConfigSource, "frame-src 'self' https://challenges.cloudflare.com")
+        && str_contains($themePreviewRouteSource, "header('X-Frame-Options', 'SAMEORIGIN')")
+        && str_contains($themePreviewRouteSource, "frame-ancestors 'self'")
+        && str_contains($themePreviewRouteSource, "header('Content-Security-Policy'")
+);
+
+$themeDefaultScriptSource = (string) file_get_contents($root . '/themes/aaf-default/assets/theme.js');
+$themeProScriptSource = (string) file_get_contents($root . '/themes/aaf-pro-grid/assets/theme.js');
+$themeDefaultLayoutSource = (string) file_get_contents($root . '/themes/aaf-default/templates/layout.php');
+$themeProLayoutSource = (string) file_get_contents($root . '/themes/aaf-pro-grid/templates/layout.php');
+$securityConfigSource = (string) file_get_contents($root . '/config/security.php');
+$check(
+    'Public theme heartbeat carries CSRF and is disabled inside isolated preview frames',
+    str_contains($themeDefaultScriptSource, 'X-CSRF-Token')
+        && str_contains($themeProScriptSource, 'X-CSRF-Token')
+        && str_contains($themeDefaultLayoutSource, 'AAF_THEME_PREVIEW_SLUG')
+        && str_contains($themeProLayoutSource, 'AAF_THEME_PREVIEW_SLUG')
+);
+$check(
+    'Both public themes toggle hyphenated accessibility attributes without invalid dataset properties',
+    str_contains($themeDefaultScriptSource, 'setAttribute("data-large-text"')
+        && str_contains($themeProScriptSource, 'setAttribute("data-large-text"')
+        && str_contains($themeProScriptSource, 'getAttribute("data-" + stateKey)')
+        && str_contains($securityConfigSource, 'style-src-attr')
+);
+$themeControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/ThemeController.php');
+$themeBuilderControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/ThemeBuilderController.php');
+$defaultThemeLayoutSource = (string) file_get_contents($root . '/themes/aaf-default/templates/layout.php');
+$check(
+    'Theme preview uses same-origin relative URLs and nonce-protected draft CSS',
+    str_contains($themeControllerSource, '$appBasePath')
+        && str_contains($themeControllerSource, 'theme-preview?slug=')
+        && str_contains($themeBuilderControllerSource, '$appBasePath')
+        && str_contains($themeBuilderControllerSource, 'theme-preview?slug=')
+        && str_contains($defaultThemeLayoutSource, 'previewDraftStyle.setAttribute')
+        && !str_contains($defaultThemeLayoutSource, 'root.style.setProperty')
+);
+$themeManagerViewSource = (string) file_get_contents($root . '/resources/views/admin/themes.php');
+$check(
+    'Theme manager inline styles use the active CSP nonce',
+    substr_count($themeManagerViewSource, '<style nonce=') >= 2
+        && !str_contains($themeManagerViewSource, '<style>')
+);
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";

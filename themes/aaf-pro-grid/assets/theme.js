@@ -4,6 +4,33 @@
   const root = document.documentElement;
   const storagePrefix = "aaf:";
 
+  const analyticsPingUrl = document.querySelector('meta[name="aaf-analytics-ping"]')?.content;
+  if (analyticsPingUrl) {
+    const analyticsCsrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
+    const sendAnalyticsHeartbeat = function () {
+      if (document.visibilityState === "hidden") return;
+      try {
+        const ping = new URL(analyticsPingUrl, window.location.href);
+        const appBasePath = ping.pathname.replace(/\/analytics\/ping\/?$/, "");
+        const currentPath = appBasePath && window.location.pathname.startsWith(appBasePath)
+          ? (window.location.pathname.slice(appBasePath.length) || "/")
+          : window.location.pathname;
+        ping.searchParams.set("path", currentPath);
+        fetch(ping.href, {
+          method: "POST",
+          credentials: "same-origin",
+          keepalive: true,
+          headers: { "X-Requested-With": "AAF-Analytics", ...(analyticsCsrf ? { "X-CSRF-Token": analyticsCsrf } : {}) }
+        }).catch(function () {});
+      } catch (error) {
+        // Analytics heartbeat is fail-open and must never affect page rendering.
+      }
+    };
+    sendAnalyticsHeartbeat();
+    window.setInterval(sendAnalyticsHeartbeat, 30000);
+    document.addEventListener("visibilitychange", sendAnalyticsHeartbeat);
+  }
+
   function readSetting(key, fallback) {
     try {
       return localStorage.getItem(storagePrefix + key) || fallback;
@@ -32,16 +59,18 @@
     rtl: "rtl"
   };
 
-  const darkSaved = readSetting("dark", "false") === "true";
+  const darkDefault = root.dataset.theme === "dark" ? "true" : "false";
+  const darkSaved = readSetting("dark", darkDefault) === "true";
   const contrastSaved = readSetting("contrast", "false") === "true";
   const fontSaved = readSetting("font", "false") === "true";
   const motionSaved = readSetting("motion", "false") === "true";
-  const rtlSaved = readSetting("rtl", "false") === "true";
+  const rtlDefault = root.dir === "rtl" || root.dataset.rtl === "true" ? "true" : "false";
+  const rtlSaved = readSetting("rtl", rtlDefault) === "true";
 
   root.dataset.theme = darkSaved ? "dark" : "light";
   root.dataset.contrast = contrastSaved ? "true" : "false";
-  root.dataset["large-text"] = fontSaved ? "true" : "false";
-  root.dataset["reduced-motion"] = motionSaved ? "true" : "false";
+  root.setAttribute("data-large-text", fontSaved ? "true" : "false");
+  root.setAttribute("data-reduced-motion", motionSaved ? "true" : "false");
   root.dataset.rtl = rtlSaved ? "true" : "false";
   root.dir = rtlSaved ? "rtl" : "ltr";
 
@@ -54,7 +83,7 @@
 
     const active = action === "dark"
       ? root.dataset.theme === "dark"
-      : root.dataset[stateKey] === "true";
+      : root.getAttribute("data-" + stateKey) === "true";
     setPressed(button, active);
 
     button.addEventListener("click", function () {
@@ -67,7 +96,7 @@
         root.dataset.rtl = next ? "true" : "false";
         root.dir = next ? "rtl" : "ltr";
       } else {
-        root.dataset[stateKey] = next ? "true" : "false";
+        root.setAttribute("data-" + stateKey, next ? "true" : "false");
       }
 
       writeSetting(action, String(next));
