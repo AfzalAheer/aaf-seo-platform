@@ -23,7 +23,7 @@ $result = is_array($result ?? null) ? $result : null;
 <section class="ops-panel">
  <header class="ops-head"><h2>Safe cache cleanup</h2><span class="ops-muted">7-day retention · dry-run first · bounded execution</span></header>
  <div class="ops-body">
-  <div class="ops-alert">Only files older than <?= (int)($preview['retention_days'] ?? 7) ?> days under <code>storage/cache</code> are candidates. Backups, logs, uploads, application files and user workspace data are never touched.</div>
+  <div class="ops-alert">Only <code>.cache</code> and <code>.tmp</code> files older than <?= (int)($preview['retention_days'] ?? 7) ?> days under <code>storage/cache</code> are candidates. Backups, logs, uploads, application files and user workspace data are never touched.</div>
   <p class="ops-muted">Preview cutoff: <?= gmdate('Y-m-d H:i:s', (int)($preview['cutoff'] ?? time()-604800)) ?> UTC. Maximum scan: 10,000 files. Maximum deletion per run: 1,000 files. Symlinks and paths outside the cache root are skipped.</p>
   <?php if (!empty($preview['truncated'])): ?><div class="ops-warning">The preview reached its scan cap. Run cleanup once, then preview again to inspect remaining candidates.</div><?php endif; ?>
   <form method="post" action="/admin/miscellaneous/cleanup/preview" class="ops-actions"><input type="hidden" name="_csrf" value="<?= $csrf ?>"><button class="ops-btn" type="submit">Refresh dry-run preview</button></form>
