@@ -164,7 +164,7 @@ $router->get('/page/{slug}', static function (Request $request) use ($container,
             . '</h1>' . ($excerpt !== '' ? '<p class="content-page-excerpt">' . htmlspecialchars($excerpt, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>' : '')
             . '</header><div class="content-page-body">' . $contentHtml . '</div></article>';
         $schema = ['@context'=>'https://schema.org','@type'=>'WebPage','name'=>(string)$page['title'],'url'=>($canonical !== '' ? $canonical : aaf_base_url() . '/page/' . $slug)];
-        $html = aaf_default_layout($title, $content, $description, $meta, $schema);
+        $html = aaf_default_layout($title, $content, $description, $schema, $meta);
         unset($GLOBALS['AAF_PUBLIC_PDO'], $GLOBALS['AAF_SITE_SETTINGS']);
         return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->header('Cache-Control', 'public, max-age=60')->body($html);
     } catch (\Throwable $exception) {
