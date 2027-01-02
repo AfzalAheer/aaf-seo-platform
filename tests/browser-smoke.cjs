@@ -33,7 +33,7 @@ const { chromium } = require('playwright');
         if (response.url().includes('/themes/aaf-default/assets/theme.js')) assetStatuses.js.push(response.status());
       });
 
-      for (const route of ['/tools', '/category/seo', '/page/ci-about', '/blog', '/blog-post?slug=ci-blog-post', '/login', '/register', '/password/reset', '/email/verify?token=' + 'a'.repeat(64)]) {
+      for (const route of ['/tools', '/category/seo', '/page/ci-about', '/blog', '/blog/ci-blog-post', '/login', '/register', '/password/reset', '/email/verify?token=' + 'a'.repeat(64)]) {
         const heartbeatPromise = route === '/tools'
           ? page.waitForResponse(response =>
               response.url().includes('/analytics/ping') && response.request().method() === 'POST',
