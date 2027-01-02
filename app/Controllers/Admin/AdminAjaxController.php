@@ -47,7 +47,7 @@ final class AdminAjaxController extends AdminControllerBase
                     }
                 }
             } catch (\Throwable) {
-                return (new Response())->status(503)->json(['error' => 'Cache status is unavailable.']);
+                return (new Response())->status(503)->header('Cache-Control', 'no-store')->json(['error' => 'Cache status is unavailable.']);
             }
         }
         return (new Response())->header('Cache-Control', 'no-store')->json([
