@@ -33,7 +33,7 @@ const { chromium } = require('playwright');
         if (response.url().includes('/themes/aaf-default/assets/theme.js')) assetStatuses.js.push(response.status());
       });
 
-      for (const route of ['/tools', '/category/seo', '/login', '/register', '/password/reset', '/email/verify?token=' + 'a'.repeat(64)]) {
+      for (const route of ['/tools', '/category/seo', '/page/ci-about', '/login', '/register', '/password/reset', '/email/verify?token=' + 'a'.repeat(64)]) {
         const heartbeatPromise = route === '/tools'
           ? page.waitForResponse(response =>
               response.url().includes('/analytics/ping') && response.request().method() === 'POST',
@@ -48,6 +48,15 @@ const { chromium } = require('playwright');
         record(!!response && response.status() === 200, route + ' did not return HTTP 200 at ' + width + 'px.');
         const heading = await page.locator('main h1').first().textContent().catch(() => '');
         record(!!heading && heading.trim() !== '', route + ' has no main heading at ' + width + 'px.');
+        if (route === '/page/ci-about') {
+          const pageBody = await page.locator('#ci-page-body').textContent().catch(() => '');
+          const canonical = await page.locator('link[rel="canonical"]').getAttribute('href').catch(() => '');
+          const menuLinkCount = await page.locator('#primary-nav a[href$="/page/ci-about"]').count();
+          record(pageBody === 'Standalone page rendering works.', 'Standalone CMS page content did not render.');
+          record(!!canonical && canonical.endsWith('/page/ci-about'), 'Standalone CMS page canonical URL is incorrect.');
+          record(menuLinkCount === 1, 'Published header menu page link is missing.');
+        }
+
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
         record(!overflow, route + ' has horizontal page overflow at ' + width + 'px.');
         if (route === '/login' || route === '/register' || route === '/password/reset' || route.startsWith('/email/verify')) {
@@ -373,6 +382,7 @@ const { chromium } = require('playwright');
       });
       await page.goto(baseURL + '/tools', { waitUntil: 'domcontentloaded' });
       const publicAdblockNotice = page.locator('#aaf-adblock-notice');
+      await publicAdblockNotice.waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
       record(await publicAdblockNotice.isVisible(), 'Public ad-block notice did not appear when the probe was hidden.');
       record((await publicAdblockNotice.innerText()).includes('CI visitor ad-block notice'),
         'Public ad-block notice did not use the administrator-saved message.');
@@ -467,9 +477,20 @@ const { chromium } = require('playwright');
         await page.setViewportSize({ width: 1280, height: 900 });
       }
       const visualBuilderResponse = await page.goto(baseURL + '/admin/themes/builder?theme_slug=aaf-default', { waitUntil: 'domcontentloaded' });
+      const builderSectionVisible = await page.locator('#theme-builder-section-list').isVisible().catch(() => false);
+      const builderPreviewVisible = await page.locator('#theme-builder-live-preview').isVisible().catch(() => false);
+      if (!visualBuilderResponse || visualBuilderResponse.status() !== 200 || !builderSectionVisible || !builderPreviewVisible) {
+        const builderBody = await page.locator('body').innerText().catch(() => '');
+        console.log('THEME_BUILDER_DIAGNOSTICS ' + JSON.stringify({
+          status: visualBuilderResponse ? visualBuilderResponse.status() : null,
+          url: page.url(),
+          sectionVisible: builderSectionVisible,
+          previewVisible: builderPreviewVisible,
+          body: builderBody.slice(0, 1200)
+        }));
+      }
       record(!!visualBuilderResponse && visualBuilderResponse.status() === 200
-        && await page.locator('#theme-builder-section-list').isVisible()
-        && await page.locator('#theme-builder-live-preview').isVisible(),
+        && builderSectionVisible && builderPreviewVisible,
         'Visual Theme Builder editor or live preview did not load.');
       if (await page.locator('.theme-builder-section-card').count() === 0) {
         await page.locator('#add-theme-section').click();
@@ -492,13 +513,21 @@ const { chromium } = require('playwright');
       const storefrontFrame = page.locator('#theme-live-preview-frame');
       await storefrontFrame.scrollIntoViewIfNeeded();
       const storefrontPreview = page.frameLocator('#theme-live-preview-frame');
-      await storefrontPreview.locator('.site-layout-shell').waitFor();
+      try {
+        await storefrontPreview.locator('.site-layout-shell').waitFor({ timeout: 8000 });
+      } catch (error) {
+        const frameInfo = await storefrontFrame.evaluate(element => ({ src: element.getAttribute('src'), sandbox: element.getAttribute('sandbox') })).catch(() => null);
+        const frameUrls = page.frames().map(frame => frame.url());
+        const frameBody = await storefrontPreview.locator('body').innerText().catch(() => '');
+        console.log('THEME_IFRAME_DIAGNOSTICS ' + JSON.stringify({ frameInfo, frameUrls, body: frameBody.slice(0, 1200) }));
+        throw error;
+      }
       await page.locator('[name="brand_color"]').evaluate(element => {
         element.value = '#ff0000';
         element.dispatchEvent(new Event('input', { bubbles: true }));
       });
       await page.waitForTimeout(200);
-      record(await storefrontPreview.locator('html').evaluate(element => element.style.getPropertyValue('--brand')) === '#ff0000',
+      record(await storefrontPreview.locator('html').evaluate(element => getComputedStyle(element).getPropertyValue('--brand').trim()) === '#ff0000',
         'Unsaved brand color did not update the isolated live storefront preview.');
       await page.locator('[name="sidebar_position"]').selectOption('right');
       await page.waitForTimeout(100);
