@@ -90,6 +90,12 @@ final class ScheduledTaskRunner
             return ['retention_days' => 30];
         }
 
+        if ($taskKey === 'publish_scheduled_posts') {
+            $statement = $pdo->prepare("UPDATE posts SET status='published' WHERE status='scheduled' AND published_at IS NOT NULL AND published_at <= UTC_TIMESTAMP() AND deleted_at IS NULL");
+            $statement->execute();
+            return ['published_posts' => $statement->rowCount(), 'timezone' => 'UTC'];
+        }
+
         if ($taskKey === 'publish_scheduled_pages') {
             $statement = $pdo->prepare("UPDATE pages SET status='published' WHERE status='scheduled' AND published_at IS NOT NULL AND published_at <= UTC_TIMESTAMP() AND deleted_at IS NULL");
             $statement->execute();
