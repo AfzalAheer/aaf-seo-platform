@@ -103,6 +103,11 @@ function aaf_default_layout(string $title, string $content, string $description 
         parsed.body.childNodes.forEach(function (node) { copy(node, fragment); });
         return fragment;
     }
+    const previewStyleNonce = document.currentScript ? document.currentScript.nonce : '';
+    const previewDraftStyle = document.createElement('style');
+    previewDraftStyle.id = 'aaf-theme-preview-draft-styles';
+    if (previewStyleNonce) previewDraftStyle.setAttribute('nonce', previewStyleNonce);
+    document.head.appendChild(previewDraftStyle);
     window.addEventListener('message', function (event) {
         if (event.source !== window.parent || !event.data || event.data.type !== 'AAF_THEME_PREVIEW_DRAFT') return;
         const settings = event.data.settings || {};
@@ -114,10 +119,12 @@ function aaf_default_layout(string $title, string $content, string $description 
             footer_color_start: ['--footer-start'],
             footer_color_end: ['--footer-end']
         };
+        const draftDeclarations = [];
         Object.keys(colors).forEach(function (key) {
             const value = String(settings[key] || '');
-            if (/^#[0-9a-f]{6}$/i.test(value)) colors[key].forEach(function (token) { root.style.setProperty(token, value); });
+            if (/^#[0-9a-f]{6}$/i.test(value)) colors[key].forEach(function (token) { draftDeclarations.push(token + ':' + value); });
         });
+        previewDraftStyle.textContent = draftDeclarations.length ? ':root{' + draftDeclarations.join(';') + '}' : '';
         if (['light', 'dark'].includes(settings.mode)) root.dataset.theme = settings.mode;
         if (['ltr', 'rtl'].includes(settings.direction)) root.dir = settings.direction;
         const shell = document.querySelector('.site-layout-shell');
@@ -146,8 +153,7 @@ function aaf_default_layout(string $title, string $content, string $description 
                 const image = document.createElement('img');
                 image.src = settings.logo;
                 image.alt = 'Site logo';
-                image.style.maxHeight = '42px';
-                image.style.maxWidth = '190px';
+                image.className = 'theme-preview-logo';
                 brand.appendChild(image);
             } else if (settings.logo_mode === 'html') {
                 brand.appendChild(safeLogoFragment(settings.logo_html));
