@@ -489,7 +489,9 @@ const { chromium } = require('playwright');
         const cloneResponse = await cloneResponsePromise;
         record(cloneResponse.status() === 302, 'Theme clone request did not complete with HTTP 302; status=' + cloneResponse.status());
         await page.waitForURL(url => url.pathname === '/admin/themes' && url.searchParams.get('edit') === cloneSlug, { timeout: 15000 });
-        record(await page.locator('#theme-customize-form [name="theme_slug"]').inputValue() === cloneSlug,
+        const cloneEditSlug = await page.locator('#theme-customize-form [name="theme_slug"]').inputValue();
+        console.log('THEME_CLONE_E2E_AFTER_CLONE', JSON.stringify({url: page.url(), expectedSlug: cloneSlug, editSlug: cloneEditSlug, heading: (await page.locator('.theme-edit-panel').innerText().catch(() => '')).slice(0, 500)}));
+        record(cloneEditSlug === cloneSlug,
           'Cloned theme did not open as the independent edit target.');
         record(await page.locator('.theme-studio').innerText().then(text => text.includes('AAF CI Independent Theme')),
           'Cloned theme metadata was not rendered in Theme Studio.');
@@ -507,12 +509,15 @@ const { chromium } = require('playwright');
         record(customizeResponse.status() === 302, 'Saving cloned theme settings did not complete with HTTP 302; status=' + customizeResponse.status());
 
         await page.goto(baseURL + '/admin/themes?edit=aaf-default#theme-edit', { waitUntil: 'domcontentloaded' });
-        record(await page.locator('#theme-customize-form [name="brand_color"]').inputValue() === defaultBrandBeforeClone,
+        const sourceBrandAfterCloneEdit = await page.locator('#theme-customize-form [name="brand_color"]').inputValue();
+        console.log('THEME_CLONE_E2E_SOURCE', JSON.stringify({before: defaultBrandBeforeClone, after: sourceBrandAfterCloneEdit, url: page.url()}));
+        record(sourceBrandAfterCloneEdit === defaultBrandBeforeClone,
           'Editing the clone changed the source theme brand color.');
         await page.goto(baseURL + '/admin/themes?edit=' + cloneSlug + '#theme-edit', { waitUntil: 'domcontentloaded' });
-        record(await page.locator('#theme-customize-form [name="brand_color"]').inputValue() === '#123456'
-          && await page.locator('#theme-customize-form [name="direction"]').inputValue() === 'rtl'
-          && await page.locator('#theme-customize-form [name="mode"]').inputValue() === 'dark',
+        const savedCloneFormState = await page.locator('#theme-customize-form').evaluate(form => Object.fromEntries(['theme_slug','brand_color','direction','mode','custom_css'].map(name => [name, form.querySelector('[name="' + name + '"]')?.value ?? null])));
+        console.log('THEME_CLONE_E2E_SAVED_FORM', JSON.stringify({url: page.url(), state: savedCloneFormState}));
+        record(savedCloneFormState.theme_slug === cloneSlug && savedCloneFormState.brand_color === '#123456'
+          && savedCloneFormState.direction === 'rtl' && savedCloneFormState.mode === 'dark',
           'Saved cloned theme settings did not persist independently.');
 
         const savedPreview = await page.goto(baseURL + '/theme-preview?slug=' + cloneSlug, { waitUntil: 'domcontentloaded' });
