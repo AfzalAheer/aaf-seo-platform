@@ -113,6 +113,16 @@ $router->get('/api/locale', static function (Request $request) use ($container):
     ]);
 });
 
+$router->get('/sitemap.xml.gz', static function () use ($basePath): Response {
+    $file = $basePath . '/public/sitemap.xml.gz';
+    if (is_link($file) || !is_file($file) || filesize($file) > 5242880) {
+        return (new Response())->status(404)->header('Content-Type', 'text/plain; charset=utf-8')->body('Sitemap not found.');
+    }
+    return (new Response())->header('Content-Type', 'application/gzip')
+        ->header('Content-Length', (string)filesize($file))
+        ->header('Cache-Control', 'public, max-age=300')
+        ->body((string)file_get_contents($file));
+});
 $router->get('/page/{slug}', static function (Request $request) use ($container, $basePath, $resolveThemeTemplate): Response {
     if (preg_match('~^/page/([a-z0-9]+(?:-[a-z0-9]+)*)$~D', $request->path(), $match) !== 1) {
         return (new Response())->status(404)->header('Content-Type', 'text/plain; charset=utf-8')->body('Page not found.');
