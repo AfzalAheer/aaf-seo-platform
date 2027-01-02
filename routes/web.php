@@ -620,7 +620,7 @@ $router->get('/blog/on-page-seo-guide', static function () use ($resolveThemeTem
     return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body((string) ob_get_clean());
 });
 $makeBlogController = static fn(): BlogController => new BlogController(
-    $container->get(\\AAF\\Database\\Connection::class)->getPdo(),
+    $container->get(\AAF\Database\Connection::class)->getPdo(),
     $basePath,
     $security,
     $resolveThemeTemplate
