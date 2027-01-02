@@ -73,6 +73,7 @@ final class BlogController
     public function post(Request $request): Response
     {
         $slug = trim((string)$request->query('slug', ''));
+        if ($slug === '' && preg_match('~^/blog/([a-z0-9]+(?:-[a-z0-9]+)*)$~D', $request->path(), $match) === 1) $slug = $match[1];
         if (preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug) !== 1) {
             return (new Response())->status(404)->header('Content-Type','text/plain; charset=utf-8')->body('Article not found.');
         }
@@ -118,7 +119,7 @@ final class BlogController
         $title = trim((string)($post['meta_title'] ?? '')) ?: (string)$post['title'];
         $description = trim((string)($post['meta_description'] ?? '')) ?: (string)($post['excerpt'] ?? '');
         $canonical = trim((string)($post['canonical_url'] ?? ''));
-        $meta = ['canonical_url'=>$canonical !== '' ? $canonical : '/blog-post?slug=' . rawurlencode($slug),'noindex'=>(bool)($post['noindex'] ?? false)];
+        $meta = ['canonical_url'=>$canonical !== '' ? $canonical : '/blog/' . rawurlencode($slug),'noindex'=>(bool)($post['noindex'] ?? false)];
         $schema = [
             '@context'=>'https://schema.org','@type'=>'BlogPosting','headline'=>(string)$post['title'],
             'description'=>$description,'datePublished'=>(string)($post['published_at'] ?: $post['created_at']),
@@ -153,7 +154,7 @@ final class BlogController
             . '<description>Practical guidance on SEO, accessibility, development and content operations.</description>'
             . '<language>en</language>';
         foreach ($rows as $row) {
-            $link = $base . '/blog-post?slug=' . rawurlencode((string)$row['slug']);
+            $link = $base . '/blog/' . rawurlencode((string)$row['slug']);
             $date = (string)($row['published_at'] ?: $row['created_at']);
             $content = ToolContentSanitizer::sanitize((string)$row['content_html']);
             $content = str_replace(']]>', ']]]]><![CDATA[>', $content);
