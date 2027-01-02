@@ -53,6 +53,7 @@ final class MiscellaneousController extends AdminControllerBase
         if ($this->security === null || !$this->verifyCsrf($this->security, $request->input('_csrf', ''))) return $this->forbidden();
         try {
             $preview = $this->cleanupService()->preview();
+            $_SESSION['_cleanup_previewed_at'] = time();
             $this->audit('preview_cleanup', 'cache');
             return $this->renderPage($preview, null, 'Dry run only — no files have been deleted.');
         } catch (Throwable $exception) {
@@ -65,6 +66,11 @@ final class MiscellaneousController extends AdminControllerBase
     public function runCleanup(Request $request): Response
     {
         if ($this->security === null || !$this->verifyCsrf($this->security, $request->input('_csrf', ''))) return $this->forbidden();
+        $previewedAt = (int)($_SESSION['_cleanup_previewed_at'] ?? 0);
+        if ($previewedAt < time() - 300 || $previewedAt > time()) {
+            return (new Response())->status(409)->json(['error'=>'Run a fresh dry-run preview before cleanup.']);
+        }
+        unset($_SESSION['_cleanup_previewed_at']);
         if ($request->input('confirm') !== 'CLEAN EXPIRED CACHE') {
             return (new Response())->status(422)->json(['error'=>'Confirm the exact cleanup action before running it.']);
         }
