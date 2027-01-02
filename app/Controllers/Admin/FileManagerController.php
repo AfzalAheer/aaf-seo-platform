@@ -68,6 +68,7 @@ final class FileManagerController extends AdminControllerBase
         $folders = $listing['folders'];
         $files = $listing['files'];
         $trashItems = $this->manager->trashItems();
+        $snapshotItems = $this->manager->snapshotItems();
         $csrf = htmlspecialchars($this->security?->csrfToken() ?? '', ENT_QUOTES, 'UTF-8');
         $basePath = $this->basePath();
         ob_start();
@@ -90,8 +91,9 @@ final class FileManagerController extends AdminControllerBase
     {
         if (!$this->csrfValid($request)) return $this->forbidden();
         try {
-            $path = (string)$request->input('path', '');
-            $this->manager->createFolder($path);
+            $path = trim((string)$request->input('path', ''));
+            $directory = trim((string)$request->input('dir', ''));
+            $this->manager->createFolder(($directory !== '' ? $directory . '/' : '') . $path);
             $this->audit('create_folder', 'file-manager');
             return $this->redirect((string)$request->input('dir', ''));
         } catch (Throwable $exception) { return $this->failed($exception, 'create folder'); }
@@ -154,6 +156,16 @@ final class FileManagerController extends AdminControllerBase
             $this->audit('recover', 'file-manager');
             return $this->redirect();
         } catch (Throwable $exception) { return $this->failed($exception, 'recover'); }
+    }
+
+    public function restoreSnapshot(Request $request): Response
+    {
+        if (!$this->csrfValid($request)) return $this->forbidden();
+        try {
+            $this->manager->restoreSnapshot((string)$request->input('id', ''));
+            $this->audit('restore_snapshot', 'file-manager');
+            return $this->redirect();
+        } catch (Throwable $exception) { return $this->failed($exception, 'snapshot restore'); }
     }
 
     public function download(Request $request): Response
