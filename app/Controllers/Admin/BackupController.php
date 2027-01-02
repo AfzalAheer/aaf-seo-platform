@@ -19,7 +19,7 @@ final class BackupController extends AdminControllerBase{
   *
   * @return mixed
   */
- private function dump():string{$sql="-- AAF SQL backup ".gmdate(DATE_ATOM)."\\n";foreach($this->pdo->query('SHOW TABLES')->fetchAll(\PDO::FETCH_COLUMN)as$table){$safe=str_replace('`','``',(string)$table);$sql.="\\nDROP TABLE IF EXISTS `$safe`;\\n";$create=$this->pdo->query('SHOW CREATE TABLE `'.$safe.'`')->fetch(\PDO::FETCH_NUM);$sql.=($create[1]??'').";\\n";$rows=$this->pdo->query('SELECT * FROM `'.$safe.'`')->fetchAll();foreach($rows as$row){$values=[];foreach($row as$value){$values[]=$value===null?'NULL':$this->pdo->quote((string)$value);}if($values)$sql.="INSERT INTO `$safe` VALUES (".implode(',', $values).");\\n";}}return$sql;}
+ private function dump():string{$sql="-- AAF SQL backup ".gmdate(DATE_ATOM)."\n";foreach($this->pdo->query('SHOW TABLES')->fetchAll(\PDO::FETCH_COLUMN)as$table){$safe=str_replace('`','``',(string)$table);$sql.="\nDROP TABLE IF EXISTS `$safe`;\n";$create=$this->pdo->query('SHOW CREATE TABLE `'.$safe.'`')->fetch(\PDO::FETCH_NUM);$sql.=($create[1]??'').";\n";$rows=$this->pdo->query('SELECT * FROM `'.$safe.'`')->fetchAll();foreach($rows as$row){$values=[];foreach($row as$value){$values[]=$value===null?'NULL':$this->pdo->quote((string)$value);}if($values)$sql.="INSERT INTO `$safe` VALUES (".implode(',', $values).");\n";}}return$sql;}
  /**
   * Execute the index operation.
   *
