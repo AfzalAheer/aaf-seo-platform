@@ -86,7 +86,31 @@ final class BlogController
         );
         $statement->execute([$slug]);
         $post = $statement->fetch(PDO::FETCH_ASSOC);
-        if (!is_array($post)) return (new Response())->status(404)->header('Content-Type','text/plain; charset=utf-8')->body('Article not found.');
+        if (!is_array($post)) {
+            $sourcePath = '/blog/' . $slug;
+            $redirect = $this->pdo->prepare('SELECT target_url,status_code FROM redirects WHERE source_path=? AND is_active=1 LIMIT 1');
+            $redirect->execute([$sourcePath]);
+            $target = $redirect->fetch(PDO::FETCH_ASSOC);
+            if (is_array($target)) {
+                $destination = trim((string)($target['target_url'] ?? ''));
+                $safe = str_starts_with($destination, '/') && !str_starts_with($destination, '//');
+                $seen = [$sourcePath => true]; $cursor = $destination; $loop = false;
+                for ($depth=0; $safe && $depth<12; $depth++) {
+                    if (isset($seen[$cursor])) { $loop=true; break; }
+                    $seen[$cursor]=true;
+                    $nextQuery=$this->pdo->prepare('SELECT target_url FROM redirects WHERE source_path=? AND is_active=1 LIMIT 1');
+                    $nextQuery->execute([$cursor]);$nextTarget=$nextQuery->fetchColumn();
+                    if(!is_string($nextTarget)||$nextTarget==='')break;
+                    if(!str_starts_with($nextTarget,'/')||str_starts_with($nextTarget,'//')){$safe=false;break;}
+                    $cursor=$nextTarget;
+                }
+                if($safe&&!$loop&&$destination!==$sourcePath){
+                    $status=in_array((int)$target['status_code'],[301,302],true)?(int)$target['status_code']:301;
+                    return(new Response())->header('Location',$destination)->status($status)->body('');
+                }
+            }
+            return (new Response())->status(404)->header('Content-Type','text/plain; charset=utf-8')->body('Article not found.');
+        }
         try {
             $contentHtml = ToolContentSanitizer::sanitize((string)$post['content_html']);
         } catch (Throwable $exception) {
