@@ -401,7 +401,10 @@
             show_home_search: checked('show_home_search'),
             show_sidebar_search: checked('show_sidebar_search'),
             show_browse_more: checked('show_browse_more'),
-            about_us: value('about_us')
+            about_us: value('about_us'),
+            custom_css: value('custom_css'),
+            popular_tools: Array.from(customizeForm.querySelectorAll('[name="popular_tools[]"]:checked')).map(function (field) { return field.value; }),
+            footer_tools: Array.from(customizeForm.querySelectorAll('[name="footer_tools[]"]:checked')).map(function (field) { return field.value; })
         };
         previewFrame.contentWindow.postMessage({type: 'AAF_THEME_PREVIEW_DRAFT', settings: draft}, '*');
     };
