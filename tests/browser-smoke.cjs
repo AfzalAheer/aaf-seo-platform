@@ -74,7 +74,7 @@ const { chromium } = require('playwright');
       record(assetStatuses.js.includes(200), 'Theme JavaScript did not load successfully at ' + width + 'px.');
       record(pageErrors.length === 0, 'Browser JavaScript error at ' + width + 'px: ' + pageErrors.join(' | '));
 
-      await page.goto(baseURL + '/login', { waitUntil: 'networkidle' });
+      await page.goto(baseURL + '/login', { waitUntil: 'domcontentloaded' });
       if (width <= 800) {
         const toggle = page.locator('.menu-toggle');
         const drawerStructure = await page.evaluate(() => {
@@ -122,7 +122,7 @@ const { chromium } = require('playwright');
           record(await page.locator('body').evaluate(el => getComputedStyle(el).overflow !== 'hidden'), 'Background scrolling was not restored after closing the drawer.');
 
           // Overlay dismissal must close the drawer and restore focus.
-          await page.goto(baseURL + '/tools', { waitUntil: 'networkidle' });
+          await page.goto(baseURL + '/tools', { waitUntil: 'domcontentloaded' });
           await toggle.click();
           await page.locator('.drawer-overlay').click({ position: { x: width - 10, y: 10 } });
           record(await toggle.getAttribute('aria-expanded') === 'false', 'Tapping the drawer overlay did not close mobile navigation.');
@@ -192,7 +192,7 @@ const { chromium } = require('playwright');
         }
         // Accessibility preferences are part of the public site shell.
         // The root route is a JSON health endpoint; /tools is the rendered public homepage.
-        await page.goto(baseURL + '/tools', { waitUntil: 'networkidle' });
+        await page.goto(baseURL + '/tools', { waitUntil: 'domcontentloaded' });
         record((await page.locator('main h1').first().textContent().catch(() => '')).trim() !== '', 'Public tools homepage has no main heading.');
         record(await page.locator('.utility-bar').isVisible(), 'Public tools homepage is missing the accessibility toolbar.');
         for (const [action, attribute] of [['contrast','data-contrast'],['font','data-large-text'],['motion','data-reduced-motion'],['rtl','data-rtl']]) {
@@ -218,7 +218,7 @@ const { chromium } = require('playwright');
             await homepageDarkToggle.click();
           }
           record(await page.locator('html').getAttribute('data-theme') === 'dark', 'Dark mode did not activate on the homepage.');
-          await page.reload({ waitUntil: 'networkidle' });
+          await page.reload({ waitUntil: 'domcontentloaded' });
           record(await page.locator('html').getAttribute('data-theme') === 'dark', 'Dark mode did not persist.');
         }
       }
@@ -349,7 +349,7 @@ const { chromium } = require('playwright');
       // Enable the public notice, simulate a browser-local content blocker,
       // verify the visitor can dismiss it for this tab, and verify no banner
       // reappears on another public page during the same session.
-      const adblockAdminResponse = await page.goto(baseURL + '/admin/adblock-diagnostics', { waitUntil: 'networkidle' });
+      const adblockAdminResponse = await page.goto(baseURL + '/admin/adblock-diagnostics', { waitUntil: 'domcontentloaded' });
       record(!!adblockAdminResponse && adblockAdminResponse.status() === 200,
         'Super Admin could not open Adblock Detection settings.');
       const adblockForm = page.locator('form[action="/admin/adblock-detection/save"]');
@@ -371,30 +371,30 @@ const { chromium } = require('playwright');
           return style;
         };
       });
-      await page.goto(baseURL + '/tools', { waitUntil: 'networkidle' });
+      await page.goto(baseURL + '/tools', { waitUntil: 'domcontentloaded' });
       const publicAdblockNotice = page.locator('#aaf-adblock-notice');
       record(await publicAdblockNotice.isVisible(), 'Public ad-block notice did not appear when the probe was hidden.');
       record((await publicAdblockNotice.innerText()).includes('CI visitor ad-block notice'),
         'Public ad-block notice did not use the administrator-saved message.');
       await page.locator('#aaf-adblock-dismiss').click();
       record(await publicAdblockNotice.isHidden(), 'Visitor could not dismiss the ad-block notice.');
-      await page.goto(baseURL + '/tools/word-counter', { waitUntil: 'networkidle' });
+      await page.goto(baseURL + '/tools/word-counter', { waitUntil: 'domcontentloaded' });
       record(await page.locator('#aaf-adblock-notice').isHidden(),
         'Dismissed ad-block notice reappeared on another page in the same browser session.');
 
       // Turning the feature off must remove the public notice on a fresh page load.
-      await page.goto(baseURL + '/admin/adblock-diagnostics', { waitUntil: 'networkidle' });
+      await page.goto(baseURL + '/admin/adblock-diagnostics', { waitUntil: 'domcontentloaded' });
       const disableAdblockForm = page.locator('form[action="/admin/adblock-detection/save"]');
       await disableAdblockForm.locator('input[name="enabled"]').uncheck();
       await disableAdblockForm.getByRole('button', { name: 'Save Adblock Settings' }).click();
       await page.waitForURL('**/admin/adblock-diagnostics', { timeout: 10000 });
       await page.evaluate(() => window.sessionStorage.clear());
-      await page.goto(baseURL + '/tools', { waitUntil: 'networkidle' });
+      await page.goto(baseURL + '/tools', { waitUntil: 'domcontentloaded' });
       record(await page.locator('#aaf-adblock-notice').count() === 0,
         'Public ad-block notice markup remained after the administrator disabled the feature.');
 
       // The dashboard must show the real sign-in event written by AuthController.
-      const dashboardResponse = await page.goto(baseURL + '/admin', { waitUntil: 'networkidle' });
+      const dashboardResponse = await page.goto(baseURL + '/admin', { waitUntil: 'domcontentloaded' });
       record(!!dashboardResponse && dashboardResponse.status() === 200, 'Super Admin could not open the Admin Dashboard.');
       record(await page.locator('.dashboard-welcome').isVisible()
         && await page.getByRole('heading', { name: 'Welcome Back, Admin' }).isVisible()
@@ -418,7 +418,7 @@ const { chromium } = require('playwright');
 
       // Activate each installed theme and verify the actual rendered storefront, not a CSS mockup.
       const activateTheme = async (slug) => {
-        await page.goto(baseURL + '/admin/themes', { waitUntil: 'networkidle' });
+        await page.goto(baseURL + '/admin/themes', { waitUntil: 'domcontentloaded' });
         const themeForm = page.locator('form[action="/admin/themes/activate"]:has(input[name="slug"][value="' + slug + '"])');
         record(await themeForm.count() === 1, 'Theme activation form is missing for ' + slug + '.');
         const activateButton = themeForm.locator('button[type="submit"]');
@@ -430,7 +430,7 @@ const { chromium } = require('playwright');
         await activateTheme('aaf-pro-grid');
         for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 800 }, { width: 390, height: 844 }]) {
           await page.setViewportSize(viewport);
-          const storefront = await page.goto(baseURL + '/', { waitUntil: 'networkidle' });
+          const storefront = await page.goto(baseURL + '/', { waitUntil: 'domcontentloaded' });
           record(!!storefront && storefront.status() === 200, 'Active Pro Grid storefront did not render at ' + viewport.width + 'px.');
           record(await page.locator('.site-layout-shell').count() === 1
             && await page.locator('.site-sidebar').isVisible()
@@ -458,7 +458,7 @@ const { chromium } = require('playwright');
               'Public theme did not return to light mode at ' + viewport.width + 'px.');
           }
         }
-        const previewResponse = await page.goto(baseURL + '/theme-preview?slug=aaf-default', { waitUntil: 'networkidle' });
+        const previewResponse = await page.goto(baseURL + '/theme-preview?slug=aaf-default', { waitUntil: 'domcontentloaded' });
         record(!!previewResponse && previewResponse.status() === 200
           && await page.locator('.site-layout-shell').count() === 1,
           'Real rendered preview did not load the selected inactive theme.');
@@ -466,7 +466,7 @@ const { chromium } = require('playwright');
         await activateTheme('aaf-default');
         await page.setViewportSize({ width: 1280, height: 900 });
       }
-      const visualBuilderResponse = await page.goto(baseURL + '/admin/themes/builder?theme_slug=aaf-default', { waitUntil: 'networkidle' });
+      const visualBuilderResponse = await page.goto(baseURL + '/admin/themes/builder?theme_slug=aaf-default', { waitUntil: 'domcontentloaded' });
       record(!!visualBuilderResponse && visualBuilderResponse.status() === 200
         && await page.locator('#theme-builder-section-list').isVisible()
         && await page.locator('#theme-builder-live-preview').isVisible(),
@@ -482,7 +482,7 @@ const { chromium } = require('playwright');
       record(await page.locator('#theme-builder-live-preview img').count() === 0
         && await page.locator('#theme-builder-live-preview').innerText().then(text => text.includes('<img src=x onerror=alert(1)>')),
         'Visual Theme Builder preview did not render user text safely.');
-      await page.goto(baseURL + '/admin/themes?edit=aaf-default#theme-edit', { waitUntil: 'networkidle' });
+      await page.goto(baseURL + '/admin/themes?edit=aaf-default#theme-edit', { waitUntil: 'domcontentloaded' });
       await page.locator('#theme-logo-mode').selectOption('html');
       await page.locator('[name="logo_html"]').fill('<strong>Safe logo</strong><img src=x onerror=alert(1)><script>alert(1)</script>');
       record(await page.locator('#theme-logo-html-preview').isVisible()
@@ -522,7 +522,7 @@ const { chromium } = require('playwright');
         record(await popularPicker.locator('input[type="checkbox"]:not(:checked)').first().isDisabled(),
           'Popular tools picker did not enforce its 20-item limit.');
       }
-      await page.goto(baseURL + '/admin', { waitUntil: 'networkidle' });
+      await page.goto(baseURL + '/admin', { waitUntil: 'domcontentloaded' });
 
       record(await page.locator('#live-stats .dashboard-kpi').count() === 5,
         'Admin dashboard must render five permission-gated KPI cards for the Super Admin.');
@@ -651,7 +651,7 @@ const { chromium } = require('playwright');
       record(await adminSidebarToggle.getAttribute('aria-expanded') === 'true', 'Desktop admin sidebar did not restore its expanded state.');
 
       await page.setViewportSize({ width: 360, height: 820 });
-      await page.goto(baseURL + '/admin', { waitUntil: 'networkidle' });
+      await page.goto(baseURL + '/admin', { waitUntil: 'domcontentloaded' });
       record(await adminSidebarToggle.getAttribute('aria-expanded') === 'false', 'Mobile admin sidebar should start closed.');
       await adminSidebarToggle.click();
       record(
@@ -676,7 +676,7 @@ const { chromium } = require('playwright');
         'Unauthenticated browser request to Admin Tools did not redirect to the dedicated admin login page.');
       await unauthenticatedContext.close();
 
-      let response = await page.goto(baseURL + '/admin/tools', { waitUntil: 'networkidle' });
+      let response = await page.goto(baseURL + '/admin/tools', { waitUntil: 'domcontentloaded' });
       record(!!response && response.status() === 200, 'Super Admin could not open /admin/tools.');
       record(await page.locator('h1').filter({ hasText: 'Tools Management' }).isVisible(), 'Tools Management heading is missing.');
       const pagination = await page.locator('.tool-pagination').textContent();
@@ -687,7 +687,7 @@ const { chromium } = require('playwright');
       await page.locator('#toolStatus').selectOption('active');
       await page.locator('#toolCategory').selectOption({ label: 'Text' });
       await page.getByRole('button', { name: 'Apply on server' }).click();
-      await page.waitForLoadState('networkidle');
+      await page.waitForLoadState('domcontentloaded');
       let row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter' }).first();
       const initialRowCount = await page.locator('.tools-table tbody tr').count();
       const filteredText = await page.locator('.tools-table').innerText().catch(() => '(table unavailable)');
@@ -819,14 +819,14 @@ const { chromium } = require('playwright');
       await page.locator('#bulkTools button[type="submit"]').click();
       const bulkCategoryResponse = await bulkCategoryResponsePromise;
       record(bulkCategoryResponse.status() === 303, 'Bulk category assignment did not complete with HTTP 303.');
-      await page.waitForLoadState('networkidle');
+      await page.waitForLoadState('domcontentloaded');
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter' }).first();
       record(await row.count() === 1, 'Tool row disappeared after bulk category assignment.');
       // Open and save the dedicated full-page editor, changing a slug and SEO fields.
       const editLink = row.locator('a[href*="/admin/tools/edit"]');
       await editLink.click();
       await page.waitForURL('**/admin/tools/edit?id=*', { timeout: 15000 });
-      await page.waitForLoadState('networkidle');
+      await page.waitForLoadState('domcontentloaded');
       const editForm = page.locator('form[action="/admin/tools/update"]');
       await editForm.locator('input[name="name"]').fill('Word Counter CI QA');
       await editForm.locator('input[name="slug"]').fill('word-counter-ci-check');
@@ -873,7 +873,7 @@ const { chromium } = require('playwright');
       const toolEditUrl = page.url();
 
       // Blog CMS must use the same self-hosted SunEditor and persist its HTML.
-      const blogResponse = await page.goto(baseURL + '/admin/blog', { waitUntil: 'networkidle' });
+      const blogResponse = await page.goto(baseURL + '/admin/blog', { waitUntil: 'domcontentloaded' });
       record(!!blogResponse && blogResponse.status() === 200, 'Super Admin could not open /admin/blog.');
       record(await page.locator('[data-rich-editor]').count() === 1, 'Blog CMS shared rich-editor partial is missing.');
       await page.waitForFunction(() => {
@@ -896,7 +896,7 @@ const { chromium } = require('playwright');
       // Return to the tool-edit form before testing its image upload, link
       // dialog, textarea synchronization and theme behavior. The editForm
       // locator is intentionally reused only after this navigation completes.
-      const toolEditResponse = await page.goto(toolEditUrl, { waitUntil: 'networkidle' });
+      const toolEditResponse = await page.goto(toolEditUrl, { waitUntil: 'domcontentloaded' });
       record(!!toolEditResponse && toolEditResponse.status() === 200,
         'Could not return to /admin/tools/edit after the Blog CMS editor test.');
       await page.waitForFunction(() => {
@@ -1064,7 +1064,7 @@ const { chromium } = require('playwright');
         'Tool update did not complete with the expected redirect; HTTP=' + toolSaveResponse.status());
       await page.waitForURL(url => url.pathname === '/admin/tools'
         && url.searchParams.get('q') === 'Word Counter', { timeout: 15000 });
-      await page.waitForLoadState('networkidle');
+      await page.waitForLoadState('domcontentloaded');
       record(new URL(page.url()).searchParams.get('q') === 'Word Counter', 'Editing a tool did not preserve the original Admin Tools search filter.');
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
       record(await row.locator('a[href*="/admin/tools/edit"]').count() === 1, 'Tool edit/save did not persist updated name and slug.');
@@ -1073,7 +1073,7 @@ const { chromium } = require('playwright');
       // Re-open the same database record through its previously verified edit
       // URL. This avoids depending on a table action link after a server-side
       // filter redirect, while still performing a fresh GET from the database.
-      const persistedEditResponse = await page.goto(toolEditUrl, { waitUntil: 'networkidle' });
+      const persistedEditResponse = await page.goto(toolEditUrl, { waitUntil: 'domcontentloaded' });
       record(!!persistedEditResponse && persistedEditResponse.status() === 200,
         'Could not reopen the saved tool record from its edit URL.');
       await page.waitForFunction(() => {
@@ -1109,10 +1109,10 @@ const { chromium } = require('playwright');
       // Re-save the same tool in Light mode to cover both theme states end-to-end.
       await page.locator('#themeToggle').click();
       await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
-      await page.goto(baseURL + '/admin/tools?q=Word%20Counter', { waitUntil: 'networkidle' });
+      await page.goto(baseURL + '/admin/tools?q=Word%20Counter', { waitUntil: 'domcontentloaded' });
       await page.locator('a[href*="/admin/tools/edit"]').filter({ hasText: 'Edit' }).first().click();
       await page.waitForURL('**/admin/tools/edit?id=*', { timeout: 15000 });
-      await page.waitForLoadState('networkidle');
+      await page.waitForLoadState('domcontentloaded');
       const lightModeEditForm = page.locator('form[action="/admin/tools/update"]');
       await lightModeEditForm.locator('input[name="meta_title"]').fill('Word Counter CI QA Light Mode | AAF');
       const lightSaveResponsePromise = page.waitForResponse(response =>
@@ -1122,7 +1122,7 @@ const { chromium } = require('playwright');
       const lightSaveResponse = await lightSaveResponsePromise;
       record(lightSaveResponse.status() === 303, 'Tool editor save did not pass in Light mode.');
       await page.waitForURL(url => url.pathname === '/admin/tools', { timeout: 15000 });
-      await page.waitForLoadState('networkidle');
+      await page.waitForLoadState('domcontentloaded');
 
       const oldSlug = await page.request.get(baseURL + '/tools/word-counter', { maxRedirects: 0 });
       record(oldSlug.status() === 301, 'Old public slug did not return a 301 redirect; status=' + oldSlug.status());
@@ -1132,7 +1132,7 @@ const { chromium } = require('playwright');
       // Use the broad server-side search term already verified immediately
       // after the tool rename. The exact full-name query can be affected by
       // database collation/normalization differences across CI engines.
-      await page.goto(baseURL + '/admin/tools?q=Word%20Counter', { waitUntil: 'networkidle' });
+      await page.goto(baseURL + '/admin/tools?q=Word%20Counter', { waitUntil: 'domcontentloaded' });
       const selectableTool = page.locator('.tools-table tbody tr')
         .filter({ hasText: 'Word Counter CI QA' })
         .locator('[data-tool-select]').first();
@@ -1149,11 +1149,11 @@ const { chromium } = require('playwright');
       const bulkDisableResponse = await bulkDisableResponsePromise;
       record(bulkDisableResponse.status() === 303, 'Bulk disable did not complete with HTTP 303.');
       await page.waitForURL(url => url.pathname === '/admin/tools' && !url.searchParams.has('status'), { timeout: 15000 });
-      await page.waitForLoadState('networkidle');
+      await page.waitForLoadState('domcontentloaded');
       // Change to the inactive view before asserting and selecting it for re-enablement.
       await page.locator('#toolStatus').selectOption('inactive');
       await page.getByRole('button', { name: 'Apply on server' }).click();
-      await page.waitForLoadState('networkidle');
+      await page.waitForLoadState('domcontentloaded');
       record(new URL(page.url()).searchParams.get('status') === 'inactive', 'Inactive status filter was not applied after bulk disable.');
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
       record((await row.locator('.status').textContent().catch(() => '')).trim() === 'Disabled', 'Bulk disable did not update tool status.');
@@ -1173,13 +1173,13 @@ const { chromium } = require('playwright');
         'Bulk enable request did not complete with the expected redirect; HTTP=' + bulkEnableResponse.status());
       await page.waitForURL(url => url.pathname === '/admin/tools'
         && url.searchParams.get('status') === 'inactive', { timeout: 15000 });
-      await page.waitForLoadState('networkidle');
+      await page.waitForLoadState('domcontentloaded');
       // The preserved inactive-only filter now correctly hides the re-enabled row.
       await page.locator('#toolStatus').selectOption('active');
       await page.getByRole('button', { name: 'Apply on server' }).click();
       await page.waitForURL(url => url.pathname === '/admin/tools'
         && url.searchParams.get('status') === 'active', { timeout: 15000 });
-      await page.waitForLoadState('networkidle');
+      await page.waitForLoadState('domcontentloaded');
       // Enabled tools can span multiple catalogue pages; locate the updated
       // row instead of assuming it remains on page one after the status filter.
       row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
@@ -1187,7 +1187,7 @@ const { chromium } = require('playwright');
         const nextActivePage = page.locator('.tool-pagination a').filter({ hasText: 'Next' });
         if (await nextActivePage.count() === 0) break;
         await nextActivePage.click();
-        await page.waitForLoadState('networkidle');
+        await page.waitForLoadState('domcontentloaded');
         row = page.locator('.tools-table tbody tr').filter({ hasText: 'Word Counter CI QA' }).first();
       }
       record(await row.count() === 1, 'Re-enabled tool is not visible in the active catalogue pages.');
@@ -1199,7 +1199,7 @@ const { chromium } = require('playwright');
       // frontend bypass are tested with the same live admin session/cookies.
       const maintenancePage = page;
       try {
-        await maintenancePage.goto(baseURL + '/admin/maintenance-mode', { waitUntil: 'networkidle' });
+        await maintenancePage.goto(baseURL + '/admin/maintenance-mode', { waitUntil: 'domcontentloaded' });
         if (!(await maintenancePage.locator('#maintenance_enabled').isChecked())) {
           await maintenancePage.locator('#maintenance_enabled').check();
           await maintenancePage.getByRole('button', { name: 'Save Settings' }).click();
@@ -1223,7 +1223,7 @@ const { chromium } = require('playwright');
           await guestMaintenanceContext.close();
         }
 
-        const adminFrontendResponse = await page.goto(baseURL + '/tools', { waitUntil: 'networkidle' });
+        const adminFrontendResponse = await page.goto(baseURL + '/tools', { waitUntil: 'domcontentloaded' });
         record(!!adminFrontendResponse && adminFrontendResponse.status() === 200,
           'Authenticated administrator could not browse the frontend during maintenance mode.');
         const maintenanceNoticeText = await page.locator('.aaf-maintenance-admin-notice').innerText().catch(() => '');
@@ -1245,7 +1245,7 @@ const { chromium } = require('playwright');
       } finally {
         // Always disable maintenance, even if a browser assertion or navigation throws.
         try {
-          await maintenancePage.goto(baseURL + '/admin/maintenance-mode', { waitUntil: 'networkidle' });
+          await maintenancePage.goto(baseURL + '/admin/maintenance-mode', { waitUntil: 'domcontentloaded' });
           if (await maintenancePage.locator('#maintenance_enabled').isChecked()) {
             await maintenancePage.locator('#maintenance_enabled').uncheck();
             await maintenancePage.getByRole('button', { name: 'Save Settings' }).click();
@@ -1258,7 +1258,7 @@ const { chromium } = require('playwright');
 
       // Mobile Admin Tools page must fit viewport; table may scroll inside its own wrapper.
       await page.setViewportSize({ width: 360, height: 820 });
-      await page.goto(baseURL + '/admin/tools', { waitUntil: 'networkidle' });
+      await page.goto(baseURL + '/admin/tools', { waitUntil: 'domcontentloaded' });
       const adminOverflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
       record(!adminOverflow, 'Admin Tools page has horizontal viewport overflow at 360px.');
       const tableWrapper = page.locator('.tools-table-wrap');
@@ -1270,12 +1270,12 @@ const { chromium } = require('playwright');
     // Standard account authenticates successfully but cannot access admin routes.
     {
       const page = await browser.newPage();
-      await page.goto(baseURL + '/login', { waitUntil: 'networkidle' });
+      await page.goto(baseURL + '/login', { waitUntil: 'domcontentloaded' });
       await page.locator('#email').fill(userEmail);
       await page.locator('#password').fill(userPassword);
       await page.getByRole('button', { name: 'Sign in' }).first().click();
       await page.waitForURL('**/dashboard', { timeout: 15000 });
-      const denied = await page.goto(baseURL + '/admin/tools', { waitUntil: 'networkidle' });
+      const denied = await page.goto(baseURL + '/admin/tools', { waitUntil: 'domcontentloaded' });
       record(!!denied && denied.status() === 403, 'Standard user was not denied access to Admin Tools.');
       await page.close();
     }
