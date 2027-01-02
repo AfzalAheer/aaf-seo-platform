@@ -5,12 +5,21 @@ declare(strict_types=1);
 namespace App\Controllers\Admin;
 
 use AAF\Http\Request;
-use AAF\Http\Response;\nuse AAF\Database\Connection;
+use AAF\Http\Response;
+use AAF\Database\Connection;
 use PDO;
 use Throwable;
 
 final class DatabaseEditorController extends AdminControllerBase
 {
+    private Connection $connection;
+
+    public function __construct(Connection $connection, ?\AAF\Security\SecurityManager $security = null)
+    {
+        parent::__construct($connection, $security);
+        $this->connection = $connection;
+    }
+
     private const TABLES = [
         'tools' => 'SEO tools',
         'tool_categories' => 'Tool categories',
@@ -131,6 +140,7 @@ final class DatabaseEditorController extends AdminControllerBase
         }
         if (!$data) return (new Response())->status(422)->body('Provide at least one field value.');
         try {
+            $this->pdo->beginTransaction();
             if ($mode === 'create') {
                 $names = array_keys($data);
                 $sql = 'INSERT INTO ' . $this->identifier($table) . ' (' . implode(',', array_map(fn(string $n): string => $this->identifier($n), $names))
@@ -149,7 +159,9 @@ final class DatabaseEditorController extends AdminControllerBase
                 $stmt->execute([...array_values($data), $id]);
                 $this->audit('update', 'database:' . $table, (int) $id);
             }
+            $this->pdo->commit();
         } catch (Throwable $exception) {
+            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
             error_log('[AAF database editor] Save failed: ' . $exception->getMessage());
             return (new Response())->status(422)->body('The database change could not be saved. Check required fields and unique values.');
         }
@@ -166,12 +178,15 @@ final class DatabaseEditorController extends AdminControllerBase
         }
         try {
             // A signed local safety snapshot is mandatory before every destructive row deletion.
-            (new BackupController(new \AAF\Database\Connection(), $this->security))->createSafetySnapshotForDatabaseEditor();
+            (new BackupController($this->connection, $this->security))->createSafetySnapshotForDatabaseEditor();
+            $this->pdo->beginTransaction();
             $stmt = $this->pdo->prepare('DELETE FROM ' . $this->identifier($table) . ' WHERE ' . $this->identifier('id') . '=?');
             $stmt->execute([$id]);
-            if ($stmt->rowCount() !== 1) return (new Response())->status(404)->body('Row not found.');
+            if ($stmt->rowCount() !== 1) { $this->pdo->rollBack(); return (new Response())->status(404)->body('Row not found.'); }
             $this->audit('delete', 'database:' . $table, (int) $id);
+            $this->pdo->commit();
         } catch (Throwable $exception) {
+            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
             error_log('[AAF database editor] Delete failed: ' . $exception->getMessage());
             return (new Response())->status(503)->body('Deletion was blocked because a verified safety backup could not be created or the row could not be deleted.');
         }
