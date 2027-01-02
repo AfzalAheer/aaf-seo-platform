@@ -3241,7 +3241,8 @@ $check(
 $check(
     'Recent dashboard activity exposes tool categories and privacy-preserving visitor fingerprints',
     str_contains($dashboardViewSource, 'Visitor ID')
-        && str_contains($dashboardViewSource, 'Raw IPs are not retained')
+        && str_contains($dashboardViewSource, 'Visitor IP and browser details are restricted to authorized roles; IP values are encrypted at rest.')
+        && str_contains((string) file_get_contents($root . '/app/Controllers/Admin/AdminController.php'), "hasPermission('analytics.identifiers.view')")
         && str_contains((string) file_get_contents($root . '/app/Services/DatabaseAnalyticsService.php'), 'visitor_hash')
         && str_contains((string) file_get_contents($root . '/app/Services/DatabaseAnalyticsService.php'), 'category_name')
 );
