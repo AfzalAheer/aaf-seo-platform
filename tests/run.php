@@ -3802,6 +3802,7 @@ $check(
         && !$scheduledCatalog->isAllowed('run_shell_command')
         && str_contains($scheduledRunnerSource, 'cleanup_tokens')
         && str_contains($scheduledRunnerSource, 'cache_cleanup')
+        && str_contains($scheduledRunnerSource, 'new SafeCleanupService')
         && str_contains($scheduledRunnerSource, 'currentMinute')
         && str_contains($schedulerControllerSource, 'verifyCsrf')
         && str_contains($schedulerControllerSource, 'saveTask')
@@ -4126,6 +4127,7 @@ $check(
         && str_contains($cleanupServiceSource, 'MAX_DELETE_FILES = 1000')
         && str_contains($cleanupServiceSource, 'is_link(')
         && str_contains($cleanupServiceSource, 'flock(')
+        && str_contains($cleanupServiceSource, '(?:cache|tmp)')
         && str_contains($miscControllerSource, 'previewCleanup(')
         && str_contains($miscControllerSource, 'runCleanup(')
         && str_contains($miscViewSource, 'Refresh dry-run preview')
@@ -4138,6 +4140,8 @@ $newCacheFile = $cleanupTestRoot . '/storage/cache/new.cache';
 $outsideFile = $cleanupTestRoot . '/outside.cache';
 file_put_contents($oldCacheFile, 'old');
 file_put_contents($newCacheFile, 'new');
+$oldJsonCacheFile = $cleanupTestRoot . '/storage/cache/keep.json';
+file_put_contents($oldJsonCacheFile, 'keep');
 file_put_contents($outsideFile, 'outside');
 touch($oldCacheFile, time() - (10 * 86400));
 touch($outsideFile, time() - (10 * 86400));
@@ -4151,6 +4155,7 @@ try {
         && (int)$cleanupResult['deleted'] === 1
         && !is_file($oldCacheFile)
         && is_file($newCacheFile)
+        && is_file($oldJsonCacheFile)
         && is_file($outsideFile);
 } catch (Throwable $exception) {
     error_log('[AAF cleanup tests] ' . $exception->getMessage());
