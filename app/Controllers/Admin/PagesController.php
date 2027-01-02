@@ -94,6 +94,7 @@ final class PagesController extends AdminControllerBase
     {
         if (!$this->csrfValid($request)) return $this->forbidden();
         $id = filter_var($request->input('id', 0), FILTER_VALIDATE_INT, ['options'=>['min_range'=>0]]);
+        if ($id === false) return (new Response())->status(422)->json(['error'=>'Invalid page ID.']);
         $title = trim((string)$request->input('title', ''));
         $slug = $this->slugify(trim((string)$request->input('slug', '')) ?: $title);
         $excerpt = trim((string)$request->input('excerpt', ''));
@@ -105,7 +106,7 @@ final class PagesController extends AdminControllerBase
         $menuLocation = (string)$request->input('menu_location', 'none');
         $menuOrder = max(0, min(9999, (int)$request->input('menu_order', 0)));
         if ($title === '' || mb_strlen($title) > 255 || !$this->validSlug($slug) || mb_strlen($excerpt) > 500
-            || mb_strlen($metaTitle) > 255 || mb_strlen($metaDescription) > 500
+            || mb_strlen($metaTitle) > 255 || mb_strlen($metaDescription) > 500 || mb_strlen($canonical) > 500
             || !in_array($menuLocation, ['none','header','footer'], true)) {
             return (new Response())->status(422)->json(['error'=>'Enter a valid title, slug, SEO metadata and menu placement.']);
         }
@@ -161,7 +162,13 @@ final class PagesController extends AdminControllerBase
             $date = $scheduled !== '' ? new DateTimeImmutable($scheduled) : new DateTimeImmutable('now');
             $status = $date > new DateTimeImmutable('now') ? 'scheduled' : 'published';
             $publishedAt = $date->format('Y-m-d H:i:s');
-            $this->pdo->prepare('UPDATE pages SET status=?,published_at=?,deleted_at=NULL WHERE id=?')->execute([$status,$publishedAt,$id]);
+            $update = $this->pdo->prepare('UPDATE pages SET status=?,published_at=?,deleted_at=NULL WHERE id=?');
+            $update->execute([$status,$publishedAt,$id]);
+            if ($update->rowCount() === 0) {
+                $exists = $this->pdo->prepare('SELECT id FROM pages WHERE id=? LIMIT 1');
+                $exists->execute([$id]);
+                if (!$exists->fetchColumn()) return (new Response())->status(404)->json(['error'=>'Page not found.']);
+            }
             $this->audit($status === 'scheduled' ? 'schedule' : 'publish', 'page', (int)$id);
         } catch (Throwable $exception) {
             error_log('[AAF pages] Publish failed: ' . $exception->getMessage());
@@ -196,7 +203,13 @@ final class PagesController extends AdminControllerBase
                 ? "UPDATE pages SET status='draft',deleted_at=NULL,published_at=NULL,menu_location='none' WHERE id=?"
                 : "UPDATE pages SET status='archived',menu_location='none' WHERE id=?");
         try {
-            $this->pdo->prepare($sql)->execute([$id]);
+            $update = $this->pdo->prepare($sql);
+            $update->execute([$id]);
+            if ($update->rowCount() === 0) {
+                $exists = $this->pdo->prepare('SELECT id FROM pages WHERE id=? LIMIT 1');
+                $exists->execute([$id]);
+                if (!$exists->fetchColumn()) return (new Response())->status(404)->json(['error'=>'Page not found.']);
+            }
             $this->audit($action, 'page', (int)$id);
         } catch (Throwable $exception) {
             error_log('[AAF pages] Status change failed: ' . $exception->getMessage());
