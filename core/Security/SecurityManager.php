@@ -41,8 +41,14 @@ final class SecurityManager
         $richEditorRoutes = ['/admin/tools/edit', '/admin/tools/manage', '/admin/blog'];
         $isRichEditorRoute = in_array($requestPath, $richEditorRoutes, true)
             || str_starts_with($requestPath, '/admin/blog/');
+        // /theme-preview sets its own narrowly scoped same-origin framing policy in the route.
+        // Do not emit the global DENY / frame-ancestors none headers on that one endpoint.
+        $isThemePreviewRoute = $requestPath === '/theme-preview';
 
         foreach ((array) $this->config->get('security.headers', []) as $name => $value) {
+            if ($isThemePreviewRoute && in_array(strtolower((string) $name), ['x-frame-options', 'content-security-policy'], true)) {
+                continue;
+            }
             if (strcasecmp((string) $name, 'Content-Security-Policy') === 0 && is_string($value)) {
                 $value = str_replace('%NONCE%', $cspNonce, $value);
                 if ($isRichEditorRoute) {
