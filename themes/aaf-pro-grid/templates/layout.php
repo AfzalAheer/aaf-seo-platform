@@ -24,7 +24,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
         $basePath = ($scriptDir === '/' || $scriptDir === '.') ? '' : $scriptDir;
         $appUrl = $scheme . '://' . $host . $basePath;
     }
-    $analyticsPingUrl = rtrim($appUrl, '/') . '/analytics/ping';
+    $analyticsPingUrl = isset($GLOBALS['AAF_THEME_PREVIEW_SLUG']) ? '' : rtrim($appUrl, '/') . '/analytics/ping';
     $themeProjectRoot = dirname(__DIR__, 3);
     $themeRoot = realpath($themeProjectRoot . '/themes');
     $activeThemeFile = $themeProjectRoot . '/storage/active-theme';
