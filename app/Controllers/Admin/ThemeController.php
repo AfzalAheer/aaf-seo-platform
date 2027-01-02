@@ -56,7 +56,15 @@ final class ThemeController extends AdminControllerBase
         $active = is_file($activeFile) ? trim((string) file_get_contents($activeFile)) : 'aaf-default';
         $requestedEdit = trim((string) $request->input('edit', ''));
         $editingThemeSlug = $requestedEdit !== '' && $manager->find($requestedEdit) !== null ? $requestedEdit : $active;
-        $appUrl = \App\Services\SiteUrlPolicy::canonicalBaseUrl((string) (getenv('APP_URL') ?: 'http://localhost'), [], (string) (getenv('APP_ENV') ?: 'production'));
+        $scriptPath = parse_url((string) ($_SERVER['SCRIPT_NAME'] ?? ''), PHP_URL_PATH);
+        $appBasePath = '';
+        if (is_string($scriptPath) && preg_match('~^(.*?)/index\\.php$~D', $scriptPath, $matches) === 1) {
+            $appBasePath = rtrim((string) $matches[1], '/');
+        } else {
+            $appBasePath = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), PHP_URL_PATH) ?: ''), '/');
+        }
+        if ($appBasePath !== '' && preg_match('#^(?:/[A-Za-z0-9._~-]+)+$#D', $appBasePath) !== 1) $appBasePath = '';
+        $appUrl = $appBasePath;
         $themePreviewUrl = $appUrl . '/theme-preview?slug=' . rawurlencode($editingThemeSlug);
         $settingsFile = $this->themeSettingsPath($editingThemeSlug);
         if ($editingThemeSlug === $active && !is_file($settingsFile)) $settingsFile = $this->basePath() . '/storage/theme-settings.json';
