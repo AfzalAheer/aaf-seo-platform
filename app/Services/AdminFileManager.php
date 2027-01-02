@@ -272,6 +272,41 @@ final class AdminFileManager
         return array_slice($items,0,50);
     }
 
+    public function snapshotItems(): array
+    {
+        $items = [];
+        foreach (glob($this->snapshots . '/*.json') ?: [] as $meta) {
+            if (is_link($meta)) continue;
+            $data = json_decode((string)@file_get_contents($meta), true);
+            if (is_array($data) && preg_match('/^[0-9]{14}-[a-f0-9]{12}$/D', (string)($data['id'] ?? ''))
+                && is_file($this->snapshots . '/' . $data['id'] . '.bin')) $items[] = $data;
+        }
+        usort($items, static fn(array $a,array $b): int => strcmp((string)($b['created_at'] ?? ''),(string)($a['created_at'] ?? '')));
+        return array_slice($items, 0, 50);
+    }
+
+    public function restoreSnapshot(string $id): void
+    {
+        if (!preg_match('/^[0-9]{14}-[a-f0-9]{12}$/D', $id)) throw new RuntimeException('Invalid snapshot reference.');
+        $meta = $this->snapshots . '/' . $id . '.json';
+        $blob = $this->snapshots . '/' . $id . '.bin';
+        if (is_link($meta) || is_link($blob) || !is_file($meta) || !is_file($blob) || filesize($blob) > self::MAX_UPLOAD_BYTES) {
+            throw new RuntimeException('Snapshot is unavailable.');
+        }
+        $data = json_decode((string)file_get_contents($meta), true);
+        if (!is_array($data) || !is_string($data['path'] ?? null) || !is_string($data['sha256'] ?? null)
+            || !hash_equals($data['sha256'], (string)hash_file('sha256', $blob))) {
+            throw new RuntimeException('Snapshot integrity verification failed.');
+        }
+        $destination = $this->path($data['path'], true);
+        if (!is_dir(dirname($destination)) || (file_exists($destination) && !is_file($destination))) {
+            throw new RuntimeException('Snapshot restore destination is not available.');
+        }
+        $content = file_get_contents($blob);
+        if (!is_string($content)) throw new RuntimeException('Snapshot content could not be read.');
+        $this->atomicWrite($destination, $content);
+    }
+
     public function download(string $relative): array
     {
         $relative = $this->relative($relative);
