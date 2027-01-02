@@ -24,7 +24,7 @@ function columnExists(PDO $pdo, string $table, string $column): bool {
     $s->execute([$table, $column]); return (int) $s->fetchColumn() === 1;
 }
 $ran = $migrator->migrate();
-check(count($ran) === 37, 'Expected 37 fresh migrations, got ' . count($ran));
+check(count($ran) === 38, 'Expected 38 fresh migrations, got ' . count($ran));
 check(tableExists($pdo, 'public_comments'), 'public_comments table missing.');
 check(tableExists($pdo, 'analytics_live_sessions'), 'analytics_live_sessions table missing.');
 $databasePermissions = $pdo->query("SELECT COUNT(*) FROM permissions WHERE slug IN ('database.view', 'database.manage')")->fetchColumn();
@@ -34,6 +34,8 @@ check((int) $fileManagerPermissions === 4, 'File Manager permissions missing.');
 $cleanupPermission = $pdo->query("SELECT COUNT(*) FROM permissions WHERE slug = 'system.cleanup.manage'")->fetchColumn();
 check((int) $cleanupPermission === 1, 'Safe cleanup permission missing.');
 check(tableExists($pdo, 'pages'), 'Standalone pages table missing.');
+$scheduledPageTask = $pdo->query("SELECT COUNT(*) FROM scheduled_tasks WHERE task_key='publish_scheduled_pages'")->fetchColumn();
+check((int)$scheduledPageTask === 1, 'Scheduled page publishing task missing.');
 $pagesPermissionCount = $pdo->query("SELECT COUNT(*) FROM permissions WHERE slug IN ('pages.view','pages.manage','pages.publish')")->fetchColumn();
 check((int)$pagesPermissionCount === 3, 'Pages CMS permissions missing.');
 check($migrator->migrate() === [], 'Migrate must be idempotent.');
