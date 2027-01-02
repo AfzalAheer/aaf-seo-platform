@@ -45,6 +45,7 @@ final class SafeCleanupService
             if ($files >= self::MAX_SCAN_FILES) { $truncated = true; break; }
             if (!$item->isFile() || $item->isLink()) continue;
             $path = $item->getPathname();
+            if (!preg_match('/\\.(?:cache|tmp)$/i', $path)) continue;
             $real = realpath($path);
             if ($real === false || !str_starts_with($real, rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
                 || is_link($path)) continue;
@@ -77,6 +78,7 @@ final class SafeCleanupService
                 if ($deleted >= self::MAX_DELETE_FILES) break;
                 if (!$item->isFile() || $item->isLink()) continue;
                 $path = $item->getPathname();
+                if (!preg_match('/\\.(?:cache|tmp)$/i', $path)) continue;
                 $real = realpath($path);
                 if ($real === false || !str_starts_with($real, rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR) || is_link($path)) continue;
                 $mtime = (int)@filemtime($real);
