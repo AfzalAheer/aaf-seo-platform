@@ -175,6 +175,33 @@ function aaf_default_layout(string $title, string $content, string $description 
         }
         const about = document.querySelector('[data-theme-about]');
         if (about) about.textContent = String(settings.about_us || 'Fast, private, accessible online utilities for modern teams.');
+
+        // Mirror the server-side custom CSS rejection rules before applying draft CSS.
+        // The preview remains sandboxed; CSS cannot introduce imports, scripts or remote URLs.
+        const customCss = String(settings.custom_css || '');
+        const safeCustomCss = customCss.length <= 20000
+            && !/<\/?style|@import|expression\s*\(|javascript\s*:|behavior\s*:|url\s*\(/i.test(customCss)
+            ? customCss : '';
+        previewDraftStyle.textContent = (draftDeclarations.length ? ':root{' + draftDeclarations.join(';') + '}' : '')
+            + safeCustomCss;
+
+        const productNav = document.querySelector('footer nav[aria-label="Product navigation"]');
+        if (productNav) {
+            productNav.querySelectorAll('[data-theme-preview-footer-tool]').forEach(function (node) { node.remove(); });
+            const allToolsLink = productNav.querySelector('a[href$="/tools"]');
+            const toolsBase = allToolsLink ? allToolsLink.href.replace(/\/tools\/?$/, '') : '';
+            (Array.isArray(settings.footer_tools) ? settings.footer_tools : []).slice(0, 5).forEach(function (slug) {
+                slug = String(slug || '').toLowerCase();
+                if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !toolsBase) return;
+                const paragraph = document.createElement('p');
+                paragraph.setAttribute('data-theme-preview-footer-tool', '');
+                const link = document.createElement('a');
+                link.href = toolsBase + '/tools/' + encodeURIComponent(slug);
+                link.textContent = slug.replace(/-/g, ' ').replace(/\b\w/g, function (letter) { return letter.toUpperCase(); });
+                paragraph.appendChild(link);
+                productNav.appendChild(paragraph);
+            });
+        }
     });
 })();
 JS;
