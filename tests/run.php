@@ -4130,6 +4130,7 @@ $check(
         && str_contains($cleanupServiceSource, '(?:cache|tmp)')
         && str_contains($miscControllerSource, 'previewCleanup(')
         && str_contains($miscControllerSource, 'runCleanup(')
+        && str_contains($miscControllerSource, '_cleanup_previewed_at')
         && str_contains($miscViewSource, 'Refresh dry-run preview')
         && str_contains($miscViewSource, 'Run safe cleanup')
 );
