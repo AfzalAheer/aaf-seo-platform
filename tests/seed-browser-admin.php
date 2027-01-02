@@ -36,4 +36,13 @@ $count = (int) $pdo->query('SELECT COUNT(*) FROM tools')->fetchColumn();
 if ($count < 26) throw new RuntimeException('Expected enough seeded tools to exercise pagination; found ' . $count);
 $pdo->prepare("INSERT INTO pages (title,slug,excerpt,content_html,meta_title,meta_description,status,published_at,menu_location,menu_order) VALUES (?,?,?,?,?,?,'published',UTC_TIMESTAMP(),'header',1) ON DUPLICATE KEY UPDATE title=VALUES(title),excerpt=VALUES(excerpt),content_html=VALUES(content_html),meta_title=VALUES(meta_title),meta_description=VALUES(meta_description),status='published',published_at=UTC_TIMESTAMP(),menu_location='header',menu_order=1")
     ->execute(['CI About Page','ci-about','A public CMS page for browser verification.','<p>Standalone page rendering works.</p>','CI About Page SEO','A test page description.']);
+$adminId = (int)$pdo->query("SELECT id FROM users WHERE email=" . $pdo->quote($adminEmail) . " LIMIT 1")->fetchColumn();
+$pdo->prepare("INSERT INTO blog_categories (slug,name,is_active) VALUES ('ci-category','CI Category',1) ON DUPLICATE KEY UPDATE name=VALUES(name),is_active=1")->execute();
+$categoryId = (int)$pdo->query("SELECT id FROM blog_categories WHERE slug='ci-category' LIMIT 1")->fetchColumn();
+$pdo->prepare("INSERT INTO blog_tags (slug,name) VALUES ('ci-tag','CI Tag') ON DUPLICATE KEY UPDATE name=VALUES(name)")->execute();
+$tagId = (int)$pdo->query("SELECT id FROM blog_tags WHERE slug='ci-tag' LIMIT 1")->fetchColumn();
+$pdo->prepare("INSERT INTO posts (author_id,category_id,slug,title,excerpt,content_html,meta_title,meta_description,status,published_at) VALUES (?,?,?,?,?,?,?,?,'published',UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE author_id=VALUES(author_id),category_id=VALUES(category_id),title=VALUES(title),excerpt=VALUES(excerpt),content_html=VALUES(content_html),meta_title=VALUES(meta_title),meta_description=VALUES(meta_description),status='published',published_at=UTC_TIMESTAMP()")
+    ->execute([$adminId,$categoryId,'ci-blog-post','CI Blog Article','A public blog article for browser verification.','<h2>What this verifies</h2><p>Database-backed blog rendering works.</p>','CI Blog Article SEO','A test blog description.']);
+$postId = (int)$pdo->query("SELECT id FROM posts WHERE slug='ci-blog-post' LIMIT 1")->fetchColumn();
+$pdo->prepare('INSERT IGNORE INTO post_tags (post_id,tag_id) VALUES (?,?)')->execute([$postId,$tagId]);
 echo "Seeded isolated CI Super Admin and standard user; {$count} tools available for admin QA.\n";
