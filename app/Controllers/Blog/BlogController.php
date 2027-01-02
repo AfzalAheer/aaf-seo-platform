@@ -124,7 +124,7 @@ final class BlogController
             '@context'=>'https://schema.org','@type'=>'BlogPosting','headline'=>(string)$post['title'],
             'description'=>$description,'datePublished'=>(string)($post['published_at'] ?: $post['created_at']),
             'author'=>['@type'=>'Person','name'=>(string)($post['author_name'] ?: 'SeoXTools Editorial')],
-            'mainEntityOfPage'=>['@type'=>'WebPage','@id'=>$canonical !== '' ? $canonical : aaf_base_url() . '/blog-post?slug=' . rawurlencode($slug)],
+            'mainEntityOfPage'=>['@type'=>'WebPage','@id'=>$canonical !== '' ? $canonical : aaf_base_url() . '/blog/' . rawurlencode($slug)],
         ];
         $communityMarkup = '';
         if ($this->security !== null) {
