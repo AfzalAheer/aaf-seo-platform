@@ -18,7 +18,7 @@ final class BackupController extends AdminControllerBase
     private const HEADER = '-- AAF BACKUP V2';
     private const END = '-- AAF:STATEMENT-END';
 
-    private function root(): string { return dirname(__DIR__, 3); }
+    /** Create a signed safety snapshot before a destructive database-editor operation. */\n    public function createSafetySnapshotForDatabaseEditor(): void\n    {\n        $this->createSnapshot();\n    }\n\n    private function root(): string { return dirname(__DIR__, 3); }
 
     private function backupDir(): string
     {
