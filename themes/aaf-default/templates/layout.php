@@ -55,7 +55,7 @@ function aaf_default_layout(string $title, string $content, string $description 
         $globalSettings,
         (string) (getenv('APP_ENV') ?: ($_ENV['APP_ENV'] ?? 'local'))
     );
-    $analyticsPingUrl = rtrim($baseUrl, '/') . '/analytics/ping';
+    $analyticsPingUrl = isset($GLOBALS['AAF_THEME_PREVIEW_SLUG']) ? '' : rtrim($baseUrl, '/') . '/analytics/ping';
     $themeProjectRoot = dirname(__DIR__, 3);
     $themeRoot = realpath($themeProjectRoot . '/themes');
     $activeThemeFile = $themeProjectRoot . '/storage/active-theme';
@@ -73,6 +73,26 @@ function aaf_default_layout(string $title, string $content, string $description 
     $themeSettingsPath = ($themeDirectory ?: $themeProjectRoot . '/themes/aaf-default') . '/theme-settings.json';
     $themeSettings = is_file($themeSettingsPath) ? json_decode((string) file_get_contents($themeSettingsPath), true) : [];
     $themeSettings = is_array($themeSettings) ? (new \AAF\Theme\ThemeManager($themeProjectRoot . '/themes', $themeProjectRoot . '/storage/theme-backups'))->sanitizeSettings($themeSettings) : [];
+    $pageHeaderMenuMarkup = '';
+    $pageFooterMenuMarkup = '';
+    $publicPdo = $GLOBALS['AAF_PUBLIC_PDO'] ?? null;
+    if ($publicPdo instanceof \\PDO) {
+        try {
+            $pageMenuStatement = $publicPdo->query("SELECT title,slug,menu_location FROM pages WHERE status='published' AND (published_at IS NULL OR published_at <= UTC_TIMESTAMP()) AND deleted_at IS NULL AND menu_location IN ('header','footer') ORDER BY menu_order ASC,title ASC LIMIT 50");
+            while (($pageMenu = $pageMenuStatement->fetch(\\PDO::FETCH_ASSOC)) !== false) {
+                $pageMenuUrl = $baseUrl . '/page/' . rawurlencode((string)$pageMenu['slug']);
+                $pageMenuLink = '<a href="' . htmlspecialchars($pageMenuUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">'
+                    . htmlspecialchars((string)$pageMenu['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</a>';
+                if (($pageMenu['menu_location'] ?? '') === 'header') $pageHeaderMenuMarkup .= $pageMenuLink;
+                if (($pageMenu['menu_location'] ?? '') === 'footer') $pageFooterMenuMarkup .= '<p>' . $pageMenuLink . '</p>';
+            }
+            $pageMenuStatement->closeCursor();
+        } catch (\\Throwable) {
+            $pageHeaderMenuMarkup = '';
+            $pageFooterMenuMarkup = '';
+        }
+    }
+
     $themeNonce = htmlspecialchars((string) ($_SERVER['AAF_CSP_NONCE'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
     $themePreviewListenerScript = <<<'JS'
@@ -103,6 +123,11 @@ function aaf_default_layout(string $title, string $content, string $description 
         parsed.body.childNodes.forEach(function (node) { copy(node, fragment); });
         return fragment;
     }
+    const previewStyleNonce = document.currentScript ? document.currentScript.nonce : '';
+    const previewDraftStyle = document.createElement('style');
+    previewDraftStyle.id = 'aaf-theme-preview-draft-styles';
+    if (previewStyleNonce) previewDraftStyle.setAttribute('nonce', previewStyleNonce);
+    document.head.appendChild(previewDraftStyle);
     window.addEventListener('message', function (event) {
         if (event.source !== window.parent || !event.data || event.data.type !== 'AAF_THEME_PREVIEW_DRAFT') return;
         const settings = event.data.settings || {};
@@ -114,10 +139,12 @@ function aaf_default_layout(string $title, string $content, string $description 
             footer_color_start: ['--footer-start'],
             footer_color_end: ['--footer-end']
         };
+        const draftDeclarations = [];
         Object.keys(colors).forEach(function (key) {
             const value = String(settings[key] || '');
-            if (/^#[0-9a-f]{6}$/i.test(value)) colors[key].forEach(function (token) { root.style.setProperty(token, value); });
+            if (/^#[0-9a-f]{6}$/i.test(value)) colors[key].forEach(function (token) { draftDeclarations.push(token + ':' + value); });
         });
+        previewDraftStyle.textContent = draftDeclarations.length ? ':root{' + draftDeclarations.join(';') + '}' : '';
         if (['light', 'dark'].includes(settings.mode)) root.dataset.theme = settings.mode;
         if (['ltr', 'rtl'].includes(settings.direction)) root.dir = settings.direction;
         const shell = document.querySelector('.site-layout-shell');
@@ -146,8 +173,7 @@ function aaf_default_layout(string $title, string $content, string $description 
                 const image = document.createElement('img');
                 image.src = settings.logo;
                 image.alt = 'Site logo';
-                image.style.maxHeight = '42px';
-                image.style.maxWidth = '190px';
+                image.className = 'theme-preview-logo';
                 brand.appendChild(image);
             } else if (settings.logo_mode === 'html') {
                 brand.appendChild(safeLogoFragment(settings.logo_html));
@@ -271,10 +297,14 @@ JS;
     $canonicalPath = trim((string) ($meta['canonical_url'] ?? ''));
     if ($canonicalPath !== '' && str_starts_with($canonicalPath, '/') && !str_starts_with($canonicalPath, '//')) {
         $canonicalRaw = $baseUrl . $canonicalPath;
+    } elseif ($canonicalPath !== '' && filter_var($canonicalPath, FILTER_VALIDATE_URL)
+        && in_array(strtolower((string) parse_url($canonicalPath, PHP_URL_SCHEME)), ['http', 'https'], true)) {
+        $canonicalRaw = $canonicalPath;
     } else {
         $canonicalRaw = $baseUrl . '/' . ltrim($reqPath, '/');
     }
     $canonicalUrl = htmlspecialchars($canonicalRaw, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $robotsMarkup = !empty($meta['noindex']) ? '<meta name="robots" content="noindex,nofollow">' : '';
     $keywords = trim((string) ($meta['keywords'] ?? ''));
     $keywordsTag = $keywords !== ''
         ? '<meta name="keywords" content="' . htmlspecialchars($keywords, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">'
@@ -310,7 +340,7 @@ JS;
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="$csrfToken">
   <meta name="aaf-analytics-ping" content="$analyticsPingUrl">
-  <meta name="description" content="$descriptionText">\n  $keywordsTag\n  <meta property="og:title" content="$ogTitle">\n  <meta property="og:description" content="$ogDescription">\n  <meta property="og:url" content="$canonicalUrl">
+  <meta name="description" content="$descriptionText">\n  $robotsMarkup\n  $keywordsTag\n  <meta property="og:title" content="$ogTitle">\n  <meta property="og:description" content="$ogDescription">\n  <meta property="og:url" content="$canonicalUrl">
   <meta property="og:site_name" content="$siteNameText">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary">
@@ -346,7 +376,7 @@ JS;
       <a href="$baseUrl/tools" data-i18n="nav.tools">Tools</a>
       <a href="$baseUrl/search" data-i18n="nav.search">Search</a>
       <a href="$baseUrl/category/seo" data-i18n="nav.categories">Categories</a>
-      <a href="$baseUrl/blog" data-i18n="nav.blog">Blog</a>
+      <a href="$baseUrl/blog" data-i18n="nav.blog">Blog</a>\n      $pageHeaderMenuMarkup
       <a href="$baseUrl/dashboard" data-i18n="nav.dashboard">Dashboard</a>
       <a href="$baseUrl/login" data-i18n="nav.sign_in">Sign in</a>
     </nav>
@@ -407,7 +437,7 @@ JS;
           <strong>Company</strong>
           <p><a href="$baseUrl/privacy">Privacy</a></p>
           <p><a href="$baseUrl/terms">Terms</a></p>
-          <p><a href="$baseUrl/contact">Contact</a></p>
+          <p><a href="$baseUrl/contact">Contact</a></p>\n          $pageFooterMenuMarkup
         </nav>
       </div>
       <nav class="footer-social-links" aria-label="Social media">$socialLinksHtml</nav>
