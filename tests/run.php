@@ -1262,6 +1262,7 @@ $check(
         && str_contains($pagesMigrationSource, 'pages.publish')
         && str_contains($scheduledPagesMigrationSource, 'publish_scheduled_pages')
 );
+$adminPermissionMapSource = (string) file_get_contents($root . '/core/Security/AdminPermissionMap.php');
 $blogRolesMigrationSource = (string) file_get_contents($root . '/database/migrations/040_blog_editorial_roles.php');
 $check(
     'Blog Writer and Blog Editor roles have separated write, publish and moderation permissions',
