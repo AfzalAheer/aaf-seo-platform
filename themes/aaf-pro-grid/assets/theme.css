@@ -156,6 +156,7 @@ button,
   gap: 24px;
 }
 
+.brand img.theme-preview-logo { max-height: 42px; max-width: 190px; object-fit: contain; }
 .brand {
   display: inline-flex;
   align-items: center;
