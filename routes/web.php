@@ -119,15 +119,15 @@ $router->get('/page/{slug}', static function (Request $request) use ($container,
     }
     $slug = $match[1];
     try {
-        $pdo = $container->get(\\AAF\\Database\\Connection::class)->getPdo();
+        $pdo = $container->get(\AAF\Database\Connection::class)->getPdo();
         $statement = $pdo->prepare("SELECT * FROM pages WHERE slug=? AND status='published' AND (published_at IS NULL OR published_at <= UTC_TIMESTAMP()) AND deleted_at IS NULL LIMIT 1");
         $statement->execute([$slug]);
-        $page = $statement->fetch(\\PDO::FETCH_ASSOC);
+        $page = $statement->fetch(\PDO::FETCH_ASSOC);
         if (!is_array($page)) {
             $sourcePath = '/page/' . $slug;
             $redirect = $pdo->prepare('SELECT target_url,status_code FROM redirects WHERE source_path=? AND is_active=1 LIMIT 1');
             $redirect->execute([$sourcePath]);
-            $target = $redirect->fetch(\\PDO::FETCH_ASSOC);
+            $target = $redirect->fetch(\PDO::FETCH_ASSOC);
             if (is_array($target)) {
                 $destination = trim((string)($target['target_url'] ?? ''));
                 $scheme = strtolower((string)parse_url($destination, PHP_URL_SCHEME));
@@ -141,13 +141,13 @@ $router->get('/page/{slug}', static function (Request $request) use ($container,
             return (new Response())->status(404)->header('Content-Type', 'text/html; charset=utf-8')->body('Page not found.');
         }
         $GLOBALS['AAF_PUBLIC_PDO'] = $pdo;
-        $GLOBALS['AAF_SITE_SETTINGS'] = \\App\\Services\\SiteSettingsRepository::read($pdo);
+        $GLOBALS['AAF_SITE_SETTINGS'] = \App\Services\\SiteSettingsRepository::read($pdo);
         require_once $resolveThemeTemplate('layout.php');
         $title = trim((string)($page['meta_title'] ?? '')) ?: (string)$page['title'];
         $description = trim((string)($page['meta_description'] ?? '')) ?: (string)($page['excerpt'] ?? '');
         $canonical = trim((string)($page['canonical_url'] ?? ''));
         $meta = ['canonical_url'=>$canonical, 'noindex'=>(bool)($page['noindex'] ?? false)];
-        $contentHtml = \\App\\Services\\ToolContentSanitizer::sanitize((string)$page['content_html']);
+        $contentHtml = \App\Services\\ToolContentSanitizer::sanitize((string)$page['content_html']);
         $content = '<article class="content-page container"><header class="content-page-header"><h1>'
             . htmlspecialchars((string)$page['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
             . '</h1>' . ($description !== '' ? '<p class="content-page-excerpt">' . htmlspecialchars((string)$page['excerpt'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>' : '')
@@ -156,7 +156,7 @@ $router->get('/page/{slug}', static function (Request $request) use ($container,
         $html = aaf_default_layout($title, $content, $description, $meta, $schema);
         unset($GLOBALS['AAF_PUBLIC_PDO'], $GLOBALS['AAF_SITE_SETTINGS']);
         return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->header('Cache-Control', 'public, max-age=60')->body($html);
-    } catch (\\Throwable $exception) {
+    } catch (\Throwable $exception) {
         unset($GLOBALS['AAF_PUBLIC_PDO'], $GLOBALS['AAF_SITE_SETTINGS']);
         error_log('[AAF public page] ' . $exception->getMessage());
         return (new Response())->status(503)->header('Content-Type', 'text/plain; charset=utf-8')->body('This page is temporarily unavailable.');
