@@ -3242,8 +3242,8 @@ $check(
         && str_contains($adminLayoutSource, "'href' => '/admin/security/policies'")
         && str_contains($adminLayoutSource, "'href' => '/admin/scheduler'")
         && !str_contains($adminLayoutSource, "'href' => '/admin/ai-models'")
-        && !str_contains($adminLayoutSource, "'href' => '/admin/file-manager'")
-        && !str_contains($adminLayoutSource, "'href' => '/admin/database-editor'")
+        && str_contains($adminLayoutSource, "'href' => '/admin/file-manager'")
+        && str_contains($adminLayoutSource, "'href' => '/admin/database-editor'")
 );
 $check(
     'Dashboard welcome strip and five primary KPI cards use real permission-gated values',
@@ -4053,7 +4053,7 @@ $fileManagerPermissionSource = (string) file_get_contents($root . '/core/Securit
 $fileManagerMigrationSource = (string) file_get_contents($root . '/database/migrations/034_add_file_manager_permissions.php');
 $check(
     'File Manager confines storage paths and rejects symlinks and executable formats',
-    str_contains($fileManagerServiceSource, 'storage/file-manager')
+    str_contains($fileManagerServiceSource, "'/file-manager'")
         && str_contains($fileManagerServiceSource, 'is_link(')
         && str_contains($fileManagerServiceSource, 'TEXT_EXTENSIONS')
         && str_contains($fileManagerServiceSource, 'DOWNLOAD_EXTENSIONS')
@@ -4070,7 +4070,7 @@ $check(
         && str_contains($fileManagerServiceSource, 'createFolder(')
         && str_contains($fileManagerServiceSource, 'ZipArchive')
         && str_contains($fileManagerControllerSource, 'verifyCsrf')
-        && str_contains($fileManagerControllerSource, 'is_uploaded_file')
+        && str_contains($fileManagerServiceSource, 'is_uploaded_file')
         && str_contains($fileManagerViewSource, 'Before-change snapshots')
         && str_contains($fileManagerViewSource, 'Recoverable trash')
         && str_contains($fileManagerPermissionSource, "'POST /admin/file-manager/snapshot/restore' => 'filemanager.recover'")
