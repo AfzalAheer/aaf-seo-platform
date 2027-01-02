@@ -467,9 +467,20 @@ const { chromium } = require('playwright');
         await page.setViewportSize({ width: 1280, height: 900 });
       }
       const visualBuilderResponse = await page.goto(baseURL + '/admin/themes/builder?theme_slug=aaf-default', { waitUntil: 'domcontentloaded' });
+      const builderSectionVisible = await page.locator('#theme-builder-section-list').isVisible().catch(() => false);
+      const builderPreviewVisible = await page.locator('#theme-builder-live-preview').isVisible().catch(() => false);
+      if (!visualBuilderResponse || visualBuilderResponse.status() !== 200 || !builderSectionVisible || !builderPreviewVisible) {
+        const builderBody = await page.locator('body').innerText().catch(() => '');
+        console.log('THEME_BUILDER_DIAGNOSTICS ' + JSON.stringify({
+          status: visualBuilderResponse ? visualBuilderResponse.status() : null,
+          url: page.url(),
+          sectionVisible: builderSectionVisible,
+          previewVisible: builderPreviewVisible,
+          body: builderBody.slice(0, 1200)
+        }));
+      }
       record(!!visualBuilderResponse && visualBuilderResponse.status() === 200
-        && await page.locator('#theme-builder-section-list').isVisible()
-        && await page.locator('#theme-builder-live-preview').isVisible(),
+        && builderSectionVisible && builderPreviewVisible,
         'Visual Theme Builder editor or live preview did not load.');
       if (await page.locator('.theme-builder-section-card').count() === 0) {
         await page.locator('#add-theme-section').click();
@@ -492,7 +503,15 @@ const { chromium } = require('playwright');
       const storefrontFrame = page.locator('#theme-live-preview-frame');
       await storefrontFrame.scrollIntoViewIfNeeded();
       const storefrontPreview = page.frameLocator('#theme-live-preview-frame');
-      await storefrontPreview.locator('.site-layout-shell').waitFor();
+      try {
+        await storefrontPreview.locator('.site-layout-shell').waitFor({ timeout: 8000 });
+      } catch (error) {
+        const frameInfo = await storefrontFrame.evaluate(element => ({ src: element.getAttribute('src'), sandbox: element.getAttribute('sandbox') })).catch(() => null);
+        const frameUrls = page.frames().map(frame => frame.url());
+        const frameBody = await storefrontPreview.locator('body').innerText().catch(() => '');
+        console.log('THEME_IFRAME_DIAGNOSTICS ' + JSON.stringify({ frameInfo, frameUrls, body: frameBody.slice(0, 1200) }));
+        throw error;
+      }
       await page.locator('[name="brand_color"]').evaluate(element => {
         element.value = '#ff0000';
         element.dispatchEvent(new Event('input', { bubbles: true }));
