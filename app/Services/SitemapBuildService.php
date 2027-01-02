@@ -29,6 +29,7 @@ final class SitemapBuildService
         }
         $origin = strtolower((string)$parts['scheme']) . '://' . strtolower((string)$parts['host']);
         if (isset($parts['port'])) $origin .= ':' . (int)$parts['port'];
+        $nowExpression = $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite' ? "datetime('now')" : 'UTC_TIMESTAMP()';
 
         $urls = [$origin . '/', $origin . '/tools', $origin . '/blog'];
         $categories = $this->pdo->query('SELECT slug FROM tool_categories WHERE is_active = 1')->fetchAll(PDO::FETCH_COLUMN);
@@ -65,7 +66,7 @@ final class SitemapBuildService
 
         $posts = $this->pdo->query(
             "SELECT slug FROM posts
-             WHERE status='published' AND (published_at IS NULL OR published_at <= UTC_TIMESTAMP())
+             WHERE status='published' AND (published_at IS NULL OR published_at <= {$nowExpression})
              ORDER BY slug ASC LIMIT 10000"
         )->fetchAll(PDO::FETCH_COLUMN);
         foreach ($posts as $slug) {
