@@ -6,6 +6,7 @@
 
   const analyticsPingUrl = document.querySelector('meta[name="aaf-analytics-ping"]')?.content;
   if (analyticsPingUrl) {
+    const analyticsCsrf = document.querySelector('meta[name="csrf-token"]')?.content || "";
     const sendAnalyticsHeartbeat = function () {
       if (document.visibilityState === "hidden") return;
       try {
@@ -19,7 +20,7 @@
           method: "POST",
           credentials: "same-origin",
           keepalive: true,
-          headers: { "X-Requested-With": "AAF-Analytics" }
+          headers: { "X-Requested-With": "AAF-Analytics", ...(analyticsCsrf ? { "X-CSRF-Token": analyticsCsrf } : {}) }
         }).catch(function () {});
       } catch (error) {
         // Analytics heartbeat is fail-open and must never affect page rendering.
