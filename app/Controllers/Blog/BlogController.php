@@ -139,6 +139,36 @@ final class BlogController
             ->header('Cache-Control','public, max-age=60')->body($html);
     }
 
+    public function feed(Request $request): Response
+    {
+        $rows = $this->pdo->query(
+            "SELECT slug,title,excerpt,content_html,published_at,created_at
+             FROM posts WHERE status='published' AND (published_at IS NULL OR published_at<=UTC_TIMESTAMP())
+             ORDER BY COALESCE(published_at,created_at) DESC LIMIT 50"
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $base = rtrim((string)(getenv('APP_URL') ?: 'http://localhost'), '/');
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>'
+            . '<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel>'
+            . '<title>SeoXTools Journal</title><link>' . htmlspecialchars($base . '/blog', ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</link>'
+            . '<description>Practical guidance on SEO, accessibility, development and content operations.</description>'
+            . '<language>en</language>';
+        foreach ($rows as $row) {
+            $link = $base . '/blog-post?slug=' . rawurlencode((string)$row['slug']);
+            $date = (string)($row['published_at'] ?: $row['created_at']);
+            $content = ToolContentSanitizer::sanitize((string)$row['content_html']);
+            $content = str_replace(']]>', ']]]]><![CDATA[>', $content);
+            $xml .= '<item><title>' . htmlspecialchars((string)$row['title'], ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</title>'
+                . '<link>' . htmlspecialchars($link, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</link>'
+                . '<guid isPermaLink="true">' . htmlspecialchars($link, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</guid>'
+                . '<pubDate>' . gmdate(DATE_RSS, strtotime($date . ' UTC')) . '</pubDate>'
+                . '<description>' . htmlspecialchars((string)($row['excerpt'] ?? ''), ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</description>'
+                . '<content:encoded><![CDATA[' . $content . ']]></content:encoded></item>';
+        }
+        $xml .= '</channel></rss>';
+        return (new Response())->header('Content-Type','application/rss+xml; charset=utf-8')
+            ->header('Cache-Control','public, max-age=300')->body($xml);
+    }
+
     public function related(Request $request): Response
     {
         $slug = trim((string)$request->query('slug', ''));
