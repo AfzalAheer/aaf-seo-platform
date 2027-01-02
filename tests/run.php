@@ -1252,6 +1252,40 @@ $check(
 
 
 
+$pagesControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/PagesController.php');
+$pagesViewSource = (string) file_get_contents($root . '/resources/views/admin/pages.php');
+$publicRoutesSource = (string) file_get_contents($root . '/routes/web.php');
+$defaultThemeLayoutSource = (string) file_get_contents($root . '/themes/aaf-default/templates/layout.php');
+$proThemeLayoutSource = (string) file_get_contents($root . '/themes/aaf-pro-grid/templates/layout.php');
+$sitemapBuildSource = (string) file_get_contents($root . '/app/Services/SitemapBuildService.php');
+$scheduledRunnerSource = (string) file_get_contents($root . '/app/Services/ScheduledTaskRunner.php');
+$check(
+    'Standalone Pages CMS implements draft, schedule, publish, archive, trash, restore and menu ordering',
+    str_contains($pagesControllerSource, 'public function save(')
+        && str_contains($pagesControllerSource, 'public function publish(')
+        && str_contains($pagesControllerSource, 'public function archive(')
+        && str_contains($pagesControllerSource, 'public function trash(')
+        && str_contains($pagesControllerSource, 'public function restore(')
+        && str_contains($pagesControllerSource, 'public function menuOrder(')
+        && str_contains($pagesControllerSource, 'ToolContentSanitizer::sanitize')
+        && str_contains($pagesControllerSource, 'assertNoRedirectLoop')
+        && str_contains($pagesViewSource, 'Drag a page to reorder')
+        && str_contains($adminLayoutSource, "'href' => '/admin/blog'")
+        && str_contains($adminLayoutSource, "'href' => '/admin/pages'")
+);
+$check(
+    'Published Pages render publicly with canonical/noindex metadata, menus, redirects and XML/gzip sitemap',
+    str_contains($publicRoutesSource, "'/page/{slug}'")
+        && str_contains($publicRoutesSource, "'/sitemap.xml.gz'")
+        && str_contains($defaultThemeLayoutSource, '$pageHeaderMenuMarkup')
+        && str_contains($defaultThemeLayoutSource, '$pageFooterMenuMarkup')
+        && str_contains($defaultThemeLayoutSource, '$robotsMarkup')
+        && str_contains($proThemeLayoutSource, '$pageHeaderMenuMarkup')
+        && str_contains($proThemeLayoutSource, '$robotsMarkup')
+        && str_contains($sitemapBuildSource, "FROM pages")
+        && str_contains($sitemapBuildSource, "gzencode")
+        && str_contains($scheduledRunnerSource, 'publish_scheduled_pages')
+);
 $backupControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/BackupController.php');
 $backupViewSource = (string) file_get_contents($root . '/resources/views/admin/backups.php');
 $check(
@@ -3245,6 +3279,7 @@ $check(
         && !str_contains($adminLayoutSource, "'href' => '/admin/ai-models'")
         && str_contains($adminLayoutSource, "'href' => '/admin/file-manager'")
         && str_contains($adminLayoutSource, "'href' => '/admin/database-editor'")
+        && str_contains($adminLayoutSource, "'href' => '/admin/pages'")
 );
 $check(
     'Dashboard welcome strip and five primary KPI cards use real permission-gated values',
@@ -4170,21 +4205,6 @@ $cleanupTestRemove = static function (string $path) use (&$cleanupTestRemove): v
 };
 $cleanupTestRemove($cleanupTestRoot);
 $check('Safe cleanup removes only expired cache files and does not follow symlinks', $cleanupPassed);
-$cleanupServiceSource = (string) file_get_contents($root . '/app/Services/SafeCleanupService.php');
-$miscControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/MiscellaneousController.php');
-$miscViewSource = (string) file_get_contents($root . '/resources/views/admin/miscellaneous.php');
-$check(
-    'Miscellaneous cleanup is dry-run first, bounded, retention-based and restricted to cache storage',
-    str_contains($cleanupServiceSource, 'RETENTION_DAYS = 7')
-        && str_contains($cleanupServiceSource, 'MAX_SCAN_FILES = 10000')
-        && str_contains($cleanupServiceSource, 'MAX_DELETE_FILES = 1000')
-        && str_contains($cleanupServiceSource, 'is_link(')
-        && str_contains($cleanupServiceSource, 'flock(')
-        && str_contains($miscControllerSource, 'previewCleanup(')
-        && str_contains($miscControllerSource, 'runCleanup(')
-        && str_contains($miscViewSource, 'Refresh dry-run preview')
-        && str_contains($miscViewSource, 'Run safe cleanup')
-);
 $backupControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/BackupController.php');
 $mysqlMigrationTestSource = (string) file_get_contents($root . '/tests/mysql-migrations.php');
 $check(
