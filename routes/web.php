@@ -634,6 +634,9 @@ $router->get('/blog-post', static function (Request $request) use ($makeBlogCont
 $router->get('/blog-related', static function (Request $request) use ($makeBlogController): Response {
     return $makeBlogController()->related($request);
 });
+$router->get('/feed.xml', static function (Request $request) use ($makeBlogController): Response {
+    return $makeBlogController()->feed($request);
+});
 $router->get('/ads/zones', static function (): Response {
     $zones = array_map(static fn(string $zone): array => ['zone' => $zone, 'provider' => null, 'html' => null], (new AdManagerService())->zones());
     $notice = \App\Services\AdblockNoticeSettings::read();
