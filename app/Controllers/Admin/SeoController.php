@@ -62,7 +62,42 @@ final class SeoController extends AdminControllerBase {
   *
   * @return mixed
   */
- public function redirectSave(Request $request):Response{if(!$this->verifyCsrf($this->security,$request->input('_csrf','')))return$this->forbidden();$source=trim((string)$request->input('source_path',''));$target=trim((string)$request->input('target_url',''));$status=(int)$request->input('status_code',301);if(!str_starts_with($source,'/')||str_starts_with($source,'//')||str_contains($source,"\\")||preg_match('/[\r\n]/',$source)||!str_starts_with($target,'/')||str_starts_with($target,'//')||str_contains($target,"\\")||preg_match('/[\r\n]/',$target)||!in_array($status,[301,302],true))return(new Response())->status(422)->json(['error'=>'Valid source, target and redirect status required']);try{$this->pdo->prepare('INSERT INTO redirects (source_path,target_url,status_code,is_active) VALUES (?,?,?,1) ON DUPLICATE KEY UPDATE target_url=VALUES(target_url),status_code=VALUES(status_code),is_active=1')->execute([$source,$target,$status]);}catch(\Throwable $e){return(new Response())->status(422)->json(['error'=>'Unable to save redirect: '.$e->getMessage()]);}$this->audit('save','redirect');return(new Response())->header('Location','/admin/seo')->status(302)->body('');}
+ public function redirectSave(Request $request): Response
+ {
+     if (!$this->verifyCsrf($this->security, $request->input('_csrf', ''))) return $this->forbidden();
+     $source = trim((string)$request->input('source_path', ''));
+     $target = trim((string)$request->input('target_url', ''));
+     $status = (int)$request->input('status_code', 301);
+     if (!str_starts_with($source, '/') || str_starts_with($source, '//') || str_contains($source, "\\\\")
+         || preg_match('/[\\r\\n]/', $source) || !str_starts_with($target, '/') || str_starts_with($target, '//')
+         || str_contains($target, "\\\\") || preg_match('/[\\r\\n]/', $target)
+         || $source === $target || !in_array($status, [301,302], true)) {
+         return (new Response())->status(422)->json(['error'=>'Enter distinct safe internal source and target paths and a 301 or 302 status.']);
+     }
+     try {
+         $seen = [$source => true];
+         $cursor = $target;
+         for ($depth = 0; $depth < 12; $depth++) {
+             if (isset($seen[$cursor])) throw new \\InvalidArgumentException('Redirect loop detected.');
+             $seen[$cursor] = true;
+             $lookup = $this->pdo->prepare('SELECT target_url FROM redirects WHERE source_path=? AND is_active=1 LIMIT 1');
+             $lookup->execute([$cursor]);
+             $next = $lookup->fetchColumn();
+             if (!is_string($next) || $next === '') break;
+             if (!str_starts_with($next, '/') || str_starts_with($next, '//')) break;
+             $cursor = $next;
+             if ($depth === 11) throw new \\InvalidArgumentException('Redirect chain is too long.');
+         }
+         $this->pdo->prepare('INSERT INTO redirects (source_path,target_url,status_code,is_active) VALUES (?,?,?,1) ON DUPLICATE KEY UPDATE target_url=VALUES(target_url),status_code=VALUES(status_code),is_active=1')
+             ->execute([$source,$target,$status]);
+     } catch (Throwable $exception) {
+         error_log('[AAF redirects] Save failed: ' . $exception->getMessage());
+         return (new Response())->status(422)->json(['error'=>'Redirect could not be saved. Check that it does not create a loop.']);
+     }
+     $this->audit('save', 'redirect');
+     return (new Response())->header('Location','/admin/seo')->status(303)->body('');
+ }
+
  /**
   * Execute the redirectDelete operation.
   *
