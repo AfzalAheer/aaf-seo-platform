@@ -38,6 +38,7 @@ final class BlogCmsController extends AdminControllerBase
             (string)$post['content_html'],json_encode($metadata, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
             (int)($_SESSION['aaf_user_id'] ?? 0) ?: null,
         ]);
+        $this->pdo->prepare('DELETE FROM post_revisions WHERE post_id=? AND id NOT IN (SELECT id FROM (SELECT id FROM post_revisions WHERE post_id=? ORDER BY id DESC LIMIT 100) retained)')->execute([(int)$post['id'],(int)$post['id']]);
     }
 
     private function assertNoRedirectLoop(string $source, string $target): void
@@ -73,6 +74,7 @@ final class BlogCmsController extends AdminControllerBase
         $categories=$this->pdo->query('SELECT * FROM blog_categories ORDER BY name')->fetchAll(\PDO::FETCH_ASSOC);
         $tags=$this->pdo->query('SELECT * FROM blog_tags ORDER BY name')->fetchAll(\PDO::FETCH_ASSOC);
         $comments=$this->pdo->query('SELECT * FROM public_comments ORDER BY created_at DESC LIMIT 200')->fetchAll(\PDO::FETCH_ASSOC);
+        $authors=$this->pdo->query("SELECT id,name FROM users WHERE status='active' ORDER BY name LIMIT 100")->fetchAll(\PDO::FETCH_ASSOC);
         $editId=(int)$request->query('edit',0);$edit=null;$revisions=[];
         if($editId>0){$one=$this->pdo->prepare('SELECT * FROM posts WHERE id=? LIMIT 1');$one->execute([$editId]);$edit=$one->fetch(\PDO::FETCH_ASSOC)?:null;if($edit){$revisionQuery=$this->pdo->prepare('SELECT id,created_at,created_by FROM post_revisions WHERE post_id=? ORDER BY id DESC LIMIT 20');$revisionQuery->execute([$editId]);$revisions=$revisionQuery->fetchAll(\PDO::FETCH_ASSOC);}}
         $token=$this->security?->csrfToken()??'';
@@ -108,17 +110,19 @@ final class BlogCmsController extends AdminControllerBase
         try{$content=ToolContentSanitizer::sanitize((string)$request->input('content_html',''));}catch(Throwable){return(new Response())->status(422)->json(['error'=>'Post content is invalid or exceeds the safe editor limit.']);}
         try{
             $publishedAt=null;
-            if($publishedInput!=='')$publishedAt=(new DateTimeImmutable($publishedInput))->format('Y-m-d H:i:s');
-            if($status==='scheduled'&&($publishedAt===null||new DateTimeImmutable($publishedAt)<=new DateTimeImmutable('now')))return(new Response())->status(422)->json(['error'=>'Scheduled posts need a future publication date.']);
+            if($publishedInput!=='')$publishedAt=(new DateTimeImmutable($publishedInput,new \DateTimeZone('UTC')))->format('Y-m-d H:i:s');
+            if($status==='scheduled'&&($publishedAt===null||new DateTimeImmutable($publishedAt)<=new DateTimeImmutable('now',new \DateTimeZone('UTC'))))return(new Response())->status(422)->json(['error'=>'Scheduled posts need a future publication date.']);
             if($status==='published'&&$publishedAt===null)$publishedAt=(new DateTimeImmutable('now'))->format('Y-m-d H:i:s');
             if($status==='published'&&$publishedAt!==null&&new DateTimeImmutable($publishedAt)>new DateTimeImmutable('now'))$status='scheduled';
             $categoryId=(int)$request->input('category_id',0)?:null;
+            $authorId=(int)$request->input('author_id',0)?:((int)($_SESSION['aaf_user_id']??0)?:null);
+            if($authorId!==null){$authorCheck=$this->pdo->prepare("SELECT id FROM users WHERE id=? AND status='active' LIMIT 1");$authorCheck->execute([$authorId]);if(!$authorCheck->fetchColumn())return(new Response())->status(422)->json(['error'=>'Selected author is not active.']);}
             $tagIds=$request->input('tag_ids',[]);
             if(!is_array($tagIds)||count($tagIds)>100)return(new Response())->status(422)->json(['error'=>'Invalid post tags.']);
             $this->pdo->beginTransaction();
             $old=null;
             if($id>0){$find=$this->pdo->prepare('SELECT * FROM posts WHERE id=? LIMIT 1');$find->execute([$id]);$old=$find->fetch(\PDO::FETCH_ASSOC);if(!is_array($old)){$this->pdo->rollBack();return(new Response())->status(404)->json(['error'=>'Post not found.']);}$this->saveRevision($old);}
-            $values=[$slug,$title,$excerpt,$content,$metaTitle,$metaDescription,$canonical,(int)(bool)$request->input('noindex',0),$status,$publishedAt,$categoryId,(int)($_SESSION['aaf_user_id']??0)?:null,$featuredImage,$featuredAlt,$ogTitle,$ogDescription,$ogImage];
+            $values=[$slug,$title,$excerpt,$content,$metaTitle,$metaDescription,$canonical,(int)(bool)$request->input('noindex',0),$status,$publishedAt,$categoryId,$authorId,$featuredImage,$featuredAlt,$ogTitle,$ogDescription,$ogImage];
             if($id>0){
                 if($old['slug']!==$slug&&$old['status']==='published'){$source='/blog/'.$old['slug'];$target='/blog/'.$slug;$this->assertNoRedirectLoop($source,$target);$this->pdo->prepare('INSERT INTO redirects (source_path,target_url,status_code,is_active) VALUES (?,?,301,1) ON DUPLICATE KEY UPDATE target_url=VALUES(target_url),status_code=301,is_active=1')->execute([$source,$target]);}
                 $this->pdo->prepare('UPDATE posts SET slug=?,title=?,excerpt=?,content_html=?,meta_title=?,meta_description=?,canonical_url=?,noindex=?,status=?,published_at=?,category_id=?,author_id=?,featured_image=?,featured_alt=?,og_title=?,og_description=?,og_image=?,archived_at=NULL,deleted_at=NULL WHERE id=?')->execute([...$values,$id]);
@@ -174,7 +178,7 @@ final class BlogCmsController extends AdminControllerBase
     {
         if(!$this->csrfValid($request))return $this->forbidden();$id=(int)$request->input('id',0);$revisionId=(int)$request->input('revision_id',0);
         if($id<1||$revisionId<1)return(new Response())->status(422)->json(['error'=>'Invalid revision.']);
-        try{$this->pdo->beginTransaction();$postQuery=$this->pdo->prepare('SELECT * FROM posts WHERE id=? LIMIT 1');$postQuery->execute([$id]);$post=$postQuery->fetch(\PDO::FETCH_ASSOC);$revisionQuery=$this->pdo->prepare('SELECT * FROM post_revisions WHERE id=? AND post_id=? LIMIT 1');$revisionQuery->execute([$revisionId,$id]);$revision=$revisionQuery->fetch(\PDO::FETCH_ASSOC);if(!is_array($post)||!is_array($revision)){$this->pdo->rollBack();return(new Response())->status(404)->json(['error'=>'Post or revision not found.']);}$this->saveRevision($post);$meta=json_decode((string)($revision['metadata_json']??'{}'),true);if(!is_array($meta))$meta=[];$this->pdo->prepare('UPDATE posts SET title=?,slug=?,excerpt=?,content_html=?,meta_title=?,meta_description=?,canonical_url=?,noindex=?,og_title=?,og_description=?,og_image=?,featured_image=?,featured_alt=?,category_id=?,status=\'draft\',published_at=NULL WHERE id=?')->execute([$revision['title'],$revision['slug'],$revision['excerpt'],$revision['content_html'],$meta['meta_title']??null,$meta['meta_description']??null,$meta['canonical_url']??null,(int)($meta['noindex']??0),$meta['og_title']??null,$meta['og_description']??null,$meta['og_image']??null,$meta['featured_image']??null,$meta['featured_alt']??null,$meta['category_id']??null,$id]);$this->audit('restore_revision','post',$id);$this->pdo->commit();}catch(Throwable $exception){if($this->pdo->inTransaction())$this->pdo->rollBack();error_log('[AAF blog CMS] Revision restore failed: '.$exception->getMessage());return(new Response())->status(422)->json(['error'=>'Revision could not be restored.']);}
+        try{$this->pdo->beginTransaction();$postQuery=$this->pdo->prepare('SELECT * FROM posts WHERE id=? LIMIT 1');$postQuery->execute([$id]);$post=$postQuery->fetch(\PDO::FETCH_ASSOC);$revisionQuery=$this->pdo->prepare('SELECT * FROM post_revisions WHERE id=? AND post_id=? LIMIT 1');$revisionQuery->execute([$revisionId,$id]);$revision=$revisionQuery->fetch(\PDO::FETCH_ASSOC);if(!is_array($post)||!is_array($revision)){$this->pdo->rollBack();return(new Response())->status(404)->json(['error'=>'Post or revision not found.']);}$this->saveRevision($post);$meta=json_decode((string)($revision['metadata_json']??'{}'),true);if(!is_array($meta))$meta=[];if($post['status']==='published'&&$post['slug']!==$revision['slug']){$source='/blog/'.$post['slug'];$target='/blog/'.$revision['slug'];$this->assertNoRedirectLoop($source,$target);$this->pdo->prepare('INSERT INTO redirects (source_path,target_url,status_code,is_active) VALUES (?,?,301,1) ON DUPLICATE KEY UPDATE target_url=VALUES(target_url),status_code=301,is_active=1')->execute([$source,$target]);}$this->pdo->prepare('UPDATE posts SET title=?,slug=?,excerpt=?,content_html=?,meta_title=?,meta_description=?,canonical_url=?,noindex=?,og_title=?,og_description=?,og_image=?,featured_image=?,featured_alt=?,category_id=?,status=\'draft\',published_at=NULL WHERE id=?')->execute([$revision['title'],$revision['slug'],$revision['excerpt'],$revision['content_html'],$meta['meta_title']??null,$meta['meta_description']??null,$meta['canonical_url']??null,(int)($meta['noindex']??0),$meta['og_title']??null,$meta['og_description']??null,$meta['og_image']??null,$meta['featured_image']??null,$meta['featured_alt']??null,$meta['category_id']??null,$id]);$this->audit('restore_revision','post',$id);$this->pdo->commit();}catch(Throwable $exception){if($this->pdo->inTransaction())$this->pdo->rollBack();error_log('[AAF blog CMS] Revision restore failed: '.$exception->getMessage());return(new Response())->status(422)->json(['error'=>'Revision could not be restored.']);}
         return(new Response())->header('Location','/admin/blog?edit='.$id)->status(303)->body('');
     }
 
