@@ -256,9 +256,20 @@ JS;
   <meta name="description" content="$descriptionText">
   $robotsMarkup
   <meta name="theme-color" content="#059669">
-  <meta property="og:title" content="$ogTitle">\n  <meta property="og:description" content="$ogDescription">\n  <meta property="og:url" content="$canonicalUrl">\n  <meta property="og:site_name" content="$siteNameText">\n  <meta property="og:type" content="$ogType">\n  <meta name="twitter:card" content="$twitterCard">\n  <meta name="twitter:image" content="$ogImage">\n  <meta name="twitter:title" content="$ogTitle">\n  <meta name="twitter:description" content="$ogDescription">
+  <meta property="og:title" content="$ogTitle">
+  <meta property="og:description" content="$ogDescription">
+  <meta property="og:url" content="$canonicalUrl">
+  <meta property="og:image" content="$ogImage">
+  <meta property="og:site_name" content="$siteNameText">
+  <meta property="og:type" content="$ogType">
+  <meta name="twitter:card" content="$twitterCard">
+  <meta name="twitter:image" content="$ogImage">
+  <meta name="twitter:title" content="$ogTitle">
+  <meta name="twitter:description" content="$ogDescription">
   <title>$titleText · $siteNameText</title>
-  <link rel="canonical" href="$canonicalUrl">\n  $themeFaviconMarkup\n  $themeStyleMarkup
+  <link rel="canonical" href="$canonicalUrl">
+  $themeFaviconMarkup
+  $themeStyleMarkup
   <link rel="stylesheet" href="/themes/$themeSlug/assets/theme.css">
   <script type="application/ld+json">$orgSchema</script>
   $schemaJson
