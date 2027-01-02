@@ -11,7 +11,7 @@ declare(strict_types=1);
  *
  * @return mixed
  */
-function aaf_pro_grid_layout(string $title, string $content, string $description = '', array $schema = []): string
+function aaf_pro_grid_layout(string $title, string $content, string $description = '', array $schema = [], array $meta = []): string
 {
     $titleText = htmlspecialchars($title, ENT_QUOTES, 'UTF-8');
     $descriptionText = htmlspecialchars($description, ENT_QUOTES, 'UTF-8');
@@ -24,6 +24,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
         $basePath = ($scriptDir === '/' || $scriptDir === '.') ? '' : $scriptDir;
         $appUrl = $scheme . '://' . $host . $basePath;
     }
+    $baseUrl = rtrim($appUrl, '/');
     $analyticsPingUrl = isset($GLOBALS['AAF_THEME_PREVIEW_SLUG']) ? '' : rtrim($appUrl, '/') . '/analytics/ping';
     $themeProjectRoot = dirname(__DIR__, 3);
     $themeRoot = realpath($themeProjectRoot . '/themes');
@@ -46,11 +47,30 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
     }
     $themeSlug = preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $themeSlug) ? $themeSlug : 'aaf-pro-grid';
     $requestPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
-    $canonicalUrl = htmlspecialchars($appUrl . '/' . ltrim($requestPath, '/'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $canonicalPath = trim((string)($meta['canonical_url'] ?? ''));
+    if ($canonicalPath !== '' && str_starts_with($canonicalPath, '/') && !str_starts_with($canonicalPath, '//')) {
+        $canonicalRaw = $baseUrl . $canonicalPath;
+    } elseif ($canonicalPath !== '' && filter_var($canonicalPath, FILTER_VALIDATE_URL)
+        && in_array(strtolower((string)parse_url($canonicalPath, PHP_URL_SCHEME)), ['http','https'], true)) {
+        $canonicalRaw = $canonicalPath;
+    } else {
+        $canonicalRaw = $baseUrl . '/' . ltrim($requestPath, '/');
+    }
+    $canonicalUrl = htmlspecialchars($canonicalRaw, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $robotsMarkup = !empty($meta['noindex']) ? '<meta name="robots" content="noindex,nofollow">' : '';
     $siteName = 'SeoXTools';
     $siteNameText = htmlspecialchars($siteName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $ogTitle = $titleText;
-    $ogDescription = $descriptionText;
+    $ogTitle = htmlspecialchars(trim((string)($meta['og_title'] ?? $title)) ?: $title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $ogDescription = htmlspecialchars(trim((string)($meta['og_description'] ?? $description)) ?: $descriptionText, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $ogImageRaw = trim((string)($meta['og_image'] ?? ''));
+    if ($ogImageRaw !== '' && str_starts_with($ogImageRaw, '/') && !str_starts_with($ogImageRaw, '//')) $ogImageRaw = $baseUrl . $ogImageRaw;
+    if ($ogImageRaw === '' || !filter_var($ogImageRaw, FILTER_VALIDATE_URL)
+        || !in_array(strtolower((string)parse_url($ogImageRaw, PHP_URL_SCHEME)), ['http','https'], true)) {
+        $ogImageRaw = $baseUrl . '/themes/' . $themeSlug . '/assets/logo.svg';
+    }
+    $ogImage = htmlspecialchars($ogImageRaw, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $ogType = (($schema['@type'] ?? '') === 'BlogPosting') ? 'article' : 'website';
+    $twitterCard = 'summary_large_image';
     $orgSchema = json_encode([
         '@context' => 'https://schema.org',
         '@type' => 'Organization',
@@ -360,4 +380,11 @@ $themePreviewListenerMarkup
 </body>
 </html>
 HTML;
+}
+
+if (!function_exists('aaf_default_layout')) {
+    function aaf_default_layout(string $title, string $content, string $description = '', array $schema = [], array $meta = []): string
+    {
+        return aaf_pro_grid_layout($title, $content, $description, $schema, $meta);
+    }
 }
