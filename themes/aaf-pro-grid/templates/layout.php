@@ -152,7 +152,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
         for (const key of ['show_language_switcher', 'show_home_search', 'show_sidebar_search', 'show_browse_more']) {
             if (typeof settings[key] !== 'boolean') return false;
         }
-        if (/<\\/?style|@import|expression\\s*\\(|javascript\\s*:|behavior\\s*:|url\\s*\\(/i.test(settings.custom_css)) return false;
+        if (/<\/?style|@import|expression\s*\(|javascript\s*:|behavior\s*:|url\s*\(/i.test(settings.custom_css)) return false;
         return Array.isArray(settings.popular_tools) && settings.popular_tools.length <= 20
             && settings.popular_tools.every(function (item) { return validTool(item, false); })
             && Array.isArray(settings.footer_tools) && settings.footer_tools.length <= 5
