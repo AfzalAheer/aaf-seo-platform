@@ -69,7 +69,7 @@ final class AdminPermissionMap
         'POST /admin/file-workspace/save' => 'workspace.manage',
         'POST /admin/file-workspace/delete' => 'workspace.manage',
         'GET /admin/file-workspace/download' => 'workspace.download',
-        'GET /admin/backup' => 'backups.view',
+        'GET /admin/database-editor' => 'database.view',\n        'POST /admin/database-editor/save' => 'database.manage',\n        'POST /admin/database-editor/delete' => 'database.manage',\n        'GET /admin/backup' => 'backups.view',
         'GET /admin/backups' => 'backups.view',
         'POST /admin/backup/create' => 'backups.create',
         'POST /admin/backup/restore' => 'backups.restore',
