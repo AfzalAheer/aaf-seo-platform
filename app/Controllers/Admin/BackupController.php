@@ -117,19 +117,32 @@ final class BackupController extends AdminControllerBase
                 if (!is_array($definition) || !isset($definition[1])) throw new RuntimeException('Table definition could not be read.');
                 $this->writeStatement($handle, 'DROP TABLE IF EXISTS ' . $quoted);
                 $this->writeStatement($handle, (string) $definition[1]);
-                $rows = $this->pdo->query('SELECT * FROM ' . $quoted);
-                if (!$rows) throw new RuntimeException('A database table could not be read.');
-                while (($row = $rows->fetch(\PDO::FETCH_NUM)) !== false) {
-                    $values = [];
-                    foreach ($row as $value) {
-                        if ($value === null) { $values[] = 'NULL'; continue; }
-                        $literal = $this->pdo->quote((string) $value);
-                        if (!is_string($literal)) throw new RuntimeException('A database value could not be encoded.');
-                        $values[] = $literal;
-                    }
-                    $this->writeStatement($handle, 'INSERT INTO ' . $quoted . ' VALUES (' . implode(',', $values) . ')');
+                $bufferedAttribute = defined('PDO::MYSQL_ATTR_USE_BUFFERED_QUERY')
+                    ? constant('PDO::MYSQL_ATTR_USE_BUFFERED_QUERY') : null;
+                $previousBuffered = $bufferedAttribute !== null ? $this->pdo->getAttribute($bufferedAttribute) : null;
+                if ($bufferedAttribute !== null && !$this->pdo->setAttribute($bufferedAttribute, false)) {
+                    throw new RuntimeException('Unbuffered database export could not be enabled.');
                 }
-                $rows->closeCursor();
+                $rows = null;
+                try {
+                    $rows = $this->pdo->query('SELECT * FROM ' . $quoted);
+                    if (!$rows) throw new RuntimeException('A database table could not be read.');
+                    while (($row = $rows->fetch(\\PDO::FETCH_NUM)) !== false) {
+                        $values = [];
+                        foreach ($row as $value) {
+                            if ($value === null) { $values[] = 'NULL'; continue; }
+                            $literal = $this->pdo->quote((string) $value);
+                            if (!is_string($literal)) throw new RuntimeException('A database value could not be encoded.');
+                            $values[] = $literal;
+                        }
+                        $this->writeStatement($handle, 'INSERT INTO ' . $quoted . ' VALUES (' . implode(',', $values) . ')');
+                    }
+                } finally {
+                    if ($rows instanceof \\PDOStatement) $rows->closeCursor();
+                    if ($bufferedAttribute !== null && $previousBuffered !== null) {
+                        $this->pdo->setAttribute($bufferedAttribute, $previousBuffered);
+                    }
+                }
             }
             $tables->closeCursor();
             if (!fflush($handle)) throw new RuntimeException('Backup flush failed.');
@@ -184,32 +197,27 @@ final class BackupController extends AdminControllerBase
         return false;
     }
 
-    /** @return list<string> */
-    private function readStatements(string $path): array
+    /** Stream one verified statement at a time; never retain the full SQL dump in memory. */
+    private function statements(string $path): \\Generator
     {
-        $h = fopen($path, 'rb');
-        if (!is_resource($h)) throw new RuntimeException('Backup could not be read.');
-        if (trim((string) fgets($h)) !== self::HEADER) {
-            fclose($h);
-            throw new RuntimeException('Unsupported backup format.');
-        }
-        $statements = [];
-        $buffer = '';
-        while (($line = fgets($h)) !== false) {
-            if (trim($line) === self::END) {
-                if (trim($buffer) !== '') $statements[] = trim($buffer);
-                $buffer = '';
-            } else {
-                $buffer .= $line;
-                if (strlen($buffer) > self::MAX_BYTES) {
-                    fclose($h);
-                    throw new RuntimeException('Backup statement exceeds the safety limit.');
+        $handle = fopen($path, 'rb');
+        if (!is_resource($handle)) throw new RuntimeException('Backup could not be read.');
+        try {
+            if (trim((string) fgets($handle)) !== self::HEADER) throw new RuntimeException('Unsupported backup format.');
+            $buffer = '';
+            while (($line = fgets($handle)) !== false) {
+                if (trim($line) === self::END) {
+                    if (trim($buffer) !== '') yield trim($buffer);
+                    $buffer = '';
+                } else {
+                    $buffer .= $line;
+                    if (strlen($buffer) > self::MAX_BYTES) throw new RuntimeException('Backup statement exceeds the safety limit.');
                 }
             }
+            if (trim($buffer) !== '') throw new RuntimeException('Backup archive is incomplete.');
+        } finally {
+            fclose($handle);
         }
-        fclose($h);
-        if (trim($buffer) !== '') throw new RuntimeException('Backup archive is incomplete.');
-        return $statements;
     }
 
     public function index(Request $request): Response
@@ -274,10 +282,9 @@ final class BackupController extends AdminControllerBase
         try {
             if (!$this->knownLocalUpload($path)) return (new Response())->status(422)->json(['error' => 'Only an unchanged, signed backup created on this server can be restored.']);
             $safety = $this->createSnapshot();
-            $statements = $this->readStatements($path);
             $this->pdo->exec('SET FOREIGN_KEY_CHECKS=0');
             try {
-                foreach ($statements as $sql) $this->pdo->exec($sql);
+                foreach ($this->statements($path) as $sql) $this->pdo->exec($sql);
             } finally {
                 try { $this->pdo->exec('SET FOREIGN_KEY_CHECKS=1'); }
                 catch (Throwable $ignored) { error_log('[AAF backup restore] Could not re-enable foreign key checks.'); }
