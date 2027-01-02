@@ -141,6 +141,20 @@ final class AdminFileManager
             throw new RuntimeException('Snapshot metadata could not be published.');
         }
         @chmod($meta, 0600);
+        $this->pruneArtifacts($this->snapshots);
+    }
+
+    private function pruneArtifacts(string $directory, int $keep = 100): void
+    {
+        $metadata = glob($directory . '/*.json') ?: [];
+        usort($metadata, static fn(string $a,string $b): int => filemtime($b) <=> filemtime($a));
+        foreach (array_slice($metadata, $keep) as $meta) {
+            if (is_link($meta) || !is_file($meta)) continue;
+            $id = basename($meta, '.json');
+            $blob = $directory . '/' . $id . '.bin';
+            if (is_file($blob) && !is_link($blob)) @unlink($blob);
+            @unlink($meta);
+        }
     }
 
     private function atomicWrite(string $path, string $content): void
@@ -240,7 +254,8 @@ final class AdminFileManager
     {
         $relative = $this->relative($relative);
         $source = $this->path($relative);
-        if (!is_file($source)) throw new RuntimeException('Only regular files can be moved to trash.');
+        $this->requireDownload($relative);
+        if (!is_file($source)) throw new RuntimeException('Only approved regular files can be moved to trash.');
         $this->snapshot($relative, $source);
         $id = gmdate('YmdHis') . '-' . bin2hex(random_bytes(6));
         $blob = $this->trash . '/' . $id . '.bin';
@@ -253,6 +268,7 @@ final class AdminFileManager
             throw new RuntimeException('Trash metadata could not be written.');
         }
         @chmod($meta, 0600);
+        $this->pruneArtifacts($this->trash);
         return $id;
     }
 
@@ -264,6 +280,7 @@ final class AdminFileManager
         if (is_link($meta) || is_link($blob) || !is_file($meta) || !is_file($blob)) throw new RuntimeException('Trash item is unavailable.');
         $data = json_decode((string)file_get_contents($meta), true);
         if (!is_array($data) || !is_string($data['path'] ?? null)) throw new RuntimeException('Trash metadata is invalid.');
+        $this->requireDownload($data['path']);
         $destination = $this->path($data['path'], true);
         if (file_exists($destination) || !is_dir(dirname($destination))) throw new RuntimeException('Original path is occupied; choose a different recovery workflow.');
         if (!rename($blob, $destination)) throw new RuntimeException('Recovery failed.');
