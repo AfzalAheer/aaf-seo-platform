@@ -1262,6 +1262,32 @@ $check(
         && str_contains($pagesMigrationSource, 'pages.publish')
         && str_contains($scheduledPagesMigrationSource, 'publish_scheduled_pages')
 );
+$blogCmsControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/BlogCmsController.php');
+$blogPublicControllerSource = (string) file_get_contents($root . '/app/Controllers/Blog/BlogController.php');
+$blogAdminViewSource = (string) file_get_contents($root . '/resources/views/admin/blog.php');
+$blogDefaultTemplateSource = (string) file_get_contents($root . '/themes/aaf-default/templates/blog-post.php');
+$blogProTemplateSource = (string) file_get_contents($root . '/themes/aaf-pro-grid/templates/blog-post.php');
+$check(
+    'Blog CMS supports autosave, revisions, archive/trash/restore and bulk actions',
+    str_contains($blogCmsControllerSource, 'postAutosave(')
+        && str_contains($blogCmsControllerSource, 'saveRevision(')
+        && str_contains($blogCmsControllerSource, 'postArchive(')
+        && str_contains($blogCmsControllerSource, 'postRestore(')
+        && str_contains($blogCmsControllerSource, 'postBulk(')
+        && str_contains($blogCmsControllerSource, 'revisionRestore(')
+        && str_contains($blogAdminViewSource, 'Revision history')
+        && str_contains($blogAdminViewSource, 'Autosave')
+);
+$check(
+    'Public Blog has SEO article routes, TOC, reading time, related content, RSS and Open Graph',
+    str_contains($blogPublicControllerSource, 'function feed(')
+        && str_contains($blogPublicControllerSource, '$tocItems')
+        && str_contains($blogPublicControllerSource, '$readingMinutes')
+        && str_contains($blogPublicControllerSource, '$relatedPosts')
+        && str_contains($blogPublicControllerSource, "'og_image'")
+        && str_contains($blogDefaultTemplateSource, 'article-toc')
+        && str_contains($blogProTemplateSource, 'article-toc')
+);
 $pagesControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/PagesController.php');
 $pagesViewSource = (string) file_get_contents($root . '/resources/views/admin/pages.php');
 $publicRoutesSource = (string) file_get_contents($root . '/routes/web.php');
