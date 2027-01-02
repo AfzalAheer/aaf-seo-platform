@@ -149,7 +149,7 @@ final class PagesController extends AdminControllerBase
             error_log('[AAF pages] Save failed: ' . $exception->getMessage());
             return (new Response())->status(422)->json(['error'=>'Page could not be saved. Check slug uniqueness and content limits.']);
         }
-        return $this->redirectToList('all');
+        return (new Response())->header('Location', '/admin/pages?edit=' . (int)$id)->status(303)->body('');
     }
 
     public function publish(Request $request): Response
