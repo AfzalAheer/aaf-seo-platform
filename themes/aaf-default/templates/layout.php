@@ -76,10 +76,10 @@ function aaf_default_layout(string $title, string $content, string $description 
     $pageHeaderMenuMarkup = '';
     $pageFooterMenuMarkup = '';
     $publicPdo = $GLOBALS['AAF_PUBLIC_PDO'] ?? null;
-    if ($publicPdo instanceof \\PDO) {
+    if ($publicPdo instanceof \PDO) {
         try {
             $pageMenuStatement = $publicPdo->query("SELECT title,slug,menu_location FROM pages WHERE status='published' AND (published_at IS NULL OR published_at <= UTC_TIMESTAMP()) AND deleted_at IS NULL AND menu_location IN ('header','footer') ORDER BY menu_order ASC,title ASC LIMIT 50");
-            while (($pageMenu = $pageMenuStatement->fetch(\\PDO::FETCH_ASSOC)) !== false) {
+            while (($pageMenu = $pageMenuStatement->fetch(\PDO::FETCH_ASSOC)) !== false) {
                 $pageMenuUrl = $baseUrl . '/page/' . rawurlencode((string)$pageMenu['slug']);
                 $pageMenuLink = '<a href="' . htmlspecialchars($pageMenuUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">'
                     . htmlspecialchars((string)$pageMenu['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</a>';
@@ -87,7 +87,7 @@ function aaf_default_layout(string $title, string $content, string $description 
                 if (($pageMenu['menu_location'] ?? '') === 'footer') $pageFooterMenuMarkup .= '<p>' . $pageMenuLink . '</p>';
             }
             $pageMenuStatement->closeCursor();
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             $pageHeaderMenuMarkup = '';
             $pageFooterMenuMarkup = '';
         }
