@@ -467,6 +467,88 @@ const { chromium } = require('playwright');
         await activateTheme('aaf-default');
         await page.setViewportSize({ width: 1280, height: 900 });
       }
+      // Full Theme Studio lifecycle: clone -> independent edit -> saved preview -> activate/apply.
+      // Use a deterministic CI-only slug; each workflow run starts from a clean checkout.
+      const cloneSlug = 'aaf-ci-theme-e2e';
+      let defaultBrandBeforeClone = '';
+      try {
+        await page.goto(baseURL + '/admin/themes?edit=aaf-default#theme-edit', { waitUntil: 'domcontentloaded' });
+        defaultBrandBeforeClone = await page.locator('#theme-customize-form [name="brand_color"]').inputValue();
+        const cloneForm = page.locator('form.theme-clone-form').filter({ has: page.locator('input[name="source_slug"][value="aaf-default"]') });
+        record(await cloneForm.count() === 1, 'Theme Studio clone form for aaf-default is missing or ambiguous.');
+        await cloneForm.locator('input[name="name"]').fill('AAF CI Independent Theme');
+        await cloneForm.locator('input[name="slug"]').fill(cloneSlug);
+        await cloneForm.locator('input[name="description"]').fill('End-to-end Theme Studio browser verification.');
+        await cloneForm.locator('input[name="author"]').fill('AAF CI');
+        const cloneResponsePromise = page.waitForResponse(response =>
+          response.request().method() === 'POST'
+          && new URL(response.url()).pathname === '/admin/themes/clone', { timeout: 15000 });
+        await cloneForm.locator('button[type="submit"]').click();
+        const cloneResponse = await cloneResponsePromise;
+        record(cloneResponse.status() === 302, 'Theme clone request did not complete with HTTP 302; status=' + cloneResponse.status());
+        await page.waitForURL(url => url.pathname === '/admin/themes' && url.searchParams.get('edit') === cloneSlug, { timeout: 15000 });
+        record(await page.locator('#theme-customize-form [name="theme_slug"]').inputValue() === cloneSlug,
+          'Cloned theme did not open as the independent edit target.');
+        record(await page.locator('.theme-studio').innerText().then(text => text.includes('AAF CI Independent Theme')),
+          'Cloned theme metadata was not rendered in Theme Studio.');
+
+        // Save distinct settings on the clone and verify the original remains unchanged.
+        await page.locator('#theme-customize-form [name="brand_color"]').fill('#123456');
+        await page.locator('#theme-customize-form [name="direction"]').selectOption('rtl');
+        await page.locator('#theme-customize-form [name="mode"]').selectOption('dark');
+        await page.locator('#theme-customize-form [name="custom_css"]').fill('body { outline: 5px solid rgb(9, 8, 7) !important; }');
+        const customizeResponsePromise = page.waitForResponse(response =>
+          response.request().method() === 'POST'
+          && new URL(response.url()).pathname === '/admin/themes/customize', { timeout: 15000 });
+        await page.locator('#theme-customize-form button[type="submit"]').click();
+        const customizeResponse = await customizeResponsePromise;
+        record(customizeResponse.status() === 302, 'Saving cloned theme settings did not complete with HTTP 302; status=' + customizeResponse.status());
+
+        await page.goto(baseURL + '/admin/themes?edit=aaf-default#theme-edit', { waitUntil: 'domcontentloaded' });
+        record(await page.locator('#theme-customize-form [name="brand_color"]').inputValue() === defaultBrandBeforeClone,
+          'Editing the clone changed the source theme brand color.');
+        await page.goto(baseURL + '/admin/themes?edit=' + cloneSlug + '#theme-edit', { waitUntil: 'domcontentloaded' });
+        record(await page.locator('#theme-customize-form [name="brand_color"]').inputValue() === '#123456'
+          && await page.locator('#theme-customize-form [name="direction"]').inputValue() === 'rtl'
+          && await page.locator('#theme-customize-form [name="mode"]').inputValue() === 'dark',
+          'Saved cloned theme settings did not persist independently.');
+
+        const savedPreview = await page.goto(baseURL + '/theme-preview?slug=' + cloneSlug, { waitUntil: 'domcontentloaded' });
+        record(!!savedPreview && savedPreview.status() === 200,
+          'Saved cloned theme preview did not return HTTP 200.');
+        record(await page.locator('html').evaluate(element => element.dir) === 'rtl'
+          && await page.locator('html').getAttribute('data-theme') === 'dark',
+          'Saved cloned theme preview did not render its persisted RTL/dark settings.');
+        record(await page.locator('html').evaluate(element => getComputedStyle(element).getPropertyValue('--brand').trim()) === '#123456'
+          && await page.locator('body').evaluate(element => getComputedStyle(element).outlineWidth) === '5px',
+          'Saved cloned theme preview did not render its persisted brand color and custom CSS.');
+
+        await page.goto(baseURL + '/admin/themes?edit=' + cloneSlug + '#theme-edit', { waitUntil: 'domcontentloaded' });
+        const cloneActivateForm = page.locator('form[action="/admin/themes/activate"]')
+          .filter({ has: page.locator('input[name="slug"][value="' + cloneSlug + '"]') });
+        record(await cloneActivateForm.count() === 1, 'Cloned theme activation form is missing.');
+        const applyResponsePromise = page.waitForResponse(response =>
+          response.request().method() === 'POST'
+          && new URL(response.url()).pathname === '/admin/themes/activate', { timeout: 15000 });
+        await cloneActivateForm.locator('button[type="submit"]').click();
+        const applyResponse = await applyResponsePromise;
+        record(applyResponse.status() === 302, 'Applying cloned theme did not complete with HTTP 302; status=' + applyResponse.status());
+        await page.waitForURL(url => url.pathname === '/admin/themes' && url.searchParams.get('edit') === cloneSlug, { timeout: 15000 });
+        const appliedStorefront = await page.goto(baseURL + '/', { waitUntil: 'domcontentloaded' });
+        record(!!appliedStorefront && appliedStorefront.status() === 200
+          && await page.locator('html').evaluate(element => getComputedStyle(element).getPropertyValue('--brand').trim()) === '#123456',
+          'Applying the cloned theme did not change the actual public storefront to the clone settings.');
+      } finally {
+        // Restore the CI site's original active theme even when an assertion fails.
+        await page.goto(baseURL + '/admin/themes', { waitUntil: 'domcontentloaded' });
+        const restoreDefaultForm = page.locator('form[action="/admin/themes/activate"]')
+          .filter({ has: page.locator('input[name="slug"][value="aaf-default"]') });
+        if (await restoreDefaultForm.count() === 1 && !(await restoreDefaultForm.locator('button[type="submit"]').isDisabled())) {
+          await restoreDefaultForm.locator('button[type="submit"]').click();
+          await page.waitForURL(url => url.pathname === '/admin/themes' && url.searchParams.get('edit') === 'aaf-default', { timeout: 15000 });
+        }
+      }
+
       const visualBuilderResponse = await page.goto(baseURL + '/admin/themes/builder?theme_slug=aaf-default', { waitUntil: 'domcontentloaded' });
       const builderSectionVisible = await page.locator('#theme-builder-section-list').isVisible().catch(() => false);
       const builderPreviewVisible = await page.locator('#theme-builder-live-preview').isVisible().catch(() => false);
