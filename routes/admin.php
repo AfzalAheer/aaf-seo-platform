@@ -101,7 +101,7 @@ $router->post('/admin/mail-templates/save', static fn(): Response => (new MailTe
 $router->get('/admin/cache', static fn(): Response => (new CacheController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/cache/clear', static fn(): Response => (new CacheController($connection, $security))->clear(Request::fromGlobals()));
 
-// Logs, Audit, Backups & Private Workspace
+// Logs, Audit, Backups & Private Workspace\n$router->get('/admin/database-editor', static fn(): Response => (new DatabaseEditorController($connection, $security))->index(Request::fromGlobals()));\n$router->post('/admin/database-editor/save', static fn(): Response => (new DatabaseEditorController($connection, $security))->save(Request::fromGlobals()));\n$router->post('/admin/database-editor/delete', static fn(): Response => (new DatabaseEditorController($connection, $security))->delete(Request::fromGlobals()));
 $router->get('/admin/file-workspace', static fn(): Response => (new FileWorkspaceController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/file-workspace/save', static fn(): Response => (new FileWorkspaceController($connection, $security))->save(Request::fromGlobals()));
 $router->post('/admin/file-workspace/delete', static fn(): Response => (new FileWorkspaceController($connection, $security))->delete(Request::fromGlobals()));
