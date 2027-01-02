@@ -462,7 +462,22 @@ $router->get('/theme-preview', static function (Request $request) use ($basePath
         unset($GLOBALS['AAF_THEME_PREVIEW_SLUG'], $GLOBALS['AAF_PUBLIC_PDO']);
     }
     $html = (string) ob_get_clean();
-    return (new Response())->header('Content-Type', 'text/html; charset=utf-8')->body($html . '<script>' . $a11y->script() . '</script>');
+    // The preview is the sole same-origin embeddable application page. Keep the
+    // global DENY / frame-ancestors none policy everywhere else.
+    $nonce = (string) ($_SERVER['AAF_CSP_NONCE'] ?? '');
+    $nonce = preg_match('/^[A-Za-z0-9+\\/=]+$/D', $nonce) ? $nonce : '';
+    $previewCsp = "default-src 'self'; script-src 'self' 'nonce-" . $nonce
+        . "' https://challenges.cloudflare.com https://www.googletagmanager.com; "
+        . "frame-src 'self' https://challenges.cloudflare.com; "
+        . "connect-src 'self' https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com; "
+        . "img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com; "
+        . "style-src 'self' 'nonce-" . $nonce . "'; style-src-attr 'unsafe-inline'; "
+        . "frame-ancestors 'self'; base-uri 'self'; object-src 'none'";
+    return (new Response())->header('Content-Type', 'text/html; charset=utf-8')
+        ->header('X-Frame-Options', 'SAMEORIGIN')
+        ->header('Content-Security-Policy', $previewCsp)
+        ->header('Referrer-Policy', 'no-referrer')
+        ->body($html . '<script nonce="' . htmlspecialchars($nonce, ENT_QUOTES, 'UTF-8') . '">' . $a11y->script() . '</script>');
 });
 $router->get('/install', static function () use ($basePath): Response {
     ob_start(); include $basePath . '/install/index.php';
