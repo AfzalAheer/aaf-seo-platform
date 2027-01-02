@@ -81,7 +81,11 @@ final class BlogCmsController extends AdminControllerBase
         ob_start();include dirname(__DIR__,3).'/resources/views/admin/blog.php';return $this->html('Blog CMS','blog',(string)ob_get_clean());
     }
 
-    public function postSave(Request $request): Response
+    public function postSave(Request $request): Response { return $this->savePost($request, false); }
+
+    public function postSaveDraft(Request $request): Response { return $this->savePost($request, true); }
+
+    private function savePost(Request $request, bool $forceDraft): Response
     {
         if(!$this->csrfValid($request))return $this->forbidden();
         $id=filter_var($request->input('id',0),FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
@@ -89,8 +93,8 @@ final class BlogCmsController extends AdminControllerBase
         $title=trim((string)$request->input('title',''));
         $slug=$this->slugify(trim((string)$request->input('slug',''))?:$title);
         $excerpt=trim((string)$request->input('excerpt',''));
-        $status=(string)$request->input('status','draft');
-        $publishedInput=trim((string)$request->input('published_at',''));
+        $status=$forceDraft?'draft':(string)$request->input('status','draft');
+        $publishedInput=$forceDraft?'':trim((string)$request->input('published_at',''));
         $metaTitle=trim((string)$request->input('meta_title',''));
         $metaDescription=trim((string)$request->input('meta_description',''));
         $canonical=trim((string)$request->input('canonical_url',''));
@@ -121,7 +125,7 @@ final class BlogCmsController extends AdminControllerBase
             if(!is_array($tagIds)||count($tagIds)>100)return(new Response())->status(422)->json(['error'=>'Invalid post tags.']);
             $this->pdo->beginTransaction();
             $old=null;
-            if($id>0){$find=$this->pdo->prepare('SELECT * FROM posts WHERE id=? LIMIT 1');$find->execute([$id]);$old=$find->fetch(\PDO::FETCH_ASSOC);if(!is_array($old)){$this->pdo->rollBack();return(new Response())->status(404)->json(['error'=>'Post not found.']);}$this->saveRevision($old);}
+            if($id>0){$find=$this->pdo->prepare('SELECT * FROM posts WHERE id=? LIMIT 1');$find->execute([$id]);$old=$find->fetch(\PDO::FETCH_ASSOC);if(!is_array($old)){$this->pdo->rollBack();return(new Response())->status(404)->json(['error'=>'Post not found.']);}if($forceDraft&&($old['status']!=='draft'||(int)$old['author_id']!==(int)($_SESSION['aaf_user_id']??0))){$this->pdo->rollBack();return $this->forbidden();}$this->saveRevision($old);}
             $values=[$slug,$title,$excerpt,$content,$metaTitle,$metaDescription,$canonical,(int)(bool)$request->input('noindex',0),$status,$publishedAt,$categoryId,$authorId,$featuredImage,$featuredAlt,$ogTitle,$ogDescription,$ogImage];
             if($id>0){
                 if($old['slug']!==$slug&&$old['status']==='published'){$source='/blog/'.$old['slug'];$target='/blog/'.$slug;$this->assertNoRedirectLoop($source,$target);$this->pdo->prepare('INSERT INTO redirects (source_path,target_url,status_code,is_active) VALUES (?,?,301,1) ON DUPLICATE KEY UPDATE target_url=VALUES(target_url),status_code=301,is_active=1')->execute([$source,$target]);}
@@ -143,7 +147,7 @@ final class BlogCmsController extends AdminControllerBase
         if(!$this->csrfValid($request))return $this->forbidden();
         $id=filter_var($request->input('id'),FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
         if(!$id)return(new Response())->status(422)->json(['error'=>'Save the draft before autosaving.']);
-        try{$content=ToolContentSanitizer::sanitize((string)$request->input('content_html',''));$find=$this->pdo->prepare('SELECT * FROM posts WHERE id=? LIMIT 1');$find->execute([$id]);$post=$find->fetch(\PDO::FETCH_ASSOC);if(!is_array($post))return(new Response())->status(404)->json(['error'=>'Post not found.']);if($post['status']!=='draft')return(new Response())->status(409)->json(['error'=>'Autosave is enabled for drafts only.']);if($content!==$post['content_html']){$this->saveRevision($post);$this->pdo->prepare('UPDATE posts SET content_html=? WHERE id=?')->execute([$content,$id]);$this->audit('autosave','post',$id);}return(new Response())->json(['saved'=>true,'saved_at'=>gmdate('c')]);}catch(Throwable $exception){error_log('[AAF blog CMS] Autosave failed: '.$exception->getMessage());return(new Response())->status(422)->json(['error'=>'Draft autosave failed.']);}
+        try{$content=ToolContentSanitizer::sanitize((string)$request->input('content_html',''));$find=$this->pdo->prepare('SELECT * FROM posts WHERE id=? LIMIT 1');$find->execute([$id]);$post=$find->fetch(\PDO::FETCH_ASSOC);if(!is_array($post))return(new Response())->status(404)->json(['error'=>'Post not found.']);if($post['status']!=='draft'||(int)$post['author_id']!==(int)($_SESSION['aaf_user_id']??0))return(new Response())->status(409)->json(['error'=>'Autosave is enabled for your own drafts only.']);if($content!==$post['content_html']){$this->saveRevision($post);$this->pdo->prepare('UPDATE posts SET content_html=? WHERE id=?')->execute([$content,$id]);$this->audit('autosave','post',$id);}return(new Response())->json(['saved'=>true,'saved_at'=>gmdate('c')]);}catch(Throwable $exception){error_log('[AAF blog CMS] Autosave failed: '.$exception->getMessage());return(new Response())->status(422)->json(['error'=>'Draft autosave failed.']);}
     }
 
     public function postArchive(Request $request): Response
