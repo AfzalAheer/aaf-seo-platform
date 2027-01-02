@@ -40,7 +40,7 @@ $menuPages = is_array($menuPages ?? null) ? $menuPages : [];
    <div class="pg-field"><label for="pg-title">Page title</label><input id="pg-title" name="title" maxlength="255" required value="<?= $e($editing['title'] ?? '') ?>" placeholder="About us"></div>
    <div class="pg-field"><label for="pg-slug">URL slug</label><input id="pg-slug" name="slug" maxlength="190" value="<?= $e($editing['slug'] ?? '') ?>" placeholder="about-us"><small class="pg-muted">Lowercase letters, numbers and hyphens. Slug changes on published pages create a 301 redirect.</small></div>
    <div class="pg-field"><label for="pg-excerpt">Short description</label><input id="pg-excerpt" name="excerpt" maxlength="500" value="<?= $e($editing['excerpt'] ?? '') ?>"></div>
-   <div class="pg-field"><label for="pg-content">Page content (HTML is sanitized on save)</label><textarea id="pg-content" name="content_html" maxlength="150000"><?= $e($editing['content_html'] ?? '') ?></textarea></div>
+   <div class="pg-field"><label for="pg-content">Page content (HTML is sanitized on save)</label><textarea id="pg-content" name="content_html" maxlength="100000"><?= $e($editing['content_html'] ?? '') ?></textarea></div>
    <h3 class="pg-section-title">SEO settings</h3>
    <div class="pg-field"><label for="pg-meta-title">Meta title</label><input id="pg-meta-title" name="meta_title" maxlength="255" value="<?= $e($editing['meta_title'] ?? '') ?>"></div>
    <div class="pg-field"><label for="pg-meta-desc">Meta description</label><textarea id="pg-meta-desc" name="meta_description" maxlength="500" style="min-height:72px"><?= $e($editing['meta_description'] ?? '') ?></textarea></div>
