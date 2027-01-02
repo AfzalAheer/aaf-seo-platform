@@ -113,9 +113,64 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
     previewDraftStyle.id = 'aaf-theme-preview-draft-styles';
     if (previewStyleNonce) previewDraftStyle.setAttribute('nonce', previewStyleNonce);
     document.head.appendChild(previewDraftStyle);
+    const previewSettingKeys = [
+        'brand_color', 'secondary_color', 'widget_title_color', 'footer_color_start', 'footer_color_end',
+        'logo_mode', 'logo', 'logo_text', 'logo_html', 'favicon', 'sidebar_position', 'direction', 'mode',
+        'show_language_switcher', 'show_home_search', 'show_sidebar_search', 'show_browse_more',
+        'about_us', 'custom_css', 'popular_tools', 'footer_tools'
+    ];
+    function boundedString(value, maxLength) {
+        return typeof value === 'string' && value.length <= maxLength;
+    }
+    function validTool(item, footer) {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
+        const keys = Object.keys(item).sort().join(',');
+        const expected = footer ? 'name,slug,unavailable' : 'description,icon,name,slug,unavailable';
+        return keys === expected
+            && boundedString(item.slug, 80) && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.slug)
+            && boundedString(item.name, 120)
+            && typeof item.unavailable === 'boolean'
+            && (footer || (boundedString(item.icon, 40) && boundedString(item.description, 500)));
+    }
+    function validPreviewSettings(settings) {
+        if (!settings || typeof settings !== 'object' || Array.isArray(settings)) return false;
+        if (Object.keys(settings).sort().join(',') !== previewSettingKeys.slice().sort().join(',')) return false;
+        const stringLimits = {
+            logo: 3000000, logo_text: 80, logo_html: 500, favicon: 3000000,
+            about_us: 3000, custom_css: 20000,
+            brand_color: 7, secondary_color: 7, widget_title_color: 7,
+            footer_color_start: 7, footer_color_end: 7
+        };
+        for (const key of Object.keys(stringLimits)) if (!boundedString(settings[key], stringLimits[key])) return false;
+        for (const key of ['brand_color', 'secondary_color', 'widget_title_color', 'footer_color_start', 'footer_color_end']) {
+            if (!/^#[0-9a-f]{6}$/i.test(settings[key])) return false;
+        }
+        if (!['image', 'text', 'html'].includes(settings.logo_mode)
+            || !['left', 'right'].includes(settings.sidebar_position)
+            || !['ltr', 'rtl'].includes(settings.direction)
+            || !['light', 'dark'].includes(settings.mode)) return false;
+        for (const key of ['show_language_switcher', 'show_home_search', 'show_sidebar_search', 'show_browse_more']) {
+            if (typeof settings[key] !== 'boolean') return false;
+        }
+        if (/<\\/?style|@import|expression\\s*\\(|javascript\\s*:|behavior\\s*:|url\\s*\\(/i.test(settings.custom_css)) return false;
+        return Array.isArray(settings.popular_tools) && settings.popular_tools.length <= 20
+            && settings.popular_tools.every(function (item) { return validTool(item, false); })
+            && Array.isArray(settings.footer_tools) && settings.footer_tools.length <= 5
+            && settings.footer_tools.every(function (item) { return validTool(item, true); });
+    }
     window.addEventListener('message', function (event) {
-        if (event.source !== window.parent || !event.data || event.data.type !== 'AAF_THEME_PREVIEW_DRAFT') return;
-        const settings = event.data.settings || {};
+        // The iframe is intentionally sandboxed without allow-same-origin. Its
+        // origin is opaque, so authenticate the sender by its WindowProxy identity.
+        if (event.source !== window.parent || !event.data || typeof event.data !== 'object'
+            || event.data.type !== 'AAF_THEME_PREVIEW_DRAFT' || event.data.version !== 1
+            || !Number.isSafeInteger(event.data.requestId) || !validPreviewSettings(event.data.settings)) {
+            if (event.source === window.parent && event.data && event.data.type === 'AAF_THEME_PREVIEW_DRAFT'
+                && Number.isSafeInteger(event.data.requestId)) {
+                window.parent.postMessage({type: 'AAF_THEME_PREVIEW_ACK', version: 1, requestId: event.data.requestId, accepted: false}, '*');
+            }
+            return;
+        }
+        const settings = event.data.settings;
         const root = document.documentElement;
         const colors = {
             brand_color: ['--brand', '--brand-strong', '--color-primary', '--color-primary-hover'],
@@ -245,6 +300,7 @@ function aaf_pro_grid_layout(string $title, string $content, string $description
                 toolGrid.appendChild(empty);
             }
         }
+        window.parent.postMessage({type: 'AAF_THEME_PREVIEW_ACK', version: 1, requestId: event.data.requestId, accepted: true}, '*');
     });
 })();
 JS;
