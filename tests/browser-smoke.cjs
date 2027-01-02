@@ -33,7 +33,7 @@ const { chromium } = require('playwright');
         if (response.url().includes('/themes/aaf-default/assets/theme.js')) assetStatuses.js.push(response.status());
       });
 
-      for (const route of ['/tools', '/category/seo', '/page/ci-about', '/login', '/register', '/password/reset', '/email/verify?token=' + 'a'.repeat(64)]) {
+      for (const route of ['/tools', '/category/seo', '/page/ci-about', '/blog', '/blog-post?slug=ci-blog-post', '/login', '/register', '/password/reset', '/email/verify?token=' + 'a'.repeat(64)]) {
         const heartbeatPromise = route === '/tools'
           ? page.waitForResponse(response =>
               response.url().includes('/analytics/ping') && response.request().method() === 'POST',
@@ -55,6 +55,17 @@ const { chromium } = require('playwright');
           record(pageBody === 'Standalone page rendering works.', 'Standalone CMS page content did not render.');
           record(!!canonical && canonical.endsWith('/page/ci-about'), 'Standalone CMS page canonical URL is incorrect.');
           record(menuLinkCount === 1, 'Published header menu page link is missing.');
+        }
+        if (route === '/blog') {
+          record(await page.locator('.journal-card').count() > 0, 'Database-backed Blog index did not render published posts.');
+          record(await page.locator('a[href="/feed.xml"]').count() > 0, 'Blog RSS feed discovery link is missing.');
+        }
+        if (route.startsWith('/blog-post?')) {
+          const blogText = await page.locator('.article-body').innerText().catch(() => '');
+          record(blogText.includes('Database-backed blog rendering works.'), 'Database-backed Blog article content did not render.');
+          record(await page.locator('.article-toc').isVisible(), 'Blog article table of contents is missing.');
+          const canonical = await page.locator('link[rel="canonical"]').getAttribute('href').catch(() => '');
+          record(!!canonical && canonical.includes('ci-blog-post'), 'Blog article canonical URL is incorrect.');
         }
 
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
@@ -423,6 +434,10 @@ const { chromium } = require('playwright');
         && await page.getByRole('heading', { name: 'Pages CMS' }).isVisible()
         && await page.locator('form[action="/admin/pages/save"]').isVisible(),
         'Standalone Pages CMS admin screen or editor form did not load.');
+      const rssResponse = await page.request.get(baseURL + '/feed.xml');
+      const rssText = await rssResponse.text();
+      record(rssResponse.status() === 200 && rssText.includes('<rss') && rssText.includes('CI Blog Article'),
+        'Published Blog RSS feed did not contain the seeded article.');
       await page.goto(baseURL + '/admin', { waitUntil: 'domcontentloaded' });
       // The grouped navigation and theme switch must work without CSP or runtime errors.
       for (const groupName of ['Manage Site', 'Analytics', 'SEO Tools', 'Blog & Pages', 'Google Search & AI', 'Email Setup', 'Users & Admins', 'Interface', 'SEO & Localization', 'System & Addons']) {
