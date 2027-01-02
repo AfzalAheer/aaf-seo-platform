@@ -15,7 +15,7 @@ final class SitemapBuildService
     {
     }
 
-    /** @return array{xml:string,url_count:int} */
+    /** @return array{xml:string,gzip:string,url_count:int} */
     public function build(string $baseUrl): array
     {
         $parts = parse_url(trim($baseUrl));
