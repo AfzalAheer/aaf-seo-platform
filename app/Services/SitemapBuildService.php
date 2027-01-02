@@ -52,7 +52,7 @@ final class SitemapBuildService
 
         $pages = $this->pdo->query(
             "SELECT slug FROM pages
-             WHERE status='published' AND (published_at IS NULL OR published_at <= UTC_TIMESTAMP())
+             WHERE status='published' AND (published_at IS NULL OR published_at <= {$nowExpression})
                AND deleted_at IS NULL
              ORDER BY slug ASC LIMIT 10000"
         )->fetchAll(PDO::FETCH_COLUMN);
