@@ -231,8 +231,8 @@ $check(
 );
 $check(
     'Blog CMS sanitizes SunEditor HTML before saving post content',
-    str_contains($blogControllerSource, "ToolContentSanitizer::sanitize(\$content)")
-        && str_contains($blogControllerSource, "InvalidArgumentException")
+    str_contains($blogControllerSource, 'ToolContentSanitizer::sanitize((string)$request->input')
+        && str_contains($blogControllerSource, 'Post content is invalid or exceeds the safe editor limit.')
 );
 $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
 $syntaxFailures = [];
