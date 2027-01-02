@@ -63,14 +63,15 @@ final class SitemapBuildService
             }
         }
 
-        $posts = is_file($this->blogPostsFile) ? json_decode((string)file_get_contents($this->blogPostsFile), true) : [];
-        if (is_array($posts)) {
-            foreach ($posts as $post) {
-                if (!is_array($post) || ($post['status'] ?? 'draft') !== 'published') continue;
-                $slug = (string)($post['slug'] ?? '');
-                if (preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) === 1) {
-                    $urls[] = $origin . '/blog-post?slug=' . rawurlencode($slug);
-                }
+        $posts = $this->pdo->query(
+            "SELECT slug FROM posts
+             WHERE status='published' AND (published_at IS NULL OR published_at <= UTC_TIMESTAMP())
+             ORDER BY slug ASC LIMIT 10000"
+        )->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($posts as $slug) {
+            $slug = (string)$slug;
+            if (preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) === 1) {
+                $urls[] = $origin . '/blog-post?slug=' . rawurlencode($slug);
             }
         }
 
