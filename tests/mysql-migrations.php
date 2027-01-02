@@ -2,6 +2,7 @@
 declare(strict_types=1);
 use AAF\Database\Connection;
 use AAF\Database\Migrator;
+use App\Controllers\Admin\BackupController;
 use AAF\Support\ConfigManager;
 use AAF\Support\EnvLoader;
 $root = dirname(__DIR__);
@@ -124,4 +125,62 @@ $again = $migrator->migrate();
 check($again === ['013_complete_tool_management', '014_create_user_entitlements'], 'Re-apply failed: ' . implode(', ', $again));
 check(tableExists($pdo, 'tool_slug_history') && tableExists($pdo, 'user_entitlements'), 'Re-applied tables missing.');
 check(columnExists($pdo, 'tools', 'addon_slug') && columnExists($pdo, 'tools', 'addon_tool_key'), 'Re-applied add-on ownership columns missing.');
+// Disposable backup/restore rehearsal: the CI database is isolated for this job.
+$backupFixture = 'aaf_backup_roundtrip_fixture';
+$pdo->exec('DROP TABLE IF EXISTS ' . $backupFixture);
+$pdo->exec('CREATE TABLE ' . $backupFixture . ' (id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, payload VARBINARY(32) NOT NULL, label VARCHAR(80) NOT NULL) ENGINE=InnoDB');
+$binaryPayload = "\\x00\\x01\\xffAAF";
+$fixtureInsert = $pdo->prepare('INSERT INTO ' . $backupFixture . ' (payload, label) VALUES (?, ?)');
+$fixtureInsert->execute([$binaryPayload, 'café backup']);
+$backupController = new BackupController(new Connection($config->get('database')));
+$backupDir = $root . '/storage/backups';
+$backupsBefore = glob($backupDir . '/*.sql') ?: [];
+$backupController->createSafetySnapshotForDatabaseEditor();
+$backupsAfter = glob($backupDir . '/*.sql') ?: [];
+$newBackups = array_values(array_diff($backupsAfter, $backupsBefore));
+check(count($newBackups) === 1, 'Signed database safety backup was not created.');
+$backupPath = $newBackups[0];
+$manifestPath = $backupPath . '.manifest.json';
+$manifestRaw = file_get_contents($manifestPath);
+$manifest = is_string($manifestRaw) ? json_decode($manifestRaw, true) : null;
+check(is_array($manifest) && ($manifest['format'] ?? null) === 2, 'Backup manifest is missing or invalid.');
+$applicationKey = (string)(getenv('APP_KEY') ?: ($_ENV['APP_KEY'] ?? $_SERVER['APP_KEY'] ?? ''));
+if (str_starts_with($applicationKey, 'base64:')) {
+    $decodedKey = base64_decode(substr($applicationKey, 7), true);
+    if (is_string($decodedKey) && $decodedKey !== '') $applicationKey = $decodedKey;
+}
+$backupSigningKey = hash_hkdf('sha256', $applicationKey, 32, 'AAF database backup manifest v1');
+$manifestPayload = implode("\\n", ['2', $manifest['sha256'], (string)$manifest['bytes'], $manifest['created_at']]);
+check(hash_equals((string)$manifest['signature'], hash_hmac('sha256', $manifestPayload, $backupSigningKey)), 'Backup HMAC signature is invalid.');
+$verifiedMethod = new ReflectionMethod(BackupController::class, 'verifiedManifest');
+$verifiedMethod->setAccessible(true);
+check(is_array($verifiedMethod->invoke($backupController, $backupPath)), 'Fresh backup failed integrity verification.');
+$badManifest = $manifest;
+$badManifest['signature'] = str_repeat('0', 64);
+file_put_contents($manifestPath, json_encode($badManifest, JSON_THROW_ON_ERROR));
+check($verifiedMethod->invoke($backupController, $backupPath) === null, 'Tampered manifest was accepted.');
+file_put_contents($manifestPath, $manifestRaw);
+$backupBytes = file_get_contents($backupPath);
+check(is_string($backupBytes), 'Backup SQL could not be read for tamper testing.');
+file_put_contents($backupPath, $backupBytes . "\\n-- tampered");
+check($verifiedMethod->invoke($backupController, $backupPath) === null, 'Tampered SQL backup was accepted.');
+file_put_contents($backupPath, $backupBytes);
+$statementsMethod = new ReflectionMethod(BackupController::class, 'statements');
+$statementsMethod->setAccessible(true);
+$pdo->prepare('UPDATE ' . $backupFixture . ' SET payload=?, label=? WHERE id=1')->execute(["\\xde\\xad", 'modified']);
+$pdo->exec('SET FOREIGN_KEY_CHECKS=0');
+try {
+    foreach ($statementsMethod->invoke($backupController, $backupPath) as $statement) $pdo->exec($statement);
+} finally {
+    $pdo->exec('SET FOREIGN_KEY_CHECKS=1');
+}
+$restoredFixture = $pdo->query('SELECT payload, label FROM ' . $backupFixture . ' WHERE id=1')->fetch(PDO::FETCH_ASSOC);
+check(is_array($restoredFixture)
+    && hash_equals($binaryPayload, (string)$restoredFixture['payload'])
+    && $restoredFixture['label'] === 'café backup', 'Backup restore did not preserve binary and Unicode data.');
+$pdo->exec('DROP TABLE IF EXISTS ' . $backupFixture);
+@unlink($backupPath);
+@unlink($manifestPath);
+echo "Backup integration passed: signed manifest, tamper rejection, binary/Unicode restore rehearsal.\\n";
+
 echo "MySQL/MariaDB migrations passed: fresh install, idempotency, rollback 013/014, re-apply.\\n";
