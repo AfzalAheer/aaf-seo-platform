@@ -3667,11 +3667,11 @@ $sitemapPdo = new PDO('sqlite::memory:');
 $sitemapPdo->exec('CREATE TABLE tool_categories (id INTEGER PRIMARY KEY, slug TEXT, is_active INTEGER)');
 $sitemapPdo->exec('CREATE TABLE tools (id INTEGER PRIMARY KEY, category_id INTEGER, slug TEXT, is_active INTEGER, maintenance_mode INTEGER)');
 $sitemapPdo->exec('CREATE TABLE pages (slug TEXT, status TEXT, published_at TEXT, deleted_at TEXT)');
-$sitemapPdo->exec('CREATE TABLE posts (slug TEXT, status TEXT, published_at TEXT)');
+$sitemapPdo->exec('CREATE TABLE posts (slug TEXT, status TEXT, published_at TEXT, deleted_at TEXT)');
 $sitemapPdo->exec("INSERT INTO tool_categories VALUES (1, 'seo', 1), (2, 'marketing', 0)");
 $sitemapPdo->exec("INSERT INTO tools VALUES (1, 1, 'meta-tag-generator', 1, 0), (2, 1, 'hidden-tool', 0, 0), (3, 1, 'maintenance-tool', 1, 1)");
 $sitemapPdo->exec("INSERT INTO pages VALUES ('published-page', 'published', NULL, NULL), ('draft-page', 'draft', NULL, NULL)");
-$sitemapPdo->exec("INSERT INTO posts VALUES ('published-guide', 'published', NULL), ('draft-guide', 'draft', NULL)");
+$sitemapPdo->exec("INSERT INTO posts VALUES ('published-guide', 'published', NULL, NULL), ('draft-guide', 'draft', NULL, NULL)");
 $sitemapBuild = (new App\Services\SitemapBuildService($sitemapPdo, ''))->build('https://example.com');
 $check(
     'Sitemap builder includes active routes and published posts while excluding hidden content',
