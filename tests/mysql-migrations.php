@@ -24,7 +24,7 @@ function columnExists(PDO $pdo, string $table, string $column): bool {
     $s->execute([$table, $column]); return (int) $s->fetchColumn() === 1;
 }
 $ran = $migrator->migrate();
-check(count($ran) === 40, 'Expected 40 fresh migrations, got ' . count($ran));
+check(count($ran) === 41, 'Expected 41 fresh migrations, got ' . count($ran));
 check(tableExists($pdo, 'public_comments'), 'public_comments table missing.');
 check(tableExists($pdo, 'analytics_live_sessions'), 'analytics_live_sessions table missing.');
 $databasePermissions = $pdo->query("SELECT COUNT(*) FROM permissions WHERE slug IN ('database.view', 'database.manage')")->fetchColumn();
@@ -35,6 +35,9 @@ $cleanupPermission = $pdo->query("SELECT COUNT(*) FROM permissions WHERE slug = 
 check((int) $cleanupPermission === 1, 'Safe cleanup permission missing.');
 check(tableExists($pdo, 'pages'), 'Standalone pages table missing.');
 check(tableExists($pdo, 'post_revisions'), 'Blog post revision table missing.');
+$blogRoleCount = $pdo->query("SELECT COUNT(*) FROM roles WHERE slug IN ('blog-writer','blog-editor')")->fetchColumn();
+$blogPermissionCount = $pdo->query("SELECT COUNT(*) FROM permissions WHERE slug IN ('blog.write','blog.publish','blog.moderate')")->fetchColumn();
+check((int)$blogRoleCount === 2 && (int)$blogPermissionCount === 3, 'Blog Writer/Editor RBAC roles or permissions missing.');
 $blogLifecycleColumns = $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='posts' AND COLUMN_NAME IN ('updated_at','archived_at','deleted_at','og_title','og_description','og_image')")->fetchColumn();
 check((int)$blogLifecycleColumns === 6, 'Blog lifecycle or Open Graph columns missing.');
 $scheduledPageTask = $pdo->query("SELECT COUNT(*) FROM scheduled_tasks WHERE task_key='publish_scheduled_pages'")->fetchColumn();
