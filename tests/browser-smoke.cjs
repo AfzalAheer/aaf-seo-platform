@@ -60,7 +60,7 @@ const { chromium } = require('playwright');
           record(await page.locator('.journal-card').count() > 0, 'Database-backed Blog index did not render published posts.');
           record(await page.locator('a[href="/feed.xml"]').count() > 0, 'Blog RSS feed discovery link is missing.');
         }
-        if (route.startsWith('/blog-post?')) {
+        if (route.startsWith('/blog/')) {
           const blogText = await page.locator('.article-body').innerText().catch(() => '');
           record(blogText.includes('Database-backed blog rendering works.'), 'Database-backed Blog article content did not render.');
           record(await page.locator('.article-toc').isVisible(), 'Blog article table of contents is missing.');
