@@ -66,16 +66,20 @@ final class ScheduledTaskRunner
             $result = (new SitemapBuildService($pdo, $basePath . '/storage/blog/posts.json'))->build($base);
             $publicRoot = $basePath . '/public';
             if (is_link($publicRoot) || !is_dir($publicRoot) || realpath($publicRoot) !== $publicRoot) throw new RuntimeException('Public document root is not safe.');
-            $target = $publicRoot . '/sitemap.xml';
-            if (is_link($target)) throw new RuntimeException('Sitemap target is not safe.');
-            $temporary = $target . '.' . bin2hex(random_bytes(8)) . '.tmp';
-            if (@file_put_contents($temporary, $result['xml'], LOCK_EX) === false
-                || !@chmod($temporary, 0644)
-                || !@rename($temporary, $target)) {
-                if (is_file($temporary) && !is_link($temporary)) @unlink($temporary);
-                throw new RuntimeException('Unable to write sitemap.');
+            $xmlTarget = $publicRoot . '/sitemap.xml';
+            $gzipTarget = $publicRoot . '/sitemap.xml.gz';
+            if (is_link($xmlTarget) || is_link($gzipTarget)) throw new RuntimeException('Sitemap target is not safe.');
+            $suffix = '.' . bin2hex(random_bytes(8)) . '.tmp';
+            $xmlTemporary = $xmlTarget . $suffix;
+            $gzipTemporary = $gzipTarget . $suffix;
+            if (@file_put_contents($xmlTemporary, $result['xml'], LOCK_EX) === false
+                || @file_put_contents($gzipTemporary, $result['gzip'], LOCK_EX) === false
+                || !@chmod($xmlTemporary, 0644) || !@chmod($gzipTemporary, 0644)
+                || !@rename($gzipTemporary, $gzipTarget) || !@rename($xmlTemporary, $xmlTarget)) {
+                foreach ([$xmlTemporary, $gzipTemporary] as $temporary) if (is_file($temporary) && !is_link($temporary)) @unlink($temporary);
+                throw new RuntimeException('Unable to publish XML and gzip sitemaps.');
             }
-            return ['url_count' => $result['url_count']];
+            return ['url_count' => $result['url_count'], 'gzip_bytes' => strlen($result['gzip'])];
         }
 
         if ($taskKey === 'cleanup_tokens') {
