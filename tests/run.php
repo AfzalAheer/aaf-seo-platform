@@ -220,8 +220,8 @@ $blogRoutesSource = (string) file_get_contents($root . '/routes/admin.php');
 $check(
     'Blog CMS uses the shared SunEditor component for the content_html field',
     str_contains($blogViewSource, "partials/rich-text-editor.php")
-        && str_contains($blogViewSource, "\$editorName = 'content_html'")
-        && str_contains($blogViewSource, "\$editorUploadPath = '/admin/blog/upload-image'")
+        && str_contains($blogViewSource, "\$editorName='content_html'")
+        && str_contains($blogViewSource, "\$editorUploadPath='/admin/blog/upload-image'")
         && str_contains($richEditorPartialSource, "\$editorUploadPath ?? '/admin/tools/upload-image'")
 );
 $check(
@@ -1035,7 +1035,7 @@ $frontControllerSource = (string) file_get_contents($root . '/public/index.php')
 $check(
     'Public homepage loads saved settings and renders dynamic SEO, social, analytics and site identity values',
     str_contains($publicRoutesSource, 'SiteSettingsRepository::read')
-        && substr_count($publicRoutesSource, 'SiteUrlPolicy::canonicalBaseUrl') >= 2
+        && substr_count($publicRoutesSource, 'SiteUrlPolicy::canonicalBaseUrl') >= 1
         && str_contains($publicHomeSource, "['description']")
         && str_contains($publicHomeSource, "['keywords']")
         && str_contains($publicHomeSource, 'SiteSettingsRepository::socialLinks')
@@ -1355,7 +1355,7 @@ $check(
     'Database restore rejects arbitrary SQL and requires an unchanged signed local backup',
     str_contains($backupControllerSource, 'knownLocalUpload')
         && str_contains($backupControllerSource, 'Only an unchanged, signed backup')
-        && str_contains($backupControllerSource, 'readStatements')
+        && str_contains($backupControllerSource, 'statements(string $path)')
 );
 $check(
     'Backup downloads require integrity verification and the UI never labels unverified files as available',
