@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers\Admin;
 
 use AAF\Http\Request;
-use AAF\Http\Response;
+use AAF\Http\Response;\nuse AAF\Database\Connection;
 use PDO;
 use Throwable;
 
