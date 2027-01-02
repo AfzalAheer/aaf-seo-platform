@@ -550,9 +550,7 @@ const { chromium } = require('playwright');
       if (await firstFooterTool.count()) {
         await firstFooterTool.check();
         const footerSlug = await firstFooterTool.getAttribute('value');
-        await storefrontPreview.locator('[data-theme-preview-footer-tool] a').filter({ has: page.locator('body') }).first().waitFor({ state: 'attached', timeout: 3000 }).catch(async () => {
-          await storefrontPreview.locator('[data-theme-preview-footer-tool] a').first().waitFor({ state: 'attached', timeout: 3000 });
-        });
+        await storefrontPreview.locator('[data-theme-preview-footer-tool] a').first().waitFor({ state: 'attached', timeout: 3000 });
         record(await storefrontPreview.locator('[data-theme-preview-footer-tool] a').first().getAttribute('href')
           .then(href => href.endsWith('/tools/' + footerSlug)),
           'Unsaved footer tool selection did not update the actual storefront preview iframe.');
