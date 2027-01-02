@@ -3988,6 +3988,16 @@ $check(
         && str_contains($adminDashboardViewSource, '/admin/localization')
         && str_contains($adminDashboardViewSource, '/admin/roles')
 );
+$themePreviewRouteSource = (string) file_get_contents($root . '/routes/web.php');
+$securityHeaderConfigSource = (string) file_get_contents($root . '/config/security.php');
+$check(
+    'Theme preview permits same-origin iframe rendering without weakening global frame protection',
+    str_contains($securityHeaderConfigSource, "frame-src 'self' https://challenges.cloudflare.com")
+        && str_contains($themePreviewRouteSource, "header('X-Frame-Options', 'SAMEORIGIN')")
+        && str_contains($themePreviewRouteSource, "frame-ancestors 'self'")
+        && str_contains($themePreviewRouteSource, "header('Content-Security-Policy', $previewCsp)")
+);
+
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
