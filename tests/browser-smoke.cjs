@@ -524,11 +524,40 @@ const { chromium } = require('playwright');
       await page.waitForTimeout(100);
       record(await storefrontPreview.locator('.site-layout-shell').evaluate(element => element.classList.contains('sidebar-right')),
         'Unsaved sidebar position did not update the live storefront preview.');
+      await page.locator('[name="direction"]').selectOption('rtl');
+      await page.waitForTimeout(100);
+      record(await storefrontPreview.locator('html').evaluate(element => element.dir) === 'rtl',
+        'Unsaved RTL direction did not update the actual storefront preview iframe.');
+      await page.locator('[name="mode"]').selectOption('dark');
+      await page.waitForTimeout(100);
+      record(await storefrontPreview.locator('html').getAttribute('data-theme') === 'dark',
+        'Unsaved dark mode did not update the actual storefront preview iframe.');
+      await page.locator('[name="custom_css"]').fill('body { outline: 7px solid rgb(1, 2, 3) !important; }');
+      await page.waitForTimeout(100);
+      record(await storefrontPreview.locator('body').evaluate(element => getComputedStyle(element).outlineWidth) === '7px',
+        'Unsaved custom CSS did not update the actual storefront preview iframe.');
+      await page.locator('[name="custom_css"]').fill('body { background-image: url(https://invalid.example/tracker); }');
+      await page.waitForTimeout(100);
+      record(await storefrontPreview.locator('#aaf-theme-preview-draft-styles').textContent().then(text => !text.includes('invalid.example')),
+        'Unsafe custom CSS was applied to the isolated storefront preview.');
+      await page.locator('[name="custom_css"]').fill('');
       const popularPicker = page.locator('[data-tool-picker][data-max="20"]');
       const footerPicker = page.locator('[data-tool-picker][data-max="5"]');
       record(await popularPicker.count() === 1 && await footerPicker.count() === 1
         && await popularPicker.locator('input[type="checkbox"]').count() > 0,
         'Database-backed popular/footer tool pickers did not load.');
+      const firstFooterTool = footerPicker.locator('input[type="checkbox"]').first();
+      if (await firstFooterTool.count()) {
+        await firstFooterTool.check();
+        const footerSlug = await firstFooterTool.getAttribute('value');
+        await page.waitForFunction(slug => {
+          const link = document.querySelector('[data-theme-preview-footer-tool] a');
+          return !!link && link.getAttribute('href').endsWith('/tools/' + slug);
+        }, footerSlug);
+        record(await storefrontPreview.locator('[data-theme-preview-footer-tool] a').first().getAttribute('href')
+          .then(href => href.endsWith('/tools/' + footerSlug)),
+          'Unsaved footer tool selection did not update the actual storefront preview iframe.');
+      }
       const popularBoxes = popularPicker.locator('input[type="checkbox"]');
       let popularSelected = await popularPicker.locator('input[type="checkbox"]:checked').count();
       for (let i = 0; i < await popularBoxes.count() && popularSelected < 20; i++) {
