@@ -54,7 +54,7 @@ final class ThemeController extends AdminControllerBase
         }
         $activeFile = $this->basePath() . '/storage/active-theme';
         $active = is_file($activeFile) ? trim((string) file_get_contents($activeFile)) : 'aaf-default';
-        $requestedEdit = trim((string) $request->input('edit', ''));
+        $requestedEdit = trim((string) $request->query('edit', ''));
         $editingThemeSlug = $requestedEdit !== '' && $manager->find($requestedEdit) !== null ? $requestedEdit : $active;
         $scriptPath = parse_url((string) ($_SERVER['SCRIPT_NAME'] ?? ''), PHP_URL_PATH);
         $appBasePath = '';
