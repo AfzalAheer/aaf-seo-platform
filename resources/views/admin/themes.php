@@ -371,8 +371,10 @@
     const previewFrame = document.getElementById('theme-live-preview-frame');
     const previewDevice = document.getElementById('theme-preview-device');
     const previewReload = document.getElementById('theme-preview-reload');
+    let previewRequestId = 0;
     window.sendThemeDraftPreview = function () {
         if (!customizeForm || !previewFrame || !previewFrame.contentWindow) return;
+        const requestId = ++previewRequestId;
         const value = function (name) {
             const field = customizeForm.querySelector('[name="' + name + '"]');
             return field ? field.value : '';
@@ -410,8 +412,26 @@
                 return {slug: field.value, name: field.dataset.toolName || field.value, unavailable: field.dataset.toolUnavailable === '1'};
             })
         };
-        previewFrame.contentWindow.postMessage({type: 'AAF_THEME_PREVIEW_DRAFT', settings: draft}, '*');
+        // A sandboxed iframe without allow-same-origin has an opaque origin;
+        // '*' is required as targetOrigin. The receiver authenticates this parent
+        // through event.source and validates the complete versioned payload.
+        previewFrame.contentWindow.postMessage({
+            type: 'AAF_THEME_PREVIEW_DRAFT',
+            version: 1,
+            requestId: requestId,
+            settings: draft
+        }, '*');
     };
+    if (previewFrame) {
+        window.addEventListener('message', function (event) {
+            if (event.source !== previewFrame.contentWindow || event.origin !== 'null'
+                || !event.data || event.data.type !== 'AAF_THEME_PREVIEW_ACK'
+                || event.data.version !== 1 || !Number.isSafeInteger(event.data.requestId)
+                || typeof event.data.accepted !== 'boolean') return;
+            previewFrame.dataset.previewAck = event.data.accepted ? 'accepted' : 'rejected';
+            previewFrame.dataset.previewAckId = String(event.data.requestId);
+        });
+    }
     if (customizeForm) {
         customizeForm.addEventListener('input', window.sendThemeDraftPreview);
         customizeForm.addEventListener('change', window.sendThemeDraftPreview);
