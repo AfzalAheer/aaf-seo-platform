@@ -15,6 +15,7 @@ use App\Controllers\Admin\AdminAccountController;
 use App\Controllers\Admin\AdsController;
 use App\Controllers\Admin\AuditController;
 use App\Controllers\Admin\BackupController;
+use App\Controllers\Admin\DatabaseEditorController;
 use App\Controllers\Admin\BlogCmsController;
 use App\Controllers\Admin\CacheController;
 use App\Controllers\Admin\CategoriesController;
@@ -101,7 +102,10 @@ $router->post('/admin/mail-templates/save', static fn(): Response => (new MailTe
 $router->get('/admin/cache', static fn(): Response => (new CacheController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/cache/clear', static fn(): Response => (new CacheController($connection, $security))->clear(Request::fromGlobals()));
 
-// Logs, Audit, Backups & Private Workspace\n$router->get('/admin/database-editor', static fn(): Response => (new DatabaseEditorController($connection, $security))->index(Request::fromGlobals()));\n$router->post('/admin/database-editor/save', static fn(): Response => (new DatabaseEditorController($connection, $security))->save(Request::fromGlobals()));\n$router->post('/admin/database-editor/delete', static fn(): Response => (new DatabaseEditorController($connection, $security))->delete(Request::fromGlobals()));
+// Logs, Audit, Backups & Private Workspace
+$router->get('/admin/database-editor', static fn(): Response => (new DatabaseEditorController($connection, $security))->index(Request::fromGlobals()));
+$router->post('/admin/database-editor/save', static fn(): Response => (new DatabaseEditorController($connection, $security))->save(Request::fromGlobals()));
+$router->post('/admin/database-editor/delete', static fn(): Response => (new DatabaseEditorController($connection, $security))->delete(Request::fromGlobals()));
 $router->get('/admin/file-workspace', static fn(): Response => (new FileWorkspaceController($connection, $security))->index(Request::fromGlobals()));
 $router->post('/admin/file-workspace/save', static fn(): Response => (new FileWorkspaceController($connection, $security))->save(Request::fromGlobals()));
 $router->post('/admin/file-workspace/delete', static fn(): Response => (new FileWorkspaceController($connection, $security))->delete(Request::fromGlobals()));
