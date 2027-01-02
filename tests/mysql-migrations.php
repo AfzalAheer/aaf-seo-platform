@@ -129,7 +129,7 @@ check(columnExists($pdo, 'tools', 'addon_slug') && columnExists($pdo, 'tools', '
 $backupFixture = 'aaf_backup_roundtrip_fixture';
 $pdo->exec('DROP TABLE IF EXISTS ' . $backupFixture);
 $pdo->exec('CREATE TABLE ' . $backupFixture . ' (id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, payload VARBINARY(32) NOT NULL, label VARCHAR(80) NOT NULL) ENGINE=InnoDB');
-$binaryPayload = "\\x00\\x01\\xffAAF";
+$binaryPayload = "\x00\x01\xffAAF";
 $fixtureInsert = $pdo->prepare('INSERT INTO ' . $backupFixture . ' (payload, label) VALUES (?, ?)');
 $fixtureInsert->execute([$binaryPayload, 'café backup']);
 $backupController = new BackupController(new Connection($config->get('database')));
@@ -150,7 +150,7 @@ if (str_starts_with($applicationKey, 'base64:')) {
     if (is_string($decodedKey) && $decodedKey !== '') $applicationKey = $decodedKey;
 }
 $backupSigningKey = hash_hkdf('sha256', $applicationKey, 32, 'AAF database backup manifest v1');
-$manifestPayload = implode("\\n", ['2', $manifest['sha256'], (string)$manifest['bytes'], $manifest['created_at']]);
+$manifestPayload = implode("\n", ['2', $manifest['sha256'], (string)$manifest['bytes'], $manifest['created_at']]);
 check(hash_equals((string)$manifest['signature'], hash_hmac('sha256', $manifestPayload, $backupSigningKey)), 'Backup HMAC signature is invalid.');
 $verifiedMethod = new ReflectionMethod(BackupController::class, 'verifiedManifest');
 $verifiedMethod->setAccessible(true);
@@ -162,7 +162,7 @@ check($verifiedMethod->invoke($backupController, $backupPath) === null, 'Tampere
 file_put_contents($manifestPath, $manifestRaw);
 $backupBytes = file_get_contents($backupPath);
 check(is_string($backupBytes), 'Backup SQL could not be read for tamper testing.');
-file_put_contents($backupPath, $backupBytes . "\\n-- tampered");
+file_put_contents($backupPath, $backupBytes . "\n-- tampered");
 check($verifiedMethod->invoke($backupController, $backupPath) === null, 'Tampered SQL backup was accepted.');
 file_put_contents($backupPath, $backupBytes);
 $statementsMethod = new ReflectionMethod(BackupController::class, 'statements');
@@ -181,6 +181,6 @@ check(is_array($restoredFixture)
 $pdo->exec('DROP TABLE IF EXISTS ' . $backupFixture);
 @unlink($backupPath);
 @unlink($manifestPath);
-echo "Backup integration passed: signed manifest, tamper rejection, binary/Unicode restore rehearsal.\\n";
+echo "Backup integration passed: signed manifest, tamper rejection, binary/Unicode restore rehearsal.\n";
 
 echo "MySQL/MariaDB migrations passed: fresh install, idempotency, rollback 013/014, re-apply.\\n";
