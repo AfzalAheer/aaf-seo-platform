@@ -112,8 +112,8 @@ final class BlogCmsController extends AdminControllerBase
             $publishedAt=null;
             if($publishedInput!=='')$publishedAt=(new DateTimeImmutable($publishedInput,new \DateTimeZone('UTC')))->format('Y-m-d H:i:s');
             if($status==='scheduled'&&($publishedAt===null||new DateTimeImmutable($publishedAt)<=new DateTimeImmutable('now',new \DateTimeZone('UTC'))))return(new Response())->status(422)->json(['error'=>'Scheduled posts need a future publication date.']);
-            if($status==='published'&&$publishedAt===null)$publishedAt=(new DateTimeImmutable('now'))->format('Y-m-d H:i:s');
-            if($status==='published'&&$publishedAt!==null&&new DateTimeImmutable($publishedAt)>new DateTimeImmutable('now'))$status='scheduled';
+            if($status==='published'&&$publishedAt===null)$publishedAt=(new DateTimeImmutable('now',new \DateTimeZone('UTC')))->format('Y-m-d H:i:s');
+            if($status==='published'&&$publishedAt!==null&&new DateTimeImmutable($publishedAt)>new DateTimeImmutable('now',new \DateTimeZone('UTC')))$status='scheduled';
             $categoryId=(int)$request->input('category_id',0)?:null;
             $authorId=(int)$request->input('author_id',0)?:((int)($_SESSION['aaf_user_id']??0)?:null);
             if($authorId!==null){$authorCheck=$this->pdo->prepare("SELECT id FROM users WHERE id=? AND status='active' LIMIT 1");$authorCheck->execute([$authorId]);if(!$authorCheck->fetchColumn())return(new Response())->status(422)->json(['error'=>'Selected author is not active.']);}
