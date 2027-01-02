@@ -1,130 +1,154 @@
 <?php
 
-/**
- * app/Controllers/Blog/BlogController.php component for the AAF platform.
- */
-
 declare(strict_types=1);
 
 namespace App\Controllers\Blog;
 
 use AAF\Http\Request;
 use AAF\Http\Response;
-use App\Services\JsonLdBuilder;
-use App\Services\SeoMetaBuilder;
+use AAF\Security\SecurityManager;
+use App\Controllers\CommentController;
+use App\Services\ToolContentSanitizer;
+use Closure;
+use PDO;
+use Throwable;
 
-/**
- * BlogController class implementation.
- */
 final class BlogController
 {
-    /**
-     * Execute the file operation.
-     *
-     * @return mixed
-     */
-    private function file(): string
-    {
-        return dirname(__DIR__, 3) . '/storage/blog/posts.json';
+    private readonly Closure $resolveTemplate;
+
+    public function __construct(
+        private readonly PDO $pdo,
+        private readonly string $basePath,
+        private readonly ?SecurityManager $security,
+        callable $resolveTemplate
+    ) {
+        $this->resolveTemplate = Closure::fromCallable($resolveTemplate);
     }
 
-    /**
-     * Execute the posts operation.
-     *
-     * @return mixed
-     */
-    private function posts(): array
+    private function publicContext(): void
     {
-        $posts = is_file($this->file()) ? json_decode((string) file_get_contents($this->file()), true) : [];
-        return is_array($posts) ? $posts : [];
+        $GLOBALS['AAF_PUBLIC_PDO'] = $this->pdo;
+        try { $GLOBALS['AAF_SITE_SETTINGS'] = \App\Services\SiteSettingsRepository::read($this->pdo); }
+        catch (Throwable) { $GLOBALS['AAF_SITE_SETTINGS'] = []; }
     }
 
-    /**
-     * Execute the index operation.
-     *
-     * @return mixed
-     */
+    private function clearPublicContext(): void
+    {
+        unset($GLOBALS['AAF_PUBLIC_PDO'], $GLOBALS['AAF_SITE_SETTINGS']);
+    }
+
     public function index(Request $request): Response
     {
-        $posts = array_values(array_filter($this->posts(), static fn(array $post): bool => ($post['status'] ?? 'draft') === 'published'));
-        return (new Response())->json(['posts' => $posts, 'categories' => [], 'tags' => []]);
+        $page = max(1, (int)$request->query('page', 1));
+        $perPage = 12;
+        $total = (int)$this->pdo->query("SELECT COUNT(*) FROM posts WHERE status='published' AND (published_at IS NULL OR published_at <= UTC_TIMESTAMP())")->fetchColumn();
+        $totalPages = max(1, (int)ceil($total / $perPage));
+        $page = min($page, $totalPages);
+        $statement = $this->pdo->prepare(
+            "SELECT p.id,p.slug,p.title,p.excerpt,p.featured_image,p.featured_alt,p.meta_title,p.meta_description,p.published_at,p.created_at,
+                    c.name AS category_name,u.name AS author_name
+             FROM posts p
+             LEFT JOIN blog_categories c ON c.id=p.category_id
+             LEFT JOIN users u ON u.id=p.author_id
+             WHERE p.status='published' AND (p.published_at IS NULL OR p.published_at <= UTC_TIMESTAMP())
+             ORDER BY COALESCE(p.published_at,p.created_at) DESC,p.id DESC
+             LIMIT {$perPage} OFFSET " . (($page - 1) * $perPage)
+        );
+        $statement->execute();
+        $posts = $statement->fetchAll(PDO::FETCH_ASSOC);
+        $title = 'Journal';
+        $description = 'Practical guidance on SEO, accessibility, development and content operations.';
+        $meta = ['canonical_url' => $page > 1 ? '/blog?page=' . $page : '/blog'];
+        $schema = ['@context'=>'https://schema.org','@type'=>'Blog','name'=>'SeoXTools Journal','description'=>$description];
+        $this->publicContext();
+        ob_start();
+        try { include ($this->resolveTemplate)('blog-index.php'); $html = (string)ob_get_clean(); }
+        catch (Throwable $exception) { ob_end_clean(); $this->clearPublicContext(); throw $exception; }
+        $this->clearPublicContext();
+        return (new Response())->header('Content-Type','text/html; charset=utf-8')
+            ->header('Cache-Control','public, max-age=60')->body($html);
     }
 
-    /**
-     * Execute the post operation.
-     *
-     * @return mixed
-     */
     public function post(Request $request): Response
     {
-        $slug = (string) $request->input('slug', $request->query('slug', ''));
-        $post = null;
-        foreach ($this->posts() as $candidate) {
-            if (($candidate['slug'] ?? '') === $slug) {
-                $post = $candidate;
-                break;
-            }
+        $slug = trim((string)$request->query('slug', ''));
+        if (preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug) !== 1) {
+            return (new Response())->status(404)->header('Content-Type','text/plain; charset=utf-8')->body('Article not found.');
         }
-        if (!is_array($post)) {
-            return (new Response())->json(['error' => 'Post not found'], 404);
+        $statement = $this->pdo->prepare(
+            "SELECT p.*,c.name AS category_name,u.name AS author_name
+             FROM posts p LEFT JOIN blog_categories c ON c.id=p.category_id
+             LEFT JOIN users u ON u.id=p.author_id
+             WHERE p.slug=? AND p.status='published'
+               AND (p.published_at IS NULL OR p.published_at <= UTC_TIMESTAMP()) LIMIT 1"
+        );
+        $statement->execute([$slug]);
+        $post = $statement->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($post)) return (new Response())->status(404)->header('Content-Type','text/plain; charset=utf-8')->body('Article not found.');
+        try {
+            $contentHtml = ToolContentSanitizer::sanitize((string)$post['content_html']);
+        } catch (Throwable $exception) {
+            error_log('[AAF blog] Content sanitization failed: ' . $exception->getMessage());
+            return (new Response())->status(503)->header('Content-Type','text/plain; charset=utf-8')->body('Article is temporarily unavailable.');
         }
-        $meta = (new SeoMetaBuilder())->build(['title' => $post['title'], 'description' => $post['excerpt']]);
-        $jsonLd = (new JsonLdBuilder())->article($post);
-        return (new Response())->json(['post' => $post, 'meta' => $meta, 'json_ld' => json_decode($jsonLd, true)]);
+        $wordCount = str_word_count(strip_tags($contentHtml));
+        $readingMinutes = max(1, (int)ceil($wordCount / 220));
+        $tocItems = [];
+        $seenIds = [];
+        $contentHtml = preg_replace_callback('/<h2(?:\s+[^>]*)?>(.*?)<\/h2>/is', static function (array $match) use (&$tocItems, &$seenIds): string {
+            $headingText = trim(html_entity_decode(strip_tags($match[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            $base = strtolower(trim((string)preg_replace('/[^a-z0-9]+/i', '-', $headingText), '-')) ?: 'section';
+            $id = $base; $suffix = 2;
+            while (isset($seenIds[$id])) $id = $base . '-' . $suffix++;
+            $seenIds[$id] = true;
+            $tocItems[] = ['id'=>$id,'title'=>$headingText];
+            return '<h2 id="' . htmlspecialchars($id, ENT_QUOTES, 'UTF-8') . '">' . $match[1] . '</h2>';
+        }, $contentHtml) ?? $contentHtml;
+        $tagsStatement = $this->pdo->prepare('SELECT t.name,t.slug FROM post_tags pt INNER JOIN blog_tags t ON t.id=pt.tag_id WHERE pt.post_id=? ORDER BY t.name');
+        $tagsStatement->execute([(int)$post['id']]);
+        $tags = $tagsStatement->fetchAll(PDO::FETCH_ASSOC);
+        $relatedStatement = $this->pdo->prepare(
+            "SELECT slug,title,excerpt,featured_image FROM posts
+             WHERE status='published' AND (published_at IS NULL OR published_at <= UTC_TIMESTAMP())
+               AND category_id <=> ? AND id<>? ORDER BY COALESCE(published_at,created_at) DESC LIMIT 3"
+        );
+        $relatedStatement->execute([$post['category_id'],(int)$post['id']]);
+        $relatedPosts = $relatedStatement->fetchAll(PDO::FETCH_ASSOC);
+        $title = trim((string)($post['meta_title'] ?? '')) ?: (string)$post['title'];
+        $description = trim((string)($post['meta_description'] ?? '')) ?: (string)($post['excerpt'] ?? '');
+        $canonical = trim((string)($post['canonical_url'] ?? ''));
+        $meta = ['canonical_url'=>$canonical !== '' ? $canonical : '/blog-post?slug=' . rawurlencode($slug),'noindex'=>(bool)($post['noindex'] ?? false)];
+        $schema = [
+            '@context'=>'https://schema.org','@type'=>'BlogPosting','headline'=>(string)$post['title'],
+            'description'=>$description,'datePublished'=>(string)($post['published_at'] ?: $post['created_at']),
+            'author'=>['@type'=>'Person','name'=>(string)($post['author_name'] ?: 'SeoXTools Editorial')],
+            'mainEntityOfPage'=>['@type'=>'WebPage','@id'=>$canonical !== '' ? $canonical : aaf_base_url() . '/blog-post?slug=' . rawurlencode($slug)],
+        ];
+        $communityMarkup = '';
+        if ($this->security !== null) {
+            try { $communityMarkup = (new CommentController($this->pdo, $this->security, new \AAF\Security\RateLimiter($this->basePath . '/storage/rate-limits')))->renderSection('article', $slug); }
+            catch (Throwable) { $communityMarkup = ''; }
+        }
+        $this->publicContext();
+        ob_start();
+        try { include ($this->resolveTemplate)('blog-post.php'); $html = (string)ob_get_clean(); }
+        catch (Throwable $exception) { ob_end_clean(); $this->clearPublicContext(); error_log('[AAF blog] Render failed: ' . $exception->getMessage()); return (new Response())->status(503)->body('Article is temporarily unavailable.'); }
+        $this->clearPublicContext();
+        return (new Response())->header('Content-Type','text/html; charset=utf-8')
+            ->header('Cache-Control','public, max-age=60')->body($html);
     }
 
-    /**
-     * Execute the related operation.
-     *
-     * @return mixed
-     */
     public function related(Request $request): Response
     {
-        $slug = (string) $request->input('slug', $request->query('slug', ''));
-        $category = null;
-        foreach ($this->posts() as $post) {
-            if (($post['slug'] ?? '') === $slug) {
-                $category = $post['category'] ?? null;
-                break;
-            }
-        }
-        $related = array_values(array_filter($this->posts(), static fn(array $post) => ($post['slug'] ?? '') !== $slug && ($post['category'] ?? null) === $category));
-        return (new Response())->json(['related' => array_slice($related, 0, 5)]);
-    }
-
-    /**
-     * Execute the save operation.
-     *
-     * @return mixed
-     */
-    public function save(Request $request): Response
-    {
-        $post = (array) $request->input('post', []);
-        $title = trim((string) ($post['title'] ?? ''));
-        $slug = trim((string) ($post['slug'] ?? ''));
-        if ($title === '' || $slug === '' || !preg_match('/^[a-z0-9-]+$/', $slug)) {
-            return (new Response())->json(['error' => 'Title and valid slug are required'], 422);
-        }
-        $posts = $this->posts();
-        $post['title'] = $title;
-        $post['slug'] = $slug;
-        $post['updated_at'] = gmdate(DATE_ATOM);
-        $found = false;
-        foreach ($posts as &$candidate) {
-            if (($candidate['slug'] ?? '') === $slug) {
-                $candidate = array_merge($candidate, $post);
-                $found = true;
-                break;
-            }
-        }
-        unset($candidate);
-        if (!$found) {
-            $posts[] = $post;
-        }
-        if (!is_dir(dirname($this->file()))) {
-            mkdir(dirname($this->file()), 0700, true);
-        }
-        file_put_contents($this->file(), json_encode($posts, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
-        return (new Response())->json(['status' => 'saved', 'slug' => $slug]);
+        $slug = trim((string)$request->query('slug', ''));
+        if (preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug) !== 1) return (new Response())->status(422)->json(['error'=>'Invalid article slug.']);
+        $statement = $this->pdo->prepare("SELECT id,category_id FROM posts WHERE slug=? AND status='published' AND (published_at IS NULL OR published_at<=UTC_TIMESTAMP()) LIMIT 1");
+        $statement->execute([$slug]);
+        $post = $statement->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($post)) return (new Response())->status(404)->json(['error'=>'Article not found.']);
+        $related = $this->pdo->prepare("SELECT slug,title,excerpt FROM posts WHERE status='published' AND (published_at IS NULL OR published_at<=UTC_TIMESTAMP()) AND category_id <=> ? AND id<>? ORDER BY COALESCE(published_at,created_at) DESC LIMIT 5");
+        $related->execute([$post['category_id'],(int)$post['id']]);
+        return (new Response())->json(['related'=>$related->fetchAll(PDO::FETCH_ASSOC)]);
     }
 }
