@@ -956,7 +956,14 @@ $check(
         && str_contains($miscControllerSource, 'scheduled_tasks')
         && str_contains($miscViewSource, '/admin/cache')
         && str_contains($ajaxControllerSource, 'SELECT 1')
-        && str_contains($ajaxControllerSource, 'Cache-Control')
+        && str_contains($ajaxControllerSource, "status(503)->header('Cache-Control', 'no-store')")
+        && str_contains($ajaxControllerSource, "header('Cache-Control', 'no-store')->json([")
+        && str_contains($adminBootstrapSource, "require \$basePath . '/routes/admin.php'")
+        && str_contains($adminBootstrapSource, 'new \\AAF\\Security\\CsrfMiddleware')
+        && str_contains($adminBootstrapSource, 'Administrative permission is not configured')
+        && str_contains($adminBootstrapSource, 'AdminPermissionMap::resolve')
+        && str_contains($adminBootstrapSource, '$router->dispatch($request)')
+        && !str_contains($adminBootstrapSource, '$_GET[\'action\']')
 );
 $check(
     'Ad delivery diagnostics are browser-local and do not transmit or persist visitor detection data',
