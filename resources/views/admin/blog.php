@@ -1,327 +1,63 @@
-<section class="panel">
-<h2>
-<?= $edit?'Edit post':'Create post' ?></h2>
-
-<form method="post" action="/admin/blog/post/save" class="grid">
-<input type="hidden" name="_csrf" value="<?= htmlspecialchars($token,ENT_QUOTES,'UTF-8') ?>">
-<input type="hidden" name="id" value="<?= $edit?(int)$edit['id']:0 ?>">
-
-<label>
-Title<input name="title" value="<?= htmlspecialchars((string)($edit['title']??''),ENT_QUOTES,'UTF-8') ?>" required>
-</label>
-<label>
-Slug<input name="slug" value="<?= htmlspecialchars((string)($edit['slug']??''),ENT_QUOTES,'UTF-8') ?>" required>
-</label>
-
-<label>
-Status<select name="status">
-<option value="draft" <?= ($edit['status']??'draft')==='draft'?'selected':'' ?>>
-Draft</option>
-<option value="published" <?= ($edit['status']??'')==='published'?'selected':'' ?>>
-Published</option>
-<option value="scheduled" <?= ($edit['status']??'')==='scheduled'?'selected':'' ?>>
-Scheduled</option>
-</select>
-</label>
-
-<label>
-Category<select name="category_id">
-<option value="">
-None</option>
-<?php foreach($categories as$c):?><option value="<?= (int)$c['id'] ?>" <?= $edit&& (int)$edit['category_id']===(int)$c['id']?'selected':'' ?>>
-<?= htmlspecialchars((string)$c['name'],ENT_QUOTES,'UTF-8') ?></option>
-<?php endforeach;?></select>
-</label>
-
-<label style="grid-column:1/-1">
-Excerpt<input name="excerpt" value="<?= htmlspecialchars((string)($edit['excerpt']??''),ENT_QUOTES,'UTF-8') ?>">
-</label>
-<div style="grid-column:1/-1">
-<label for="blogPostContent">Content</label>
 <?php
-$editorId = 'blogPostContent';
-$editorName = 'content_html';
-$editorValue = (string) ($edit['content_html'] ?? '');
-$editorUploadPath = '/admin/blog/upload-image';
-$csrf = $token;
-include __DIR__ . '/partials/rich-text-editor.php';
+$e=static fn(mixed $v):string=>htmlspecialchars((string)($v??''),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+$edit=is_array($edit??null)?$edit:null;
+$selectedTags=[];
+if($edit){$tagQuery=$this->pdo->prepare('SELECT tag_id FROM post_tags WHERE post_id=?');$tagQuery->execute([(int)$edit['id']]);$selectedTags=array_map('intval',$tagQuery->fetchAll(\PDO::FETCH_COLUMN));}
 ?>
-</div>
+<style nonce="<?= $e($_SERVER['AAF_CSP_NONCE']??'') ?>">
+.blog-hero{padding:24px;border:1px solid #b7f0d5;border-radius:19px;background:radial-gradient(circle at 92% 0,rgba(16,185,129,.2),transparent 34%),linear-gradient(130deg,#fff,#effdf6);margin-bottom:16px}.blog-hero h1{font-size:clamp(24px,3vw,32px);margin:0 0 6px;letter-spacing:-.7px}.blog-hero p{margin:0;color:#64748b;font-size:13px}.blog-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,.9fr);gap:15px;align-items:start}.blog-panel{min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:15px;box-shadow:var(--shadow);overflow:hidden}.blog-panel-head{padding:14px 16px;border-bottom:1px solid var(--border-light);display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.blog-panel-head h2{font-size:15px;margin:0}.blog-panel-body{padding:15px 16px}.blog-field{display:flex;flex-direction:column;gap:5px;min-width:0}.blog-field label{font-size:11px;font-weight:700;color:var(--muted)}.blog-field input,.blog-field textarea,.blog-field select{width:100%;min-width:0;padding:9px 10px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font:inherit}.blog-field textarea{min-height:75px;resize:vertical}.blog-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.blog-form{display:grid;gap:11px}.blog-btn{display:inline-flex;align-items:center;justify-content:center;padding:8px 11px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font-size:11px;font-weight:750;text-decoration:none;cursor:pointer}.blog-btn.primary{background:#059669;border-color:#059669;color:#fff}.blog-btn.danger{color:#b91c1c;border-color:#fecaca}.blog-muted{font-size:11px;color:var(--muted);line-height:1.5}.blog-table-wrap{overflow:auto}.blog-table{width:100%;min-width:620px;border-collapse:collapse}.blog-table th{padding:10px;background:var(--surface-2);font-size:10px;text-transform:uppercase;color:var(--muted);text-align:left}.blog-table td{padding:10px;border-top:1px solid var(--border-light);font-size:12px;vertical-align:middle}.blog-actions{display:flex;gap:5px;flex-wrap:wrap}.blog-pill{display:inline-block;padding:4px 8px;border-radius:20px;font-size:10px;font-weight:800;background:rgba(16,185,129,.12);color:#047857}.blog-pill.scheduled{background:#fef3c7;color:#92400e}.blog-pill.archived,.blog-pill.trash{background:var(--surface-2);color:var(--muted)}.blog-checks{display:flex;flex-wrap:wrap;gap:8px}.blog-check{display:flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid var(--border-light);border-radius:8px;font-size:11px}.blog-revision{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--border-light)}.blog-revision:last-child{border:0}.blog-save-state{font-size:11px;color:var(--muted)}[data-theme="dark"] .blog-hero{background:radial-gradient(circle at 92% 0,rgba(16,185,129,.15),transparent 34%),linear-gradient(130deg,#172536,#142b28);border-color:#285746}[data-theme="dark"] .blog-hero p{color:#a8b7c8}
+@media(max-width:980px){.blog-grid{grid-template-columns:1fr}.blog-editor{order:-1}}@media(max-width:620px){.blog-hero{padding:18px}.blog-panel-body,.blog-panel-head{padding:12px}.blog-row{grid-template-columns:1fr}}
+</style>
+<section class="blog-hero"><p class="eyebrow">Editorial workspace · separate from Pages CMS</p><h1>Blog CMS</h1><p>Draft, schedule, publish, revise and recover articles. Public articles use clean URLs, structured data, RSS and sitemap integration.</p></section>
 
-<label>
-Meta title<input name="meta_title" value="<?= htmlspecialchars((string)($edit['meta_title']??''),ENT_QUOTES,'UTF-8') ?>">
-</label>
-<label>
-Meta description<textarea name="meta_description">
-<?= htmlspecialchars((string)($edit['meta_description']??''),ENT_QUOTES,'UTF-8') ?></textarea>
-</label>
-<label>
-Canonical URL<input name="canonical_url" value="<?= htmlspecialchars((string)($edit['canonical_url']??''),ENT_QUOTES,'UTF-8') ?>">
-</label>
-<label>
-Published at<input type="datetime-local" name="published_at" value="<?= htmlspecialchars((string)($edit['published_at']??''),ENT_QUOTES,'UTF-8') ?>">
-</label>
-<label>
-<input type="checkbox" name="noindex" value="1" <?= !empty($edit['noindex'])?'checked':'' ?>>
- Noindex</label>
-<button style="grid-column:1/-1">
-Save post</button>
-</form>
-
-</section>
-
-<section class="panel" style="margin-top:1rem">
-<h2>
-Posts</h2>
-<table>
-<thead>
-<tr>
-<th>
-Title</th>
-<th>
-Status</th>
-<th>
-Category</th>
-<th>
-Actions</th>
-</tr>
-</thead>
-<tbody>
-<?php foreach($posts as$p):?><tr>
-<td>
-<?= htmlspecialchars((string)$p['title'],ENT_QUOTES,'UTF-8') ?></td>
-<td>
-<?= htmlspecialchars((string)$p['status'],ENT_QUOTES,'UTF-8') ?></td>
-<td>
-<?= htmlspecialchars((string)($p['category_name']??''),ENT_QUOTES,'UTF-8') ?></td>
-<td>
-<a class="btn" href="/admin/blog?edit=<?= (int)$p['id'] ?>">
-Edit</a>
-<form method="post" action="/admin/blog/post/delete" class="inline">
-<input type="hidden" name="_csrf" value="<?= htmlspecialchars($token,ENT_QUOTES,'UTF-8') ?>">
-<input type="hidden" name="id" value="<?= (int)$p['id'] ?>">
-<button class="secondary">
-Delete</button>
-</form>
-</td>
-</tr>
-<?php endforeach;?></tbody>
-</table>
-</section>
-
-<div class="grid" style="margin-top:1rem">
-<section class="panel">
-<h2>
-Categories</h2>
-<form method="post" action="/admin/blog/category/save" class="grid">
-<input type="hidden" name="_csrf" value="<?= htmlspecialchars($token,ENT_QUOTES,'UTF-8') ?>">
-<label>
-Name<input name="name" required>
-</label>
-<label>
-Slug<input name="slug" required>
-</label>
-<button>
-Add category</button>
-</form>
-<ul>
-<?php foreach($categories as$c):?><li>
-<?= htmlspecialchars((string)$c['name'],ENT_QUOTES,'UTF-8') ?><form method="post" action="/admin/blog/category/delete" class="inline">
-<input type="hidden" name="_csrf" value="<?= htmlspecialchars($token,ENT_QUOTES,'UTF-8') ?>">
-<input type="hidden" name="id" value="<?= (int)$c['id'] ?>">
-<button class="secondary">
-Delete</button>
-</form>
-</li>
-<?php endforeach;?></ul>
-</section>
-
-<section class="panel">
-<h2>
-Tags</h2>
-<form method="post" action="/admin/blog/tag/save" class="grid">
-<input type="hidden" name="_csrf" value="<?= htmlspecialchars($token,ENT_QUOTES,'UTF-8') ?>">
-<label>
-Name<input name="name" required>
-</label>
-<label>
-Slug<input name="slug" required>
-</label>
-<button>
-Add tag</button>
-</form>
-<ul>
-<?php foreach($tags as$t):?><li>
-<?= htmlspecialchars((string)$t['name'],ENT_QUOTES,'UTF-8') ?><form method="post" action="/admin/blog/tag/delete" class="inline">
-<input type="hidden" name="_csrf" value="<?= htmlspecialchars($token,ENT_QUOTES,'UTF-8') ?>">
-<input type="hidden" name="id" value="<?= (int)$t['id'] ?>">
-<button class="secondary">
-Delete</button>
-</form>
-</li>
-<?php endforeach;?></ul>
-</section>
-</div>
-
-
-<section class="panel" style="margin-top:16px">
-
-    <header class="panel-header">
-<h2>
-Editorial workflow</h2>
-</header>
-
-    <div class="panel-body">
-
-        <div class="grid-2">
-
-            <div>
-
-                <h3>
-Draft to publication</h3>
-
-                <ol>
-
-                    <li>
-Create a draft and assign an owner.</li>
-
-                    <li>
-Complete structure and factual review.</li>
-
-                    <li>
-Review SEO, accessibility, and canonical fields.</li>
-
-                    <li>
-Schedule or publish through an approved change.</li>
-
-                </ol>
-
-            </div>
-
-            <div>
-
-                <h3>
-Post-publication review</h3>
-
-                <ol>
-
-                    <li>
-Verify public rendering and sharing metadata.</li>
-
-                    <li>
-Confirm sitemap and internal navigation.</li>
-
-                    <li>
-Monitor comments or support impact if enabled.</li>
-
-                    <li>
-Record corrections and editorial history.</li>
-
-                </ol>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
-
-<section class="panel" style="margin-top:16px">
-
-    <header class="panel-header">
-<h2>
-Content quality checklist</h2>
-</header>
-
-    <div class="table-wrap">
-
-        <table>
-
-            <thead>
-<tr>
-<th>
-Area</th>
-<th>
-Required result</th>
-</tr>
-</thead>
-
-            <tbody>
-
-                <tr>
-<td>
-Headings</td>
-<td>
-Logical hierarchy and meaningful section names</td>
-</tr>
-
-                <tr>
-<td>
-Images</td>
-<td>
-Appropriate alternative text and optimized dimensions</td>
-</tr>
-
-                <tr>
-<td>
-Links</td>
-<td>
-Descriptive text and validated destinations</td>
-</tr>
-
-                <tr>
-<td>
-Metadata</td>
-<td>
-Unique title and description for indexed posts</td>
-</tr>
-
-                <tr>
-<td>
-Canonical URL</td>
-<td>
-One preferred URL for syndicated or duplicate content</td>
-</tr>
-
-            </tbody>
-
-        </table>
-
-    </div>
-
-</section>
-
-
-<section class="panel" id="community-comments" style="margin-top:1rem">
- <header class="panel-header"><h2>Community comments</h2><p>New comments remain pending until approved.</p></header>
- <?php if (empty($comments)): ?>
-  <p>No community comments have been submitted.</p>
- <?php else: ?>
-  <div class="table-wrap"><table><thead><tr><th>Visitor</th><th>Page</th><th>Comment</th><th>Status</th><th>Moderation</th></tr></thead><tbody>
-  <?php foreach ($comments as $comment): ?>
-   <tr>
-    <td><strong><?= htmlspecialchars((string)$comment['author_name'],ENT_QUOTES,'UTF-8') ?></strong><br><small><?= htmlspecialchars((string)($comment['author_email']??''),ENT_QUOTES,'UTF-8') ?></small><br><small><?= htmlspecialchars((string)$comment['created_at'],ENT_QUOTES,'UTF-8') ?></small></td>
-    <td><?= htmlspecialchars((string)$comment['content_type'],ENT_QUOTES,'UTF-8') ?><br><?= htmlspecialchars((string)$comment['content_key'],ENT_QUOTES,'UTF-8') ?></td>
-    <td><?= nl2br(htmlspecialchars((string)$comment['body'],ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8'),false) ?></td>
-    <td><strong><?= htmlspecialchars((string)$comment['status'],ENT_QUOTES,'UTF-8') ?></strong></td>
-    <td>
-     <form method="post" action="/admin/blog/comment/status" class="inline">
-      <input type="hidden" name="_csrf" value="<?= htmlspecialchars($token,ENT_QUOTES,'UTF-8') ?>">
-      <input type="hidden" name="id" value="<?= (int)$comment['id'] ?>">
-      <select name="status" aria-label="Comment status">
-       <option value="pending" <?= $comment['status']==='pending'?'selected':'' ?>>Pending</option>
-       <option value="approved" <?= $comment['status']==='approved'?'selected':'' ?>>Approve</option>
-       <option value="rejected" <?= $comment['status']==='rejected'?'selected':'' ?>>Reject</option>
-      </select><button type="submit">Save</button>
-     </form>
-     <form method="post" action="/admin/blog/comment/delete" class="inline">
-      <input type="hidden" name="_csrf" value="<?= htmlspecialchars($token,ENT_QUOTES,'UTF-8') ?>">
-      <input type="hidden" name="id" value="<?= (int)$comment['id'] ?>"><button class="secondary" type="submit">Delete</button>
-     </form>
-    </td>
-   </tr>
-  <?php endforeach; ?>
-  </tbody></table></div>
+<div class="blog-grid">
+<section class="blog-panel blog-editor">
+ <header class="blog-panel-head"><div><h2><?= $edit?'Edit article':'Create article' ?></h2><span class="blog-muted">Content, metadata, media and publishing</span></div><span class="blog-save-state" id="blog-autosave-status"><?= $edit?'Autosave ready for drafts':'Save a draft to enable autosave' ?></span></header>
+ <div class="blog-panel-body">
+ <form method="post" action="/admin/blog/post/save" class="blog-form" id="blog-post-form">
+  <input type="hidden" name="_csrf" value="<?= $e($token) ?>"><input type="hidden" name="id" value="<?= $edit?(int)$edit['id']:0 ?>">
+  <div class="blog-field"><label for="blog-title">Article title</label><input id="blog-title" name="title" maxlength="255" required value="<?= $e($edit['title']??'') ?>"></div>
+  <div class="blog-field"><label for="blog-slug">Slug</label><input id="blog-slug" name="slug" maxlength="190" required value="<?= $e($edit['slug']??'') ?>"><small class="blog-muted">Public URL: /blog/slug. Published slug changes create a 301 redirect.</small></div>
+  <div class="blog-row"><div class="blog-field"><label for="blog-status">Publication status</label><select id="blog-status" name="status"><?php foreach(['draft','scheduled','published'] as $s):?><option value="<?= $s ?>" <?= ($edit['status']??'draft')===$s?'selected':'' ?>><?= ucfirst($s) ?></option><?php endforeach;?></select></div><div class="blog-field"><label for="blog-published-at">Publish date / schedule (UTC)</label><input id="blog-published-at" type="datetime-local" name="published_at" value="<?= !empty($edit['published_at'])?$e(str_replace(' ','T',substr($edit['published_at'],0,16))):'' ?>"></div></div>
+  <div class="blog-row"><div class="blog-field"><label for="blog-category">Category</label><select id="blog-category" name="category_id"><option value="">None</option><?php foreach($categories as $cat):?><option value="<?= (int)$cat['id'] ?>" <?= $edit&&(int)($edit['category_id']??0)===(int)$cat['id']?'selected':'' ?>><?= $e($cat['name']) ?></option><?php endforeach;?></select></div><div class="blog-field"><label>Tags</label><div class="blog-checks"><?php foreach($tags as $tag):?><label class="blog-check"><input type="checkbox" name="tag_ids[]" value="<?= (int)$tag['id'] ?>" <?= in_array((int)$tag['id'],$selectedTags,true)?'checked':'' ?>><?= $e($tag['name']) ?></label><?php endforeach;?></div></div></div>
+  <div class="blog-field"><label for="blog-excerpt">Excerpt</label><textarea id="blog-excerpt" name="excerpt" maxlength="500"><?= $e($edit['excerpt']??'') ?></textarea></div>
+  <div class="blog-field"><label>Article content</label><?php $editorId='blogPostContent';$editorName='content_html';$editorValue=(string)($edit['content_html']??'');$editorUploadPath='/admin/blog/upload-image';$csrf=$token;include __DIR__.'/partials/rich-text-editor.php'; ?></div>
+  <h3>Featured media</h3>
+  <div class="blog-row"><div class="blog-field"><label for="blog-featured-image">Featured image URL</label><input id="blog-featured-image" name="featured_image" value="<?= $e($edit['featured_image']??'') ?>" placeholder="/storage/uploads/article.webp"></div><div class="blog-field"><label for="blog-featured-alt">Featured image alt text</label><input id="blog-featured-alt" name="featured_alt" maxlength="255" value="<?= $e($edit['featured_alt']??'') ?>"></div></div>
+  <h3>Search engine metadata</h3>
+  <div class="blog-field"><label for="blog-meta-title">Meta title</label><input id="blog-meta-title" name="meta_title" maxlength="255" value="<?= $e($edit['meta_title']??'') ?>"></div>
+  <div class="blog-field"><label for="blog-meta-description">Meta description</label><textarea id="blog-meta-description" name="meta_description" maxlength="500"><?= $e($edit['meta_description']??'') ?></textarea></div>
+  <div class="blog-field"><label for="blog-canonical">Canonical URL</label><input id="blog-canonical" name="canonical_url" type="url" value="<?= $e($edit['canonical_url']??'') ?>"></div>
+  <h3>Open Graph sharing</h3>
+  <div class="blog-row"><div class="blog-field"><label for="blog-og-title">OG title</label><input id="blog-og-title" name="og_title" value="<?= $e($edit['og_title']??'') ?>"></div><div class="blog-field"><label for="blog-og-image">OG image URL</label><input id="blog-og-image" name="og_image" value="<?= $e($edit['og_image']??'') ?>"></div></div>
+  <div class="blog-field"><label for="blog-og-description">OG description</label><textarea id="blog-og-description" name="og_description"><?= $e($edit['og_description']??'') ?></textarea></div>
+  <label class="blog-check"><input type="checkbox" name="noindex" value="1" <?= !empty($edit['noindex'])?'checked':'' ?>> Noindex this article</label>
+  <button class="blog-btn primary" type="submit">Save article</button>
+ </form>
+ <?php if($edit): ?>
+ <section style="margin-top:18px"><h3>Revision history</h3><?php if(empty($revisions)):?><p class="blog-muted">No saved revisions yet.</p><?php else:foreach($revisions as $revision):?><div class="blog-revision"><span><strong>Revision #<?= (int)$revision['id'] ?></strong><small class="blog-muted" style="display:block"><?= $e($revision['created_at']) ?></small></span><form method="post" action="/admin/blog/post/revision/restore" onsubmit="return confirm('Restore this revision as a draft?')"><input type="hidden" name="_csrf" value="<?= $e($token) ?>"><input type="hidden" name="id" value="<?= (int)$edit['id'] ?>"><input type="hidden" name="revision_id" value="<?= (int)$revision['id'] ?>"><button class="blog-btn" type="submit">Restore revision</button></form></div><?php endforeach;endif;?></section>
  <?php endif; ?>
+ </div>
 </section>
+
+<section class="blog-panel">
+ <header class="blog-panel-head"><div><h2>Article library</h2><span class="blog-muted"><?= (int)($total??0) ?> articles · 25 per page</span></div><a class="blog-btn primary" href="/admin/blog">New article</a></header>
+ <div class="blog-panel-body"><form method="get" action="/admin/blog" class="blog-row"><div class="blog-field"><label for="blog-search">Search</label><input id="blog-search" name="q" value="<?= $e($query??'') ?>" placeholder="Title or slug"></div><div class="blog-field"><label for="blog-filter">Status</label><select id="blog-filter" name="status"><?php foreach(['all','draft','scheduled','published','archived','trash'] as $s):?><option value="<?= $s ?>" <?= ($status??'all')===$s?'selected':'' ?>><?= ucfirst($s) ?></option><?php endforeach;?></select></div><button class="blog-btn" type="submit">Filter</button></form></div>
+ <form method="post" action="/admin/blog/post/bulk" id="blog-bulk-form"><input type="hidden" name="_csrf" value="<?= $e($token) ?>"><div class="blog-panel-body blog-row"><div class="blog-field"><label for="blog-bulk-action">Bulk action (select rows below)</label><select id="blog-bulk-action" name="action"><option value="archive">Archive</option><option value="trash">Move to trash</option><option value="restore">Restore as draft</option><option value="publish">Publish now</option></select></div><button class="blog-btn" type="submit" onclick="return confirm('Apply this action to selected articles?')">Apply to selected</button></div>
+ <div class="blog-table-wrap"><table class="blog-table"><thead><tr><th><input type="checkbox" id="blog-select-all" aria-label="Select all articles"></th><th>Article</th><th>Status</th><th>Category</th><th>Actions</th></tr></thead><tbody>
+ <?php foreach($posts as $post):?><tr><td><input type="checkbox" name="ids[]" value="<?= (int)$post['id'] ?>" aria-label="Select <?= $e($post['title']) ?>"></td><td><strong><?= $e($post['title']) ?></strong><small class="blog-muted" style="display:block">/blog/<?= $e($post['slug']) ?></small></td><td><span class="blog-pill <?= $e($post['status']) ?>"><?= $e(ucfirst($post['status'])) ?></span></td><td><?= $e($post['category_name']??'') ?></td><td><div class="blog-actions"><a class="blog-btn" href="/admin/blog?edit=<?= (int)$post['id'] ?>">Edit</a><?php if($post['status']==='published'):?><a class="blog-btn" href="/blog/<?= rawurlencode($post['slug']) ?>" target="_blank" rel="noopener noreferrer">View</a><?php endif;?><?php if($post['status']==='trash'):?><form method="post" action="/admin/blog/post/restore"><input type="hidden" name="_csrf" value="<?= $e($token) ?>"><input type="hidden" name="id" value="<?= (int)$post['id'] ?>"><button class="blog-btn" type="submit">Restore</button></form><?php else:?><form method="post" action="/admin/blog/post/delete" onsubmit="return confirm('Move this article to trash?')"><input type="hidden" name="_csrf" value="<?= $e($token) ?>"><input type="hidden" name="id" value="<?= (int)$post['id'] ?>"><button class="blog-btn danger" type="submit">Trash</button></form><?php endif;?><?php if($post['status']==='published'||$post['status']==='scheduled'):?><form method="post" action="/admin/blog/post/archive"><input type="hidden" name="_csrf" value="<?= $e($token) ?>"><input type="hidden" name="id" value="<?= (int)$post['id'] ?>"><button class="blog-btn" type="submit">Archive</button></form><?php endif;?></div></td></tr><?php endforeach;?>
+ <?php if(empty($posts)):?><tr><td colspan="5" style="text-align:center;padding:25px;color:var(--muted)">No articles found.</td></tr><?php endif;?>
+ </tbody></table></div></form>
+ <div class="blog-panel-body blog-muted">Page <?= (int)($page??1) ?> of <?= (int)($totalPages??1) ?></div>
+</section>
+</div>
+
+<div class="grid" style="margin-top:15px">
+<section class="blog-panel"><header class="blog-panel-head"><h2>Categories</h2></header><div class="blog-panel-body"><form method="post" action="/admin/blog/category/save" class="blog-row"><input type="hidden" name="_csrf" value="<?= $e($token) ?>"><div class="blog-field"><label>Name</label><input name="name" required></div><div class="blog-field"><label>Slug</label><input name="slug"></div><button class="blog-btn primary" type="submit">Add category</button></form><ul><?php foreach($categories as $cat):?><li><?= $e($cat['name']) ?><form method="post" action="/admin/blog/category/delete" class="inline"><input type="hidden" name="_csrf" value="<?= $e($token) ?>"><input type="hidden" name="id" value="<?= (int)$cat['id'] ?>"><button class="blog-btn danger" type="submit">Delete</button></form></li><?php endforeach;?></ul></div></section>
+<section class="blog-panel"><header class="blog-panel-head"><h2>Tags</h2></header><div class="blog-panel-body"><form method="post" action="/admin/blog/tag/save" class="blog-row"><input type="hidden" name="_csrf" value="<?= $e($token) ?>"><div class="blog-field"><label>Name</label><input name="name" required></div><div class="blog-field"><label>Slug</label><input name="slug"></div><button class="blog-btn primary" type="submit">Add tag</button></form><ul><?php foreach($tags as $tag):?><li><?= $e($tag['name']) ?><form method="post" action="/admin/blog/tag/delete" class="inline"><input type="hidden" name="_csrf" value="<?= $e($token) ?>"><input type="hidden" name="id" value="<?= (int)$tag['id'] ?>"><button class="blog-btn danger" type="submit">Delete</button></form></li><?php endforeach;?></ul></div></section>
+</div>
+<section class="blog-panel" id="community-comments" style="margin-top:15px"><header class="blog-panel-head"><h2>Community comments</h2><span class="blog-muted">New comments remain pending until approved.</span></header><?php if(empty($comments)):?><p class="blog-panel-body">No community comments have been submitted.</p><?php else:?><div class="blog-table-wrap"><table class="blog-table"><thead><tr><th>Visitor</th><th>Article</th><th>Comment</th><th>Status</th><th>Moderation</th></tr></thead><tbody><?php foreach($comments as $comment):?><tr><td><strong><?= $e($comment['author_name']) ?></strong><small class="blog-muted" style="display:block"><?= $e($comment['created_at']) ?></small></td><td><?= $e($comment['content_type']) ?> · <?= $e($comment['content_key']) ?></td><td><?= nl2br($e($comment['body']),false) ?></td><td><?= $e($comment['status']) ?></td><td><form method="post" action="/admin/blog/comment/status" class="inline"><input type="hidden" name="_csrf" value="<?= $e($token) ?>"><input type="hidden" name="id" value="<?= (int)$comment['id'] ?>"><select name="status"><option value="pending">Pending</option><option value="approved" <?= $comment['status']==='approved'?'selected':'' ?>>Approved</option><option value="rejected" <?= $comment['status']==='rejected'?'selected':'' ?>>Spam / rejected</option></select><button class="blog-btn" type="submit">Save</button></form><form method="post" action="/admin/blog/comment/delete" class="inline"><input type="hidden" name="_csrf" value="<?= $e($token) ?>"><input type="hidden" name="id" value="<?= (int)$comment['id'] ?>"><button class="blog-btn danger" type="submit">Delete</button></form></td></tr><?php endforeach;?></tbody></table></div><?php endif;?></section>
+
+<script nonce="<?= $e($_SERVER['AAF_CSP_NONCE']??'') ?>">
+(function(){const selectAll=document.getElementById('blog-select-all');if(selectAll)selectAll.addEventListener('change',()=>document.querySelectorAll('#blog-bulk-form input[name="ids[]"]').forEach(x=>x.checked=selectAll.checked));const form=document.getElementById('blog-post-form');const status=document.getElementById('blog-autosave-status');const content=document.getElementById('blogPostContent');if(!form||!status||!content)return;const id=Number(form.querySelector('input[name="id"]')?.value||0);const csrf=form.querySelector('input[name="_csrf"]')?.value||'';let timer=null;let dirty=false;const save=async()=>{if(!id||!dirty||document.getElementById('blog-status')?.value!=='draft')return;status.textContent='Saving draft…';const body=new URLSearchParams({_csrf:csrf,id:String(id),content_html:content.value});try{const response=await fetch('/admin/blog/post/autosave',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8','Accept':'application/json'},body});const data=await response.json();if(!response.ok||!data.saved)throw new Error('save');dirty=false;status.textContent='Draft autosaved';}catch(error){status.textContent='Autosave failed — use Save article';}};content.addEventListener('input',()=>{dirty=true;status.textContent='Unsaved changes';clearTimeout(timer);timer=setTimeout(save,1800);});window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});})();
+</script>
