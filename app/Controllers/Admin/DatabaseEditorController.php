@@ -88,7 +88,7 @@ final class DatabaseEditorController extends AdminControllerBase
         $count->execute($params);
         $total = (int) $count->fetchColumn();
         $pages = max(1, (int) ceil($total / self::PAGE_SIZE));
-        $page = min($page, $pages);\n        $pages = max(1, (int) ceil($total / self::PAGE_SIZE));
+        $page = min($page, $pages);
         $offset = ($page - 1) * self::PAGE_SIZE;
         $visible = array_map(static fn(array $c): string => (string) $c['Field'], $columns);
         $select = implode(',', array_map(fn(string $c): string => $this->identifier($c), $visible));
