@@ -13,11 +13,11 @@ foreach (($posts ?? []) as $post) {
     $published = (string)($post['published_at'] ?: ($post['created_at'] ?? ''));
     $dateLabel = $published !== '' ? date('M j, Y', strtotime($published . ' UTC')) : '';
     $cards .= '<article class="journal-card">';
-    if ($imageSafe !== '') $cards .= '<a class="journal-card-image" href="/blog-post?slug=' . rawurlencode($slug) . '"><img src="' . $e($imageSafe) . '" alt="' . $e($post['featured_alt'] ?: $post['title']) . '" loading="lazy" decoding="async"></a>';
+    if ($imageSafe !== '') $cards .= '<a class="journal-card-image" href="/blog/' . rawurlencode($slug) . '"><img src="' . $e($imageSafe) . '" alt="' . $e($post['featured_alt'] ?: $post['title']) . '" loading="lazy" decoding="async"></a>';
     $cards .= '<div class="journal-card-content">';
     if (!empty($post['category_name'])) $cards .= '<span class="journal-category">' . $e($post['category_name']) . '</span>';
-    $cards .= '<p class="journal-date">' . $e($dateLabel) . '</p><h2><a href="/blog-post?slug=' . rawurlencode($slug) . '">' . $e($post['title']) . '</a></h2>';
-    $cards .= '<p>' . $e($post['excerpt'] ?? '') . '</p><a class="text-link" href="/blog-post?slug=' . rawurlencode($slug) . '">Read article <span aria-hidden="true">→</span></a></div></article>';
+    $cards .= '<p class="journal-date">' . $e($dateLabel) . '</p><h2><a href="/blog/' . rawurlencode($slug) . '">' . $e($post['title']) . '</a></h2>';
+    $cards .= '<p>' . $e($post['excerpt'] ?? '') . '</p><a class="text-link" href="/blog/' . rawurlencode($slug) . '">Read article <span aria-hidden="true">→</span></a></div></article>';
 }
 if ($cards === '') $cards = '<div class="journal-empty"><h2>New articles are on the way</h2><p>Our editorial team is preparing practical guides and resources.</p></div>';
 $pagination = '';
