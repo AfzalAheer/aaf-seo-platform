@@ -3242,8 +3242,8 @@ $check(
         && str_contains($adminLayoutSource, "'href' => '/admin/security/policies'")
         && str_contains($adminLayoutSource, "'href' => '/admin/scheduler'")
         && !str_contains($adminLayoutSource, "'href' => '/admin/ai-models'")
-        && !str_contains($adminLayoutSource, "'href' => '/admin/file-manager'")
-        && !str_contains($adminLayoutSource, "'href' => '/admin/database-editor'")
+        && str_contains($adminLayoutSource, "'href' => '/admin/file-manager'")
+        && str_contains($adminLayoutSource, "'href' => '/admin/database-editor'")
 );
 $check(
     'Dashboard welcome strip and five primary KPI cards use real permission-gated values',
@@ -4046,6 +4046,76 @@ $check(
         && str_contains($databasePermissionMapSource, "'GET /admin/database-editor' => 'database.view'")
         && str_contains($databaseMigrationSource, 'database.manage')
 );
+$fileManagerServiceSource = (string) file_get_contents($root . '/app/Services/AdminFileManager.php');
+$fileManagerControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/FileManagerController.php');
+$fileManagerViewSource = (string) file_get_contents($root . '/resources/views/admin/file-manager.php');
+$fileManagerPermissionSource = (string) file_get_contents($root . '/core/Security/AdminPermissionMap.php');
+$fileManagerMigrationSource = (string) file_get_contents($root . '/database/migrations/034_add_file_manager_permissions.php');
+$check(
+    'File Manager confines storage paths and rejects symlinks and executable formats',
+    str_contains($fileManagerServiceSource, "'/file-manager'")
+        && str_contains($fileManagerServiceSource, 'is_link(')
+        && str_contains($fileManagerServiceSource, 'TEXT_EXTENSIONS')
+        && str_contains($fileManagerServiceSource, 'DOWNLOAD_EXTENSIONS')
+        && str_contains($fileManagerServiceSource, 'MAX_UPLOAD_BYTES')
+        && str_contains($fileManagerServiceSource, 'MAX_ZIP_BYTES')
+);
+$check(
+    'File Manager provides snapshots, recoverable trash and controlled file operations',
+    str_contains($fileManagerServiceSource, 'snapshot(')
+        && str_contains($fileManagerServiceSource, 'restoreSnapshot(')
+        && str_contains($fileManagerServiceSource, 'deleteFile(')
+        && str_contains($fileManagerServiceSource, 'recover(')
+        && str_contains($fileManagerServiceSource, 'moveFile(')
+        && str_contains($fileManagerServiceSource, 'createFolder(')
+        && str_contains($fileManagerServiceSource, 'ZipArchive')
+        && str_contains($fileManagerControllerSource, 'verifyCsrf')
+        && str_contains($fileManagerServiceSource, 'is_uploaded_file')
+        && str_contains($fileManagerViewSource, 'Before-change snapshots')
+        && str_contains($fileManagerViewSource, 'Recoverable trash')
+        && str_contains($fileManagerPermissionSource, "'POST /admin/file-manager/snapshot/restore' => 'filemanager.recover'")
+        && str_contains($fileManagerMigrationSource, 'filemanager.download')
+);
+$fileManagerTestRoot = sys_get_temp_dir() . '/aaf-file-manager-test-' . bin2hex(random_bytes(6));
+$testStorage = $fileManagerTestRoot . '/storage';
+mkdir($testStorage, 0700, true);
+$fileManagerTestPassed = false;
+try {
+    $manager = new App\Services\AdminFileManager($fileManagerTestRoot);
+    $manager->createFolder('notes');
+    $manager->write('notes/readme.md', 'version one');
+    $firstRead = $manager->read('notes/readme.md');
+    $manager->write('notes/readme.md', 'version two');
+    $snapshots = $manager->snapshotItems();
+    $snapshotId = (string)($snapshots[0]['id'] ?? '');
+    $manager->restoreSnapshot($snapshotId);
+    $restored = $manager->read('notes/readme.md') === 'version one';
+    $manager->moveFile('notes/readme.md', 'notes/moved.md');
+    $manager->renameFile('notes/moved.md', 'renamed.md');
+    $manager->deleteFile('notes/renamed.md');
+    $trash = $manager->trashItems();
+    $manager->recover((string)($trash[0]['id'] ?? ''));
+    $recovered = $manager->read('notes/renamed.md') === 'version one';
+    $zip = $manager->zip(['notes/renamed.md']);
+    $zipOk = str_starts_with($zip['content'], "PK");
+    $traversalRejected = false;
+    try { $manager->read('../outside.txt'); } catch (Throwable) { $traversalRejected = true; }
+    $executableRejected = false;
+    try { $manager->write('notes/unsafe.php', '<?php'); } catch (Throwable) { $executableRejected = true; }
+    $manager->createFolder('empty-folder');
+    $manager->deleteFolder('empty-folder');
+    $fileManagerTestPassed = $firstRead === 'version one' && $restored && $recovered && $zipOk && $traversalRejected && $executableRejected;
+} catch (Throwable $exception) {
+    error_log('[AAF file manager tests] ' . $exception->getMessage());
+}
+$cleanupFileManager = static function (string $path) use (&$cleanupFileManager): void {
+    if (is_link($path) || is_file($path)) { @unlink($path); return; }
+    if (!is_dir($path)) return;
+    foreach (array_diff(scandir($path) ?: [], ['.','..']) as $entry) $cleanupFileManager($path . DIRECTORY_SEPARATOR . $entry);
+    @rmdir($path);
+};
+$cleanupFileManager($fileManagerTestRoot);
+$check('File Manager snapshot, restore, move, rename, trash, ZIP and traversal regression workflow', $fileManagerTestPassed);
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
