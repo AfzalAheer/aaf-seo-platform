@@ -1252,6 +1252,16 @@ $check(
 
 
 
+$pagesMigrationSource = (string) file_get_contents($root . '/database/migrations/036_create_pages_cms.php');
+$scheduledPagesMigrationSource = (string) file_get_contents($root . '/database/migrations/037_schedule_cms_page_publishing.php');
+$check(
+    'Pages CMS migration creates independent pages and least-privilege permissions',
+    str_contains($pagesMigrationSource, 'CREATE TABLE pages')
+        && str_contains($pagesMigrationSource, 'pages.view')
+        && str_contains($pagesMigrationSource, 'pages.manage')
+        && str_contains($pagesMigrationSource, 'pages.publish')
+        && str_contains($scheduledPagesMigrationSource, 'publish_scheduled_pages')
+);
 $pagesControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/PagesController.php');
 $pagesViewSource = (string) file_get_contents($root . '/resources/views/admin/pages.php');
 $publicRoutesSource = (string) file_get_contents($root . '/routes/web.php');
