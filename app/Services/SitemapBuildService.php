@@ -54,7 +54,6 @@ final class SitemapBuildService
         $pages = $this->pdo->query(
             "SELECT slug FROM pages
              WHERE status='published' AND deleted_at IS NULL AND (published_at IS NULL OR published_at <= {$nowExpression})
-               AND deleted_at IS NULL
              ORDER BY slug ASC LIMIT 10000"
         )->fetchAll(PDO::FETCH_COLUMN);
         foreach ($pages as $slug) {
@@ -66,7 +65,7 @@ final class SitemapBuildService
 
         $posts = $this->pdo->query(
             "SELECT slug FROM posts
-             WHERE status='published' AND (published_at IS NULL OR published_at <= {$nowExpression})
+             WHERE status='published' AND deleted_at IS NULL AND (published_at IS NULL OR published_at <= {$nowExpression})
              ORDER BY slug ASC LIMIT 10000"
         )->fetchAll(PDO::FETCH_COLUMN);
         foreach ($posts as $slug) {
