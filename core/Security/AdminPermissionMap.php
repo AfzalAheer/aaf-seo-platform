@@ -126,6 +126,8 @@ final class AdminPermissionMap
         'GET /admin/maintenance-mode' => 'diagnostics.view',
         'POST /admin/maintenance-mode/save' => 'system.maintenance.manage',
         'GET /admin/miscellaneous' => 'diagnostics.view',
+        'POST /admin/miscellaneous/cleanup/preview' => 'system.cleanup.manage',
+        'POST /admin/miscellaneous/cleanup/run' => 'system.cleanup.manage',
         'GET /admin/adblock-diagnostics' => 'diagnostics.view',
         'POST /admin/adblock-detection/save' => 'ads.manage',
         'GET /admin/ajax/health' => 'diagnostics.view',
