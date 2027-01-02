@@ -66,7 +66,7 @@ final class PagesController extends AdminControllerBase
         $where = ' WHERE 1=1';
         $params = [];
         if ($status !== 'all') { $where .= ' AND status = :status'; $params['status'] = $status; }
-        if ($query !== '') { $where .= ' AND (title LIKE :q OR slug LIKE :q)'; $params['q'] = '%' . mb_substr($query, 0, 100) . '%'; }
+        if ($query !== '') { $where .= ' AND (title LIKE :q1 OR slug LIKE :q2)'; $params['q1'] = '%' . mb_substr($query, 0, 100) . '%'; $params['q2'] = $params['q1']; }
         $count = $this->pdo->prepare('SELECT COUNT(*) FROM pages' . $where);
         $count->execute($params);
         $total = (int)$count->fetchColumn();
