@@ -42,7 +42,7 @@ final class BlogController
     {
         $page = max(1, (int)$request->query('page', 1));
         $perPage = 12;
-        $total = (int)$this->pdo->query("SELECT COUNT(*) FROM posts WHERE status='published' AND (published_at IS NULL OR published_at <= UTC_TIMESTAMP())")->fetchColumn();
+        $total = (int)$this->pdo->query("SELECT COUNT(*) FROM posts WHERE status='published' AND deleted_at IS NULL AND (published_at IS NULL OR published_at <= UTC_TIMESTAMP())")->fetchColumn();
         $totalPages = max(1, (int)ceil($total / $perPage));
         $page = min($page, $totalPages);
         $statement = $this->pdo->prepare(
@@ -51,7 +51,7 @@ final class BlogController
              FROM posts p
              LEFT JOIN blog_categories c ON c.id=p.category_id
              LEFT JOIN users u ON u.id=p.author_id
-             WHERE p.status='published' AND (p.published_at IS NULL OR p.published_at <= UTC_TIMESTAMP())
+             WHERE p.status='published' AND p.deleted_at IS NULL AND (p.published_at IS NULL OR p.published_at <= UTC_TIMESTAMP())
              ORDER BY COALESCE(p.published_at,p.created_at) DESC,p.id DESC
              LIMIT {$perPage} OFFSET " . (($page - 1) * $perPage)
         );
@@ -81,7 +81,7 @@ final class BlogController
             "SELECT p.*,c.name AS category_name,u.name AS author_name
              FROM posts p LEFT JOIN blog_categories c ON c.id=p.category_id
              LEFT JOIN users u ON u.id=p.author_id
-             WHERE p.slug=? AND p.status='published'
+             WHERE p.slug=? AND p.status='published' AND p.deleted_at IS NULL
                AND (p.published_at IS NULL OR p.published_at <= UTC_TIMESTAMP()) LIMIT 1"
         );
         $statement->execute([$slug]);
@@ -171,7 +171,7 @@ final class BlogController
     {
         $rows = $this->pdo->query(
             "SELECT slug,title,excerpt,content_html,published_at,created_at
-             FROM posts WHERE status='published' AND (published_at IS NULL OR published_at<=UTC_TIMESTAMP())
+             FROM posts WHERE status='published' AND deleted_at IS NULL AND (published_at IS NULL OR published_at<=UTC_TIMESTAMP())
              ORDER BY COALESCE(published_at,created_at) DESC LIMIT 50"
         )->fetchAll(PDO::FETCH_ASSOC);
         $base = rtrim((string)(getenv('APP_URL') ?: 'http://localhost'), '/');
@@ -201,11 +201,11 @@ final class BlogController
     {
         $slug = trim((string)$request->query('slug', ''));
         if (preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug) !== 1) return (new Response())->status(422)->json(['error'=>'Invalid article slug.']);
-        $statement = $this->pdo->prepare("SELECT id,category_id FROM posts WHERE slug=? AND status='published' AND (published_at IS NULL OR published_at<=UTC_TIMESTAMP()) LIMIT 1");
+        $statement = $this->pdo->prepare("SELECT id,category_id FROM posts WHERE slug=? AND status='published' AND deleted_at IS NULL AND (published_at IS NULL OR published_at<=UTC_TIMESTAMP()) LIMIT 1");
         $statement->execute([$slug]);
         $post = $statement->fetch(PDO::FETCH_ASSOC);
         if (!is_array($post)) return (new Response())->status(404)->json(['error'=>'Article not found.']);
-        $related = $this->pdo->prepare("SELECT slug,title,excerpt FROM posts WHERE status='published' AND (published_at IS NULL OR published_at<=UTC_TIMESTAMP()) AND category_id <=> ? AND id<>? ORDER BY COALESCE(published_at,created_at) DESC LIMIT 5");
+        $related = $this->pdo->prepare("SELECT slug,title,excerpt FROM posts WHERE status='published' AND deleted_at IS NULL AND (published_at IS NULL OR published_at<=UTC_TIMESTAMP()) AND category_id <=> ? AND id<>? ORDER BY COALESCE(published_at,created_at) DESC LIMIT 5");
         $related->execute([$post['category_id'],(int)$post['id']]);
         return (new Response())->json(['related'=>$related->fetchAll(PDO::FETCH_ASSOC)]);
     }
