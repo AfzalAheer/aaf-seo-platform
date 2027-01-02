@@ -628,8 +628,13 @@ $makeBlogController = static fn(): BlogController => new BlogController(
 $router->get('/blog', static function (Request $request) use ($makeBlogController): Response {
     return $makeBlogController()->index($request);
 });
-$router->get('/blog-post', static function (Request $request) use ($makeBlogController): Response {
+$router->get('/blog/{slug}', static function (Request $request) use ($makeBlogController): Response {
     return $makeBlogController()->post($request);
+});
+$router->get('/blog-post', static function (Request $request): Response {
+    $slug = trim((string)$request->query('slug', ''));
+    if (preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug) !== 1) return (new Response())->status(404)->body('Article not found.');
+    return (new Response())->header('Location', '/blog/' . rawurlencode($slug))->status(301)->body('');
 });
 $router->get('/blog-related', static function (Request $request) use ($makeBlogController): Response {
     return $makeBlogController()->related($request);
