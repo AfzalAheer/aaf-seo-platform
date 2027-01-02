@@ -4017,6 +4017,18 @@ $check(
         && str_contains($themeProScriptSource, 'getAttribute("data-" + stateKey)')
         && str_contains($securityConfigSource, 'style-src-attr')
 );
+$themeControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/ThemeController.php');
+$themeBuilderControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/ThemeBuilderController.php');
+$defaultThemeLayoutSource = (string) file_get_contents($root . '/themes/aaf-default/templates/layout.php');
+$check(
+    'Theme preview uses same-origin relative URLs and nonce-protected draft CSS',
+    str_contains($themeControllerSource, '$appBasePath')
+        && str_contains($themeControllerSource, 'theme-preview?slug=')
+        && str_contains($themeBuilderControllerSource, '$appBasePath')
+        && str_contains($themeBuilderControllerSource, 'theme-preview?slug=')
+        && str_contains($defaultThemeLayoutSource, 'previewDraftStyle.setAttribute')
+        && !str_contains($defaultThemeLayoutSource, 'root.style.setProperty')
+);
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
