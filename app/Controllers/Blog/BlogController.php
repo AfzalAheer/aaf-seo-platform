@@ -147,7 +147,10 @@ final class BlogController
         $schema = [
             '@context'=>'https://schema.org','@type'=>'BlogPosting','headline'=>(string)$post['title'],
             'description'=>$description,'datePublished'=>(string)($post['published_at'] ?: $post['created_at']),
+            'dateModified'=>(string)($post['updated_at'] ?: ($post['published_at'] ?: $post['created_at'])),
+            'image'=>trim((string)($post['og_image'] ?? '')) ?: (trim((string)($post['featured_image'] ?? '')) ?: null),
             'author'=>['@type'=>'Person','name'=>(string)($post['author_name'] ?: 'SeoXTools Editorial')],
+            'publisher'=>['@type'=>'Organization','name'=>'SeoXTools'],
             'mainEntityOfPage'=>['@type'=>'WebPage','@id'=>$canonical !== '' ? $canonical : aaf_base_url() . '/blog/' . rawurlencode($slug)],
         ];
         $communityMarkup = '';
