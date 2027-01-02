@@ -185,22 +185,60 @@ function aaf_default_layout(string $title, string $content, string $description 
         previewDraftStyle.textContent = (draftDeclarations.length ? ':root{' + draftDeclarations.join(';') + '}' : '')
             + safeCustomCss;
 
+        const allToolsLink = document.querySelector('a[href$="/tools"]');
+        const toolsBase = allToolsLink ? allToolsLink.href.replace(/\/tools\/?$/, '') : '';
+        const safeSlug = function (item) {
+            const slug = String(item && item.slug || '').toLowerCase();
+            return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ? slug : '';
+        };
         const productNav = document.querySelector('footer nav[aria-label="Product navigation"]');
         if (productNav) {
             productNav.querySelectorAll('[data-theme-preview-footer-tool]').forEach(function (node) { node.remove(); });
-            const allToolsLink = productNav.querySelector('a[href$="/tools"]');
-            const toolsBase = allToolsLink ? allToolsLink.href.replace(/\/tools\/?$/, '') : '';
-            (Array.isArray(settings.footer_tools) ? settings.footer_tools : []).slice(0, 5).forEach(function (slug) {
-                slug = String(slug || '').toLowerCase();
-                if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !toolsBase) return;
+            (Array.isArray(settings.footer_tools) ? settings.footer_tools : []).slice(0, 5).forEach(function (item) {
+                const slug = safeSlug(item);
+                if (!slug || item.unavailable || !toolsBase) return;
                 const paragraph = document.createElement('p');
                 paragraph.setAttribute('data-theme-preview-footer-tool', '');
                 const link = document.createElement('a');
                 link.href = toolsBase + '/tools/' + encodeURIComponent(slug);
-                link.textContent = slug.replace(/-/g, ' ').replace(/\b\w/g, function (letter) { return letter.toUpperCase(); });
+                link.textContent = String(item.name || slug);
                 paragraph.appendChild(link);
                 productNav.appendChild(paragraph);
             });
+        }
+        const toolGrid = document.querySelector('.tool-grid');
+        if (toolGrid && Array.isArray(settings.popular_tools)) {
+            toolGrid.replaceChildren();
+            settings.popular_tools.slice(0, 20).forEach(function (item) {
+                const slug = safeSlug(item);
+                if (!slug || item.unavailable || !toolsBase) return;
+                const name = String(item.name || slug);
+                const article = document.createElement('article');
+                article.className = 'tool-card';
+                const icon = document.createElement('div');
+                icon.className = 'tool-icon';
+                icon.setAttribute('aria-hidden', 'true');
+                icon.textContent = String(item.icon || 'TOOL');
+                const heading = document.createElement('h3');
+                const headingLink = document.createElement('a');
+                headingLink.href = toolsBase + '/tools/' + encodeURIComponent(slug);
+                headingLink.textContent = name;
+                heading.appendChild(headingLink);
+                const description = document.createElement('p');
+                description.textContent = String(item.description || ('Open ' + name + ' and start working.'));
+                const openLink = document.createElement('a');
+                openLink.className = 'text-link';
+                openLink.href = toolsBase + '/tools/' + encodeURIComponent(slug);
+                openLink.textContent = 'Open tool →';
+                article.append(icon, heading, description, openLink);
+                toolGrid.appendChild(article);
+            });
+            if (!toolGrid.children.length) {
+                const empty = document.createElement('p');
+                empty.className = 'empty-state';
+                empty.textContent = 'Your selected popular tools are not currently available.';
+                toolGrid.appendChild(empty);
+            }
         }
     });
 })();
