@@ -119,7 +119,7 @@ final class BlogController
         $title = trim((string)($post['meta_title'] ?? '')) ?: (string)$post['title'];
         $description = trim((string)($post['meta_description'] ?? '')) ?: (string)($post['excerpt'] ?? '');
         $canonical = trim((string)($post['canonical_url'] ?? ''));
-        $meta = ['canonical_url'=>$canonical !== '' ? $canonical : '/blog/' . rawurlencode($slug),'noindex'=>(bool)($post['noindex'] ?? false)];
+        $meta = ['canonical_url'=>$canonical !== '' ? $canonical : '/blog/' . rawurlencode($slug),'noindex'=>(bool)($post['noindex'] ?? false),'og_title'=>trim((string)($post['og_title'] ?? '')) ?: $title,'og_description'=>trim((string)($post['og_description'] ?? '')) ?: $description,'og_image'=>trim((string)($post['og_image'] ?? '')) ?: (string)($post['featured_image'] ?? '')];
         $schema = [
             '@context'=>'https://schema.org','@type'=>'BlogPosting','headline'=>(string)$post['title'],
             'description'=>$description,'datePublished'=>(string)($post['published_at'] ?: $post['created_at']),
