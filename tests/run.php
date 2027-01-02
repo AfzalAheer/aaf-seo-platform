@@ -4185,6 +4185,18 @@ $check(
         && str_contains($miscViewSource, 'Refresh dry-run preview')
         && str_contains($miscViewSource, 'Run safe cleanup')
 );
+$backupControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/BackupController.php');
+$mysqlMigrationTestSource = (string) file_get_contents($root . '/tests/mysql-migrations.php');
+$check(
+    'Backup restore streams SQL statements and uses unbuffered bounded database reads',
+    str_contains($backupControllerSource, 'MYSQL_ATTR_USE_BUFFERED_QUERY')
+        && str_contains($backupControllerSource, 'private function statements(string $path): \Generator')
+        && str_contains($backupControllerSource, 'knownLocalUpload(string $path): ?string')
+        && str_contains($backupControllerSource, 'foreach ($this->statements($trustedBackup) as $sql)')
+        && str_contains($mysqlMigrationTestSource, 'Backup integration passed')
+        && str_contains($mysqlMigrationTestSource, 'Tampered manifest was accepted')
+        && str_contains($mysqlMigrationTestSource, 'binary and Unicode data')
+);
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
