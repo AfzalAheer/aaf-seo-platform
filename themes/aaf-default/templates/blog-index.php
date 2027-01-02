@@ -29,7 +29,7 @@ if (($totalPages ?? 1) > 1) {
     $pagination .= '</nav>';
 }
 $content = '<nav class="breadcrumb container" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><span aria-current="page">Journal</span></nav>'
-    . '<header class="page-heading container"><p class="eyebrow">SeoXTools Journal</p><h1>Ideas for better digital work.</h1><p>' . $e($description) . '</p></header>'
+    . '<header class="page-heading container"><p class="eyebrow">SeoXTools Journal</p><h1>Ideas for better digital work.</h1><p><a href="/feed.xml" rel="alternate" type="application/rss+xml">RSS feed</a></p><p>' . $e($description) . '</p></header>'
     . '<section class="section journal-section"><div class="container journal-grid">' . $cards . '</div><div class="container">' . $pagination . '</div></section>'
     . '<aside class="ad-zone container" aria-label="Advertisement"><span>Advertisement · Journal</span></aside>';
 $schema['blogPostCount'] = (int)($total ?? 0);
