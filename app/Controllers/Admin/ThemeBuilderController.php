@@ -50,7 +50,15 @@ final class ThemeBuilderController extends AdminControllerBase
         $requestedThemeSlug = trim((string) $request->query('theme_slug', $request->query('edit', '')));
         $themeManager = new ThemeManager($this->basePath() . '/themes', $this->basePath() . '/storage/theme-backups');
         $editingThemeSlug = $requestedThemeSlug !== '' && $themeManager->find($requestedThemeSlug) !== null ? $requestedThemeSlug : $activeThemeSlug;
-        $appUrl = \App\Services\SiteUrlPolicy::canonicalBaseUrl((string) (getenv('APP_URL') ?: 'http://localhost'), [], (string) (getenv('APP_ENV') ?: 'production'));
+        $scriptPath = parse_url((string) ($_SERVER['SCRIPT_NAME'] ?? ''), PHP_URL_PATH);
+        $appBasePath = '';
+        if (is_string($scriptPath) && preg_match('~^(.*?)/index\\.php$~D', $scriptPath, $matches) === 1) {
+            $appBasePath = rtrim((string) $matches[1], '/');
+        } else {
+            $appBasePath = rtrim((string) (parse_url((string) (getenv('APP_URL') ?: ($_ENV['APP_URL'] ?? '')), PHP_URL_PATH) ?: ''), '/');
+        }
+        if ($appBasePath !== '' && preg_match('#^(?:/[A-Za-z0-9._~-]+)+$#D', $appBasePath) !== 1) $appBasePath = '';
+        $appUrl = $appBasePath;
         $themePreviewUrl = $appUrl . '/theme-preview?slug=' . rawurlencode($editingThemeSlug);
         $settingsFile = $this->themeSettingsPath($editingThemeSlug);
         $settings = is_file($settingsFile) ? json_decode((string) file_get_contents($settingsFile), true) : [];
