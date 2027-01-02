@@ -3243,7 +3243,7 @@ $check(
         && str_contains($adminLayoutSource, "'href' => '/admin/scheduler'")
         && !str_contains($adminLayoutSource, "'href' => '/admin/ai-models'")
         && !str_contains($adminLayoutSource, "'href' => '/admin/file-manager'")
-        && !str_contains($adminLayoutSource, "'href' => '/admin/database-editor'")
+        && str_contains($adminLayoutSource, "'href' => '/admin/database-editor'")
 );
 $check(
     'Dashboard welcome strip and five primary KPI cards use real permission-gated values',
@@ -4028,6 +4028,23 @@ $check(
         && str_contains($adminDashboardViewSource, '/admin/logs')
         && str_contains($adminDashboardViewSource, '/admin/localization')
         && str_contains($adminDashboardViewSource, '/admin/roles')
+);
+$databaseEditorControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/DatabaseEditorController.php');
+$databaseEditorViewSource = (string) file_get_contents($root . '/resources/views/admin/database-editor.php');
+$databasePermissionMapSource = (string) file_get_contents($root . '/core/Security/AdminPermissionMap.php');
+$databaseMigrationSource = (string) file_get_contents($root . '/database/migrations/033_add_database_editor_permissions.php');
+$check(
+    'Database editor uses a fixed table allowlist, scoped columns and prepared CRUD',
+    str_contains($databaseEditorControllerSource, "'tools' => 'SEO tools'")
+        && str_contains($databaseEditorControllerSource, "'redirects' => 'Redirect rules'")
+        && str_contains($databaseEditorControllerSource, 'prepare(')
+        && str_contains($databaseEditorControllerSource, 'HIDDEN_COLUMN')
+        && str_contains($databaseEditorControllerSource, 'PAGE_SIZE = 25')
+        && str_contains($databaseEditorControllerSource, 'createSafetySnapshotForDatabaseEditor')
+        && str_contains($databaseEditorViewSource, 'onchange="this.form.submit()"')
+        && str_contains($databaseEditorViewSource, 'Delete record with safety backup')
+        && str_contains($databasePermissionMapSource, "'GET /admin/database-editor' => 'database.view'")
+        && str_contains($databaseMigrationSource, 'database.manage')
 );
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
