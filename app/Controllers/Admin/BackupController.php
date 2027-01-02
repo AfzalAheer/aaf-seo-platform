@@ -179,16 +179,16 @@ final class BackupController extends AdminControllerBase
         }
     }
 
-    private function knownLocalUpload(string $path): bool
+    private function knownLocalUpload(string $path): ?string
     {
-        if (is_link($path) || !is_file($path)) return false;
+        if (is_link($path) || !is_file($path)) return null;
         $hash = hash_file('sha256', $path);
-        if (!is_string($hash)) return false;
+        if (!is_string($hash)) return null;
         foreach (glob($this->backupDir() . '/*.sql') ?: [] as $local) {
             $m = $this->verifiedManifest($local);
-            if ($m !== null && hash_equals($m['sha256'], $hash)) return true;
+            if ($m !== null && hash_equals($m['sha256'], $hash)) return $local;
         }
-        return false;
+        return null;
     }
 
     /** Stream one verified statement at a time; never retain the full SQL dump in memory. */
@@ -274,11 +274,12 @@ final class BackupController extends AdminControllerBase
         $size = filesize($path);
         if (!is_int($size) || $size < 1 || $size > self::MAX_BYTES) return (new Response())->status(413)->json(['error' => 'Backup exceeds the 20 MB initial safety limit.']);
         try {
-            if (!$this->knownLocalUpload($path)) return (new Response())->status(422)->json(['error' => 'Only an unchanged, signed backup created on this server can be restored.']);
+            $trustedBackup = $this->knownLocalUpload($path);
+            if ($trustedBackup === null) return (new Response())->status(422)->json(['error' => 'Only an unchanged, signed backup created on this server can be restored.']);
             $safety = $this->createSnapshot();
             $this->pdo->exec('SET FOREIGN_KEY_CHECKS=0');
             try {
-                foreach ($this->statements($path) as $sql) $this->pdo->exec($sql);
+                foreach ($this->statements($trustedBackup) as $sql) $this->pdo->exec($sql);
             } finally {
                 try { $this->pdo->exec('SET FOREIGN_KEY_CHECKS=1'); }
                 catch (Throwable $ignored) { error_log('[AAF backup restore] Could not re-enable foreign key checks.'); }
