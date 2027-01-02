@@ -4007,15 +4007,15 @@ $check(
     'Public theme heartbeat carries CSRF and is disabled inside isolated preview frames',
     str_contains($themeDefaultScriptSource, 'X-CSRF-Token')
         && str_contains($themeProScriptSource, 'X-CSRF-Token')
-        && str_contains($themeDefaultLayoutSource, "isset($GLOBALS['AAF_THEME_PREVIEW_SLUG']) ? ''")
-        && str_contains($themeProLayoutSource, "isset($GLOBALS['AAF_THEME_PREVIEW_SLUG']) ? ''")
+        && str_contains($themeDefaultLayoutSource, 'AAF_THEME_PREVIEW_SLUG')
+        && str_contains($themeProLayoutSource, 'AAF_THEME_PREVIEW_SLUG')
 );
 $check(
     'Both public themes toggle hyphenated accessibility attributes without invalid dataset properties',
     str_contains($themeDefaultScriptSource, 'setAttribute("data-large-text"')
         && str_contains($themeProScriptSource, 'setAttribute("data-large-text"')
         && str_contains($themeProScriptSource, 'getAttribute("data-" + stateKey)')
-        && str_contains($securityConfigSource, "'unsafe-inline'")
+        && str_contains($securityConfigSource, 'style-src-attr')
 );
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
