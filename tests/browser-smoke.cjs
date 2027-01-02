@@ -49,7 +49,7 @@ const { chromium } = require('playwright');
         const heading = await page.locator('main h1').first().textContent().catch(() => '');
         record(!!heading && heading.trim() !== '', route + ' has no main heading at ' + width + 'px.');
         if (route === '/page/ci-about') {
-          const pageBody = await page.locator('#ci-page-body').textContent().catch(() => '');
+          const pageBody = await page.locator('.content-page-body').innerText().catch(() => '');
           const canonical = await page.locator('link[rel="canonical"]').getAttribute('href').catch(() => '');
           const menuLinkCount = await page.locator('#primary-nav a[href$="/page/ci-about"]').count();
           record(pageBody === 'Standalone page rendering works.', 'Standalone CMS page content did not render.');
