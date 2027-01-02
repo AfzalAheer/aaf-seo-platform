@@ -38,12 +38,23 @@ final class SeoController extends AdminControllerBase {
     $base=(string)(getenv('APP_URL')?:'http://localhost');
     if(strtolower((string)(getenv('APP_ENV')?:''))==='production'&&strtolower((string)parse_url($base,PHP_URL_SCHEME))!=='https')return(new Response())->status(422)->json(['error'=>'Production sitemap URLs must use HTTPS.']);
     try{$result=(new SitemapBuildService($this->pdo,$this->root().'/storage/blog/posts.json'))->build($base);}catch(\InvalidArgumentException $exception){return(new Response())->status(422)->json(['error'=>$exception->getMessage()]);}catch(\Throwable $exception){error_log('[AAF sitemap] '.$exception->getMessage());return(new Response())->status(503)->json(['error'=>'Unable to build sitemap. Check application logs.']);}
-    $target=$this->root().'/public/sitemap.xml';
-    if(is_link($target))return(new Response())->status(503)->json(['error'=>'Sitemap target is not safe.']);
-    $temporary=$target.'.'.bin2hex(random_bytes(8)).'.tmp';
-    if(@file_put_contents($temporary,$result['xml'],LOCK_EX)===false||!@chmod($temporary,0644)||!@rename($temporary,$target)){if(is_file($temporary)&&!is_link($temporary))@unlink($temporary);return(new Response())->status(503)->json(['error'=>'Unable to write sitemap.xml.']);}
+    $publicRoot=$this->root().'/public';
+    if(is_link($publicRoot)||!is_dir($publicRoot)||realpath($publicRoot)!==$publicRoot)return(new Response())->status(503)->json(['error'=>'Public document root is not safe.']);
+    $xmlTarget=$publicRoot.'/sitemap.xml';
+    $gzipTarget=$publicRoot.'/sitemap.xml.gz';
+    if(is_link($xmlTarget)||is_link($gzipTarget))return(new Response())->status(503)->json(['error'=>'Sitemap target is not safe.']);
+    $suffix='.'.bin2hex(random_bytes(8)).'.tmp';
+    $xmlTemporary=$xmlTarget.$suffix;
+    $gzipTemporary=$gzipTarget.$suffix;
+    if(@file_put_contents($xmlTemporary,$result['xml'],LOCK_EX)===false
+        ||@file_put_contents($gzipTemporary,$result['gzip'],LOCK_EX)===false
+        ||!@chmod($xmlTemporary,0644)||!@chmod($gzipTemporary,0644)
+        ||!@rename($gzipTemporary,$gzipTarget)||!@rename($xmlTemporary,$xmlTarget)){
+        foreach([$xmlTemporary,$gzipTemporary] as $temporary)if(is_file($temporary)&&!is_link($temporary))@unlink($temporary);
+        return(new Response())->status(503)->json(['error'=>'Unable to publish XML and gzip sitemaps.']);
+    }
     $this->audit('regenerate','sitemap');
-    $_SESSION['_flash_success']='Sitemap regenerated with '.(int)$result['url_count'].' URLs.';
+    $_SESSION['_flash_success']='Sitemap regenerated with '.(int)$result['url_count'].' URLs (XML + gzip).';
     return(new Response())->header('Location','/admin/seo')->status(302)->body('');
 }
  /**
