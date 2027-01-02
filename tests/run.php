@@ -3628,19 +3628,19 @@ $sitemapControllerSource = (string) file_get_contents($root . '/app/Controllers/
 $sitemapPdo = new PDO('sqlite::memory:');
 $sitemapPdo->exec('CREATE TABLE tool_categories (id INTEGER PRIMARY KEY, slug TEXT, is_active INTEGER)');
 $sitemapPdo->exec('CREATE TABLE tools (id INTEGER PRIMARY KEY, category_id INTEGER, slug TEXT, is_active INTEGER, maintenance_mode INTEGER)');
+$sitemapPdo->exec('CREATE TABLE pages (slug TEXT, status TEXT, published_at TEXT, deleted_at TEXT)');
+$sitemapPdo->exec('CREATE TABLE posts (slug TEXT, status TEXT, published_at TEXT)');
 $sitemapPdo->exec("INSERT INTO tool_categories VALUES (1, 'seo', 1), (2, 'marketing', 0)");
 $sitemapPdo->exec("INSERT INTO tools VALUES (1, 1, 'meta-tag-generator', 1, 0), (2, 1, 'hidden-tool', 0, 0), (3, 1, 'maintenance-tool', 1, 1)");
-$sitemapPostsFile = sys_get_temp_dir() . '/aaf-sitemap-posts-' . bin2hex(random_bytes(5)) . '.json';
-file_put_contents($sitemapPostsFile, json_encode([
-    ['slug' => 'published-guide', 'status' => 'published'],
-    ['slug' => 'draft-guide', 'status' => 'draft'],
-]));
-$sitemapBuild = (new App\Services\SitemapBuildService($sitemapPdo, $sitemapPostsFile))->build('https://example.com');
-@unlink($sitemapPostsFile);
+$sitemapPdo->exec("INSERT INTO pages VALUES ('published-page', 'published', NULL, NULL), ('draft-page', 'draft', NULL, NULL)");
+$sitemapPdo->exec("INSERT INTO posts VALUES ('published-guide', 'published', NULL), ('draft-guide', 'draft', NULL)");
+$sitemapBuild = (new App\Services\SitemapBuildService($sitemapPdo, ''))->build('https://example.com');
 $check(
     'Sitemap builder includes active routes and published posts while excluding hidden content',
     str_contains($sitemapBuild['xml'], 'https://example.com/tools/meta-tag-generator')
         && str_contains($sitemapBuild['xml'], '/blog-post?slug=published-guide')
+        && str_contains($sitemapBuild['xml'], '/page/published-page')
+        && gzdecode($sitemapBuild['gzip']) === $sitemapBuild['xml']
         && !str_contains($sitemapBuild['xml'], 'draft-guide')
         && !str_contains($sitemapBuild['xml'], 'hidden-tool')
         && !str_contains($sitemapBuild['xml'], 'maintenance-tool')
