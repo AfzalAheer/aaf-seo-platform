@@ -140,10 +140,21 @@ $router->get('/page/{slug}', static function (Request $request) use ($container,
             $target = $redirect->fetch(\PDO::FETCH_ASSOC);
             if (is_array($target)) {
                 $destination = trim((string)($target['target_url'] ?? ''));
-                $scheme = strtolower((string)parse_url($destination, PHP_URL_SCHEME));
-                $safeTarget = (str_starts_with($destination, '/') && !str_starts_with($destination, '//'))
-                    || (filter_var($destination, FILTER_VALIDATE_URL) && in_array($scheme, ['http','https'], true));
-                if ($safeTarget && $destination !== $sourcePath) {
+                $safeTarget = str_starts_with($destination, '/') && !str_starts_with($destination, '//');
+                $seen = [$sourcePath => true];
+                $cursor = $destination;
+                $loop = false;
+                for ($depth = 0; $safeTarget && $depth < 12; $depth++) {
+                    if (isset($seen[$cursor])) { $loop = true; break; }
+                    $seen[$cursor] = true;
+                    $nextRedirect = $pdo->prepare('SELECT target_url FROM redirects WHERE source_path=? AND is_active=1 LIMIT 1');
+                    $nextRedirect->execute([$cursor]);
+                    $nextTarget = $nextRedirect->fetchColumn();
+                    if (!is_string($nextTarget) || $nextTarget === '') break;
+                    if (!str_starts_with($nextTarget, '/') || str_starts_with($nextTarget, '//')) { $safeTarget = false; break; }
+                    $cursor = $nextTarget;
+                }
+                if ($safeTarget && !$loop && $destination !== $sourcePath) {
                     $status = in_array((int)$target['status_code'], [301,302], true) ? (int)$target['status_code'] : 301;
                     return (new Response())->header('Location', $destination)->status($status)->body('');
                 }
