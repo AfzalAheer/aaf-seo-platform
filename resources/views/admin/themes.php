@@ -152,7 +152,7 @@
           <div class="theme-tool-picker-options">
             <?php foreach ($themeToolOptions as $tool): $toolSlug = (string)($tool['slug'] ?? ''); ?>
               <label class="theme-tool-option">
-                <input type="checkbox" name="popular_tools[]" value="<?= htmlspecialchars($toolSlug, ENT_QUOTES, 'UTF-8') ?>" <?= in_array($toolSlug, (array)($settings['popular_tools'] ?? []), true) ? 'checked' : '' ?>>
+                <input type="checkbox" name="popular_tools[]" value="<?= htmlspecialchars($toolSlug, ENT_QUOTES, 'UTF-8') ?>" data-tool-name="<?= htmlspecialchars((string)($tool['name'] ?? $toolSlug), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-tool-icon="<?= htmlspecialchars((string)($tool['icon'] ?? 'TOOL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-tool-description="<?= htmlspecialchars((string)($tool['meta_description'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-tool-unavailable="<?= !empty($tool['unavailable']) ? '1' : '0' ?>" <?= in_array($toolSlug, (array)($settings['popular_tools'] ?? []), true) ? 'checked' : '' ?>>
                 <span><?= htmlspecialchars((string)($tool['name'] ?? $toolSlug), ENT_QUOTES, 'UTF-8') ?></span>
                 <?php if (!empty($tool['unavailable'])): ?><small>Unavailable</small><?php endif; ?>
               </label>
@@ -165,7 +165,7 @@
           <div class="theme-tool-picker-options">
             <?php foreach ($themeToolOptions as $tool): $toolSlug = (string)($tool['slug'] ?? ''); ?>
               <label class="theme-tool-option">
-                <input type="checkbox" name="footer_tools[]" value="<?= htmlspecialchars($toolSlug, ENT_QUOTES, 'UTF-8') ?>" <?= in_array($toolSlug, (array)($settings['footer_tools'] ?? []), true) ? 'checked' : '' ?>>
+                <input type="checkbox" name="footer_tools[]" value="<?= htmlspecialchars($toolSlug, ENT_QUOTES, 'UTF-8') ?>" data-tool-name="<?= htmlspecialchars((string)($tool['name'] ?? $toolSlug), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-tool-icon="<?= htmlspecialchars((string)($tool['icon'] ?? 'TOOL'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-tool-description="<?= htmlspecialchars((string)($tool['meta_description'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" data-tool-unavailable="<?= !empty($tool['unavailable']) ? '1' : '0' ?>" <?= in_array($toolSlug, (array)($settings['footer_tools'] ?? []), true) ? 'checked' : '' ?>>
                 <span><?= htmlspecialchars((string)($tool['name'] ?? $toolSlug), ENT_QUOTES, 'UTF-8') ?></span>
                 <?php if (!empty($tool['unavailable'])): ?><small>Unavailable</small><?php endif; ?>
               </label>
@@ -403,8 +403,12 @@
             show_browse_more: checked('show_browse_more'),
             about_us: value('about_us'),
             custom_css: value('custom_css'),
-            popular_tools: Array.from(customizeForm.querySelectorAll('[name="popular_tools[]"]:checked')).map(function (field) { return field.value; }),
-            footer_tools: Array.from(customizeForm.querySelectorAll('[name="footer_tools[]"]:checked')).map(function (field) { return field.value; })
+            popular_tools: Array.from(customizeForm.querySelectorAll('[name="popular_tools[]"]:checked')).map(function (field) {
+                return {slug: field.value, name: field.dataset.toolName || field.value, icon: field.dataset.toolIcon || 'TOOL', description: field.dataset.toolDescription || '', unavailable: field.dataset.toolUnavailable === '1'};
+            }),
+            footer_tools: Array.from(customizeForm.querySelectorAll('[name="footer_tools[]"]:checked')).map(function (field) {
+                return {slug: field.value, name: field.dataset.toolName || field.value, unavailable: field.dataset.toolUnavailable === '1'};
+            })
         };
         previewFrame.contentWindow.postMessage({type: 'AAF_THEME_PREVIEW_DRAFT', settings: draft}, '*');
     };
