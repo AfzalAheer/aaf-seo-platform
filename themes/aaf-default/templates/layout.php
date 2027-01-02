@@ -309,8 +309,19 @@ JS;
     $keywordsTag = $keywords !== ''
         ? '<meta name="keywords" content="' . htmlspecialchars($keywords, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">'
         : '';
-    $ogTitle = htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $ogDescription = $descriptionText;
+    $ogTitle = htmlspecialchars(trim((string)($meta['og_title'] ?? $title)) ?: $title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $ogDescription = htmlspecialchars(trim((string)($meta['og_description'] ?? $descriptionText)) ?: $descriptionText, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $ogImageRaw = trim((string)($meta['og_image'] ?? ''));
+    if ($ogImageRaw !== '' && str_starts_with($ogImageRaw, '/') && !str_starts_with($ogImageRaw, '//')) {
+        $ogImageRaw = $baseUrl . $ogImageRaw;
+    }
+    if ($ogImageRaw === '' || !filter_var($ogImageRaw, FILTER_VALIDATE_URL)
+        || !in_array(strtolower((string)parse_url($ogImageRaw, PHP_URL_SCHEME)), ['http','https'], true)) {
+        $ogImageRaw = $baseUrl . '/themes/' . $themeSlug . '/assets/logo.svg';
+    }
+    $ogImage = htmlspecialchars($ogImageRaw, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $ogType = (($schema['@type'] ?? '') === 'BlogPosting') ? 'article' : 'website';
+    $twitterCard = $ogImageRaw !== '' ? 'summary_large_image' : 'summary';
 
     $schemaJson = $schema === [] ? '' : '<script type="application/ld+json">' . json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . '</script>';
     $organization = [
