@@ -21,13 +21,15 @@ function columnExists(PDO $pdo, string $table, string $column): bool {
     $s->execute([$table, $column]); return (int) $s->fetchColumn() === 1;
 }
 $ran = $migrator->migrate();
-check(count($ran) === 35, 'Expected 35 fresh migrations, got ' . count($ran));
+check(count($ran) === 36, 'Expected 36 fresh migrations, got ' . count($ran));
 check(tableExists($pdo, 'public_comments'), 'public_comments table missing.');
 check(tableExists($pdo, 'analytics_live_sessions'), 'analytics_live_sessions table missing.');
 $databasePermissions = $pdo->query("SELECT COUNT(*) FROM permissions WHERE slug IN ('database.view', 'database.manage')")->fetchColumn();
 check((int) $databasePermissions === 2, 'Database editor permissions missing.');
 $fileManagerPermissions = $pdo->query("SELECT COUNT(*) FROM permissions WHERE slug IN ('filemanager.view','filemanager.manage','filemanager.download','filemanager.recover')")->fetchColumn();
 check((int) $fileManagerPermissions === 4, 'File Manager permissions missing.');
+$cleanupPermission = $pdo->query("SELECT COUNT(*) FROM permissions WHERE slug = 'system.cleanup.manage'")->fetchColumn();
+check((int) $cleanupPermission === 1, 'Safe cleanup permission missing.');
 check($migrator->migrate() === [], 'Migrate must be idempotent.');
 check(columnExists($pdo, 'tools', 'sort_order'), 'tools.sort_order missing.');
 check(columnExists($pdo, 'tools', 'meta_keywords'), 'tools.meta_keywords missing.');
