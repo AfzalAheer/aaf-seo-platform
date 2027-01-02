@@ -4076,6 +4076,46 @@ $check(
         && str_contains($fileManagerPermissionSource, "'POST /admin/file-manager/snapshot/restore' => 'filemanager.recover'")
         && str_contains($fileManagerMigrationSource, 'filemanager.download')
 );
+$fileManagerTestRoot = sys_get_temp_dir() . '/aaf-file-manager-test-' . bin2hex(random_bytes(6));
+$testStorage = $fileManagerTestRoot . '/storage';
+mkdir($testStorage, 0700, true);
+$fileManagerTestPassed = false;
+try {
+    $manager = new App\Services\AdminFileManager($fileManagerTestRoot);
+    $manager->createFolder('notes');
+    $manager->write('notes/readme.md', 'version one');
+    $firstRead = $manager->read('notes/readme.md');
+    $manager->write('notes/readme.md', 'version two');
+    $snapshots = $manager->snapshotItems();
+    $snapshotId = (string)($snapshots[0]['id'] ?? '');
+    $manager->restoreSnapshot($snapshotId);
+    $restored = $manager->read('notes/readme.md') === 'version one';
+    $manager->moveFile('notes/readme.md', 'notes/moved.md');
+    $manager->renameFile('notes/moved.md', 'renamed.md');
+    $manager->deleteFile('notes/renamed.md');
+    $trash = $manager->trashItems();
+    $manager->recover((string)($trash[0]['id'] ?? ''));
+    $recovered = $manager->read('notes/renamed.md') === 'version one';
+    $zip = $manager->zip(['notes/renamed.md']);
+    $zipOk = str_starts_with($zip['content'], "PK");
+    $traversalRejected = false;
+    try { $manager->read('../outside.txt'); } catch (Throwable) { $traversalRejected = true; }
+    $executableRejected = false;
+    try { $manager->write('notes/unsafe.php', '<?php'); } catch (Throwable) { $executableRejected = true; }
+    $manager->createFolder('empty-folder');
+    $manager->deleteFolder('empty-folder');
+    $fileManagerTestPassed = $firstRead === 'version one' && $restored && $recovered && $zipOk && $traversalRejected && $executableRejected;
+} catch (Throwable $exception) {
+    error_log('[AAF file manager tests] ' . $exception->getMessage());
+}
+$cleanupFileManager = static function (string $path) use (&$cleanupFileManager): void {
+    if (is_link($path) || is_file($path)) { @unlink($path); return; }
+    if (!is_dir($path)) return;
+    foreach (array_diff(scandir($path) ?: [], ['.','..']) as $entry) $cleanupFileManager($path . DIRECTORY_SEPARATOR . $entry);
+    @rmdir($path);
+};
+$cleanupFileManager($fileManagerTestRoot);
+$check('File Manager snapshot, restore, move, rename, trash, ZIP and traversal regression workflow', $fileManagerTestPassed);
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
