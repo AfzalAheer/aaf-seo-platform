@@ -173,6 +173,12 @@ $router->get('/admin/blog', static fn(): Response => (new BlogCmsController($con
 $router->post('/admin/blog/post/save', static fn(): Response => (new BlogCmsController($connection, $security))->postSave(Request::fromGlobals()));
 $router->post('/admin/blog/upload-image', static fn(): Response => (new ToolContentUploadController($connection, $security))->upload(Request::fromGlobals()));
 $router->post('/admin/blog/post/delete', static fn(): Response => (new BlogCmsController($connection, $security))->postDelete(Request::fromGlobals()));
+$router->post('/admin/blog/post/autosave', static fn(): Response => (new BlogCmsController($connection, $security))->postAutosave(Request::fromGlobals()));
+$router->post('/admin/blog/post/archive', static fn(): Response => (new BlogCmsController($connection, $security))->postArchive(Request::fromGlobals()));
+$router->post('/admin/blog/post/restore', static fn(): Response => (new BlogCmsController($connection, $security))->postRestore(Request::fromGlobals()));
+$router->post('/admin/blog/post/bulk', static fn(): Response => (new BlogCmsController($connection, $security))->postBulk(Request::fromGlobals()));
+$router->post('/admin/blog/post/revision/restore', static fn(): Response => (new BlogCmsController($connection, $security))->revisionRestore(Request::fromGlobals()));
+
 $router->post('/admin/blog/category/save', static fn(): Response => (new BlogCmsController($connection, $security))->categorySave(Request::fromGlobals()));
 $router->post('/admin/blog/category/delete', static fn(): Response => (new BlogCmsController($connection, $security))->categoryDelete(Request::fromGlobals()));
 $router->post('/admin/blog/tag/save', static fn(): Response => (new BlogCmsController($connection, $security))->tagSave(Request::fromGlobals()));
