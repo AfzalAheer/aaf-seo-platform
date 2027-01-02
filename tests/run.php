@@ -4046,6 +4046,36 @@ $check(
         && str_contains($databasePermissionMapSource, "'GET /admin/database-editor' => 'database.view'")
         && str_contains($databaseMigrationSource, 'database.manage')
 );
+$fileManagerServiceSource = (string) file_get_contents($root . '/app/Services/AdminFileManager.php');
+$fileManagerControllerSource = (string) file_get_contents($root . '/app/Controllers/Admin/FileManagerController.php');
+$fileManagerViewSource = (string) file_get_contents($root . '/resources/views/admin/file-manager.php');
+$fileManagerPermissionSource = (string) file_get_contents($root . '/core/Security/AdminPermissionMap.php');
+$fileManagerMigrationSource = (string) file_get_contents($root . '/database/migrations/034_add_file_manager_permissions.php');
+$check(
+    'File Manager confines storage paths and rejects symlinks and executable formats',
+    str_contains($fileManagerServiceSource, 'storage/file-manager')
+        && str_contains($fileManagerServiceSource, 'is_link(')
+        && str_contains($fileManagerServiceSource, 'TEXT_EXTENSIONS')
+        && str_contains($fileManagerServiceSource, 'DOWNLOAD_EXTENSIONS')
+        && str_contains($fileManagerServiceSource, 'MAX_UPLOAD_BYTES')
+        && str_contains($fileManagerServiceSource, 'MAX_ZIP_BYTES')
+);
+$check(
+    'File Manager provides snapshots, recoverable trash and controlled file operations',
+    str_contains($fileManagerServiceSource, 'snapshot(')
+        && str_contains($fileManagerServiceSource, 'restoreSnapshot(')
+        && str_contains($fileManagerServiceSource, 'deleteFile(')
+        && str_contains($fileManagerServiceSource, 'recover(')
+        && str_contains($fileManagerServiceSource, 'moveFile(')
+        && str_contains($fileManagerServiceSource, 'createFolder(')
+        && str_contains($fileManagerServiceSource, 'ZipArchive')
+        && str_contains($fileManagerControllerSource, 'verifyCsrf')
+        && str_contains($fileManagerControllerSource, 'is_uploaded_file')
+        && str_contains($fileManagerViewSource, 'Before-change snapshots')
+        && str_contains($fileManagerViewSource, 'Recoverable trash')
+        && str_contains($fileManagerPermissionSource, "'POST /admin/file-manager/snapshot/restore' => 'filemanager.recover'")
+        && str_contains($fileManagerMigrationSource, 'filemanager.download')
+);
 echo "\nPassed: {$passed}\n";
 if ($skipped !== []) {
     echo "Skipped: " . implode('; ', $skipped) . "\n";
