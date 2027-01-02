@@ -352,15 +352,23 @@ JS;
   <meta name="csrf-token" content="$csrfToken">
   <meta name="aaf-analytics-ping" content="$analyticsPingUrl">
   <meta name="description" content="$descriptionText">
-  $robotsMarkup\n  $keywordsTag\n  <meta property="og:title" content="$ogTitle">\n  <meta property="og:description" content="$ogDescription">\n  <meta property="og:url" content="$canonicalUrl">
+  $robotsMarkup
+  $keywordsTag
+  <meta property="og:title" content="$ogTitle">
+  <meta property="og:description" content="$ogDescription">
+  <meta property="og:url" content="$canonicalUrl">
+  <meta property="og:image" content="$ogImage">
   <meta property="og:site_name" content="$siteNameText">
-  <meta property="og:type" content="website">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:type" content="$ogType">
+  <meta name="twitter:card" content="$twitterCard">
+  <meta name="twitter:image" content="$ogImage">
   <meta name="twitter:title" content="$ogTitle">
   <meta name="twitter:description" content="$ogDescription">
   <meta name="theme-color" content="#166534">
   <title>$titleText · $siteNameText</title>
-  <link rel="canonical" href="$canonicalUrl">\n  $themeFaviconMarkup\n  $themeStyleMarkup
+  <link rel="canonical" href="$canonicalUrl">
+  $themeFaviconMarkup
+  $themeStyleMarkup
   <link rel="stylesheet" href="$baseUrl/themes/$themeSlug/assets/theme.css">
   <script type="application/ld+json">$orgSchema</script>
   $schemaJson
