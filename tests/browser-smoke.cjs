@@ -476,6 +476,8 @@ const { chromium } = require('playwright');
         defaultBrandBeforeClone = await page.locator('#theme-customize-form [name="brand_color"]').inputValue();
         const cloneForm = page.locator('form.theme-clone-form').filter({ has: page.locator('input[name="source_slug"][value="aaf-default"]') });
         record(await cloneForm.count() === 1, 'Theme Studio clone form for aaf-default is missing or ambiguous.');
+        // Clone controls are intentionally collapsed until the user opens the details panel.
+        await cloneForm.locator('xpath=..').locator('summary').click();
         await cloneForm.locator('input[name="name"]').fill('AAF CI Independent Theme');
         await cloneForm.locator('input[name="slug"]').fill(cloneSlug);
         await cloneForm.locator('input[name="description"]').fill('End-to-end Theme Studio browser verification.');
