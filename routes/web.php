@@ -141,16 +141,17 @@ $router->get('/page/{slug}', static function (Request $request) use ($container,
             return (new Response())->status(404)->header('Content-Type', 'text/html; charset=utf-8')->body('Page not found.');
         }
         $GLOBALS['AAF_PUBLIC_PDO'] = $pdo;
-        $GLOBALS['AAF_SITE_SETTINGS'] = \App\Services\\SiteSettingsRepository::read($pdo);
+        $GLOBALS['AAF_SITE_SETTINGS'] = \App\Services\SiteSettingsRepository::read($pdo);
         require_once $resolveThemeTemplate('layout.php');
         $title = trim((string)($page['meta_title'] ?? '')) ?: (string)$page['title'];
-        $description = trim((string)($page['meta_description'] ?? '')) ?: (string)($page['excerpt'] ?? '');
+        $excerpt = trim((string)($page['excerpt'] ?? ''));
+        $description = trim((string)($page['meta_description'] ?? '')) ?: $excerpt;
         $canonical = trim((string)($page['canonical_url'] ?? ''));
         $meta = ['canonical_url'=>$canonical, 'noindex'=>(bool)($page['noindex'] ?? false)];
-        $contentHtml = \App\Services\\ToolContentSanitizer::sanitize((string)$page['content_html']);
+        $contentHtml = \App\Services\ToolContentSanitizer::sanitize((string)$page['content_html']);
         $content = '<article class="content-page container"><header class="content-page-header"><h1>'
             . htmlspecialchars((string)$page['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-            . '</h1>' . ($description !== '' ? '<p class="content-page-excerpt">' . htmlspecialchars((string)$page['excerpt'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>' : '')
+            . '</h1>' . ($excerpt !== '' ? '<p class="content-page-excerpt">' . htmlspecialchars($excerpt, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>' : '')
             . '</header><div class="content-page-body">' . $contentHtml . '</div></article>';
         $schema = ['@context'=>'https://schema.org','@type'=>'WebPage','name'=>(string)$page['title'],'url'=>($canonical !== '' ? $canonical : aaf_base_url() . '/page/' . $slug)];
         $html = aaf_default_layout($title, $content, $description, $meta, $schema);
