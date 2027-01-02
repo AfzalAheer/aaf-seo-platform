@@ -39,7 +39,7 @@ const { chromium } = require('playwright');
               response.url().includes('/analytics/ping') && response.request().method() === 'POST',
             { timeout: 10000 }).catch(() => null)
           : null;
-        const response = await page.goto(baseURL + route, { waitUntil: 'networkidle' });
+        const response = await page.goto(baseURL + route, { waitUntil: 'domcontentloaded' });
         if (heartbeatPromise) {
           const heartbeat = await heartbeatPromise;
           record(!!heartbeat && heartbeat.status() === 204,
