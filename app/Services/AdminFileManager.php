@@ -224,6 +224,16 @@ final class AdminFileManager
         $this->moveFile($sourceRelative, $destinationRelative);
     }
 
+    public function deleteFolder(string $relative): void
+    {
+        $relative = $this->relative($relative);
+        $folder = $this->path($relative);
+        if (!is_dir($folder)) throw new RuntimeException('Selected path is not a folder.');
+        $items = array_values(array_diff(scandir($folder) ?: [], ['.','..']));
+        if ($items !== []) throw new RuntimeException('Only empty folders can be deleted. Move or remove their files first.');
+        if (!rmdir($folder)) throw new RuntimeException('Empty folder could not be deleted.');
+    }
+
     public function deleteFile(string $relative): string
     {
         $relative = $this->relative($relative);
